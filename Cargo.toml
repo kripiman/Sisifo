@@ -9,15 +9,18 @@ license = "MIT"
 
 [workspace.dependencies]
 anyhow = "1"
+axum = "0.8"
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
 clap = { version = "4", features = ["derive"] }
 dotenvy = "0.15"
+mime_guess = "2"
 notify-rust = "4"
 radar-core = { path = "crates/core" }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 rmcp = { version = "3.12", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
+rust-embed = "8"
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "time"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "time", "net"] }

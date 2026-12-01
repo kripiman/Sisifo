@@ -1,0 +1,126 @@
+import type { Listing, ListingStatus } from './api.ts';
+
+const intFormatter = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 });
+const relativeFormatter = new Intl.RelativeTimeFormat('es-CL', { numeric: 'auto' });
+const absoluteFormatter = new Intl.DateTimeFormat('es-CL', {
+	dateStyle: 'medium',
+	timeStyle: 'short'
+});
+
+export const STATUS_ORDER: readonly ListingStatus[] = [
+	'nueva',
+	'vista',
+	'postulada',
+	'descartada',
+	'entrevista'
+];
+
+export const STATUS_LABELS: Record<ListingStatus, string> = {
+	nueva: 'Nueva',
+	vista: 'Vista',
+	postulada: 'Postulada',
+	descartada: 'Descartada',
+	entrevista: 'Entrevista'
+};
+
+export function formatNumber(value: number): string {
+	return intFormatter.format(Math.round(value));
+}
+
+export function formatUsd(value: number): string {
+	return `USD ${value.toFixed(2)}`;
+}
+
+export function hasSalary(listing: Pick<Listing, 'salary_min' | 'salary_max'>): boolean {
+	return listing.salary_min !== null || listing.salary_max !== null;
+}
+
+export function formatSalary(
+	listing: Pick<Listing, 'salary_min' | 'salary_max' | 'salary_currency' | 'salary_kind'>
+): string {
+	const { salary_min: min, salary_max: max, salary_currency: currency, salary_kind: kind } = listing;
+	if (min === null && max === null) return 'Sueldo no informado';
+
+	const isClp = !currency || currency.toUpperCase() === 'CLP';
+	const prefix = isClp ? '$' : `${currency.toUpperCase()} `;
+
+	let amount: string;
+	if (min !== null && max !== null) {
+		amount =
+			min === max
+				? `${prefix}${intFormatter.format(min)}`
+				: `${prefix}${intFormatter.format(min)}\u2013${intFormatter.format(max)}`;
+	} else if (min !== null) {
+		amount = `${prefix}${intFormatter.format(min)}`;
+	} else {
+		amount = `Hasta ${prefix}${intFormatter.format(max!)}`;
+	}
+
+	const kindLabel =
+		kind === 'liquido' ? 'líquido' : kind === 'bruto' ? 'bruto' : '';
+
+	return kindLabel ? `${amount} ${kindLabel}` : amount;
+}
+
+export function formatRelativeDate(iso: string | null | undefined, emptyLabel = 'Sin fecha'): string {
+	if (!iso) return emptyLabel;
+	const ms = Date.parse(iso);
+	if (Number.isNaN(ms)) return emptyLabel;
+
+	const diffSec = Math.round((ms - Date.now()) / 1000);
+	const abs = Math.abs(diffSec);
+	if (abs < 45) return 'hace un momento';
+	if (abs < 3600) return relativeFormatter.format(Math.round(diffSec / 60), 'minute');
+	if (abs < 86400) return relativeFormatter.format(Math.round(diffSec / 3600), 'hour');
+	if (abs < 86400 * 30) return relativeFormatter.format(Math.round(diffSec / 86400), 'day');
+	if (abs < 86400 * 365) return relativeFormatter.format(Math.round(diffSec / (86400 * 30)), 'month');
+	return relativeFormatter.format(Math.round(diffSec / (86400 * 365)), 'year');
+}
+
+export function formatAbsoluteDate(iso: string | null | undefined): string {
+	if (!iso) return '';
+	const ms = Date.parse(iso);
+	if (Number.isNaN(ms)) return iso;
+	return absoluteFormatter.format(new Date(ms));
+}
+
+export function formatModality(modality: string | null | undefined): string | null {
+	if (!modality) return null;
+	switch (modality.toLowerCase()) {
+		case 'remoto':
+			return 'Remoto';
+		case 'hibrido':
+			return 'Híbrido';
+		case 'presencial':
+			return 'Presencial';
+		default:
+			return modality;
+	}
+}
+
+export function formatLocation(
+	city: string | null | undefined,
+	region: string | null | undefined
+): string | null {
+	const c = city?.trim();
+	const r = region?.trim();
+	if (c && r) {
+		return c.toLowerCase() === r.toLowerCase() ? c : `${c}, ${r}`;
+	}
+	return c || r || null;
+}
+
+export function formatDriverLicense(kind: string): string {
+	switch (kind) {
+		case 'excluyente':
+			return 'Licencia B excluyente';
+		case 'deseable':
+			return 'Licencia B deseable';
+		default:
+			return 'Licencia B';
+	}
+}
+
+export function formatYears(years: number): string {
+	return years === 1 ? '1 año exp.' : `${years} años exp.`;
+}

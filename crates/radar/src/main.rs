@@ -1,4 +1,5 @@
 mod mcp;
+mod serve;
 
 use std::process::ExitCode;
 
@@ -30,6 +31,7 @@ enum Command {
     },
     NotifyTest,
     Mcp,
+    Serve,
 }
 
 #[tokio::main]
@@ -118,6 +120,11 @@ async fn run() -> Result<ExitCode> {
             let cfg = Config::from_env()?;
             let svc = RadarMcp { cfg }.serve(stdio()).await?;
             svc.waiting().await?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Serve => {
+            let cfg = Config::from_env()?;
+            serve::run(cfg).await?;
             Ok(ExitCode::SUCCESS)
         }
     }
