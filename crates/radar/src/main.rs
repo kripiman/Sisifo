@@ -1,11 +1,15 @@
+mod mcp;
+
 use std::process::ExitCode;
 
 use anyhow::{Result, bail};
 use clap::{Parser, Subcommand};
+use mcp::RadarMcp;
 use radar_core::config::Config;
 use radar_core::db::Db;
 use radar_core::pipeline;
 use radar_core::sources::SearchQuery;
+use rmcp::{ServiceExt, transport::stdio};
 
 #[derive(Parser)]
 #[command(name = "radar", about = "Agregador de ofertas TI en Chile")]
@@ -20,6 +24,7 @@ enum Command {
         #[arg(long)]
         profile: Option<String>,
     },
+    Mcp,
 }
 
 #[tokio::main]
@@ -75,6 +80,12 @@ async fn run() -> Result<ExitCode> {
             } else {
                 Ok(ExitCode::SUCCESS)
             }
+        }
+        Command::Mcp => {
+            let cfg = Config::from_env()?;
+            let svc = RadarMcp { cfg }.serve(stdio()).await?;
+            svc.waiting().await?;
+            Ok(ExitCode::SUCCESS)
         }
     }
 }
