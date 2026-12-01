@@ -1,0 +1,351 @@
+:root {
+	--bg-light: oklch(97.5% 0.004 245);
+	--bg-dark: oklch(16% 0.01 250);
+	--surface-light: oklch(100% 0 0);
+	--surface-dark: oklch(20.5% 0.012 250);
+	--surface-subtle-light: oklch(94.5% 0.006 245);
+	--surface-subtle-dark: oklch(25% 0.014 250);
+	--border-light: oklch(86% 0.01 245);
+	--border-dark: oklch(31% 0.014 250);
+	--border-strong-light: oklch(74% 0.014 245);
+	--border-strong-dark: oklch(43% 0.016 250);
+
+	--text-light: oklch(21% 0.015 250);
+	--text-dark: oklch(93% 0.008 245);
+	--text-muted-light: oklch(44% 0.016 250);
+	--text-muted-dark: oklch(73% 0.012 245);
+
+	--accent-light: oklch(42% 0.095 198);
+	--accent-dark: oklch(72% 0.1 195);
+	--accent-hover-light: oklch(36% 0.095 198);
+	--accent-hover-dark: oklch(78% 0.1 195);
+	--accent-text-light: oklch(99% 0.002 198);
+	--accent-text-dark: oklch(16% 0.02 200);
+	--accent-soft-light: oklch(94% 0.024 198);
+	--accent-soft-dark: oklch(27% 0.04 198);
+
+	--nueva-bg-light: oklch(95% 0.04 82);
+	--nueva-bg-dark: oklch(26% 0.045 75);
+	--nueva-border-light: oklch(82% 0.08 80);
+	--nueva-border-dark: oklch(44% 0.075 75);
+	--nueva-fg-light: oklch(39% 0.1 68);
+	--nueva-fg-dark: oklch(84% 0.1 80);
+
+	--postulada-bg-light: oklch(95% 0.035 152);
+	--postulada-bg-dark: oklch(25% 0.045 152);
+	--postulada-border-light: oklch(81% 0.07 152);
+	--postulada-border-dark: oklch(42% 0.075 152);
+	--postulada-fg-light: oklch(36% 0.1 152);
+	--postulada-fg-dark: oklch(82% 0.1 152);
+
+	--descartada-bg-light: oklch(93% 0.008 250);
+	--descartada-bg-dark: oklch(25% 0.012 250);
+	--descartada-border-light: oklch(80% 0.012 250);
+	--descartada-border-dark: oklch(38% 0.015 250);
+	--descartada-fg-light: oklch(39% 0.015 250);
+	--descartada-fg-dark: oklch(78% 0.012 250);
+
+	--entrevista-bg-light: oklch(95% 0.03 295);
+	--entrevista-bg-dark: oklch(26% 0.045 295);
+	--entrevista-border-light: oklch(82% 0.07 295);
+	--entrevista-border-dark: oklch(44% 0.08 295);
+	--entrevista-fg-light: oklch(39% 0.13 295);
+	--entrevista-fg-dark: oklch(83% 0.1 295);
+
+	--risk-bg-light: oklch(95% 0.03 25);
+	--risk-bg-dark: oklch(26% 0.055 25);
+	--risk-border-light: oklch(80% 0.09 25);
+	--risk-border-dark: oklch(45% 0.1 25);
+	--risk-fg-light: oklch(42% 0.15 25);
+	--risk-fg-dark: oklch(82% 0.12 25);
+
+	--scrollbar-track-light: oklch(94% 0.005 245);
+	--scrollbar-track-dark: oklch(18% 0.01 250);
+	--scrollbar-thumb-light: oklch(68% 0.012 245);
+	--scrollbar-thumb-dark: oklch(44% 0.014 250);
+
+	--bg: var(--bg-light);
+	--surface: var(--surface-light);
+	--surface-subtle: var(--surface-subtle-light);
+	--border: var(--border-light);
+	--border-strong: var(--border-strong-light);
+	--text: var(--text-light);
+	--text-muted: var(--text-muted-light);
+	--accent: var(--accent-light);
+	--accent-hover: var(--accent-hover-light);
+	--accent-text: var(--accent-text-light);
+	--accent-soft: var(--accent-soft-light);
+
+	--nueva-bg: var(--nueva-bg-light);
+	--nueva-border: var(--nueva-border-light);
+	--nueva-fg: var(--nueva-fg-light);
+	--postulada-bg: var(--postulada-bg-light);
+	--postulada-border: var(--postulada-border-light);
+	--postulada-fg: var(--postulada-fg-light);
+	--descartada-bg: var(--descartada-bg-light);
+	--descartada-border: var(--descartada-border-light);
+	--descartada-fg: var(--descartada-fg-light);
+	--entrevista-bg: var(--entrevista-bg-light);
+	--entrevista-border: var(--entrevista-border-light);
+	--entrevista-fg: var(--entrevista-fg-light);
+	--risk-bg: var(--risk-bg-light);
+	--risk-border: var(--risk-border-light);
+	--risk-fg: var(--risk-fg-light);
+	--scrollbar-track: var(--scrollbar-track-light);
+	--scrollbar-thumb: var(--scrollbar-thumb-light);
+
+	--font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+	--font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+	--radius: 8px;
+	--radius-sm: 6px;
+
+	color-scheme: light dark;
+	accent-color: var(--accent);
+	scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: var(--bg-dark);
+		--surface: var(--surface-dark);
+		--surface-subtle: var(--surface-subtle-dark);
+		--border: var(--border-dark);
+		--border-strong: var(--border-strong-dark);
+		--text: var(--text-dark);
+		--text-muted: var(--text-muted-dark);
+		--accent: var(--accent-dark);
+		--accent-hover: var(--accent-hover-dark);
+		--accent-text: var(--accent-text-dark);
+		--accent-soft: var(--accent-soft-dark);
+
+		--nueva-bg: var(--nueva-bg-dark);
+		--nueva-border: var(--nueva-border-dark);
+		--nueva-fg: var(--nueva-fg-dark);
+		--postulada-bg: var(--postulada-bg-dark);
+		--postulada-border: var(--postulada-border-dark);
+		--postulada-fg: var(--postulada-fg-dark);
+		--descartada-bg: var(--descartada-bg-dark);
+		--descartada-border: var(--descartada-border-dark);
+		--descartada-fg: var(--descartada-fg-dark);
+		--entrevista-bg: var(--entrevista-bg-dark);
+		--entrevista-border: var(--entrevista-border-dark);
+		--entrevista-fg: var(--entrevista-fg-dark);
+		--risk-bg: var(--risk-bg-dark);
+		--risk-border: var(--risk-border-dark);
+		--risk-fg: var(--risk-fg-dark);
+		--scrollbar-track: var(--scrollbar-track-dark);
+		--scrollbar-thumb: var(--scrollbar-thumb-dark);
+	}
+}
+
+@supports (color: light-dark(white, black)) {
+	:root {
+		--bg: light-dark(var(--bg-light), var(--bg-dark));
+		--surface: light-dark(var(--surface-light), var(--surface-dark));
+		--surface-subtle: light-dark(var(--surface-subtle-light), var(--surface-subtle-dark));
+		--border: light-dark(var(--border-light), var(--border-dark));
+		--border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+		--text: light-dark(var(--text-light), var(--text-dark));
+		--text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+		--accent: light-dark(var(--accent-light), var(--accent-dark));
+		--accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
+		--accent-text: light-dark(var(--accent-text-light), var(--accent-text-dark));
+		--accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+
+		--nueva-bg: light-dark(var(--nueva-bg-light), var(--nueva-bg-dark));
+		--nueva-border: light-dark(var(--nueva-border-light), var(--nueva-border-dark));
+		--nueva-fg: light-dark(var(--nueva-fg-light), var(--nueva-fg-dark));
+		--postulada-bg: light-dark(var(--postulada-bg-light), var(--postulada-bg-dark));
+		--postulada-border: light-dark(var(--postulada-border-light), var(--postulada-border-dark));
+		--postulada-fg: light-dark(var(--postulada-fg-light), var(--postulada-fg-dark));
+		--descartada-bg: light-dark(var(--descartada-bg-light), var(--descartada-bg-dark));
+		--descartada-border: light-dark(var(--descartada-border-light), var(--descartada-border-dark));
+		--descartada-fg: light-dark(var(--descartada-fg-light), var(--descartada-fg-dark));
+		--entrevista-bg: light-dark(var(--entrevista-bg-light), var(--entrevista-bg-dark));
+		--entrevista-border: light-dark(var(--entrevista-border-light), var(--entrevista-border-dark));
+		--entrevista-fg: light-dark(var(--entrevista-fg-light), var(--entrevista-fg-dark));
+		--risk-bg: light-dark(var(--risk-bg-light), var(--risk-bg-dark));
+		--risk-border: light-dark(var(--risk-border-light), var(--risk-border-dark));
+		--risk-fg: light-dark(var(--risk-fg-light), var(--risk-fg-dark));
+		--scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+		--scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	padding: 0;
+	background: var(--bg);
+	color: var(--text);
+	font-family: var(--font-sans);
+	font-size: 14px;
+	line-height: 1.45;
+	-webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+	font: inherit;
+	color: inherit;
+}
+
+a {
+	color: var(--accent);
+}
+
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.mono {
+	font-family: var(--font-mono);
+	font-variant-numeric: tabular-nums;
+}
+
+@property --drawer-backdrop {
+	syntax: '<number>';
+	inherits: true;
+	initial-value: 0;
+}
+
+@property --fade-start {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --fade-end {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+.Drawer {
+	--drawer-width: min(40rem, 90dvw, 100dvw - 24px);
+	--drawer-backdrop: 0;
+
+	inset: 0;
+	width: auto;
+	height: auto;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	padding: 0;
+	background: transparent;
+	border: 0;
+	overflow: visible;
+	color: var(--text);
+}
+
+.Drawer::backdrop {
+	background: #000;
+	opacity: calc(var(--drawer-backdrop) * 0.48);
+}
+
+.Drawer-scroller {
+	position: relative;
+	display: grid;
+	grid-template-columns: 100% var(--drawer-width);
+	overflow-x: scroll;
+	overscroll-behavior: none;
+	scrollbar-width: none;
+	scroll-snap-type: x mandatory;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.Drawer-scroller {
+		scroll-behavior: smooth;
+	}
+}
+
+.Drawer-scroller::before {
+	content: '';
+	scroll-snap-align: start;
+	scroll-initial-target: nearest;
+}
+
+.Drawer-sheet {
+	display: grid;
+	grid-template-rows: auto 1fr;
+	height: 100svh;
+	background: var(--surface);
+	color: var(--text);
+	border-inline-start: 1px solid var(--border);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scroll-snap-align: end;
+}
+
+@supports (animation-timeline: scroll()) {
+	.Drawer {
+		timeline-scope: --drawer-fade;
+		animation: fade-drawer-backdrop linear both;
+		animation-timeline: --drawer-fade;
+	}
+
+	.Drawer-scroller {
+		scroll-timeline: --drawer-fade x;
+	}
+
+	@keyframes fade-drawer-backdrop {
+		0% {
+			--drawer-backdrop: 0;
+		}
+		100% {
+			--drawer-backdrop: 1;
+		}
+	}
+
+	.tablist-scroll {
+		--fade-size: 2rem;
+		--fade-dir: right;
+		--fade-start-pos: 0;
+		--fade-end-pos: 100%;
+		mask:
+			linear-gradient(black, black) no-clip subtract,
+			linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 /
+				var(--fade-start) 100% no-repeat no-clip,
+			linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 /
+				var(--fade-end) 100% no-repeat no-clip;
+		animation:
+			reveal-fade-start linear both,
+			hide-fade-end linear both;
+		animation-timeline: scroll(self inline);
+		animation-range:
+			0 var(--fade-size),
+			calc(100% - var(--fade-size)) 100%;
+	}
+
+	@keyframes reveal-fade-start {
+		to {
+			--fade-start: var(--fade-size);
+		}
+	}
+
+	@keyframes hide-fade-end {
+		from {
+			--fade-end: var(--fade-size);
+		}
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*:not(.Drawer):not(.tablist-scroll),
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}

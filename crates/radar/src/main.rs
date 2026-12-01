@@ -1,3 +1,5 @@
+mod serve;
+
 use std::process::ExitCode;
 
 use anyhow::{Result, bail};
@@ -20,6 +22,7 @@ enum Command {
         #[arg(long)]
         profile: Option<String>,
     },
+    Serve,
 }
 
 #[tokio::main]
@@ -75,6 +78,11 @@ async fn run() -> Result<ExitCode> {
             } else {
                 Ok(ExitCode::SUCCESS)
             }
+        }
+        Command::Serve => {
+            let cfg = Config::from_env()?;
+            serve::run(cfg).await?;
+            Ok(ExitCode::SUCCESS)
         }
     }
 }

@@ -1,0 +1,171 @@
+export type ListingStatus = 'nueva' | 'vista' | 'postulada' | 'descartada' | 'entrevista';
+export type SortOption = 'recientes' | 'sueldo' | 'publicacion';
+
+export interface FilterState {
+	text: string;
+	source: string;
+	location: string;
+	modality: string;
+	with_salary: boolean;
+	sort: SortOption;
+}
+
+export interface Requirements {
+	driver_license: string | null;
+	years_experience: number | null;
+	english: boolean;
+	degree_required: boolean;
+	high_altitude: boolean;
+}
+
+export interface Listing {
+	id: number;
+	source: string;
+	source_job_id: string;
+	url: string;
+	is_original: boolean;
+	title: string;
+	company: string | null;
+	city: string | null;
+	region: string | null;
+	modality: string | null;
+	shift: string | null;
+	contract_type: string | null;
+	salary_min: number | null;
+	salary_max: number | null;
+	salary_currency: string | null;
+	salary_kind: string;
+	posted_at: string | null;
+	expires_at: string | null;
+	description: string;
+	requirements: Requirements;
+	matched_keywords: string[];
+	filtered: boolean;
+	filter_reason: string | null;
+	status: ListingStatus;
+	notes: string | null;
+	applied_at: string | null;
+	origin: string;
+	group_key: string;
+	first_seen: string | null;
+	last_seen: string | null;
+	ai_score: number | null;
+}
+
+export interface OtherSource {
+	id: number;
+	source: string;
+	url: string;
+	title: string;
+}
+
+export interface ListingDetail {
+	oferta: Listing;
+	otras_fuentes: OtherSource[];
+}
+
+export interface Stats {
+	total: number;
+	nuevas: number;
+	filtradas: number;
+	postuladas: number;
+	por_fuente: [string, number][];
+	apify_usd_mes: number;
+	ultima_ejecucion: string | null;
+}
+
+export interface SourceRunResult {
+	fuente: string;
+	ofertas: number;
+	nuevas: number;
+	error: string | null;
+}
+
+export interface RunResponse {
+	por_fuente: SourceRunResult[];
+	nuevas: number;
+}
+
+export interface ListingQuery {
+	text?: string;
+	source?: string;
+	status?: string;
+	filtered?: boolean;
+	location?: string;
+	modality?: string;
+	with_salary?: boolean;
+	since?: string;
+	sort?: SortOption;
+	limit?: number;
+	offset?: number;
+}
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+	const res = await fetch(url, init);
+	const text = await res.text();
+	if (!res.ok) {
+		let message = `Error ${res.status}`;
+		if (text) {
+			try {
+				const parsed = JSON.parse(text) as { error?: string };
+				if (parsed.error) message = parsed.error;
+			} catch {
+				message = text;
+			}
+		}
+		throw new Error(message);
+	}
+	return JSON.parse(text) as T;
+}
+
+export function fetchListings(query: ListingQuery, signal?: AbortSignal): Promise<Listing[]> {
+	const params = new URLSearchParams();
+	if (query.text?.trim()) params.set('text', query.text.trim());
+	if (query.source) params.set('source', query.source);
+	if (query.status) params.set('status', query.status);
+	if (query.filtered !== undefined) params.set('filtered', String(query.filtered));
+	if (query.location?.trim()) params.set('location', query.location.trim());
+	if (query.modality) params.set('modality', query.modality);
+	if (query.with_salary) params.set('with_salary', 'true');
+	if (query.since) params.set('since', query.since);
+	if (query.sort) params.set('sort', query.sort);
+	if (query.limit !== undefined) params.set('limit', String(query.limit));
+	if (query.offset !== undefined) params.set('offset', String(query.offset));
+
+	const qs = params.toString();
+	return request<Listing[]>(qs ? `/api/listings?${qs}` : '/api/listings', { signal });
+}
+
+export function fetchListingDetail(id: number, signal?: AbortSignal): Promise<ListingDetail> {
+	return request<ListingDetail>(`/api/listings/${id}`, { signal });
+}
+
+export function updateListingStatus(
+	id: number,
+	estado: ListingStatus,
+	nota?: string
+): Promise<{ ok: boolean }> {
+	const body: { estado: ListingStatus; nota?: string } = { estado };
+	if (nota !== undefined) body.nota = nota;
+	return request<{ ok: boolean }>(`/api/listings/${id}/estado`, {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify(body)
+	});
+}
+
+export function fetchStats(signal?: AbortSignal): Promise<Stats> {
+	return request<Stats>('/api/stats', { signal });
+}
+
+export function fetchSources(signal?: AbortSignal): Promise<string[]> {
+	return request<string[]>('/api/sources', { signal });
+}
+
+export function triggerRun(profile?: string): Promise<RunResponse> {
+	return request<RunResponse>('/api/run', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify(profile ? { profile } : {})
+	});
+}
