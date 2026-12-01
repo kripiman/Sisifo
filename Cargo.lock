@@ -1289,12 +1289,10 @@ name = "radar"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "axum",
  "clap",
- "mime_guess",
  "radar-core",
+ "radar-server",
  "rmcp",
- "rust-embed",
  "schemars",
  "serde",
  "serde_json",
@@ -1311,6 +1309,20 @@ dependencies = [
  "notify-rust",
  "reqwest",
  "rusqlite",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "radar-server"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "mime_guess",
+ "radar-core",
+ "rust-embed",
  "serde",
  "serde_json",
  "tokio",

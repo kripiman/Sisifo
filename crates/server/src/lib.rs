@@ -117,11 +117,15 @@ pub async fn run(cfg: Config) -> anyhow::Result<()> {
     let bind = cfg.http_bind.clone();
     let listener = tokio::net::TcpListener::bind(&bind).await?;
     eprintln!("radar-empleo en http://{bind}");
+    serve(listener, cfg).await
+}
+
+pub async fn serve(listener: tokio::net::TcpListener, cfg: Config) -> anyhow::Result<()> {
     axum::serve(listener, router(Arc::new(cfg))).await?;
     Ok(())
 }
 
-fn router(state: Arc<Config>) -> Router {
+pub fn router(cfg: Arc<Config>) -> Router {
     Router::new()
         .route("/api/listings", get(list_listings))
         .route("/api/listings/{id}", get(get_listing))
@@ -130,7 +134,7 @@ fn router(state: Arc<Config>) -> Router {
         .route("/api/sources", get(get_sources))
         .route("/api/run", post(post_run))
         .fallback(static_handler)
-        .with_state(state)
+        .with_state(cfg)
 }
 
 async fn list_listings(

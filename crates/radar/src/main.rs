@@ -1,5 +1,4 @@
 mod mcp;
-mod serve;
 
 use std::process::ExitCode;
 
@@ -124,7 +123,7 @@ async fn run() -> Result<ExitCode> {
         }
         Command::Serve => {
             let cfg = Config::from_env()?;
-            serve::run(cfg).await?;
+            radar_server::run(cfg).await?;
             Ok(ExitCode::SUCCESS)
         }
     }
