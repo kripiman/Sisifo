@@ -1,0 +1,125 @@
+use anyhow::{Result, anyhow, bail};
+
+#[derive(Debug, Clone)]
+pub struct Profile {
+    pub name: String,
+    pub queries: Vec<String>,
+    pub locations: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Config {
+    pub db_path: String,
+    pub http_bind: String,
+    pub profiles: Vec<Profile>,
+    pub include_keywords: Vec<String>,
+    pub exclude_keywords: Vec<String>,
+    pub max_years_experience: Option<u32>,
+    pub sources: Vec<String>,
+    pub apify_token: Option<String>,
+    pub telegram_bot_token: Option<String>,
+    pub telegram_chat_id: Option<String>,
+    pub desktop_notify: bool,
+    pub apify_max_items: u32,
+    pub apify_monthly_budget_usd: f64,
+    pub career_pages: Vec<String>,
+    pub obscura_bin: String,
+}
+
+impl Config {
+    pub fn from_env() -> Result<Config> {
+        match dotenvy::dotenv() {
+            Ok(_) => {}
+            Err(dotenvy::Error::Io(e)) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => return Err(anyhow!("error al leer .env: {err}")),
+        }
+
+        let profiles = env_list("PROFILES")
+            .into_iter()
+            .map(|name| {
+                let key = name.to_uppercase();
+                Profile {
+                    queries: env_list(&format!("PROFILE_{key}_QUERIES")),
+                    locations: env_list(&format!("PROFILE_{key}_LOCATIONS")),
+                    name,
+                }
+            })
+            .collect();
+
+        let max_years_experience = match env_opt("MAX_YEARS_EXPERIENCE") {
+            None => None,
+            Some(v) => Some(
+                v.parse::<u32>()
+                    .map_err(|e| anyhow!("MAX_YEARS_EXPERIENCE invalido ({v}): {e}"))?,
+            ),
+        };
+
+        let sources = {
+            let list = env_list("SOURCES");
+            if list.is_empty() {
+                vec!["getonboard".to_string()]
+            } else {
+                list
+            }
+        };
+
+        Ok(Config {
+            db_path: env_opt("DB_PATH").unwrap_or_else(|| "./data/radar.db".to_string()),
+            http_bind: env_opt("HTTP_BIND").unwrap_or_else(|| "127.0.0.1:8787".to_string()),
+            profiles,
+            include_keywords: env_list("INCLUDE_KEYWORDS"),
+            exclude_keywords: env_list("EXCLUDE_KEYWORDS"),
+            max_years_experience,
+            sources,
+            apify_token: env_opt("APIFY_TOKEN"),
+            telegram_bot_token: env_opt("TELEGRAM_BOT_TOKEN"),
+            telegram_chat_id: env_opt("TELEGRAM_CHAT_ID"),
+            desktop_notify: env_bool("DESKTOP_NOTIFY", true)?,
+            apify_max_items: env_parse("APIFY_MAX_ITEMS", 50)?,
+            apify_monthly_budget_usd: env_parse("APIFY_MONTHLY_BUDGET_USD", 5.0)?,
+            career_pages: env_list("CAREER_PAGES"),
+            obscura_bin: env_opt("OBSCURA_BIN").unwrap_or_else(|| "obscura".to_string()),
+        })
+    }
+}
+
+fn env_opt(key: &str) -> Option<String> {
+    std::env::var(key)
+        .ok()
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+}
+
+fn env_list(key: &str) -> Vec<String> {
+    match env_opt(key) {
+        Some(v) => v
+            .split(',')
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect(),
+        None => Vec::new(),
+    }
+}
+
+fn env_bool(key: &str, default: bool) -> Result<bool> {
+    match env_opt(key) {
+        None => Ok(default),
+        Some(v) => match v.to_ascii_lowercase().as_str() {
+            "true" | "1" | "yes" | "si" => Ok(true),
+            "false" | "0" | "no" => Ok(false),
+            _ => bail!("{key} invalido: {v}"),
+        },
+    }
+}
+
+fn env_parse<T: std::str::FromStr>(key: &str, default: T) -> Result<T>
+where
+    T::Err: std::fmt::Display,
+{
+    match env_opt(key) {
+        None => Ok(default),
+        Some(v) => v
+            .parse::<T>()
+            .map_err(|e| anyhow!("{key} invalido ({v}): {e}")),
+    }
+}

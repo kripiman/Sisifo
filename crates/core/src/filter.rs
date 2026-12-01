@@ -1,0 +1,541 @@
+use crate::model::{Listing, Requirements};
+
+pub fn normalize(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut prev_space = true;
+    for ch in s.chars().flat_map(char::to_lowercase) {
+        if ('\u{0300}'..='\u{036f}').contains(&ch) {
+            continue;
+        }
+        if ch.is_whitespace() {
+            if !prev_space {
+                out.push(' ');
+                prev_space = true;
+            }
+            continue;
+        }
+        let mapped = match ch {
+            'á' | 'à' | 'ä' | 'â' => 'a',
+            'é' | 'è' | 'ë' | 'ê' => 'e',
+            'í' | 'ì' | 'ï' | 'î' => 'i',
+            'ó' | 'ò' | 'ö' | 'ô' => 'o',
+            'ú' | 'ù' | 'ü' | 'û' => 'u',
+            'ñ' => 'n',
+            _ => ch,
+        };
+        out.push(mapped);
+        prev_space = false;
+    }
+    if out.ends_with(' ') {
+        out.pop();
+    }
+    out
+}
+
+pub fn group_key(company: Option<&str>, title: &str, region_or_city: Option<&str>) -> String {
+    format!(
+        "{}|{}|{}",
+        normalize(company.unwrap_or("")),
+        normalize(title),
+        normalize(region_or_city.unwrap_or(""))
+    )
+}
+
+pub fn detect_requirements(text: &str) -> Requirements {
+    let norm = normalize(text);
+    detect_requirements_norm(&norm)
+}
+
+fn detect_requirements_norm(norm: &str) -> Requirements {
+    Requirements {
+        driver_license: detect_driver_license(norm),
+        years_experience: detect_years_experience(norm),
+        english: norm.contains("ingles"),
+        degree_required: norm.contains("titulo")
+            && (norm.contains("tecnico")
+                || norm.contains("profesional")
+                || norm.contains("ingenier")),
+        high_altitude: norm.contains("altura geografica")
+            || norm.contains("gran altura")
+            || norm.contains("examen de altura"),
+    }
+}
+
+fn take_chars(s: &str, max_chars: usize) -> &str {
+    match s.char_indices().nth(max_chars) {
+        Some((idx, _)) => &s[..idx],
+        None => s,
+    }
+}
+
+fn take_last_chars(s: &str, max_chars: usize) -> &str {
+    match s.char_indices().rev().nth(max_chars) {
+        Some((idx, ch)) => &s[idx + ch.len_utf8()..],
+        None => s,
+    }
+}
+
+fn detect_driver_license(norm: &str) -> Option<String> {
+    let needle = "licencia";
+    let mut offset = 0;
+    let mut best: Option<u8> = None;
+
+    while let Some(rel) = norm[offset..].find(needle) {
+        let start = offset + rel;
+        let after_start = start + needle.len();
+        offset = after_start;
+
+        let after40 = take_chars(&norm[after_start..], 40);
+        let match_end = ["clase b", " b ", "de conducir"]
+            .into_iter()
+            .filter_map(|pat| after40.find(pat).map(|p| p + pat.len()))
+            .min();
+        let Some(rel_end) = match_end else {
+            continue;
+        };
+
+        let rel_chars = norm[after_start..after_start + rel_end].chars().count();
+        let after80 = take_chars(&norm[after_start..], rel_chars + 80);
+        let before80 = take_last_chars(&norm[..start], 80);
+
+        let rank = if after80.contains("excluyente") || after80.contains("requisito") {
+            3
+        } else if after80.contains("deseable") || before80.contains("deseable") {
+            2
+        } else {
+            1
+        };
+
+        if best.is_none_or(|b| rank > b) {
+            best = Some(rank);
+        }
+    }
+
+    best.map(|r| match r {
+        3 => "excluyente".to_string(),
+        2 => "deseable".to_string(),
+        _ => "mencionada".to_string(),
+    })
+}
+
+fn parse_year_token(tok: &str) -> Option<u32> {
+    let core = tok.trim_matches(|c: char| !c.is_ascii_alphanumeric());
+    if core.is_empty() || core.chars().any(|c| c.is_ascii_alphabetic()) {
+        return None;
+    }
+    if let Some((a, b)) = core.split_once('-') {
+        let na = a.parse::<u32>().ok().filter(|&n| (1..=20).contains(&n));
+        let nb = b.parse::<u32>().ok().filter(|&n| (1..=20).contains(&n));
+        return match (na, nb) {
+            (Some(x), Some(y)) => Some(x.min(y)),
+            (Some(x), None) | (None, Some(x)) => Some(x),
+            (None, None) => None,
+        };
+    }
+    core.parse::<u32>().ok().filter(|&n| (1..=20).contains(&n))
+}
+
+fn detect_years_experience(norm: &str) -> Option<u32> {
+    let tokens: Vec<&str> = norm.split_whitespace().collect();
+    let mut best: Option<u32> = None;
+
+    for (i, tok) in tokens.iter().enumerate() {
+        let word = tok.trim_matches(|c: char| !c.is_ascii_alphanumeric());
+        let matches_year = if word == "anos" {
+            true
+        } else if word == "ano" {
+            let start = i.saturating_sub(4);
+            let end = (i + 4).min(tokens.len());
+            tokens[start..end].iter().any(|t| t.contains("experiencia"))
+        } else {
+            false
+        };
+
+        if !matches_year || i == 0 {
+            continue;
+        }
+
+        // Ignore age requirements like "mayor de 18 anos"
+        if i >= 3 {
+            let prev3 = tokens[i - 3].trim_matches(|c: char| !c.is_ascii_alphanumeric());
+            if matches!(prev3, "mayor" | "mayores" | "edad") {
+                continue;
+            }
+        }
+
+        let Some(mut val) = parse_year_token(tokens[i - 1]) else {
+            continue;
+        };
+
+        if i >= 3 {
+            let sep = tokens[i - 2].trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '-');
+            if matches!(sep, "a" | "y" | "o" | "-") {
+                if let Some(low) = parse_year_token(tokens[i - 3]) {
+                    val = val.min(low);
+                }
+            }
+        }
+
+        best = Some(best.map_or(val, |b| b.min(val)));
+    }
+
+    best
+}
+
+fn is_word_char(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
+fn parse_small_digits(slice: &[char]) -> Option<u32> {
+    let mut val = 0u32;
+    for &c in slice {
+        val = val * 10 + c.to_digit(10)?;
+    }
+    Some(val)
+}
+
+pub fn detect_shift(text: &str) -> Option<String> {
+    let chars: Vec<char> = text.chars().collect();
+    let n = chars.len();
+
+    for i in 0..n {
+        if !chars[i].is_ascii_digit() {
+            continue;
+        }
+        if i > 0 && is_word_char(chars[i - 1]) {
+            continue;
+        }
+        let mut d1_end = i + 1;
+        if d1_end < n && chars[d1_end].is_ascii_digit() {
+            d1_end += 1;
+        }
+        if d1_end < n && chars[d1_end].is_ascii_digit() {
+            continue;
+        }
+        let Some(a) = parse_small_digits(&chars[i..d1_end]) else {
+            continue;
+        };
+        if !(1..=14).contains(&a) {
+            continue;
+        }
+
+        let mut j = d1_end;
+        while j < n && chars[j].is_whitespace() {
+            j += 1;
+        }
+        if j >= n || !matches!(chars[j], 'x' | 'X') {
+            continue;
+        }
+        j += 1;
+        while j < n && chars[j].is_whitespace() {
+            j += 1;
+        }
+        if j >= n || !chars[j].is_ascii_digit() {
+            continue;
+        }
+        let d2_start = j;
+        let mut d2_end = j + 1;
+        if d2_end < n && chars[d2_end].is_ascii_digit() {
+            d2_end += 1;
+        }
+        if d2_end < n && is_word_char(chars[d2_end]) {
+            continue;
+        }
+        let Some(b) = parse_small_digits(&chars[d2_start..d2_end]) else {
+            continue;
+        };
+        if !(1..=14).contains(&b) {
+            continue;
+        }
+        return Some(format!("{a}x{b}"));
+    }
+
+    None
+}
+
+fn contains_word(haystack: &str, needle: &str) -> bool {
+    if needle.is_empty() {
+        return false;
+    }
+    let mut offset = 0;
+    while let Some(rel) = haystack[offset..].find(needle) {
+        let start = offset + rel;
+        let end = start + needle.len();
+        let before_ok = haystack[..start]
+            .chars()
+            .next_back()
+            .is_none_or(|c| !c.is_alphanumeric());
+        let after_ok = haystack[end..]
+            .chars()
+            .next()
+            .is_none_or(|c| !c.is_alphanumeric());
+        if before_ok && after_ok {
+            return true;
+        }
+        let step = haystack[start..].chars().next().map_or(1, char::len_utf8);
+        offset = start + step;
+    }
+    false
+}
+
+fn outside_locations(listing: &Listing, locations: &[String]) -> Option<String> {
+    let norm_locs: Vec<String> = locations
+        .iter()
+        .map(|l| normalize(l))
+        .filter(|l| !l.is_empty())
+        .collect();
+    if norm_locs.is_empty() {
+        return None;
+    }
+
+    let city = listing
+        .city
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let region = listing
+        .region
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let label = city.or(region)?;
+
+    let is_remote = listing
+        .modality
+        .as_deref()
+        .is_some_and(|m| normalize(m) == "remoto");
+    if is_remote && norm_locs.iter().any(|l| l == "remoto") {
+        return None;
+    }
+
+    let place = normalize(&format!("{} {}", city.unwrap_or(""), region.unwrap_or("")));
+    if norm_locs.iter().any(|l| contains_word(&place, l)) {
+        return None;
+    }
+
+    Some(label.to_string())
+}
+
+pub fn apply(
+    listing: &mut Listing,
+    include: &[String],
+    exclude: &[String],
+    max_years: Option<u32>,
+    locations: &[String],
+) {
+    let haystack = normalize(&format!("{} {}", listing.title, listing.description));
+
+    let mut matched = Vec::new();
+    for raw in include {
+        let kw = normalize(raw);
+        if !kw.is_empty() && contains_word(&haystack, &kw) && !matched.contains(&kw) {
+            matched.push(kw);
+        }
+    }
+    listing.matched_keywords = matched;
+
+    listing.requirements = detect_requirements_norm(&haystack);
+    if listing.shift.is_none() {
+        listing.shift = detect_shift(&haystack);
+    }
+
+    listing.filtered = false;
+    listing.filter_reason = None;
+
+    if let Some(kw) = exclude
+        .iter()
+        .map(|k| normalize(k))
+        .find(|kw| !kw.is_empty() && contains_word(&haystack, kw))
+    {
+        listing.filtered = true;
+        listing.filter_reason = Some(format!("excluye: {kw}"));
+    } else if let Some(years) = max_years
+        .zip(listing.requirements.years_experience)
+        .and_then(|(max, years)| (years > max).then_some(years))
+    {
+        listing.filtered = true;
+        listing.filter_reason = Some(format!("experiencia: {years} anos"));
+    } else if let Some(loc) = outside_locations(listing, locations) {
+        listing.filtered = true;
+        listing.filter_reason = Some(format!("fuera de zona: {loc}"));
+    } else if !include.is_empty() && listing.matched_keywords.is_empty() {
+        listing.filtered = true;
+        listing.filter_reason = Some("sin palabras clave".to_string());
+    }
+
+    let loc = listing
+        .region
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+        .or(listing.city.as_deref());
+    listing.group_key = group_key(listing.company.as_deref(), &listing.title, loc);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exclude_keyword_sets_filtered_and_reason() {
+        let mut listing = Listing {
+            title: "Soporte TI Terreno".to_string(),
+            description: "Requiere licencia clase B vigente".to_string(),
+            ..Listing::default()
+        };
+        apply(
+            &mut listing,
+            &["soporte".to_string()],
+            &["licencia clase b".to_string()],
+            None,
+            &[],
+        );
+        assert!(listing.filtered);
+        assert_eq!(
+            listing.filter_reason.as_deref(),
+            Some("excluye: licencia clase b")
+        );
+    }
+
+    #[test]
+    fn include_miss_sets_reason() {
+        let mut listing = Listing {
+            title: "Contador Auditor".to_string(),
+            description: "Cierre contable mensual".to_string(),
+            ..Listing::default()
+        };
+        apply(&mut listing, &["soporte".to_string()], &[], None, &[]);
+        assert!(listing.filtered);
+        assert_eq!(
+            listing.filter_reason.as_deref(),
+            Some("sin palabras clave")
+        );
+    }
+
+    #[test]
+    fn max_years_filters_excess_experience() {
+        let mut listing = Listing {
+            title: "Soporte TI".to_string(),
+            description: "Minimo 4 años de experiencia".to_string(),
+            ..Listing::default()
+        };
+        apply(&mut listing, &["soporte".to_string()], &[], Some(2), &[]);
+        assert!(listing.filtered);
+        assert_eq!(
+            listing.filter_reason.as_deref(),
+            Some("experiencia: 4 anos")
+        );
+    }
+
+    #[test]
+    fn detect_requirements_driver_license_and_years() {
+        let r1 = detect_requirements("Licencia de conducir clase B vigente (excluyente)");
+        assert_eq!(r1.driver_license.as_deref(), Some("excluyente"));
+
+        let r2 = detect_requirements("mínimo 2 a 3 años de experiencia");
+        assert_eq!(r2.years_experience, Some(2));
+
+        let r3 = detect_requirements("deseable licencia clase B");
+        assert_eq!(r3.driver_license.as_deref(), Some("deseable"));
+    }
+
+    #[test]
+    fn detect_shift_patterns() {
+        assert_eq!(detect_shift("turno 7x7").as_deref(), Some("7x7"));
+        assert_eq!(detect_shift("jornada 4 x 3").as_deref(), Some("4x3"));
+        assert_eq!(detect_shift("pantalla 1024x768"), None);
+    }
+
+    #[test]
+    fn accents_normalized_matching() {
+        assert_eq!(normalize("Técnico"), "tecnico");
+        let mut listing = Listing {
+            title: "Soporte Técnico".to_string(),
+            description: "Atención a usuarios".to_string(),
+            ..Listing::default()
+        };
+        apply(&mut listing, &["tecnico".to_string()], &[], None, &[]);
+        assert!(!listing.filtered);
+        assert_eq!(listing.matched_keywords, vec!["tecnico"]);
+    }
+
+    #[test]
+    fn word_boundary_keyword_matching() {
+        let mut no_match = Listing {
+            title: "Analista".to_string(),
+            description: "conocimientos tecnicos".to_string(),
+            ..Listing::default()
+        };
+        apply(&mut no_match, &["noc".to_string()], &[], None, &[]);
+        assert!(no_match.filtered);
+        assert!(no_match.matched_keywords.is_empty());
+
+        let mut noc = Listing {
+            title: "operador NOC".to_string(),
+            ..Listing::default()
+        };
+        apply(&mut noc, &["noc".to_string()], &[], None, &[]);
+        assert!(!noc.filtered);
+        assert_eq!(noc.matched_keywords, vec!["noc"]);
+
+        let mut n1_slash = Listing {
+            title: "soporte n1/n2".to_string(),
+            ..Listing::default()
+        };
+        apply(&mut n1_slash, &["n1".to_string()], &[], None, &[]);
+        assert!(!n1_slash.filtered);
+        assert_eq!(n1_slash.matched_keywords, vec!["n1"]);
+
+        let mut n10 = Listing {
+            title: "soporte n10".to_string(),
+            ..Listing::default()
+        };
+        apply(&mut n10, &["n1".to_string()], &[], None, &[]);
+        assert!(n10.filtered);
+        assert!(n10.matched_keywords.is_empty());
+    }
+
+    #[test]
+    fn location_filter_rules() {
+        let locs = vec!["Antofagasta".to_string(), "remoto".to_string()];
+        let inc = vec!["soporte".to_string()];
+
+        let mut stgo_presencial = Listing {
+            title: "Soporte TI".to_string(),
+            city: Some("Santiago".to_string()),
+            modality: Some("presencial".to_string()),
+            ..Listing::default()
+        };
+        apply(&mut stgo_presencial, &inc, &[], None, &locs);
+        assert!(stgo_presencial.filtered);
+        assert_eq!(
+            stgo_presencial.filter_reason.as_deref(),
+            Some("fuera de zona: Santiago")
+        );
+
+        let mut stgo_remoto = Listing {
+            title: "Soporte TI".to_string(),
+            city: Some("Santiago".to_string()),
+            modality: Some("remoto".to_string()),
+            ..Listing::default()
+        };
+        apply(&mut stgo_remoto, &inc, &[], None, &locs);
+        assert!(!stgo_remoto.filtered);
+
+        let mut antofa_hibrido = Listing {
+            title: "Soporte TI".to_string(),
+            city: Some("Antofagasta".to_string()),
+            modality: Some("hibrido".to_string()),
+            ..Listing::default()
+        };
+        apply(&mut antofa_hibrido, &inc, &[], None, &locs);
+        assert!(!antofa_hibrido.filtered);
+
+        let mut no_city = Listing {
+            title: "Soporte TI".to_string(),
+            modality: Some("presencial".to_string()),
+            ..Listing::default()
+        };
+        apply(&mut no_city, &inc, &[], None, &locs);
+        assert!(!no_city.filtered);
+    }
+}
