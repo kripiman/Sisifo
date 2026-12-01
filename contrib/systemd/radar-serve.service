@@ -1,0 +1,16 @@
+# Mantiene radar serve activo para que la app Android y otros dispositivos de la tailnet accedan a radar.
+# Habilitar con: systemctl --user enable --now radar-serve.service
+
+[Unit]
+Description=radar-empleo servidor web
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.config/radar-empleo
+ExecStart=%h/.cargo/bin/radar serve
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

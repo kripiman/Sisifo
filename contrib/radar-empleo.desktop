@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=radar-empleo
+Comment=Ofertas de soporte TI y mesa de ayuda en Chile
+Exec=radar-app
+Icon=radar-empleo
+Categories=Utility;Office;
+Terminal=false
+StartupWMClass=radar-app

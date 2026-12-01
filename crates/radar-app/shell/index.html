@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="es-CL">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="light dark" />
+		<title>radar-empleo</title>
+		<style>
+			:root {
+				--bg: #f5f7f8;
+				--surface: #ffffff;
+				--surface-subtle: #eef1f3;
+				--border: #d4dce1;
+				--border-strong: #9fb0be;
+				--text: #1a2129;
+				--text-muted: #4e5c68;
+				--accent: #0f766e;
+				--accent-hover: #115e59;
+				--accent-text: #ffffff;
+				--error-bg: #fef2f2;
+				--error-border: #f5c2c0;
+				--error-fg: #991b1b;
+				--radius: 8px;
+				--radius-sm: 6px;
+				--font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+				--font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+				color-scheme: light dark;
+				accent-color: var(--accent);
+			}
+
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--bg: #101418;
+					--surface: #181e24;
+					--surface-subtle: #222a32;
+					--border: #303b46;
+					--border-strong: #4a5a68;
+					--text: #ecf0f3;
+					--text-muted: #9fb0be;
+					--accent: #2dd4bf;
+					--accent-hover: #5eead4;
+					--accent-text: #0b1c1a;
+					--error-bg: #2b1416;
+					--error-border: #6e2b30;
+					--error-fg: #fca5a5;
+				}
+			}
+
+			@supports (color: light-dark(white, black)) {
+				:root {
+					--bg: light-dark(#f5f7f8, #101418);
+					--surface: light-dark(#ffffff, #181e24);
+					--surface-subtle: light-dark(#eef1f3, #222a32);
+					--border: light-dark(#d4dce1, #303b46);
+					--border-strong: light-dark(#9fb0be, #4a5a68);
+					--text: light-dark(#1a2129, #ecf0f3);
+					--text-muted: light-dark(#4e5c68, #9fb0be);
+					--accent: light-dark(#0f766e, #2dd4bf);
+					--accent-hover: light-dark(#115e59, #5eead4);
+					--accent-text: light-dark(#ffffff, #0b1c1a);
+					--error-bg: light-dark(#fef2f2, #2b1416);
+					--error-border: light-dark(#f5c2c0, #6e2b30);
+					--error-fg: light-dark(#991b1b, #fca5a5);
+				}
+			}
+
+			*,
+			*::before,
+			*::after {
+				box-sizing: border-box;
+			}
+
+			[hidden] {
+				display: none !important;
+			}
+
+			html,
+			body {
+				margin: 0;
+				padding: 0;
+				min-height: 100%;
+				background: var(--bg);
+				color: var(--text);
+				font-family: var(--font-sans);
+				font-size: 15px;
+				line-height: 1.5;
+				-webkit-font-smoothing: antialiased;
+			}
+
+			body {
+				display: grid;
+				place-items: center;
+				min-height: 100dvh;
+				padding: 20px;
+			}
+
+			main {
+				width: 100%;
+				max-width: 440px;
+				background: var(--surface);
+				border: 1px solid var(--border);
+				border-radius: var(--radius);
+				padding: 24px;
+			}
+
+			.brand {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				margin-bottom: 18px;
+			}
+
+			.brand-name {
+				font-size: 15px;
+				font-weight: 600;
+				color: var(--text-muted);
+			}
+
+			h1 {
+				margin: 0 0 12px;
+				font-size: 20px;
+				line-height: 1.3;
+				font-weight: 600;
+			}
+
+			p {
+				margin: 0 0 12px;
+			}
+
+			.muted {
+				color: var(--text-muted);
+				font-size: 14px;
+			}
+
+			code {
+				font-family: var(--font-mono);
+				font-size: 0.9em;
+				background: var(--surface-subtle);
+				border: 1px solid var(--border);
+				border-radius: 4px;
+				padding: 1px 5px;
+				overflow-wrap: anywhere;
+			}
+
+			.error-box {
+				margin: 12px 0 16px;
+				padding: 12px 14px;
+				background: var(--error-bg);
+				border: 1px solid var(--error-border);
+				border-radius: var(--radius-sm);
+				color: var(--error-fg);
+				font-family: var(--font-mono);
+				font-size: 13px;
+				overflow-wrap: anywhere;
+				white-space: pre-wrap;
+			}
+
+			.field {
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+				margin-bottom: 16px;
+			}
+
+			label {
+				font-size: 14px;
+				font-weight: 600;
+			}
+
+			input,
+			button {
+				font: inherit;
+			}
+
+			input[type='url'] {
+				width: 100%;
+				min-height: 44px;
+				padding: 10px 12px;
+				background: var(--bg);
+				color: var(--text);
+				border: 1px solid var(--border-strong);
+				border-radius: var(--radius-sm);
+			}
+
+			input[type='url'][aria-invalid='true'] {
+				border-color: var(--error-fg);
+			}
+
+			.form-error {
+				margin: 0;
+				font-size: 14px;
+				color: var(--error-fg);
+				min-height: 1.5em;
+			}
+
+			button {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				min-height: 44px;
+				padding: 10px 16px;
+				border-radius: var(--radius-sm);
+				font-weight: 600;
+				cursor: pointer;
+			}
+
+			.btn-primary {
+				width: 100%;
+				background: var(--accent);
+				color: var(--accent-text);
+				border: 1px solid transparent;
+			}
+
+			.btn-primary:hover {
+				background: var(--accent-hover);
+			}
+
+			.btn-secondary {
+				background: var(--surface-subtle);
+				color: var(--text);
+				border: 1px solid var(--border-strong);
+			}
+
+			.btn-secondary:hover {
+				border-color: var(--accent);
+			}
+
+			.connecting-url {
+				font-family: var(--font-mono);
+				font-size: 14px;
+				overflow-wrap: anywhere;
+				margin-bottom: 18px;
+			}
+
+			:focus-visible {
+				outline: 2px solid var(--accent);
+				outline-offset: 2px;
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				*,
+				*::before,
+				*::after {
+					animation-duration: 0.01ms !important;
+					animation-iteration-count: 1 !important;
+					transition-duration: 0.01ms !important;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<div class="brand">
+				<svg width="24" height="24" viewBox="0 0 1024 1024" aria-hidden="true">
+					<rect width="1024" height="1024" rx="224" fill="#0f766e" />
+					<path
+						d="M 248 580 A 196 196 0 0 1 444 776"
+						fill="none"
+						stroke="#ffffff"
+						stroke-width="64"
+						stroke-linecap="round"
+					/>
+					<path
+						d="M 248 400 A 376 376 0 0 1 624 776"
+						fill="none"
+						stroke="#ffffff"
+						stroke-width="64"
+						stroke-linecap="round"
+					/>
+					<path
+						d="M 248 220 A 556 556 0 0 1 804 776"
+						fill="none"
+						stroke="#ffffff"
+						stroke-width="64"
+						stroke-linecap="round"
+					/>
+					<circle cx="248" cy="776" r="64" fill="#ffffff" />
+				</svg>
+				<span class="brand-name">radar-empleo</span>
+			</div>
+
+			<section id="view-error" hidden>
+				<h1>No se pudo iniciar radar-empleo</h1>
+				<div id="error-message" class="error-box" role="alert" aria-live="assertive"></div>
+				<p class="muted">Revisa <code>~/.config/radar-empleo/.env</code></p>
+			</section>
+
+			<section id="view-connecting" hidden>
+				<h1>Conectando</h1>
+				<p id="connecting-text" class="connecting-url" role="status" aria-live="polite"></p>
+				<button id="change-server" type="button" class="btn-secondary">Cambiar servidor</button>
+			</section>
+
+			<section id="view-setup" hidden>
+				<h1>Conectar servidor</h1>
+				<form id="setup-form" novalidate>
+					<div class="field">
+						<label for="server-url">Dirección de radar en tu PC</label>
+						<input
+							id="server-url"
+							name="server-url"
+							type="url"
+							inputmode="url"
+							autocomplete="url"
+							autocapitalize="off"
+							spellcheck="false"
+							placeholder="https://tu-pc.tu-tailnet.ts.net"
+							aria-describedby="server-help server-msg"
+							required
+						/>
+						<p id="server-help" class="muted">
+							Usa la dirección HTTPS que entrega <code>tailscale serve</code> en el PC.
+						</p>
+						<p id="server-msg" class="form-error" role="status" aria-live="polite"></p>
+					</div>
+					<button type="submit" class="btn-primary">Conectar</button>
+				</form>
+			</section>
+		</main>
+
+		<script>
+			(() => {
+				const STORAGE_KEY = 'radarServer';
+				const params = new URLSearchParams(window.location.search);
+
+				const viewError = document.getElementById('view-error');
+				const errorMessage = document.getElementById('error-message');
+				const viewConnecting = document.getElementById('view-connecting');
+				const connectingText = document.getElementById('connecting-text');
+				const changeServerBtn = document.getElementById('change-server');
+				const viewSetup = document.getElementById('view-setup');
+				const setupForm = document.getElementById('setup-form');
+				const serverInput = document.getElementById('server-url');
+				const serverMsg = document.getElementById('server-msg');
+
+				function readSaved() {
+					try {
+						return (window.localStorage.getItem(STORAGE_KEY) || '').trim();
+					} catch {
+						return '';
+					}
+				}
+
+				function showSetup(initialValue) {
+					viewError.hidden = true;
+					viewConnecting.hidden = true;
+					viewSetup.hidden = false;
+					if (initialValue) {
+						serverInput.value = initialValue;
+					}
+					serverMsg.textContent = '';
+					serverInput.removeAttribute('aria-invalid');
+					serverInput.focus();
+				}
+
+				function setFormError(message) {
+					serverMsg.textContent = message;
+					serverInput.setAttribute('aria-invalid', 'true');
+					serverInput.focus();
+				}
+
+				if (params.has('error')) {
+					errorMessage.textContent = params.get('error') || 'Error desconocido';
+					viewError.hidden = false;
+					return;
+				}
+
+				const saved = readSaved();
+				const forceSetup = params.has('setup');
+
+				if (saved && !forceSetup) {
+					viewConnecting.hidden = false;
+					connectingText.textContent = `Conectando a ${saved}…`;
+					const timer = window.setTimeout(() => {
+						window.location.replace(saved);
+					}, 1500);
+
+					changeServerBtn.addEventListener('click', () => {
+						window.clearTimeout(timer);
+						showSetup(saved);
+					});
+				} else {
+					showSetup(saved);
+				}
+
+				serverInput.addEventListener('input', () => {
+					if (serverInput.getAttribute('aria-invalid') === 'true') {
+						serverMsg.textContent = '';
+						serverInput.removeAttribute('aria-invalid');
+					}
+				});
+
+				setupForm.addEventListener('submit', (event) => {
+					event.preventDefault();
+					const raw = serverInput.value.trim();
+					if (!raw.startsWith('https://')) {
+						setFormError('La dirección debe empezar con https://');
+						return;
+					}
+					const normalized = raw.replace(/\/+$/, '');
+					try {
+						const parsed = new URL(normalized);
+						if (!parsed.hostname) {
+							setFormError('Ingresa una dirección HTTPS válida');
+							return;
+						}
+					} catch {
+						setFormError('Ingresa una dirección HTTPS válida');
+						return;
+					}
+					try {
+						window.localStorage.setItem(STORAGE_KEY, normalized);
+					} catch {
+						setFormError('No se pudo guardar la dirección en el dispositivo');
+						return;
+					}
+					window.location.replace(normalized);
+				});
+			})();
+		</script>
+	</body>
+</html>
