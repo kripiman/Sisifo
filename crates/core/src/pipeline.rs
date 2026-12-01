@@ -48,6 +48,7 @@ pub async fn run(
                         &cfg.exclude_keywords,
                         cfg.max_years_experience,
                         &q.locations,
+                        cfg.exclude_driver_license,
                     );
                     listing.origin = origin.to_string();
                     if db.upsert_listing(listing)? {

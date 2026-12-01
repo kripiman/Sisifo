@@ -322,6 +322,7 @@ pub fn apply(
     exclude: &[String],
     max_years: Option<u32>,
     locations: &[String],
+    exclude_driver_license: bool,
 ) {
     let haystack = normalize(&format!("{} {}", listing.title, listing.description));
 
@@ -349,6 +350,11 @@ pub fn apply(
     {
         listing.filtered = true;
         listing.filter_reason = Some(format!("excluye: {kw}"));
+    } else if exclude_driver_license
+        && listing.requirements.driver_license.as_deref() == Some("excluyente")
+    {
+        listing.filtered = true;
+        listing.filter_reason = Some("licencia de conducir excluyente".to_string());
     } else if let Some(years) = max_years
         .zip(listing.requirements.years_experience)
         .and_then(|(max, years)| (years > max).then_some(years))
@@ -388,6 +394,7 @@ mod tests {
             &["licencia clase b".to_string()],
             None,
             &[],
+            true,
         );
         assert!(listing.filtered);
         assert_eq!(
@@ -403,7 +410,7 @@ mod tests {
             description: "Cierre contable mensual".to_string(),
             ..Listing::default()
         };
-        apply(&mut listing, &["soporte".to_string()], &[], None, &[]);
+        apply(&mut listing, &["soporte".to_string()], &[], None, &[], true);
         assert!(listing.filtered);
         assert_eq!(
             listing.filter_reason.as_deref(),
@@ -418,7 +425,14 @@ mod tests {
             description: "Minimo 4 años de experiencia".to_string(),
             ..Listing::default()
         };
-        apply(&mut listing, &["soporte".to_string()], &[], Some(2), &[]);
+        apply(
+            &mut listing,
+            &["soporte".to_string()],
+            &[],
+            Some(2),
+            &[],
+            true,
+        );
         assert!(listing.filtered);
         assert_eq!(
             listing.filter_reason.as_deref(),
@@ -453,7 +467,7 @@ mod tests {
             description: "Atención a usuarios".to_string(),
             ..Listing::default()
         };
-        apply(&mut listing, &["tecnico".to_string()], &[], None, &[]);
+        apply(&mut listing, &["tecnico".to_string()], &[], None, &[], true);
         assert!(!listing.filtered);
         assert_eq!(listing.matched_keywords, vec!["tecnico"]);
     }
@@ -465,7 +479,7 @@ mod tests {
             description: "conocimientos tecnicos".to_string(),
             ..Listing::default()
         };
-        apply(&mut no_match, &["noc".to_string()], &[], None, &[]);
+        apply(&mut no_match, &["noc".to_string()], &[], None, &[], true);
         assert!(no_match.filtered);
         assert!(no_match.matched_keywords.is_empty());
 
@@ -473,7 +487,7 @@ mod tests {
             title: "operador NOC".to_string(),
             ..Listing::default()
         };
-        apply(&mut noc, &["noc".to_string()], &[], None, &[]);
+        apply(&mut noc, &["noc".to_string()], &[], None, &[], true);
         assert!(!noc.filtered);
         assert_eq!(noc.matched_keywords, vec!["noc"]);
 
@@ -481,7 +495,7 @@ mod tests {
             title: "soporte n1/n2".to_string(),
             ..Listing::default()
         };
-        apply(&mut n1_slash, &["n1".to_string()], &[], None, &[]);
+        apply(&mut n1_slash, &["n1".to_string()], &[], None, &[], true);
         assert!(!n1_slash.filtered);
         assert_eq!(n1_slash.matched_keywords, vec!["n1"]);
 
@@ -489,7 +503,7 @@ mod tests {
             title: "soporte n10".to_string(),
             ..Listing::default()
         };
-        apply(&mut n10, &["n1".to_string()], &[], None, &[]);
+        apply(&mut n10, &["n1".to_string()], &[], None, &[], true);
         assert!(n10.filtered);
         assert!(n10.matched_keywords.is_empty());
     }
@@ -505,7 +519,7 @@ mod tests {
             modality: Some("presencial".to_string()),
             ..Listing::default()
         };
-        apply(&mut stgo_presencial, &inc, &[], None, &locs);
+        apply(&mut stgo_presencial, &inc, &[], None, &locs, true);
         assert!(stgo_presencial.filtered);
         assert_eq!(
             stgo_presencial.filter_reason.as_deref(),
@@ -518,7 +532,7 @@ mod tests {
             modality: Some("remoto".to_string()),
             ..Listing::default()
         };
-        apply(&mut stgo_remoto, &inc, &[], None, &locs);
+        apply(&mut stgo_remoto, &inc, &[], None, &locs, true);
         assert!(!stgo_remoto.filtered);
 
         let mut antofa_hibrido = Listing {
@@ -527,7 +541,7 @@ mod tests {
             modality: Some("hibrido".to_string()),
             ..Listing::default()
         };
-        apply(&mut antofa_hibrido, &inc, &[], None, &locs);
+        apply(&mut antofa_hibrido, &inc, &[], None, &locs, true);
         assert!(!antofa_hibrido.filtered);
 
         let mut no_city = Listing {
@@ -535,7 +549,42 @@ mod tests {
             modality: Some("presencial".to_string()),
             ..Listing::default()
         };
-        apply(&mut no_city, &inc, &[], None, &locs);
+        apply(&mut no_city, &inc, &[], None, &locs, true);
         assert!(!no_city.filtered);
+    }
+
+    #[test]
+    fn driver_license_filter_rules() {
+        let inc = vec!["soporte".to_string()];
+
+        let mut desirable = Listing {
+            title: "Soporte TI".to_string(),
+            description: "Licencia B deseable".to_string(),
+            ..Listing::default()
+        };
+        apply(&mut desirable, &inc, &[], None, &[], true);
+        assert!(!desirable.filtered);
+        assert_eq!(desirable.filter_reason, None);
+
+        let mut required = Listing {
+            title: "Soporte TI".to_string(),
+            description: "Licencia de conducir clase B vigente (excluyente)".to_string(),
+            ..Listing::default()
+        };
+        apply(&mut required, &inc, &[], None, &[], true);
+        assert!(required.filtered);
+        assert_eq!(
+            required.filter_reason.as_deref(),
+            Some("licencia de conducir excluyente")
+        );
+
+        let mut allowed = Listing {
+            title: "Soporte TI".to_string(),
+            description: "Licencia de conducir clase B vigente (excluyente)".to_string(),
+            ..Listing::default()
+        };
+        apply(&mut allowed, &inc, &[], None, &[], false);
+        assert!(!allowed.filtered);
+        assert_eq!(allowed.filter_reason, None);
     }
 }

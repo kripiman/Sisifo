@@ -1,0 +1,174 @@
+# radar-empleo-cl
+
+Junta ofertas de soporte TI y mesa de ayuda de varios portales chilenos y páginas de empleo de empresas en una base de datos SQLite local, las filtra según tu perfil y te avisa cuando aparecen nuevas. Las ofertas descartadas no se borran: quedan guardadas y visibles con el motivo del descarte.
+
+## Fuentes
+
+| Fuente | Identificador | Método | Estado |
+| --- | --- | --- | --- |
+| Get on Board | `getonboard` | API pública | Activa |
+| Páginas de empleo de empresas | `career` | Extracción con `obscura` | Activa |
+| Computrabajo | - | Apify | Próximamente |
+| Trabajando.cl | - | Apify | Próximamente |
+| ChileTrabajos | - | Apify | Próximamente |
+| BNE | - | Apify | Próximamente |
+
+## Requisitos
+
+- Rust con soporte para edition 2024.
+- Node.js 20 o superior (solo para compilar el frontend en `web/`).
+- [obscura](https://github.com/h4ckf0r0day/obscura) en `PATH` (o configurado en `OBSCURA_BIN`) si usas la fuente `career`.
+
+## Instalación
+
+```bash
+git clone <url-del-repositorio>
+cd radar-empleo-cl
+cp .env.example .env
+cd web && npm ci && npm run build
+cd ..
+cargo install --path crates/radar
+```
+
+El frontend compilado en `web/build` se embebe dentro del binario `radar` al compilarlo.
+
+## Configuración
+
+Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben ir entre comillas dobles (por ejemplo, `INCLUDE_KEYWORDS="soporte,mesa de ayuda"`).
+
+| Variable | Descripción |
+| --- | --- |
+| `APIFY_TOKEN` | Token de API de Apify (opcional, para fuentes futuras). |
+| `TELEGRAM_BOT_TOKEN` | Token del bot de Telegram para avisos (opcional). |
+| `TELEGRAM_CHAT_ID` | ID del chat de Telegram que recibe los avisos (opcional). |
+| `DESKTOP_NOTIFY` | Activa notificaciones de escritorio (`true` por defecto). |
+| `DB_PATH` | Ruta al archivo SQLite (`./data/radar.db` por defecto). |
+| `HTTP_BIND` | Dirección y puerto de `radar serve` (`127.0.0.1:8787` por defecto). |
+| `PROFILES` | Lista de nombres de perfiles separados por coma. |
+| `PROFILE_<NOMBRE>_QUERIES` | Términos de búsqueda del perfil `<NOMBRE>`, separados por coma. |
+| `PROFILE_<NOMBRE>_LOCATIONS` | Ciudades, regiones o `remoto` aceptadas por el perfil `<NOMBRE>`. |
+| `INCLUDE_KEYWORDS` | Palabras clave requeridas; si está definida, la oferta debe incluir al menos una. |
+| `EXCLUDE_KEYWORDS` | Palabras o frases que descartan la oferta si aparecen en título o descripción. |
+| `EXCLUDE_DRIVER_LICENSE` | Descarta ofertas con licencia de conducir excluyente (`true` por defecto); si es deseable o solo mencionada queda visible. |
+| `MAX_YEARS_EXPERIENCE` | Máximo de años de experiencia aceptados (opcional). |
+| `SOURCES` | Fuentes activas separadas por coma (`getonboard` por defecto; ej. `getonboard,career`). |
+| `APIFY_MAX_ITEMS` | Límite de ítems por ejecución de Apify (`50` por defecto). |
+| `APIFY_MONTHLY_BUDGET_USD` | Tope mensual en USD para Apify (`5` por defecto). |
+| `CAREER_PAGES` | URLs de páginas de empleo de empresas separadas por coma para la fuente `career`. |
+| `OBSCURA_BIN` | Binario o ruta a `obscura` (`obscura` por defecto). |
+
+### Perfiles y ubicaciones
+
+Define los perfiles en `PROFILES` (por ejemplo, `PROFILES=soporte,noc`) y luego sus variables en mayúsculas: `PROFILE_SOPORTE_QUERIES`, `PROFILE_SOPORTE_LOCATIONS`, `PROFILE_NOC_QUERIES`, `PROFILE_NOC_LOCATIONS`. Sin `--profile`, `radar run` combina las consultas y ubicaciones de todos los perfiles.
+
+En ubicaciones, incluir `remoto` acepta cualquier oferta con modalidad remota sin importar la ciudad. Si una oferta no indica ciudad ni región, no se descarta por zona.
+
+### Motivos de descarte
+
+El filtro evalúa las reglas en este orden y guarda el primer motivo que aplica:
+
+- `excluye: <palabra>`: el título o la descripción contiene una entrada de `EXCLUDE_KEYWORDS`.
+- `licencia de conducir excluyente`: se detectó licencia clase B como requisito excluyente y `EXCLUDE_DRIVER_LICENSE=true`.
+- `experiencia: <N> anos`: los años mínimos de experiencia detectados superan `MAX_YEARS_EXPERIENCE`.
+- `fuera de zona: <ubicacion>`: la ciudad o región informada no coincide con las ubicaciones del perfil ni aplica `remoto`.
+- `sin palabras clave`: `INCLUDE_KEYWORDS` tiene valores y ninguno aparece como palabra completa en título o descripción.
+
+## Uso
+
+Ejecutar búsqueda y guardar ofertas en la base local:
+
+```bash
+radar run
+radar run --profile soporte
+radar run --notify
+```
+
+Levantar la interfaz web local:
+
+```bash
+radar serve
+```
+
+Abre `http://127.0.0.1:8787` en el navegador (o la dirección definida en `HTTP_BIND`). Atajos de teclado en la lista:
+
+- `j` / `k`: mover el foco a la oferta siguiente o anterior.
+- `Enter`: abrir el detalle de la oferta enfocada.
+- `p`: marcar como postulada.
+- `d`: marcar como descartada.
+- `v`: marcar como vista.
+- `/`: enfocar el buscador.
+
+Probar notificaciones configuradas (escritorio y Telegram):
+
+```bash
+radar notify-test
+```
+
+### Servidor MCP
+
+Para exponer la base y las búsquedas como herramientas MCP por stdio:
+
+```bash
+claude mcp add radar -- radar mcp
+```
+
+Herramientas disponibles:
+
+- `buscar_ofertas`: busca ofertas guardadas por texto, fuente, estado, filtro, ubicación, modalidad, sueldo, fecha y orden.
+- `ver_oferta`: devuelve el detalle completo de una oferta por ID y sus duplicados en otras fuentes.
+- `ejecutar_busqueda`: ejecuta una búsqueda en vivo con perfil, consultas, ubicaciones o fuentes opcionales y guarda las nuevas.
+- `marcar_estado`: cambia el estado de una oferta (`nueva`, `vista`, `postulada`, `descartada`, `entrevista`) y guarda una nota opcional.
+- `resumen`: entrega totales por estado y fuente, gasto mensual de Apify y fecha de la última ejecución.
+
+## Telegram
+
+1. Abre `@BotFather` en Telegram, ejecuta `/newbot` y copia el token generado en `TELEGRAM_BOT_TOKEN`.
+2. Envíale un mensaje cualquiera a tu bot desde tu cuenta.
+3. Abre en el navegador `https://api.telegram.org/bot<TOKEN>/getUpdates` reemplazando `<TOKEN>` por tu token.
+4. Copia el valor numérico de `message.chat.id` en `TELEGRAM_CHAT_ID`.
+5. Verifica con `radar notify-test`.
+
+## Ejecución diaria con systemd
+
+Los archivos en `contrib/systemd/` ejecutan `radar run --notify` todos los días a las 08:00 con un retardo aleatorio de hasta 10 minutos.
+
+```bash
+cargo install --path crates/radar
+mkdir -p ~/.config/radar-empleo ~/.config/systemd/user
+cp .env ~/.config/radar-empleo/.env
+cp contrib/systemd/radar.service contrib/systemd/radar.timer ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now radar.timer
+```
+
+Las rutas relativas en `DB_PATH` se resuelven dentro de `~/.config/radar-empleo`.
+
+Para revisar el timer y los logs:
+
+```bash
+systemctl --user list-timers
+journalctl --user -u radar.service
+```
+
+## Desarrollo
+
+Pruebas en Rust:
+
+```bash
+cargo test
+```
+
+Frontend en modo desarrollo (Vite redirige `/api` hacia `http://127.0.0.1:8787`, por lo que conviene tener `radar serve` corriendo en otra terminal):
+
+```bash
+cd web && npm run dev
+```
+
+Verificación de tipos del frontend:
+
+```bash
+cd web && npm run check
+```
+
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE).
