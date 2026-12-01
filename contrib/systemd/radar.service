@@ -1,0 +1,16 @@
+# Instalacion:
+#   cargo install --path crates/radar
+#   mkdir -p ~/.config/radar-empleo ~/.config/systemd/user
+#   cp .env ~/.config/radar-empleo/.env
+#   cp contrib/systemd/radar.service contrib/systemd/radar.timer ~/.config/systemd/user/
+#   systemctl --user daemon-reload && systemctl --user enable --now radar.timer
+# Nota: las rutas relativas en DB_PATH se resuelven dentro de WorkingDirectory.
+
+[Unit]
+Description=radar-empleo-cl
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.config/radar-empleo
+ExecStart=%h/.cargo/bin/radar run --notify

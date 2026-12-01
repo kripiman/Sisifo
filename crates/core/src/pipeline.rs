@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::time::Duration;
 
 use anyhow::Result;
@@ -31,7 +32,12 @@ pub async fn run(
 
     for source in &cfg.sources {
         let started_at = Utc::now().to_rfc3339();
-        match sources::fetch(source, cfg, q, &http).await {
+        let known = if source == "career" {
+            db.known_urls("career:")?
+        } else {
+            HashSet::new()
+        };
+        match sources::fetch(source, cfg, q, &http, &known).await {
             Ok(mut listings) => {
                 let total = listings.len();
                 let mut new_count = 0usize;

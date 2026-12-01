@@ -1,0 +1,17 @@
+# Instalacion:
+#   cargo install --path crates/radar
+#   mkdir -p ~/.config/radar-empleo ~/.config/systemd/user
+#   cp .env ~/.config/radar-empleo/.env
+#   cp contrib/systemd/radar.service contrib/systemd/radar.timer ~/.config/systemd/user/
+#   systemctl --user daemon-reload && systemctl --user enable --now radar.timer
+
+[Unit]
+Description=Ejecucion diaria de radar-empleo-cl
+
+[Timer]
+OnCalendar=*-*-* 08:00
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

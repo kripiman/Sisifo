@@ -1,4 +1,7 @@
+pub mod career;
 pub mod getonboard;
+
+use std::collections::HashSet;
 
 use anyhow::{Result, bail};
 
@@ -33,12 +36,14 @@ impl SearchQuery {
 
 pub async fn fetch(
     source: &str,
-    _cfg: &Config,
+    cfg: &Config,
     q: &SearchQuery,
     http: &reqwest::Client,
+    known_urls: &HashSet<String>,
 ) -> Result<Vec<Listing>> {
     match source {
         "getonboard" => getonboard::fetch(q, http).await,
+        "career" => career::fetch(cfg, known_urls).await,
         other => bail!("fuente desconocida: {other}"),
     }
 }

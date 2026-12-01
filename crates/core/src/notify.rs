@@ -1,0 +1,247 @@
+use std::time::Duration;
+
+use crate::config::Config;
+use crate::model::Listing;
+
+const DESKTOP_MAX_LINES: usize = 5;
+const TELEGRAM_MAX_LINES: usize = 15;
+const TELEGRAM_MAX_CHARS: usize = 4000;
+
+pub async fn notify(cfg: &Config, new: &[Listing]) -> Vec<String> {
+    if new.is_empty() {
+        return Vec::new();
+    }
+
+    let mut errors = Vec::new();
+
+    if cfg.desktop_notify {
+        let summary = format!("radar-empleo: {} ofertas nuevas", new.len());
+        let body = new
+            .iter()
+            .take(DESKTOP_MAX_LINES)
+            .map(format_desktop_line)
+            .collect::<Vec<_>>()
+            .join("\n");
+
+        let res = tokio::task::spawn_blocking(move || {
+            notify_rust::Notification::new()
+                .summary(&summary)
+                .body(&body)
+                .show()
+                .map(|_| ())
+                .map_err(|e| e.to_string())
+        })
+        .await;
+
+        match res {
+            Ok(Ok(())) => {}
+            Ok(Err(err)) => errors.push(format!("escritorio: {err}")),
+            Err(err) => errors.push(format!("escritorio: {err}")),
+        }
+    }
+
+    if let (Some(token), Some(chat_id)) = (&cfg.telegram_bot_token, &cfg.telegram_chat_id) {
+        if let Err(err) = send_telegram(token, chat_id, new).await {
+            errors.push(err);
+        }
+    }
+
+    errors
+}
+
+async fn send_telegram(token: &str, chat_id: &str, new: &[Listing]) -> Result<(), String> {
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(20))
+        .build()
+        .map_err(|e| format!("telegram: {}", e.without_url()))?;
+
+    let url = format!("https://api.telegram.org/bot{token}/sendMessage");
+    let payload = serde_json::json!({
+        "chat_id": chat_id,
+        "text": telegram_text(new),
+        "parse_mode": "HTML",
+        "disable_web_page_preview": true,
+    });
+
+    // Strip URL and redact token so reqwest transport errors never leak the bot secret.
+    let resp = client.post(&url).json(&payload).send().await.map_err(|e| {
+        let msg = e.without_url().to_string().replace(token, "[oculto]");
+        format!("telegram: {msg}")
+    })?;
+
+    let status = resp.status();
+    if !status.is_success() {
+        let body = resp
+            .text()
+            .await
+            .unwrap_or_default()
+            .replace(token, "[oculto]");
+        return Err(format!("telegram: HTTP {} {body}", status.as_u16()));
+    }
+
+    Ok(())
+}
+
+pub fn escape_html(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for ch in s.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+pub fn telegram_text(new: &[Listing]) -> String {
+    let mut out = format!("<b>{} ofertas nuevas</b>", new.len());
+    let mut out_chars = out.chars().count();
+    let mut shown = 0usize;
+
+    for (idx, listing) in new.iter().take(TELEGRAM_MAX_LINES).enumerate() {
+        let line = format_telegram_line(listing);
+        let line_chars = 1 + line.chars().count();
+        let remaining_after = new.len() - (idx + 1);
+        let suffix_chars = if remaining_after > 0 {
+            1 + format!("…y {remaining_after} más").chars().count()
+        } else {
+            0
+        };
+        if out_chars + line_chars + suffix_chars > TELEGRAM_MAX_CHARS {
+            break;
+        }
+        out.push('\n');
+        out.push_str(&line);
+        out_chars += line_chars;
+        shown += 1;
+    }
+
+    let remaining = new.len().saturating_sub(shown);
+    if remaining > 0 {
+        let suffix = format!("\n…y {remaining} más");
+        if out_chars + suffix.chars().count() <= TELEGRAM_MAX_CHARS {
+            out.push_str(&suffix);
+        }
+    }
+
+    out
+}
+
+fn format_desktop_line(l: &Listing) -> String {
+    let company = l.company.as_deref().map(str::trim).filter(|s| !s.is_empty());
+    let city = l
+        .city
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .or_else(|| l.region.as_deref().map(str::trim).filter(|s| !s.is_empty()));
+
+    match (company, city) {
+        (Some(c), Some(ci)) => format!("{} — {c} ({ci})", l.title),
+        (Some(c), None) => format!("{} — {c}", l.title),
+        (None, Some(ci)) => format!("{} ({ci})", l.title),
+        (None, None) => l.title.clone(),
+    }
+}
+
+fn format_telegram_line(l: &Listing) -> String {
+    let mut line = format!(
+        "• <a href=\"{}\">{}</a>",
+        escape_html(&l.url),
+        escape_html(&l.title)
+    );
+
+    let mut meta = Vec::new();
+    if let Some(c) = l.company.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        meta.push(escape_html(c));
+    }
+    if let Some(ci) = l
+        .city
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .or_else(|| l.region.as_deref().map(str::trim).filter(|s| !s.is_empty()))
+    {
+        meta.push(escape_html(ci));
+    }
+    if let Some(sal) = format_salary_short(l) {
+        meta.push(escape_html(&sal));
+    }
+
+    if !meta.is_empty() {
+        line.push_str(" — ");
+        line.push_str(&meta.join(" · "));
+    }
+    line
+}
+
+fn format_salary_short(l: &Listing) -> Option<String> {
+    let range = match (l.salary_min, l.salary_max) {
+        (Some(min), Some(max)) if min != max => format!("{min}-{max}"),
+        (Some(min), _) => format!("{min}"),
+        (None, Some(max)) => format!("{max}"),
+        (None, None) => return None,
+    };
+    match l
+        .salary_currency
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        Some(cur) => Some(format!("{cur} {range}")),
+        None => Some(range),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample(title: &str) -> Listing {
+        Listing {
+            title: title.to_string(),
+            url: "https://example.com/job?a=1&b=2".to_string(),
+            company: Some("Acme & Co".to_string()),
+            city: Some("Antofagasta".to_string()),
+            salary_min: Some(1100),
+            salary_max: Some(1300),
+            salary_currency: Some("USD".to_string()),
+            ..Listing::default()
+        }
+    }
+
+    #[test]
+    fn escape_html_replaces_reserved_chars() {
+        assert_eq!(
+            escape_html("A & B <tag> \"quoted\""),
+            "A &amp; B &lt;tag&gt; &quot;quoted&quot;"
+        );
+        assert_eq!(escape_html("Soporte TI"), "Soporte TI");
+    }
+
+    #[test]
+    fn telegram_text_formats_and_escapes() {
+        let text = telegram_text(&[sample("Soporte <N1>")]);
+        assert_eq!(
+            text,
+            "<b>1 ofertas nuevas</b>\n• <a href=\"https://example.com/job?a=1&amp;b=2\">Soporte &lt;N1&gt;</a> — Acme &amp; Co · Antofagasta · USD 1100-1300"
+        );
+    }
+
+    #[test]
+    fn telegram_text_caps_lines_and_4000_chars() {
+        let many: Vec<Listing> = (0..18).map(|i| sample(&format!("Oferta {i}"))).collect();
+        let text_many = telegram_text(&many);
+        assert!(text_many.ends_with("\n…y 3 más"));
+        assert!(text_many.chars().count() <= TELEGRAM_MAX_CHARS);
+
+        let long_title = "X".repeat(500);
+        let long_list: Vec<Listing> = (0..15).map(|_| sample(&long_title)).collect();
+        let text_long = telegram_text(&long_list);
+        assert!(text_long.chars().count() <= TELEGRAM_MAX_CHARS);
+        assert!(text_long.contains("…y "));
+    }
+}

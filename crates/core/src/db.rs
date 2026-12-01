@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::path::Path;
 
 use anyhow::{Result, anyhow};
@@ -451,6 +452,18 @@ impl Db {
         )?;
         Ok(total)
     }
+
+    pub fn known_urls(&self, source_prefix: &str) -> Result<HashSet<String>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT url FROM listings WHERE source LIKE (?1 || '%')")?;
+        let rows = stmt.query_map(params![source_prefix], |r| r.get::<_, String>(0))?;
+        let mut out = HashSet::new();
+        for row in rows {
+            out.insert(row?);
+        }
+        Ok(out)
+    }
 }
 
 fn row_to_listing(row: &Row<'_>) -> rusqlite::Result<Listing> {
@@ -828,6 +841,35 @@ mod tests {
             db.sources().unwrap(),
             vec!["bne".to_string(), "getonboard".to_string()]
         );
+
+        drop(db);
+        cleanup_db(&path);
+    }
+
+    #[test]
+    fn known_urls_filters_by_prefix() {
+        let path = temp_db_path("known_urls");
+        let db = Db::open(&path).unwrap();
+
+        let mut c1 = sample_listing("c1", false);
+        c1.source = "career:www.ucn.cl".to_string();
+        c1.url = "https://www.ucn.cl/concurso-1".to_string();
+
+        let mut c2 = sample_listing("c2", false);
+        c2.source = "career:grafton.amandahr.ai".to_string();
+        c2.url = "https://grafton.amandahr.ai/apply/2".to_string();
+
+        let gob = sample_listing("g1", false);
+
+        db.upsert_listing(&c1).unwrap();
+        db.upsert_listing(&c2).unwrap();
+        db.upsert_listing(&gob).unwrap();
+
+        let urls = db.known_urls("career:").unwrap();
+        assert_eq!(urls.len(), 2);
+        assert!(urls.contains("https://www.ucn.cl/concurso-1"));
+        assert!(urls.contains("https://grafton.amandahr.ai/apply/2"));
+        assert!(!urls.contains(&gob.url));
 
         drop(db);
         cleanup_db(&path);
