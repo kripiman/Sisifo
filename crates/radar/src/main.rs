@@ -5,8 +5,9 @@ use std::process::ExitCode;
 use anyhow::{Result, bail};
 use clap::{Parser, Subcommand};
 use mcp::RadarMcp;
+use radar_core::agents;
 use radar_core::config::Config;
-use radar_core::db::Db;
+use radar_core::db::{Db, Reasignacion};
 use radar_core::model::Listing;
 use radar_core::notify;
 use radar_core::pipeline;
@@ -31,6 +32,8 @@ enum Command {
     NotifyTest,
     Mcp,
     Serve,
+    /// Recalcula URL e ID de las ofertas traidas por agentes y fusiona repetidas
+    Canonicalizar,
 }
 
 #[tokio::main]
@@ -124,6 +127,37 @@ async fn run() -> Result<ExitCode> {
         Command::Serve => {
             let cfg = Config::from_env()?;
             radar_server::run(cfg).await?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Canonicalizar => {
+            let cfg = Config::from_env()?;
+            let filas = Db::open(&cfg.db_path)?.filas_agente()?;
+            let http = agents::cliente_verificacion()?;
+
+            let mut destinos = Vec::with_capacity(filas.len());
+            for fila in &filas {
+                let final_url = agents::resolver_url(&http, &fila.url)
+                    .await
+                    .unwrap_or_else(|| fila.url.clone());
+                let (url, id) = agents::destino_canonico(&fila.source, &fila.url, &final_url);
+                destinos.push((fila.id, url, id));
+            }
+
+            let mut db = Db::open(&cfg.db_path)?;
+            let mut actualizadas = 0usize;
+            let mut fusionadas = 0usize;
+            for (id, url, nuevo_id) in &destinos {
+                match db.reasignar_id(*id, url, nuevo_id)? {
+                    Reasignacion::SinCambio => {}
+                    Reasignacion::Actualizada => actualizadas += 1,
+                    Reasignacion::Fusionada => fusionadas += 1,
+                }
+            }
+
+            println!(
+                "{} revisadas, {actualizadas} actualizadas, {fusionadas} fusionadas",
+                filas.len()
+            );
             Ok(ExitCode::SUCCESS)
         }
     }

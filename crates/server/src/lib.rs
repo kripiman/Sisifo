@@ -450,7 +450,18 @@ async fn post_agentes_buscar(
         let cfg = state_bg.cfg.clone();
         let started = inicio.clone();
         let work = async move {
-            let listings = agents::buscar(&cfg, agente, &q, log).await?;
+            let db_path = cfg.db_path.clone();
+            let (conocidas, desde) = tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
+                let db = Db::open(&db_path)?;
+                Ok((
+                    db.conocidas_agente(agents::CONOCIDAS_DIAS, agents::CONOCIDAS_MAX)?,
+                    db.ultima_busqueda_agente()?,
+                ))
+            })
+            .await
+            .map_err(|e| anyhow!("error consultando conocidas: {e}"))??;
+            let listings =
+                agents::buscar(&cfg, agente, &q, &conocidas, desde.as_deref(), log).await?;
             let origin = format!("agente-{}", agente.nombre());
             let locations = q.locations.clone();
             tokio::task::spawn_blocking(move || -> anyhow::Result<(usize, usize)> {
