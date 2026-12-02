@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use anyhow::{Result, anyhow, bail};
 
 #[derive(Debug, Clone)]
@@ -25,6 +27,9 @@ pub struct Config {
     pub apify_monthly_budget_usd: f64,
     pub career_pages: Vec<String>,
     pub obscura_bin: String,
+    pub claude_bin: String,
+    pub agy_bin: String,
+    pub repo_dir: Option<PathBuf>,
 }
 
 impl Config {
@@ -81,6 +86,9 @@ impl Config {
             apify_monthly_budget_usd: env_parse("APIFY_MONTHLY_BUDGET_USD", 5.0)?,
             career_pages: env_list("CAREER_PAGES"),
             obscura_bin: env_opt("OBSCURA_BIN").unwrap_or_else(|| "obscura".to_string()),
+            claude_bin: env_opt("CLAUDE_BIN").unwrap_or_else(|| "claude".to_string()),
+            agy_bin: env_opt("AGY_BIN").unwrap_or_else(|| "agy".to_string()),
+            repo_dir: env_opt("REPO_DIR").map(PathBuf::from),
         })
     }
 }
