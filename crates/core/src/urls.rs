@@ -144,21 +144,24 @@ fn host_es(host: &str, dominio: &str) -> bool {
             .is_some_and(|pref| pref.ends_with('.'))
 }
 
+/// (dominio, alias en `fuente`, portal). `chiletrabajos` va antes que `trabajando`.
+const PORTALES: [(&str, &str, &str); 8] = [
+    ("indeed.com", "indeed", "indeed"),
+    ("linkedin.com", "linkedin", "linkedinjobs"),
+    ("laborum.cl", "laborum", "laborum"),
+    ("computrabajo.com", "computrabajo", "computrabajo"),
+    ("chiletrabajos.cl", "chiletrabajos", "chiletrabajos"),
+    ("trabajando.cl", "trabajando", "trabajandocl"),
+    ("bne.cl", "bne", "bne"),
+    ("empleospublicos.cl", "empleospublicos", "empleospublicos"),
+];
+
 pub(crate) fn portal_desde(fuente: &str, url: &str) -> String {
     if let Ok(parsed) = reqwest::Url::parse(url.trim()) {
         if let Some(raw_host) = parsed.host_str() {
             let lowered = raw_host.trim_end_matches('.').to_ascii_lowercase();
             let host = lowered.strip_prefix("www.").unwrap_or(&lowered);
-            for (dominio, portal) in [
-                ("indeed.com", "indeed"),
-                ("linkedin.com", "linkedinjobs"),
-                ("laborum.cl", "laborum"),
-                ("computrabajo.com", "computrabajo"),
-                ("trabajando.cl", "trabajandocl"),
-                ("chiletrabajos.cl", "chiletrabajos"),
-                ("bne.cl", "bne"),
-                ("empleospublicos.cl", "empleospublicos"),
-            ] {
+            for (dominio, _, portal) in PORTALES {
                 if host_es(host, dominio) {
                     return portal.to_string();
                 }
@@ -173,16 +176,7 @@ pub(crate) fn portal_desde(fuente: &str, url: &str) -> String {
     if norm.is_empty() {
         return "agente".to_string();
     }
-    for (clave, portal) in [
-        ("indeed", "indeed"),
-        ("linkedin", "linkedinjobs"),
-        ("laborum", "laborum"),
-        ("computrabajo", "computrabajo"),
-        ("chiletrabajos", "chiletrabajos"),
-        ("trabajando", "trabajandocl"),
-        ("bne", "bne"),
-        ("empleospublicos", "empleospublicos"),
-    ] {
+    for (_, clave, portal) in PORTALES {
         if norm.contains(clave) {
             return portal.to_string();
         }

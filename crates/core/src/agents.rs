@@ -8,7 +8,8 @@ use chrono::{NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
-use tokio::process::Command;
+use tokio::process::{ChildStderr, Command};
+use tokio::task::JoinHandle;
 
 use crate::config::Config;
 use crate::db::Conocida;
@@ -230,17 +231,21 @@ pub fn comando_buscar(cfg: &Config, agente: Agente, prompt: &str) -> Command {
             ]);
         }
     }
+    cmd.current_dir(std::env::temp_dir());
+    aislar(&mut cmd);
+    cmd
+}
+
+fn aislar(cmd: &mut Command) {
     cmd.stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true)
-        .current_dir(std::env::temp_dir())
         .env_remove("TELEGRAM_BOT_TOKEN")
         .env_remove("TELEGRAM_CHAT_ID")
         .env_remove("APIFY_TOKEN");
     #[cfg(unix)]
     cmd.process_group(0);
-    cmd
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -412,19 +417,7 @@ pub async fn buscar(
     let mut stdout = child.stdout.take().ok_or_else(|| anyhow!("sin stdout"))?;
     let stderr = child.stderr.take().ok_or_else(|| anyhow!("sin stderr"))?;
 
-    let log_err = log.clone();
-    let stderr_task = tokio::spawn(async move {
-        let mut lines = BufReader::new(stderr).lines();
-        let mut tail: Vec<String> = Vec::new();
-        while let Ok(Some(line)) = lines.next_line().await {
-            log_err(&line);
-            if tail.len() >= 15 {
-                tail.remove(0);
-            }
-            tail.push(line);
-        }
-        tail.join("\n")
-    });
+    let stderr_task = cola_stderr(stderr, log.clone());
 
     let collect = async {
         let mut out_bytes = Vec::new();
@@ -468,6 +461,22 @@ pub struct ResultadoDev {
     pub tests_ok: bool,
 }
 
+/// Registra cada linea de stderr y devuelve las ultimas 15 para el mensaje de error.
+fn cola_stderr(stderr: ChildStderr, log: Log) -> JoinHandle<String> {
+    tokio::spawn(async move {
+        let mut lines = BufReader::new(stderr).lines();
+        let mut tail: Vec<String> = Vec::new();
+        while let Ok(Some(line)) = lines.next_line().await {
+            log(&line);
+            if tail.len() >= 15 {
+                tail.remove(0);
+            }
+            tail.push(line);
+        }
+        tail.join("\n")
+    })
+}
+
 async fn run_logged(
     cmd: &mut Command,
     log: &Log,
@@ -489,19 +498,7 @@ async fn run_logged(
         }
     });
 
-    let log_err = log.clone();
-    let err_task = tokio::spawn(async move {
-        let mut lines = BufReader::new(stderr).lines();
-        let mut tail: Vec<String> = Vec::new();
-        while let Ok(Some(line)) = lines.next_line().await {
-            log_err(&line);
-            if tail.len() >= 15 {
-                tail.remove(0);
-            }
-            tail.push(line);
-        }
-        tail.join("\n")
-    });
+    let err_task = cola_stderr(stderr, log.clone());
 
     let wait_fut = async {
         let status = child.wait().await?;
@@ -605,16 +602,8 @@ pub async fn desarrollar(
             ]);
         }
     }
-    cmd.current_dir(&ruta)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true)
-        .env_remove("TELEGRAM_BOT_TOKEN")
-        .env_remove("TELEGRAM_CHAT_ID")
-        .env_remove("APIFY_TOKEN");
-    #[cfg(unix)]
-    cmd.process_group(0);
+    cmd.current_dir(&ruta);
+    aislar(&mut cmd);
 
     let (status, err_tail) = run_logged(
         &mut cmd,
@@ -634,16 +623,8 @@ pub async fn desarrollar(
     let mut test_cmd = Command::new("cargo");
     test_cmd
         .args(["test", "--workspace", "--exclude", "radar-app"])
-        .current_dir(&ruta)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true)
-        .env_remove("TELEGRAM_BOT_TOKEN")
-        .env_remove("TELEGRAM_CHAT_ID")
-        .env_remove("APIFY_TOKEN");
-    #[cfg(unix)]
-    test_cmd.process_group(0);
+        .current_dir(&ruta);
+    aislar(&mut test_cmd);
     let (test_status, _) = run_logged(
         &mut test_cmd,
         &log,
@@ -778,6 +759,21 @@ mod tests {
         assert_eq!(a.source_job_id, b.source_job_id);
         assert_ne!(a.source_job_id, c.source_job_id);
         assert_eq!(a.source_job_id.len(), 16);
+    }
+
+    #[test]
+    fn aislar_quita_secretos() {
+        let mut cmd = Command::new("true");
+        aislar(&mut cmd);
+        let quitadas: Vec<_> = cmd
+            .as_std()
+            .get_envs()
+            .filter(|(_, v)| v.is_none())
+            .map(|(k, _)| k.to_string_lossy().into_owned())
+            .collect();
+        for clave in ["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "APIFY_TOKEN"] {
+            assert!(quitadas.iter().any(|k| k == clave), "falta quitar {clave}");
+        }
     }
 
     #[test]
