@@ -5,13 +5,14 @@ use std::process::ExitCode;
 use anyhow::{Result, bail};
 use clap::{Parser, Subcommand};
 use mcp::RadarMcp;
-use radar_core::agents;
 use radar_core::config::Config;
 use radar_core::db::{Db, Reasignacion};
 use radar_core::model::Listing;
 use radar_core::notify;
 use radar_core::pipeline;
+use radar_core::red;
 use radar_core::sources::SearchQuery;
+use radar_core::urls;
 use rmcp::{ServiceExt, transport::stdio};
 
 #[derive(Parser)]
@@ -132,14 +133,14 @@ async fn run() -> Result<ExitCode> {
         Command::Canonicalizar => {
             let cfg = Config::from_env()?;
             let filas = Db::open(&cfg.db_path)?.filas_agente()?;
-            let http = agents::cliente_verificacion()?;
+            let http = red::cliente_verificacion()?;
 
             let mut destinos = Vec::with_capacity(filas.len());
             for fila in &filas {
-                let final_url = agents::resolver_url(&http, &fila.url)
+                let final_url = red::resolver_url(&http, &fila.url)
                     .await
                     .unwrap_or_else(|| fila.url.clone());
-                let (url, id) = agents::destino_canonico(&fila.source, &fila.url, &final_url);
+                let (url, id) = urls::destino_canonico(&fila.source, &fila.url, &final_url);
                 destinos.push((fila.id, url, id));
             }
 
