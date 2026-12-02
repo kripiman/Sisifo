@@ -56,6 +56,9 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 | `APIFY_MONTHLY_BUDGET_USD` | Tope mensual en USD para Apify (`5` por defecto). |
 | `CAREER_PAGES` | URLs de páginas de empleo de empresas separadas por coma para la fuente `career`. |
 | `OBSCURA_BIN` | Binario o ruta a `obscura` (`obscura` por defecto). |
+| `CLAUDE_BIN` | Binario o ruta a la CLI `claude` (`claude` por defecto). |
+| `AGY_BIN` | Binario o ruta a la CLI `agy` (`agy` por defecto). |
+| `REPO_DIR` | Ruta local al clon git del repositorio para habilitar desarrollo con agentes en worktrees (opcional). |
 
 ### Perfiles y ubicaciones
 
@@ -119,6 +122,17 @@ Herramientas disponibles:
 - `ejecutar_busqueda`: ejecuta una búsqueda en vivo con perfil, consultas, ubicaciones o fuentes opcionales y guarda las nuevas.
 - `marcar_estado`: cambia el estado de una oferta (`nueva`, `vista`, `postulada`, `descartada`, `entrevista`) y guarda una nota opcional.
 - `resumen`: entrega totales por estado y fuente, gasto mensual de Apify y fecha de la última ejecución.
+
+## Agentes IA
+
+Desde la interfaz web (`radar serve`) se pueden lanzar las CLIs externas `claude` o `agy` en dos modos (un solo trabajo a la vez, cancelable):
+
+- **Buscar**: consulta portales aún no integrados en `radar` (Indeed Chile, LinkedIn Jobs, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos, BNE y Empleos Públicos), verifica las URLs devueltas (descarta 404, 410 y errores de conexión o DNS) y pasa las ofertas por el mismo filtro e ingesta SQLite.
+- **Desarrollar** (requiere `REPO_DIR`): crea un `git worktree` aparte (`radar-agente-<tarea>-<timestamp>` en la rama `agente/<tarea>-<timestamp>`), encarga al agente implementar una fuente pendiente con sus tests, ejecuta `cargo test --workspace --exclude radar-app` y muestra el `git diff --stat`.
+
+Nota para `systemd`: las unidades de usuario corren con un `PATH` mínimo; configura rutas absolutas en `CLAUDE_BIN` y `AGY_BIN` dentro de `~/.config/radar-empleo/.env`.
+
+Nota de seguridad: la API HTTP no tiene autenticación, así que cualquiera con acceso a tu tailnet puede iniciar trabajos que consumen cuota de `claude` o `agy`. El modo búsqueda se ejecuta sin herramientas ni shell de edición de archivos; el modo desarrollo escribe únicamente en un worktree nuevo separado y nunca hace commit.
 
 ## App de escritorio y Android
 
