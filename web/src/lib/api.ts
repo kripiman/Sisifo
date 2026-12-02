@@ -86,6 +86,31 @@ export interface RunResponse {
 	nuevas: number;
 }
 
+export type Agente = 'claude' | 'agy';
+
+export interface Trabajo {
+	tipo: 'buscar' | 'desarrollar';
+	agente: Agente;
+	estado: 'corriendo' | 'ok' | 'error' | 'cancelado';
+	inicio: string;
+	fin: string | null;
+	resumen: string | null;
+	log: string;
+	nuevas: number | null;
+	rama: string | null;
+	ruta: string | null;
+	diff_stat: string | null;
+	tests_ok: boolean | null;
+}
+
+export interface AgentesInfo {
+	claude: boolean;
+	agy: boolean;
+	dev: boolean;
+	tareas: { id: string; titulo: string }[];
+	trabajo: Trabajo | null;
+}
+
 export interface ListingQuery {
 	text?: string;
 	source?: string;
@@ -167,5 +192,37 @@ export function triggerRun(profile?: string): Promise<RunResponse> {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
 		body: JSON.stringify(profile ? { profile } : {})
+	});
+}
+
+export function fetchAgentes(signal?: AbortSignal): Promise<AgentesInfo> {
+	return request<AgentesInfo>('/api/agentes', { signal });
+}
+
+export function buscarConAgente(agente: Agente, profile?: string): Promise<{ ok: boolean }> {
+	const body: { agente: Agente; profile?: string } = { agente };
+	if (profile) body.profile = profile;
+	return request<{ ok: boolean }>('/api/agentes/buscar', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify(body)
+	});
+}
+
+export function desarrollarConAgente(agente: Agente, tarea: string): Promise<{ ok: boolean }> {
+	return request<{ ok: boolean }>('/api/agentes/desarrollar', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ agente, tarea })
+	});
+}
+
+export function fetchTrabajo(signal?: AbortSignal): Promise<Trabajo | null> {
+	return request<Trabajo | null>('/api/agentes/trabajo', { signal });
+}
+
+export function cancelarTrabajo(): Promise<{ ok: boolean }> {
+	return request<{ ok: boolean }>('/api/agentes/cancelar', {
+		method: 'POST'
 	});
 }

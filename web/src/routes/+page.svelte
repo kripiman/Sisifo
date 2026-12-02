@@ -22,6 +22,7 @@
 	import Filters from '#lib/Filters.svelte';
 	import JobCard from '#lib/JobCard.svelte';
 	import DetailDrawer from '#lib/DetailDrawer.svelte';
+	import AgentPanel from '#lib/AgentPanel.svelte';
 
 	type TabId = 'nuevas' | 'todas' | 'postuladas' | 'descartadas';
 
@@ -456,15 +457,18 @@
 		<div class="topbar-inner">
 			<div class="brand-row">
 				<h1 class="brand">radar-empleo</h1>
-				<button
-					type="button"
-					class="run-btn"
-					aria-busy={running}
-					disabled={running}
-					onclick={handleRunNow}
-				>
-					{running ? 'Buscando...' : 'Buscar ahora'}
-				</button>
+				<div class="brand-actions">
+					<button
+						type="button"
+						class="run-btn"
+						aria-busy={running}
+						disabled={running}
+						onclick={handleRunNow}
+					>
+						{running ? 'Buscando...' : 'Buscar ahora'}
+					</button>
+					<AgentPanel onBusquedaTerminada={() => Promise.all([loadListings(), loadMeta()])} />
+				</div>
 			</div>
 
 			<StatsBar {stats} />
@@ -621,9 +625,28 @@
 
 	.brand-row {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 1rem;
+		gap: 0.65rem 1rem;
+	}
+
+	.brand-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 0.5rem;
+		flex: 1 1 auto;
+		max-width: 100%;
+	}
+
+	@media (max-width: 639px) {
+		.brand-actions {
+			flex: 1 1 100%;
+			width: 100%;
+			justify-content: flex-start;
+		}
 	}
 
 	.brand {
