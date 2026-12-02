@@ -2,7 +2,7 @@
 
 Junta ofertas de soporte TI y mesa de ayuda de varios portales chilenos y páginas de empleo de empresas en una base de datos SQLite local, las filtra según tu perfil y te avisa cuando aparecen nuevas. Las ofertas descartadas no se borran: quedan guardadas y visibles con el motivo del descarte.
 
-Documentación: [Arquitectura](docs/arquitectura.md) · [Especificación de Requisitos de Software (ERS)](docs/ERS-radar-empleo.docx).
+Documentación: [Arquitectura](docs/arquitectura.md) · [Especificación de Requisitos de Software (ERS)](docs/ERS-radar-empleo.docx) · [Revisión cruzada de los agentes IA](docs/revision-cruzada.md).
 
 ## Portales y fuentes
 
