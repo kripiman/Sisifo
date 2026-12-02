@@ -182,14 +182,24 @@ El servidor permite lanzar las CLIs externas `claude` (`CLAUDE_BIN`) o `agy` (`A
 
 ### Modo búsqueda (`agents::buscar`)
 
-- **Prompt fijo**: `prompt_buscar` inyecta las consultas y ubicaciones del perfil, fija un tope de 40 ofertas e instruye revisar Indeed Chile, LinkedIn Jobs, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos, BNE y Empleos Públicos sin editar archivos.
+- **Prompt fijo y búsqueda incremental**: `prompt_buscar` inyecta las consultas y ubicaciones del perfil, fija un tope de 40 ofertas e instruye revisar Indeed Chile, LinkedIn Jobs, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos, BNE y Empleos Públicos sin editar archivos. Antes de lanzar el agente, `post_agentes_buscar` lee de SQLite hasta `CONOCIDAS_MAX` (150) ofertas con `origin LIKE 'agente-%'` vistas en los últimos `CONOCIDAS_DIAS` (30) días (`db.conocidas_agente`) y la fecha de la última corrida exitosa en `runs` con `source = 'agente'` y `error IS NULL` (`db.ultima_busqueda_agente`). El prompt las incluye bajo `"Ya conocidas, no las incluyas:"` (líneas `- <fuente> | <empresa> | <titulo>` truncadas a 100 caracteres) junto con `"Prioriza avisos publicados desde <fecha>"`.
 - **Esquema JSON**: `esquema_ofertas` exige `{ "ofertas": [{ "fuente", "titulo", "url", ... }] }` (opcionales: `empresa`, `ciudad`, `region`, `modalidad`, `descripcion`, `publicado`) pasado mediante `--json-schema`. `parsear_salida` busca `ofertas` en `structured_output`, `result`, `response` o la raíz JSON, removiendo fences Markdown si existen.
 - **Herramientas permitidas**:
   - `claude`: `--allowedTools "mcp__claude_ai_Indeed__search_jobs mcp__claude_ai_Indeed__get_job_details WebSearch WebFetch"` y `--disallowedTools "Bash Edit Write NotebookEdit"`.
   - `agy`: `--sandbox --settings '{"permissions":{"allow":["read_url(*)"]}}'` y restricción en el prompt a búsqueda web y lectura de URL sin MCP ni terminal.
-- **Normalización (`a_listing`)**: normaliza `fuente` eliminando tildes, espacios y puntos para formar `source` (`"agente"` si queda vacío), genera `source_job_id` con hash FNV-1a de 64 bits en hexadecimal de la URL, mapea `modalidad` a `remoto`/`hibrido`/`presencial` y valida el prefijo `YYYY-MM-DD` en `posted_at`.
-- **Verificación de URLs (`verificar_urls`)**: antes de consultar por red, `url_publica` rechaza esquemas distintos de `http`/`https`, IPs privadas, loopback, link-local, no especificadas, rango CGNAT (`100.64.0.0/10`), ULA IPv6 y hosts `localhost`, `*.localhost`, `*.local` y `*.ts.net`. Luego ejecuta peticiones `GET` concurrentes (timeout de 10 s) y descarta respuestas `404`, `410` o errores de conexión/construcción de URL.
-- **Ingesta**: las ofertas válidas entran a `pipeline::ingest` con `origin = "agente-claude"` o `"agente-agy"`, `source_label = "agente"` y timeout global de 15 minutos para el subproceso.
+- **Normalización e ID estable por portal (`a_listing`, `url_canonica`, `id_portal`)**: normaliza `fuente` eliminando tildes, espacios y puntos para formar `source` (`"agente"` si queda vacío), mapea `modalidad` a `remoto`/`hibrido`/`presencial` y valida el prefijo `YYYY-MM-DD` en `posted_at`. `url_canonica` quita fragmentos (`#...`), barra final del path (salvo `/`) y parámetros de rastreo (`utm_*`, `trk`, `trackingId`, `refId`, `position`, `pageNum`, `originalSubdomain`, `from`, `lc`). Sobre la URL canónica, `id_portal` extrae el identificador estable por portal y, si no calza (p. ej. `bne`, `empleospublicos`), `source_job_id` usa el hash FNV-1a de 64 bits en hexadecimal de `url_canonica`:
+
+  | `source` | Patrón extraído por `id_portal` |
+  | --- | --- |
+  | `indeed` | Query param `jk` (alfanumérico ASCII) |
+  | `linkedinjobs` | Query param `currentJobId` numérico o sufijo numérico (`>= 8` dígitos) tras `-` en `/jobs/view/...` |
+  | `chiletrabajos` | Sufijo numérico tras el último `-` en rutas con `/trabajo/` |
+  | `laborum` | Sufijo numérico entre el último `-` y `.html` |
+  | `trabajandocl` | Prefijo numérico entre `/trabajo/` y el primer `-` |
+  | `computrabajo` | Parte de 32 caracteres hexadecimales en mayúsculas (`0-9A-F`) tras `-` en el path |
+
+- **Verificación de URLs (`cliente_verificacion`, `verificar_urls`, `destino_canonico`)**: `url_publica` rechaza esquemas distintos de `http`/`https`, IPs privadas, loopback, link-local, no especificadas, rango CGNAT (`100.64.0.0/10`), ULA IPv6 y hosts `localhost`, `*.localhost`, `*.local` y `*.ts.net`. `cliente_verificacion` configura una política de redirección que corta cualquier cadena sobre 10 saltos o ante un salto hacia un host no público. `verificar_urls` ejecuta `GET` concurrentes (timeout 10 s), descarta `404`, `410` o errores de conexión/construcción de URL, y con la URL final redefine `url` y `source_job_id` mediante `destino_canonico` (para `indeed`, si extrae `jk`, guarda `https://cl.indeed.com/viewjob?jk=<jk>` e ID `<jk>`).
+- **Ingesta y mantenimiento (`radar canonicalizar`)**: las ofertas válidas entran a `pipeline::ingest` con `origin = "agente-claude"` o `"agente-agy"`, `source_label = "agente"` y timeout global de 15 minutos. La agrupación entre portales mediante `group_key` no cambia. Para filas previas de agentes (`origin LIKE 'agente-%'`), `radar canonicalizar` resuelve URLs con `resolver_url`, recalcula `destino_canonico` y llama a `db.reasignar_id`: si el nuevo `(source, source_job_id)` colisiona con otra fila, conserva la de menor `(first_seen, id)`, mantiene `status` (salvo que la antigua esté en `"nueva"` y la otra tenga estado distinto), concatena `notes` distintas con `\n`, conserva `applied_at` si existe y toma el mayor `last_seen`.
 
 ### Modo desarrollo (`agents::desarrollar`)
 

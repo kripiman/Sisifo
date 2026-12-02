@@ -162,6 +162,8 @@ Desde la interfaz web (`radar serve`) se pueden lanzar las CLIs externas `claude
 - **Buscar**: consulta portales aún no integrados en `radar` (Indeed Chile, LinkedIn Jobs, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos, BNE y Empleos Públicos), verifica las URLs devueltas (descarta 404, 410 y errores de conexión o DNS) y pasa las ofertas por el mismo filtro e ingesta SQLite.
 - **Desarrollar** (requiere `REPO_DIR`): crea un `git worktree` aparte (`radar-agente-<tarea>-<timestamp>` en la rama `agente/<tarea>-<timestamp>`), encarga al agente implementar una fuente pendiente con sus tests, ejecuta `cargo test --workspace --exclude radar-app` y muestra el `git diff --stat`.
 
+La búsqueda es incremental: antes de lanzar el agente se envían en el prompt hasta 150 ofertas de agentes vistas en los últimos 30 días y la fecha de la última búsqueda sin error para evitar duplicados. Si ya tienes ofertas antiguas cargadas por agentes, ejecuta `radar canonicalizar` una vez desde `~/.config/radar-empleo` tras respaldar la base (`cp data/radar.db data/radar.db.bak`) para recalcular URLs e IDs por portal y fusionar repetidas sin perder estado ni notas.
+
 Nota para `systemd`: las unidades de usuario corren con un `PATH` mínimo; configura rutas absolutas en `CLAUDE_BIN` y `AGY_BIN` dentro de `~/.config/radar-empleo/.env`.
 
 Nota de seguridad: la API HTTP no tiene autenticación, así que cualquiera con acceso a tu tailnet puede iniciar trabajos que consumen cuota de `claude` o `agy`. El modo búsqueda se ejecuta sin herramientas ni shell de edición de archivos; el modo desarrollo escribe únicamente en un worktree nuevo separado y nunca hace commit.

@@ -1,6 +1,6 @@
 # Especificación de Requisitos de Software — radar-empleo-cl
 
-- Versión: 1.0
+- Versión: 1.1
 - Fecha: 2026-12-02
 
 ## 1. Introducción
@@ -120,6 +120,8 @@ El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda
 | RF-24 | Cuando `REPO_DIR` esté configurado, el sistema debe permitir lanzar tareas de desarrollo asistido con `claude` o `agy` para implementar una fuente pendiente del catálogo en un `git worktree` nuevo (`agente/<tarea>-<timestamp>`), sin hacer commit, ejecutando `cargo test --workspace --exclude radar-app` y devolviendo rama, ruta, estado de pruebas y `git diff --stat`. | Baja | Implementado |
 | RF-25 | El servidor debe limitar la ejecución de agentes IA a un único trabajo concurrente (devolviendo HTTP `409 Conflict` si ya hay uno corriendo), exponer su progreso y últimas 60 líneas de log por polling y permitir cancelarlo terminando todo su grupo de procesos. | Media | Implementado |
 | RF-26 | El sistema debe leer toda su configuración desde variables de entorno y archivo `.env` (`PROFILES`, `PROFILE_<NOMBRE>_QUERIES`, `PROFILE_<NOMBRE>_LOCATIONS`, `INCLUDE_KEYWORDS`, `EXCLUDE_KEYWORDS`, `EXCLUDE_DRIVER_LICENSE`, `MAX_YEARS_EXPERIENCE`, `SOURCES`, `CAREER_PAGES`, `OBSCURA_BIN`, `DB_PATH`, `HTTP_BIND`, `DESKTOP_NOTIFY`, `TELEGRAM_*`, `APIFY_*`, `CLAUDE_BIN`, `AGY_BIN`, `REPO_DIR`). | Alta | Implementado |
+| RF-27 | El sistema debe ejecutar búsquedas incrementales con agentes IA pasando en el prompt hasta 150 ofertas de origen agente vistas en los últimos 30 días y la fecha de la última búsqueda sin error registrada en `runs` (`source = 'agente'`). | Media | Implementado |
+| RF-28 | El sistema debe asignar `source_job_id` estable por portal (con fallback FNV-1a sobre URL canónica sin parámetros de rastreo), definir `url` y `source_job_id` desde la URL final tras redirecciones (normalizando Indeed a `https://cl.indeed.com/viewjob?jk=<jk>`) y proveer `radar canonicalizar` para recalcular ofertas previas de agentes y fusionar duplicados conservando `first_seen`, `status`, `notes`, `applied_at` y el mayor `last_seen`. | Media | Implementado |
 
 ### 3.2 Requisitos no funcionales
 
@@ -139,6 +141,7 @@ El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda
 | RNF-12 | Portabilidad | El backend debe compilar con Rust edition 2024 usando SQLite empaquetado (`bundled`) y frontend embebido (`rust-embed`) en un único binario; la app `radar-app` debe soportar escritorio Linux (WebKitGTK 4.1) y Android `aarch64`. |
 | RNF-13 | Mantenibilidad | El código debe permanecer modularizado en los crates `core`, `server`, `radar` y `radar-app` más `web/`, con pruebas unitarias sobre fixtures locales en `tests/fixtures/` ejecutables mediante `cargo test` y verificación de tipos del frontend mediante `npm run check`. |
 | RNF-14 | Privacidad | Todas las ofertas, notas y configuraciones deben residir localmente en el equipo del usuario sin servicios intermedios propios ni alertas por correo; el repositorio público no debe contener credenciales, hostnames reales ni datos personales. |
+| RNF-15 | Seguridad | El cliente HTTP de verificación de URLs de agentes debe cortar cualquier redirección antes de seguir un salto que apunte a un host no público (o supere 10 saltos). |
 
 ### 3.3 Interfaces externas
 
@@ -196,3 +199,5 @@ El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda
 | RF-24 | `crates/core/src/agents.rs`, `crates/server/src/lib.rs`, `web/src/lib/AgentPanel.svelte` |
 | RF-25 | `crates/server/src/lib.rs`, `crates/core/src/agents.rs`, `web/src/lib/AgentPanel.svelte` |
 | RF-26 | `crates/core/src/config.rs`, `.env.example` |
+| RF-27 | `crates/core/src/agents.rs`, `crates/core/src/db.rs`, `crates/server/src/lib.rs` |
+| RF-28 | `crates/core/src/agents.rs`, `crates/core/src/db.rs`, `crates/server/src/lib.rs`, `crates/radar/src/main.rs` |
