@@ -152,7 +152,7 @@ Herramientas disponibles:
 - `ver_oferta`: devuelve el detalle completo de una oferta por ID y sus duplicados en otras fuentes.
 - `ejecutar_busqueda`: ejecuta una búsqueda en vivo con perfil, consultas, ubicaciones o fuentes opcionales y guarda las nuevas.
 - `marcar_estado`: cambia el estado de una oferta (`nueva`, `vista`, `postulada`, `descartada`, `entrevista`) y guarda una nota opcional.
-- `resumen`: entrega totales por estado y fuente, gasto mensual de Apify y fecha de la última ejecución.
+- `resumen`: entrega totales por estado y fuente y fecha de la última ejecución.
 
 ## Agentes IA
 

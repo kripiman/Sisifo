@@ -4,7 +4,9 @@ use std::path::Path;
 use anyhow::{Result, anyhow};
 use chrono::Utc;
 use rusqlite::types::Value;
-use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
+use rusqlite::{
+    Connection, OptionalExtension, Row, TransactionBehavior, params, params_from_iter,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::model::{Listing, Requirements};
@@ -80,7 +82,6 @@ struct FilaReasignar {
 }
 
 const MIGRATION_V1: &str = "
-BEGIN;
 CREATE TABLE IF NOT EXISTS listings (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     source TEXT NOT NULL,
@@ -131,15 +132,12 @@ CREATE TABLE IF NOT EXISTS runs (
     error TEXT
 );
 PRAGMA user_version = 1;
-COMMIT;
 ";
 
 const MIGRATION_V2: &str = "
-BEGIN;
 ALTER TABLE listings DROP COLUMN ai_score;
 ALTER TABLE runs DROP COLUMN cost_usd;
 PRAGMA user_version = 2;
-COMMIT;
 ";
 
 pub struct Db {
@@ -154,15 +152,21 @@ impl Db {
                 std::fs::create_dir_all(parent)?;
             }
         }
-        let conn = Connection::open(path)?;
+        let mut conn = Connection::open(path)?;
         conn.busy_timeout(std::time::Duration::from_secs(10))?;
         conn.execute_batch("PRAGMA journal_mode = WAL;")?;
         let version: i32 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if version < 1 {
-            conn.execute_batch(MIGRATION_V1)?;
-        }
         if version < 2 {
-            conn.execute_batch(MIGRATION_V2)?;
+            // Otro proceso puede haber migrado entre la lectura y el bloqueo: se relee la version.
+            let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let version: i32 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+            if version < 1 {
+                tx.execute_batch(MIGRATION_V1)?;
+            }
+            if version < 2 {
+                tx.execute_batch(MIGRATION_V2)?;
+            }
+            tx.commit()?;
         }
         Ok(Db { conn })
     }

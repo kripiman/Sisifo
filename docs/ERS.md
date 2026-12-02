@@ -158,7 +158,7 @@ El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda
 - **`obscura`**: invocación como subproceso externo con `--stealth fetch <url> --wait-until networkidle0 --wait 3 --dump links|text`.
 - **CLIs `claude` y `agy`**: invocación como subprocesos en modo no interactivo (`-p`), con salida JSON estructurada en búsqueda y permisos acotados en desarrollo.
 - **Telegram Bot API**: peticiones HTTP `POST` a `https://api.telegram.org/bot<TOKEN>/sendMessage` con cuerpo JSON y `parse_mode: "HTML"`.
-- **SQLite (`rusqlite`)**: archivo local con esquema v1 (`listings` y `runs`) y modo WAL.
+- **SQLite (`rusqlite`)**: archivo local con esquema v2 (`listings` y `runs`) y modo WAL.
 - **Tailscale (`tailscale serve`)**: proxy inverso HTTPS local hacia el puerto de `radar serve` dentro de la tailnet.
 
 #### 3.3.3 Interfaces de comunicaciones
@@ -195,9 +195,9 @@ El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda
 | RF-20 | `crates/radar/src/mcp.rs`, `crates/radar/src/main.rs` |
 | RF-21 | `crates/radar-app/src/lib.rs`, `crates/radar-app/src/main.rs`, `crates/radar-app/shell/index.html`, `contrib/radar-empleo.desktop` |
 | RF-22 | `crates/radar-app/src/lib.rs`, `crates/radar-app/shell/index.html`, `crates/radar-app/tauri.conf.json` |
-| RF-23 | `crates/core/src/agents.rs`, `crates/server/src/lib.rs`, `crates/core/src/pipeline.rs`, `web/src/lib/AgentPanel.svelte` |
+| RF-23 | `crates/core/src/agents.rs`, `crates/core/src/red.rs`, `crates/core/src/urls.rs`, `crates/server/src/lib.rs`, `crates/core/src/pipeline.rs`, `web/src/lib/AgentPanel.svelte` |
 | RF-24 | `crates/core/src/agents.rs`, `crates/server/src/lib.rs`, `web/src/lib/AgentPanel.svelte` |
 | RF-25 | `crates/server/src/lib.rs`, `crates/core/src/agents.rs`, `web/src/lib/AgentPanel.svelte` |
 | RF-26 | `crates/core/src/config.rs`, `.env.example` |
-| RF-27 | `crates/core/src/agents.rs`, `crates/core/src/red.rs`, `crates/core/src/db.rs`, `crates/server/src/lib.rs` |
+| RF-27 | `crates/core/src/agents.rs`, `crates/core/src/db.rs`, `crates/server/src/lib.rs` |
 | RF-28 | `crates/core/src/urls.rs`, `crates/core/src/red.rs`, `crates/core/src/db.rs`, `crates/server/src/lib.rs`, `crates/radar/src/main.rs` |

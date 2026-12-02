@@ -768,3 +768,27 @@ fn migracion_v2_quita_columnas_y_conserva_filas() {
     drop(db);
     cleanup_db(&path);
 }
+
+#[test]
+fn apertura_concurrente_de_base_nueva_migra_una_vez() {
+    let path = temp_db_path("concurrente");
+    let hilos: Vec<_> = (0..8)
+        .map(|_| {
+            let p = path.clone();
+            std::thread::spawn(move || Db::open(&p).map(|_| ()).map_err(|e| e.to_string()))
+        })
+        .collect();
+    for h in hilos {
+        h.join().unwrap().unwrap();
+    }
+
+    let db = Db::open(&path).unwrap();
+    let version: i32 = db
+        .conn
+        .query_row("PRAGMA user_version", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(version, 2);
+
+    drop(db);
+    cleanup_db(&path);
+}

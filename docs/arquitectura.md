@@ -94,7 +94,7 @@ Aplicación estática construida con Svelte 5, TypeScript y `@sveltejs/adapter-s
 - `src/routes/+page.svelte`: coordina pestañas (`Nuevas`, `Todas`, `Postuladas`, `Descartadas por filtro`), filtros sincronizados con la URL, paginación incremental de 50 ofertas, botón "Buscar ahora" y atajos de teclado (`j`, `k`, `Enter`, `p`, `d`, `v`, `/`).
 - `src/lib/api.ts`: funciones tipadas sobre `fetch` para todos los endpoints `/api/*`.
 - `src/lib/format.ts`: formateo local (`es-CL`) de números, sueldos, fechas relativas y absolutas, modalidades, ubicaciones y requisitos.
-- `src/lib/StatsBar.svelte`: resumen superior de contadores (`total`, `nuevas`, `postuladas`, `filtradas`), gasto mensual de Apify y fecha de la última ejecución.
+- `src/lib/StatsBar.svelte`: resumen superior de contadores (`total`, `nuevas`, `postuladas`, `filtradas`) y fecha de la última ejecución.
 - `src/lib/Filters.svelte`: barra lateral de filtros (texto con debounce de 200 ms, fuente, ubicación, modalidad, solo con sueldo y orden).
 - `src/lib/JobCard.svelte`: tarjeta de oferta con título, sueldo, metadatos, motivo de descarte (en la pestaña de descartadas), chips de requisitos, selector de estado y enlace externo.
 - `src/lib/DetailDrawer.svelte`: panel lateral `<dialog>` con detalle completo, cambio de estado, edición de nota personal (`Ctrl+Enter` / `Cmd+Enter`), requisitos y lista de publicaciones duplicadas en otras fuentes.
@@ -104,7 +104,7 @@ Aplicación estática construida con Svelte 5, TypeScript y `@sveltejs/adapter-s
 
 1. El usuario ejecuta `radar run [--profile <nombre>] [--notify]` o `radar.timer` activa `radar.service` a las 08:00 (con retardo aleatorio de hasta 10 min) dentro de `~/.config/radar-empleo`.
 2. `Config::from_env()` lee `.env` en el directorio de trabajo actual y valida tipos numéricos y booleanos.
-3. `Db::open(&cfg.db_path)` crea el directorio padre si falta, abre SQLite con WAL y `busy_timeout(10s)` y aplica `MIGRATION_V1` si la base es nueva.
+3. `Db::open(&cfg.db_path)` crea el directorio padre si falta, abre SQLite con WAL y `busy_timeout(10s)` y aplica `MIGRATION_V1` y `MIGRATION_V2` que falten dentro de una transacción `BEGIN IMMEDIATE`, releyendo `user_version` tras tomar el bloqueo para que dos procesos no migren a la vez.
 4. `SearchQuery::from_profiles` arma las listas sin duplicados de consultas y ubicaciones a partir del perfil pedido o de todos los perfiles configurados.
 5. `pipeline::run` crea un cliente `reqwest` (timeout de 30 s) e itera sobre cada entrada de `cfg.sources`:
    - Si la fuente es `career`, carga las URLs ya guardadas con `db.known_urls("career:")` para no volver a descargar páginas conocidas.
@@ -121,7 +121,7 @@ Aplicación estática construida con Svelte 5, TypeScript y `@sveltejs/adapter-s
 
 ## Modelo de datos
 
-Definido en `crates/core/src/db.rs` (`MIGRATION_V1`, `PRAGMA user_version = 1`).
+Definido en `crates/core/src/db.rs` (`MIGRATION_V1` y `MIGRATION_V2`, `PRAGMA user_version = 2`).
 
 ### Tabla `listings`
 
