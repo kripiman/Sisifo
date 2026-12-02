@@ -424,12 +424,6 @@
 							<dt>Origen</dt>
 							<dd class="mono">{oferta.origin}</dd>
 						</div>
-						{#if oferta.ai_score !== null}
-							<div>
-								<dt>Puntaje IA</dt>
-								<dd class="mono">{oferta.ai_score.toFixed(1)}</dd>
-							</div>
-						{/if}
 						{#if oferta.filtered && oferta.filter_reason}
 							<div>
 								<dt>Filtro</dt>

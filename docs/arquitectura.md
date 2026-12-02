@@ -58,11 +58,13 @@ Biblioteca de dominio compartida por el CLI, el servidor HTTP y la versión de e
 
 - `config.rs`: lee `.env` mediante `dotenvy::dotenv()`, arma `Config` y los perfiles (`PROFILES`, `PROFILE_<NOMBRE>_QUERIES`, `PROFILE_<NOMBRE>_LOCATIONS`), palabras clave, fuentes activas, límites y rutas de binarios externos.
 - `model.rs`: define `Listing` y `Requirements` con sus valores por defecto (`status: "nueva"`, `salary_kind: "no_informado"`, `origin: "timer"`).
-- `db.rs`: encapsula `rusqlite::Connection` en `Db`, configura `PRAGMA journal_mode = WAL` y `busy_timeout` de 10 s, ejecuta `MIGRATION_V1` y expone consultas y mutaciones (`upsert_listing`, `insert_run`, `list_listings`, `search`, `get_listing`, `group_members`, `stats`, `sources`, `set_status`, `apify_spent_this_month`, `known_urls`).
+- `db.rs`: encapsula `rusqlite::Connection` en `Db`, configura `PRAGMA journal_mode = WAL` y `busy_timeout` de 10 s, ejecuta `MIGRATION_V1` y `MIGRATION_V2` (quita `ai_score` y `cost_usd`) y expone consultas y mutaciones (`upsert_listing`, `insert_run`, `search`, `get_listing`, `group_members`, `stats`, `sources`, `set_status`, `known_urls`). Tests en `db/tests.rs`.
 - `filter.rs`: normaliza texto sin tildes ni mayúsculas (`normalize`), genera `group_key`, detecta requisitos (`detect_requirements`) y turnos (`detect_shift`), realiza coincidencia por palabra completa (`contains_word`), valida ubicación (`outside_locations`) y aplica las reglas de descarte (`apply`).
 - `pipeline.rs`: coordina `run` (iteración sobre `cfg.sources`, captura de errores por fuente) e `ingest` (filtrado, upsert y registro en la tabla `runs`).
 - `notify.rs`: envía avisos al escritorio con `notify-rust` (hasta 5 líneas) y a Telegram vía `sendMessage` con HTML escapado (hasta 15 líneas y tope de 4000 caracteres). Oculta el token del bot en los mensajes de error.
-- `agents.rs`: invoca `claude` y `agy` en modo búsqueda (`buscar`) y desarrollo en worktree (`desarrollar`), define `TAREAS`, genera el esquema JSON de ofertas (`esquema_ofertas`), parsea la salida (`parsear_salida`), normaliza a `Listing` (`a_listing`), valida URLs (`verificar_urls`) y garantiza la terminación del grupo de procesos (`GrupoGuard`).
+- `agents.rs`: invoca `claude` y `agy` en modo búsqueda (`buscar`) y desarrollo en worktree (`desarrollar`), define `TAREAS`, genera el esquema JSON de ofertas (`esquema_ofertas`), parsea la salida (`parsear_salida`), normaliza a `Listing` (`a_listing`), aísla los procesos hijos (`aislar`) y garantiza la terminación del grupo de procesos (`GrupoGuard`).
+- `urls.rs`: URL canónica, ID por portal (`url_canonica`, `id_portal`, `source_job_id`, `destino_canonico`) y portal por host o alias (`portal_desde`, tabla `PORTALES`).
+- `red.rs`: filtro de hosts no públicos (`url_publica`, `host_resuelve_publico`) y verificación HTTP (`cliente_verificacion`, `verificar_urls`, `resolver_url`).
 - `sources/mod.rs`: construye `SearchQuery::from_profiles` sin consultas ni ubicaciones repetidas y despacha `sources::fetch` por nombre de fuente.
 - `sources/getonboard.rs`: consulta la API pública v0 de Get on Board (`categories/technical-support/jobs`, `categories/sysadmin-devops-qa/jobs` y `search/jobs` con `country_code=cl`, hasta 5 páginas de 100 resultados), limpia HTML (`strip_html`) y mapea modalidad, ciudad y sueldo en USD bruto.
 - `sources/career.rs`: recorre `CAREER_PAGES` usando `obscura --stealth fetch` (`--dump links` con timeout de 90 s y `--dump text` con timeout de 60 s), filtra enlaces candidatos por palabras clave, omite URLs ya presentes en la base (`known_urls`), acepta PDFs usando el texto del enlace y limita la captura a 15 avisos nuevos por página (`MAX_NEW_PER_PAGE`).
@@ -142,7 +144,6 @@ Definido en `crates/core/src/db.rs` (`MIGRATION_V1`, `PRAGMA user_version = 1`).
 | `origin` | `TEXT NOT NULL` | Origen de la ingesta (`manual`, `timer`, `agente-claude`, `agente-agy`). |
 | `group_key` | `TEXT NOT NULL` | Clave de agrupación de duplicados entre fuentes. |
 | `first_seen`, `last_seen` | `TEXT NOT NULL` | Fechas RFC 3339 de primera y última detección. |
-| `ai_score` | `REAL` | Puntaje opcional reservado para evaluación futura. |
 | `raw_json` | `TEXT NOT NULL` | Payload crudo de la fuente (excluido de las respuestas HTTP y MCP). |
 
 Índices: `idx_listings_status`, `idx_listings_group_key`, `idx_listings_first_seen`.
@@ -155,12 +156,11 @@ Definido en `crates/core/src/db.rs` (`MIGRATION_V1`, `PRAGMA user_version = 1`).
 | `started_at`, `finished_at` | `TEXT NOT NULL` | Timestamps RFC 3339 de inicio y término. |
 | `source` | `TEXT NOT NULL` | Nombre de la fuente ejecutada (o `"agente"` para búsquedas vía agente IA). |
 | `items`, `new_items` | `INTEGER NOT NULL` | Cantidad de ofertas recibidas y cantidad de ofertas nuevas insertadas. |
-| `cost_usd` | `REAL NOT NULL` | Costo asociado a la ejecución (usado para el acumulado mensual de Apify). |
 | `error` | `TEXT` | Mensaje de error si la fuente falló. |
 
 ### Identidad, duplicados y estados
 
-- **Clave única `(source, source_job_id)`**: `upsert_listing` verifica primero con `EXISTS` si la fila existe para devolver `true` solo en inserciones nuevas. En `ON CONFLICT(source, source_job_id) DO UPDATE` actualiza los campos de la oferta, el resultado del filtro y `last_seen`, pero conserva `status`, `notes`, `applied_at`, `origin`, `first_seen` y `ai_score`.
+- **Clave única `(source, source_job_id)`**: `upsert_listing` verifica primero con `EXISTS` si la fila existe para devolver `true` solo en inserciones nuevas. En `ON CONFLICT(source, source_job_id) DO UPDATE` actualiza los campos de la oferta, el resultado del filtro y `last_seen`, pero conserva `status`, `notes`, `applied_at`, `origin` y `first_seen`.
 - **Agrupación de duplicados (`group_key`)**: se calcula como `normalize(company)|normalize(title)|normalize(region_or_city)`, priorizando `region` sobre `city`. Las ofertas repetidas en distintas fuentes se mantienen en filas separadas y se enlazan en `GET /api/listings/{id}` y `ver_oferta` mediante `db.group_members`.
 - **Estados de una oferta**: `nueva`, `vista`, `postulada`, `descartada` y `entrevista`. `db.set_status` rechaza cualquier otro valor y fija `applied_at` con la fecha actual la primera vez que pasa a `postulada`.
 
@@ -214,7 +214,7 @@ El servidor permite lanzar las CLIs externas `claude` (`CLAUDE_BIN`) o `agy` (`A
 
 - **Un trabajo a la vez**: `AppState` guarda una sola ranura `trabajo`; cualquier intento de iniciar búsqueda o desarrollo mientras `estado == "corriendo"` responde HTTP `409 Conflict`.
 - **Cancelación por grupo de procesos**: en Unix cada subproceso corre con `process_group(0)` y `kill_on_drop(true)`. Al cancelar por `POST /api/agentes/cancelar` (canal `oneshot` en `tokio::select!`) o vencer el timeout, `GrupoGuard::drop` ejecuta `kill -KILL -<pid>` para detener al agente y a cualquier subproceso derivado.
-- **Variables filtradas**: todos los subprocesos de agentes y `cargo test` eliminan `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` y `APIFY_TOKEN` mediante `env_remove`.
+- **Variables filtradas**: todos los subprocesos de agentes y `cargo test` eliminan `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` y `APIFY_TOKEN` mediante `env_remove` en `aislar`.
 
 ## API HTTP
 
@@ -225,7 +225,7 @@ Implementada en `crates/server/src/lib.rs`. Todas las rutas `/api/*` devuelven J
 | `GET` | `/api/listings` | Busca ofertas con filtros opcionales (`text`, `source`, `status`, `filtered`, `location`, `modality`, `with_salary`, `since`, `sort`, `limit` hasta 500, `offset`). Omite `raw_json`. |
 | `GET` | `/api/listings/{id}` | Devuelve el detalle de una oferta (`oferta`, sin `raw_json`) y sus duplicados con igual `group_key` (`otras_fuentes`). |
 | `POST` | `/api/listings/{id}/estado` | Cambia el `estado` (`nueva`, `vista`, `postulada`, `descartada`, `entrevista`) y guarda `nota` opcional. |
-| `GET` | `/api/stats` | Entrega totales (`total`, `nuevas`, `filtradas`, `postuladas`), conteo por fuente, `apify_usd_mes` y `ultima_ejecucion`. |
+| `GET` | `/api/stats` | Entrega totales (`total`, `nuevas`, `filtradas`, `postuladas`), conteo por fuente y `ultima_ejecucion`. |
 | `GET` | `/api/sources` | Lista las fuentes distintas almacenadas en `listings`, ordenadas alfabéticamente. |
 | `POST` | `/api/run` | Ejecuta `pipeline::run` con origen `"manual"` (opcionalmente filtrado a un `profile` en el cuerpo JSON) y retorna conteos por fuente y nuevas sin filtrar. |
 | `GET` | `/api/agentes` | Informa si existen los binarios `claude` y `agy`, si el modo `dev` (`REPO_DIR`) está habilitado, las `tareas` disponibles y el último `trabajo`. |

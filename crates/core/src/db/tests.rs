@@ -281,7 +281,6 @@ fn stats_and_sources() {
     assert_eq!(empty.filtradas, 0);
     assert_eq!(empty.postuladas, 0);
     assert!(empty.por_fuente.is_empty());
-    assert_eq!(empty.apify_usd_mes, 0.0);
     assert!(empty.ultima_ejecucion.is_none());
 
     let s1 = sample_listing("s1", false);
@@ -313,9 +312,9 @@ fn stats_and_sources() {
     db.set_status(id_s4, "vista", None).unwrap();
 
     let now = Utc::now().to_rfc3339();
-    db.insert_run(&now, "2026-01-01T10:00:00Z", "getonboard", 10, 2, 0.25, None)
+    db.insert_run(&now, "2026-01-01T10:00:00Z", "getonboard", 10, 2, None)
         .unwrap();
-    db.insert_run(&now, "2026-01-02T12:00:00Z", "bne", 5, 2, 0.50, None)
+    db.insert_run(&now, "2026-01-02T12:00:00Z", "bne", 5, 2, None)
         .unwrap();
 
     let st = db.stats().unwrap();
@@ -327,7 +326,6 @@ fn stats_and_sources() {
         st.por_fuente,
         vec![("bne".to_string(), 2), ("getonboard".to_string(), 2)]
     );
-    assert!((st.apify_usd_mes - 0.75).abs() < 1e-9);
     assert_eq!(st.ultima_ejecucion.as_deref(), Some("2026-01-02T12:00:00Z"));
     assert_eq!(
         db.sources().unwrap(),
@@ -453,7 +451,6 @@ fn ultima_busqueda_agente_devuelve_ultima_exitosa() {
         "getonboard",
         5,
         1,
-        0.0,
         None,
     )
     .unwrap();
@@ -465,7 +462,6 @@ fn ultima_busqueda_agente_devuelve_ultima_exitosa() {
         "agente",
         0,
         0,
-        0.0,
         Some("timeout"),
     )
     .unwrap();
@@ -477,7 +473,6 @@ fn ultima_busqueda_agente_devuelve_ultima_exitosa() {
         "agente",
         10,
         3,
-        0.0,
         None,
     )
     .unwrap();
@@ -487,7 +482,6 @@ fn ultima_busqueda_agente_devuelve_ultima_exitosa() {
         "agente",
         8,
         2,
-        0.0,
         None,
     )
     .unwrap();
@@ -497,7 +491,6 @@ fn ultima_busqueda_agente_devuelve_ultima_exitosa() {
         "agente",
         0,
         0,
-        0.0,
         Some("fallo"),
     )
     .unwrap();
@@ -720,6 +713,57 @@ fn reasignar_id_fusiona_status_por_rango_y_conserva_url_vieja() {
     let kept2 = db.get_listing(id_v2).unwrap().unwrap();
     assert_eq!(kept2.status, "entrevista");
     assert_eq!(kept2.url, "https://cl.indeed.com/viewjob?jk=aaaa1111");
+
+    drop(db);
+    cleanup_db(&path);
+}
+
+#[test]
+fn migracion_v2_quita_columnas_y_conserva_filas() {
+    let path = temp_db_path("migracion_v2");
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(MIGRATION_V1).unwrap();
+        conn.execute(
+            "INSERT INTO listings (source, source_job_id, url, is_original, title, salary_kind,
+                description, requirements, matched_keywords, filtered, status, origin, group_key,
+                first_seen, last_seen, ai_score, raw_json)
+             VALUES ('getonboard', 'v1', 'https://x/1', 1, 'Soporte', 'none', '', '{}', '[]', 0,
+                'postulada', 'manual', 'g', '2026-01-01', '2026-01-01', 0.5, '{}')",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO runs (started_at, finished_at, source, items, new_items, cost_usd, error)
+             VALUES ('2026-01-01', '2026-01-01', 'getonboard', 1, 1, 0.25, NULL)",
+            [],
+        )
+        .unwrap();
+    }
+
+    let db = Db::open(&path).unwrap();
+    let version: i32 = db
+        .conn
+        .query_row("PRAGMA user_version", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(version, 2);
+    let columnas = |tabla: &str| -> Vec<String> {
+        let mut stmt = db
+            .conn
+            .prepare(&format!("SELECT name FROM pragma_table_info('{tabla}')"))
+            .unwrap();
+        stmt.query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap()
+    };
+    assert!(!columnas("listings").iter().any(|c| c == "ai_score"));
+    assert!(!columnas("runs").iter().any(|c| c == "cost_usd"));
+
+    let filas = db.search(&ListingQuery::default()).unwrap();
+    assert_eq!(filas.len(), 1);
+    assert_eq!(filas[0].status, "postulada");
+    assert_eq!(db.stats().unwrap().ultima_ejecucion.as_deref(), Some("2026-01-01"));
 
     drop(db);
     cleanup_db(&path);

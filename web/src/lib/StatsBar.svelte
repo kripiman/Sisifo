@@ -2,12 +2,7 @@
 	import { Tween, prefersReducedMotion } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
 	import type { Stats } from './api.ts';
-	import {
-		formatAbsoluteDate,
-		formatNumber,
-		formatRelativeDate,
-		formatUsd
-	} from './format.ts';
+	import { formatAbsoluteDate, formatNumber, formatRelativeDate } from './format.ts';
 
 	interface Props {
 		stats: Stats | null;
@@ -19,7 +14,6 @@
 	const nuevasTween = new Tween(0, { duration: 220, easing: cubicOut });
 	const postuladasTween = new Tween(0, { duration: 220, easing: cubicOut });
 	const filtradasTween = new Tween(0, { duration: 220, easing: cubicOut });
-	const apifyTween = new Tween(0, { duration: 220, easing: cubicOut });
 
 	$effect(() => {
 		if (!stats) return;
@@ -28,7 +22,6 @@
 		nuevasTween.set(stats.nuevas, { duration });
 		postuladasTween.set(stats.postuladas, { duration });
 		filtradasTween.set(stats.filtradas, { duration });
-		apifyTween.set(stats.apify_usd_mes, { duration });
 	});
 </script>
 
@@ -48,10 +41,6 @@
 	<div class="stat stat-filtrada">
 		<dt>Filtradas</dt>
 		<dd class="mono">{stats ? formatNumber(filtradasTween.current) : '—'}</dd>
-	</div>
-	<div class="stat">
-		<dt>Apify mes</dt>
-		<dd class="mono">{stats ? formatUsd(apifyTween.current) : '—'}</dd>
 	</div>
 	<div class="stat">
 		<dt>Última ejecución</dt>

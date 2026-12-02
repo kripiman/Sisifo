@@ -52,7 +52,6 @@ pub fn ingest(
         source_label,
         total,
         nuevas,
-        0.0,
         None,
     )?;
     Ok((total, nuevas, new_unfiltered))
@@ -84,7 +83,7 @@ pub async fn run(cfg: &Config, db: &Db, origin: &str, q: &SearchQuery) -> Result
             Err(err) => {
                 let finished_at = Utc::now().to_rfc3339();
                 let msg = err.to_string();
-                db.insert_run(&started_at, &finished_at, source, 0, 0, 0.0, Some(&msg))?;
+                db.insert_run(&started_at, &finished_at, source, 0, 0, Some(&msg))?;
                 per_source.push((source.clone(), 0, 0, Some(msg)));
             }
         }

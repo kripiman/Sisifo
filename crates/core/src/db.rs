@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use anyhow::{Result, anyhow};
-use chrono::{Datelike, Utc};
+use chrono::Utc;
 use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
 use serde::{Deserialize, Serialize};
@@ -15,7 +15,7 @@ const SELECT_LISTING: &str = "SELECT id, source, source_job_id, url, is_original
      modality, shift, contract_type, salary_min, salary_max, salary_currency, salary_kind, \
      posted_at, expires_at, description, requirements, matched_keywords, filtered, \
      filter_reason, status, notes, applied_at, origin, group_key, first_seen, last_seen, \
-     ai_score, raw_json FROM listings";
+     raw_json FROM listings";
 
 #[derive(Debug, Default, Clone, Deserialize)]
 pub struct ListingQuery {
@@ -39,7 +39,6 @@ pub struct Stats {
     pub filtradas: i64,
     pub postuladas: i64,
     pub por_fuente: Vec<(String, i64)>,
-    pub apify_usd_mes: f64,
     pub ultima_ejecucion: Option<String>,
 }
 
@@ -135,6 +134,14 @@ PRAGMA user_version = 1;
 COMMIT;
 ";
 
+const MIGRATION_V2: &str = "
+BEGIN;
+ALTER TABLE listings DROP COLUMN ai_score;
+ALTER TABLE runs DROP COLUMN cost_usd;
+PRAGMA user_version = 2;
+COMMIT;
+";
+
 pub struct Db {
     conn: Connection,
 }
@@ -153,6 +160,9 @@ impl Db {
         let version: i32 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
         if version < 1 {
             conn.execute_batch(MIGRATION_V1)?;
+        }
+        if version < 2 {
+            conn.execute_batch(MIGRATION_V2)?;
         }
         Ok(Db { conn })
     }
@@ -175,13 +185,13 @@ impl Db {
                 modality, shift, contract_type, salary_min, salary_max, salary_currency,
                 salary_kind, posted_at, expires_at, description, requirements, matched_keywords,
                 filtered, filter_reason, status, notes, applied_at, origin, group_key,
-                first_seen, last_seen, ai_score, raw_json
+                first_seen, last_seen, raw_json
             ) VALUES (
                 ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
                 ?9, ?10, ?11, ?12, ?13, ?14,
                 ?15, ?16, ?17, ?18, ?19, ?20,
                 ?21, ?22, ?23, ?24, ?25, ?26, ?27,
-                ?28, ?29, ?30, ?31
+                ?28, ?29, ?30
             )
             ON CONFLICT(source, source_job_id) DO UPDATE SET
                 url = excluded.url,
@@ -237,7 +247,6 @@ impl Db {
                 l.group_key,
                 now,
                 now,
-                l.ai_score,
                 l.raw_json,
             ],
         )?;
@@ -252,19 +261,17 @@ impl Db {
         source: &str,
         items: usize,
         new_items: usize,
-        cost_usd: f64,
         error: Option<&str>,
     ) -> Result<()> {
         self.conn.execute(
-            "INSERT INTO runs (started_at, finished_at, source, items, new_items, cost_usd, error)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            "INSERT INTO runs (started_at, finished_at, source, items, new_items, error)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
             params![
                 started_at,
                 finished_at,
                 source,
                 items as i64,
                 new_items as i64,
-                cost_usd,
                 error,
             ],
         )?;
@@ -391,7 +398,6 @@ impl Db {
             stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
         let por_fuente = por_fuente_rows.collect::<rusqlite::Result<Vec<_>>>()?;
 
-        let apify_usd_mes = self.apify_spent_this_month()?;
         let ultima_ejecucion: Option<String> =
             self.conn
                 .query_row("SELECT MAX(finished_at) FROM runs", [], |r| r.get(0))?;
@@ -402,7 +408,6 @@ impl Db {
             filtradas,
             postuladas,
             por_fuente,
-            apify_usd_mes,
             ultima_ejecucion,
         })
     }
@@ -429,17 +434,6 @@ impl Db {
             params![status, note, applied_at, id],
         )?;
         Ok(())
-    }
-
-    pub fn apify_spent_this_month(&self) -> Result<f64> {
-        let now = Utc::now();
-        let prefix = format!("{:04}-{:02}-%", now.year(), now.month());
-        let total: f64 = self.conn.query_row(
-            "SELECT COALESCE(SUM(cost_usd), 0.0) FROM runs WHERE started_at LIKE ?1",
-            params![prefix],
-            |r| r.get(0),
-        )?;
-        Ok(total)
     }
 
     pub fn known_urls(&self, source_prefix: &str) -> Result<HashSet<String>> {
@@ -654,8 +648,7 @@ fn row_to_listing(row: &Row<'_>) -> rusqlite::Result<Listing> {
         group_key: row.get(27)?,
         first_seen: row.get(28)?,
         last_seen: row.get(29)?,
-        ai_score: row.get(30)?,
-        raw_json: row.get(31)?,
+        raw_json: row.get(30)?,
     })
 }
 

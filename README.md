@@ -85,7 +85,6 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 | `MAX_YEARS_EXPERIENCE` | Máximo de años de experiencia aceptados (opcional). |
 | `SOURCES` | Fuentes activas separadas por coma (`getonboard` por defecto; ej. `getonboard,career`). |
 | `APIFY_MAX_ITEMS` | Límite de ítems por ejecución de Apify (`50` por defecto). |
-| `APIFY_MONTHLY_BUDGET_USD` | Tope mensual en USD para Apify (`5` por defecto). |
 | `CAREER_PAGES` | URLs de páginas de empleo de empresas separadas por coma para la fuente `career`. |
 | `OBSCURA_BIN` | Binario o ruta a `obscura` (`obscura` por defecto). |
 | `CLAUDE_BIN` | Binario o ruta a la CLI `claude` (`claude` por defecto). |

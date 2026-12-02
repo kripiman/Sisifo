@@ -27,10 +27,6 @@ export function formatNumber(value: number): string {
 	return intFormatter.format(Math.round(value));
 }
 
-export function formatUsd(value: number): string {
-	return `USD ${value.toFixed(2)}`;
-}
-
 export function hasSalary(listing: Pick<Listing, 'salary_min' | 'salary_max'>): boolean {
 	return listing.salary_min !== null || listing.salary_max !== null;
 }

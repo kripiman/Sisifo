@@ -32,7 +32,6 @@ pub struct Listing {
     pub group_key: String,
     pub first_seen: Option<String>,
     pub last_seen: Option<String>,
-    pub ai_score: Option<f64>,
     pub raw_json: String,
 }
 
@@ -69,7 +68,6 @@ impl Default for Listing {
             group_key: String::new(),
             first_seen: None,
             last_seen: None,
-            ai_score: None,
             raw_json: String::new(),
         }
     }

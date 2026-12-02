@@ -103,7 +103,7 @@ El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda
 | RF-07 | El sistema debe integrar la Bolsa Nacional de Empleo (BNE) como fuente nativa vía actor de Apify respetando `APIFY_TOKEN` y `APIFY_MAX_ITEMS`. | Media | Pendiente |
 | RF-08 | El sistema debe integrar Laborum.cl como fuente nativa consultando su API o listado público de avisos en Chile. | Media | Pendiente |
 | RF-09 | El sistema debe integrar Empleos Públicos (`empleospublicos.cl`) como fuente nativa extrayendo convocatorias vigentes. | Media | Pendiente |
-| RF-10 | El sistema debe controlar el tope de ítems por ejecución (`APIFY_MAX_ITEMS`) y el presupuesto mensual en USD (`APIFY_MONTHLY_BUDGET_USD`) al ejecutar fuentes basadas en Apify, registrando el costo en `runs`. | Media | Pendiente |
+| RF-10 | El sistema debe controlar el tope de ítems por ejecución (`APIFY_MAX_ITEMS`) al ejecutar fuentes basadas en Apify. | Media | Pendiente |
 | RF-11 | El sistema debe filtrar cada oferta normalizando acentos y mayúsculas, coincidiendo por palabra completa, y evaluando en orden: palabra excluida (`excluye: <palabra>`), licencia de conducir excluyente (`licencia de conducir excluyente`), experiencia sobre `MAX_YEARS_EXPERIENCE` (`experiencia: <N> anos`), ubicación fuera de zona (`fuera de zona: <ubicacion>`, aceptando `remoto` y ofertas sin ubicación) y ausencia de `INCLUDE_KEYWORDS` (`sin palabras clave`). Las ofertas descartadas deben conservarse con `filtered = true` y `filter_reason`. | Alta | Implementado |
 | RF-12 | El sistema debe detectar automáticamente requisitos en título y descripción (licencia de conducir `excluyente`/`deseable`/`mencionada`, años mínimos de experiencia ignorando edad, inglés, título técnico/profesional y altura geográfica) y turnos (`NxM` entre 1 y 14). | Alta | Implementado |
 | RF-13 | El sistema debe almacenar cada oferta en SQLite usando la clave única `(source, source_job_id)`, actualizando datos y `last_seen` en ejecuciones repetidas sin sobrescribir `status`, `notes`, `applied_at`, `origin` ni `first_seen`. | Alta | Implementado |
@@ -182,7 +182,7 @@ El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda
 | RF-07 | Pendiente (catálogo en `crates/core/src/agents.rs`, `TAREAS`) |
 | RF-08 | Pendiente (catálogo en `crates/core/src/agents.rs`, `TAREAS`) |
 | RF-09 | Pendiente (catálogo en `crates/core/src/agents.rs`, `TAREAS`) |
-| RF-10 | Parcial: configuración y lectura en `crates/core/src/config.rs`, `crates/core/src/db.rs`; ejecución pendiente en fuentes Apify |
+| RF-10 | Parcial: configuración en `crates/core/src/config.rs`; ejecución pendiente en fuentes Apify |
 | RF-11 | `crates/core/src/filter.rs`, `crates/core/src/pipeline.rs` |
 | RF-12 | `crates/core/src/filter.rs`, `crates/core/src/model.rs` |
 | RF-13 | `crates/core/src/db.rs`, `crates/core/src/model.rs` |
@@ -199,5 +199,5 @@ El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda
 | RF-24 | `crates/core/src/agents.rs`, `crates/server/src/lib.rs`, `web/src/lib/AgentPanel.svelte` |
 | RF-25 | `crates/server/src/lib.rs`, `crates/core/src/agents.rs`, `web/src/lib/AgentPanel.svelte` |
 | RF-26 | `crates/core/src/config.rs`, `.env.example` |
-| RF-27 | `crates/core/src/agents.rs`, `crates/core/src/db.rs`, `crates/server/src/lib.rs` |
-| RF-28 | `crates/core/src/agents.rs`, `crates/core/src/db.rs`, `crates/server/src/lib.rs`, `crates/radar/src/main.rs` |
+| RF-27 | `crates/core/src/agents.rs`, `crates/core/src/red.rs`, `crates/core/src/db.rs`, `crates/server/src/lib.rs` |
+| RF-28 | `crates/core/src/urls.rs`, `crates/core/src/red.rs`, `crates/core/src/db.rs`, `crates/server/src/lib.rs`, `crates/radar/src/main.rs` |

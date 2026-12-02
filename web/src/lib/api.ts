@@ -49,7 +49,6 @@ export interface Listing {
 	group_key: string;
 	first_seen: string | null;
 	last_seen: string | null;
-	ai_score: number | null;
 }
 
 export interface OtherSource {
@@ -70,7 +69,6 @@ export interface Stats {
 	filtradas: number;
 	postuladas: number;
 	por_fuente: [string, number][];
-	apify_usd_mes: number;
 	ultima_ejecucion: string | null;
 }
 

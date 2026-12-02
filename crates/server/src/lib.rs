@@ -659,7 +659,6 @@ mod tests {
             telegram_chat_id: None,
             desktop_notify: false,
             apify_max_items: 50,
-            apify_monthly_budget_usd: 5.0,
             career_pages: Vec::new(),
             obscura_bin: "obscura".to_string(),
             claude_bin: "claude".to_string(),
