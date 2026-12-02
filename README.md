@@ -2,16 +2,48 @@
 
 Junta ofertas de soporte TI y mesa de ayuda de varios portales chilenos y páginas de empleo de empresas en una base de datos SQLite local, las filtra según tu perfil y te avisa cuando aparecen nuevas. Las ofertas descartadas no se borran: quedan guardadas y visibles con el motivo del descarte.
 
-## Fuentes
+Documentación: [Arquitectura](docs/arquitectura.md) · [Especificación de Requisitos de Software (ERS)](docs/ERS-radar-empleo.docx).
 
-| Fuente | Identificador | Método | Estado |
+## Portales y fuentes
+
+### Fuentes nativas activas
+
+| Fuente | Identificador | Método | Configuración |
 | --- | --- | --- | --- |
-| Get on Board | `getonboard` | API pública | Activa |
-| Páginas de empleo de empresas | `career` | Extracción con `obscura` | Activa |
-| Computrabajo | - | Apify | Próximamente |
-| Trabajando.cl | - | Apify | Próximamente |
-| ChileTrabajos | - | Apify | Próximamente |
-| BNE | - | Apify | Próximamente |
+| Get on Board | `getonboard` | API pública v0 | `SOURCES` (`getonboard`) |
+| Páginas de empleo de empresas | `career` | Extracción con `obscura` | `SOURCES` (`career`) y `CAREER_PAGES` |
+
+### Búsqueda vía agente IA
+
+Bajo demanda desde el botón "Buscar con agente" en la interfaz web; la cobertura depende del agente elegido (`claude` o `agy`).
+
+| Portal | Con Claude | Con agy |
+| --- | --- | --- |
+| Indeed Chile | Conector MCP de Indeed | Búsqueda web |
+| LinkedIn Jobs | Búsqueda web | Búsqueda web |
+| Laborum | Búsqueda web | Búsqueda web |
+| Computrabajo | Búsqueda web | Búsqueda web |
+| Trabajando.cl | Búsqueda web | Búsqueda web |
+| ChileTrabajos | Búsqueda web | Búsqueda web |
+| BNE | Búsqueda web | Búsqueda web |
+| Empleos Públicos | Búsqueda web | Búsqueda web |
+
+Las ofertas quedan con `source` igual al nombre del portal normalizado (`indeed`, `linkedinjobs`, `laborum`, ...) y `origin` igual a `agente-claude` o `agente-agy`.
+
+### Pendientes como fuente nativa
+
+Se pueden generar con el botón "Desarrollar fuente faltante" cuando `REPO_DIR` está configurado.
+
+| Portal | Método previsto | Estado |
+| --- | --- | --- |
+| Computrabajo | Apify | Pendiente |
+| Trabajando.cl | Apify | Pendiente |
+| ChileTrabajos | Apify | Pendiente |
+| BNE | Apify | Pendiente |
+| Laborum | API o listado público | Pendiente |
+| Empleos Públicos | Extracción del portal público | Pendiente |
+
+Fuera de alcance: portales freelance (Upwork, Workana).
 
 ## Requisitos
 
