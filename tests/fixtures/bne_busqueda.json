@@ -1,0 +1,108 @@
+{
+  "content": [
+    {
+      "id": 1606699,
+      "codigoOferta": "2026-165656",
+      "empresario": {
+        "idEmpresario": 123885,
+        "nombreComercial": "Ingenieria Informatica Kibernum",
+        "logotipo": "iVBORw0KGgoAAAANSUhEUg"
+      },
+      "nombrePuesto": "Soporte TI Nivel 1",
+      "region": {
+        "id": 378,
+        "nombre": "Metropolitana"
+      },
+      "comuna": {
+        "id": 1154,
+        "nombre": "Quilicura"
+      },
+      "rangoSalarial": {
+        "id": 2,
+        "nombre": "$539.000 - $610.000"
+      },
+      "jornadaLaboral": {
+        "id": 9,
+        "nombre": "Jornada Completa"
+      },
+      "fechaPublicacion": "2026-12-02",
+      "descripcion": "Soporte TI Nivel 1 – (Reemplazo de vacaciones desde diciembre a marzo)\nEn Kibernum, llevamos más de 33 años entregando soluciones IT de excelencia en Chile y Colombia. Con más de 1.500 colaboradores, somos referentes en IT Staffing, IT Academy e IT Consulting, apoyando a grandes organizaciones en sus desafíos tecnológicos.\nActualmente, nos encontramos en búsqueda de un/a Soporte TI Nivel 1 para reemplazo de vacaciones, en modalidad 100% presencial.\nRequisitos del perfil\n•\tAl menos 1 a 2 años de experiencia en funciones de Soporte TI.\n•\tExperiencia en Soporte Nivel 1.\n•\tConfiguración de equipos móviles\n•\tConfiguración y soporte en Office 365.\n•\tManejo de Active Directory a nivel de equipos de escritorio, incluyendo:\no\tRecuperación de equipos con pérdida de relación de confianza.\no\tCambio y administración de contraseñas.\no\tIngreso de equipos al dominio.\nCondiciones del cargo\n•\tTipo de contrato: Contrato por proyecto, por un período de 3 meses, para cubrir el reemplazo por vacaciones desde diciembre hasta marzo.\n•\tHorario: Lunes a jueves  de 08:00 a 17:30, viernes 08:00 a 14:30.\n•\tUbicación: Quilicura (con buses de acercamiento).\n•\tCliente entrega Colación y desayuno, más buses de acercamiento.\n\n",
+      "esEnadi": false
+    },
+    {
+      "id": 1606498,
+      "codigoOferta": "2026-164900",
+      "empresario": {
+        "idEmpresario": 321331,
+        "nombreComercial": "Confidencial",
+        "logotipo": null
+      },
+      "nombrePuesto": "Técnico Soporte- Antofagasta (Excluyente)",
+      "region": {
+        "id": 387,
+        "nombre": "Antofagasta"
+      },
+      "comuna": {
+        "id": 1359,
+        "nombre": "Antofagasta"
+      },
+      "rangoSalarial": {
+        "id": 4,
+        "nombre": " $760.001 - $910.000"
+      },
+      "jornadaLaboral": {
+        "id": 9,
+        "nombre": "Jornada Completa"
+      },
+      "fechaPublicacion": "2026-12-01",
+      "descripcion": "Estamos en búsqueda de Técnicos Soporte para importante empresa de Tecnología.\n\nEn esta función tendrás que:\nActividades del Personal de Soporte:\nSoporte a equipos de cómputo (hardware y software).\nConfiguración y reinstalación de software.\nSoporte a software institucional (Windows, Office, Antivirus, etc.).\nAyuda en diagnóstico y reporte de garantías.\n\nIdeal si cuentas con:\n\nFormación académica en carreras como: Técnico en Sistemas, computación, Electrónico y/o a fines con temas informáticos.\n1 año de experiencia en soporte de sitio.\nContar con licencia de conducir clase B (Excluyente)\n\n¿Qué puedes esperar de nosotros?\nFlexibilidad laboral, promoviendo el equilibrio en tu vida personal y profesional.\nDesarrollo profesional y evolución constante de tus habilidades, siempre según tus intereses.\nUn ambiente colaborativo, diverso e innovador, que fomenta el trabajo en equipo.",
+      "esEnadi": false
+    },
+    {
+      "id": 1606854,
+      "codigoOferta": "2026-166290",
+      "empresario": {
+        "idEmpresario": 240170,
+        "nombreComercial": "Confidencial",
+        "logotipo": null
+      },
+      "nombrePuesto": "Practica Profesional - ingenieria comercial o administracion",
+      "region": {
+        "id": 383,
+        "nombre": "Coquimbo"
+      },
+      "comuna": {
+        "id": 1266,
+        "nombre": "La Serena"
+      },
+      "rangoSalarial": {
+        "id": 1,
+        "nombre": "Menor a $539.000"
+      },
+      "jornadaLaboral": {
+        "id": 9,
+        "nombre": "Jornada Completa"
+      },
+      "fechaPublicacion": "2026-12-03",
+      "descripcion": "Buscamos estudiantes de último año de Ingeniería Comercial, Ingeniería en Administración de Empresas o carreras afines que requieran realizar su práctica profesional en La Serena.\n\nEl/la practicante se integrará a nuestro equipo administrativo y comercial para apoyar directamente en la gestión operativa, control de procesos y estrategias de atención al cliente. Entre sus principales funciones se encuentran el apoyo en administración general, seguimiento de indicadores de gestión, soporte en procesos de ventas y comercialización, coordinación con proveedores y análisis básico de datos para la toma de decisiones.",
+      "esEnadi": false
+    }
+  ],
+  "pageable": {
+    "pageNumber": 0,
+    "pageSize": 3,
+    "sort": [],
+    "offset": 0,
+    "paged": true,
+    "unpaged": false
+  },
+  "totalElements": 283,
+  "totalPages": 95,
+  "last": false,
+  "size": 3,
+  "number": 0,
+  "sort": [],
+  "numberOfElements": 3,
+  "first": true,
+  "empty": false
+}

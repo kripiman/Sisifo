@@ -710,12 +710,7 @@ mod tests {
         };
         assert_eq!(err_buscar.status, StatusCode::CONFLICT);
 
-        let err_dev = match post_agentes_desarrollar(
-            State(state),
-            Bytes::from_static(br#"{"agente":"agy","tarea":"bne"}"#),
-        )
-        .await
-        {
+        let err_dev = match iniciar_trabajo(&state, "desarrollar", Agente::Agy) {
             Ok(_) => panic!("debio fallar con 409"),
             Err(e) => e,
         };

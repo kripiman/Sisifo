@@ -16,6 +16,7 @@ flowchart LR
         TRAB["Trabajando.cl vía obscura (trabajandocl)"]
         EP["Empleos Públicos: obscura + HTML (empleospublicos)"]
         LAB["Laborum vía Apify (laborum)"]
+        BNE["BNE API JSON (bne)"]
         AG["Agentes IA: claude / agy (agents::buscar)"]
     end
 
@@ -45,6 +46,7 @@ flowchart LR
     TRAB --> FETCH
     EP --> FETCH
     LAB --> FETCH
+    BNE --> FETCH
     FETCH --> FILT
     AG --> FILT
     FILT --> ING
@@ -84,6 +86,7 @@ Biblioteca de dominio compartida por el CLI, el servidor HTTP y la versión de e
 - `sources/trabajandocl.rs`: consulta `trabajando.cl/trabajo-empleo/<consulta>` con `obscura` (`--dump links` para listado y `--dump text` para detalle), extrae empresa, región y ciudad del texto (tope 20).
 - `sources/empleospublicos.rs`: obtiene convocatorias de la portada (~12 únicas) con `obscura`, filtra con `filter.rs` y extrae institución, región, ciudad y tipo de vacante del detalle con `reqwest` + `scraper` y `BROWSER_UA` (tope 30).
 - `sources/laborum.rs`: consulta el actor Apify `jobsapi/laborum-jobs-search-scraper` (Laborum bloquea acceso directo con Cloudflare/API 403); requiere `APIFY_TOKEN` (sin token se omite), usa `APIFY_MAX_ITEMS` avisos por consulta y no salta avisos ya vistos.
+- `sources/bne.rs`: consulta la API JSON pública de BNE (`bne.gob.cl/api/ofertas/busqueda` y detalle `publica/{id}`, hasta 3 páginas de 100 resultados por consulta y tope 40 avisos nuevos), omite `empresario.logotipo` en `raw_json` y agrega licencia y experiencia del detalle a la descripción.
 
 ### `crates/server` (`radar-server`)
 
@@ -144,7 +147,7 @@ Definido en `crates/core/src/db.rs` (`MIGRATION_V1` y `MIGRATION_V2`, `PRAGMA us
 | Campo | Tipo SQLite | Descripción |
 | --- | --- | --- |
 | `id` | `INTEGER PRIMARY KEY AUTOINCREMENT` | Identificador interno. |
-| `source` | `TEXT NOT NULL` | Identificador de la fuente (`getonboard`, `career:<host>`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `empleospublicos`, `laborum`, o portal normalizado de agente). |
+| `source` | `TEXT NOT NULL` | Identificador de la fuente (`getonboard`, `career:<host>`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `empleospublicos`, `laborum`, `bne`, o portal normalizado de agente). |
 | `source_job_id` | `TEXT NOT NULL` | ID en la fuente (slug en Get on Board, URL en `career`, o `urls::source_job_id`: ID del portal o hash FNV-1a hex de la URL canónica). |
 | `url` | `TEXT NOT NULL` | Enlace al aviso. |
 | `is_original` | `INTEGER NOT NULL` | Booleano (0/1) que marca publicación directa. |
@@ -203,7 +206,7 @@ El servidor permite lanzar las CLIs externas `claude` (`CLAUDE_BIN`) o `agy` (`A
 - **Herramientas permitidas**:
   - `claude`: `--allowedTools "mcp__claude_ai_Indeed__search_jobs mcp__claude_ai_Indeed__get_job_details WebSearch WebFetch"` y `--disallowedTools "Bash Edit Write NotebookEdit"`.
   - `agy`: `--sandbox --settings '{"permissions":{"allow":["read_url(*)"]}}'` y restricción en el prompt a búsqueda web y lectura de URL sin MCP ni terminal.
-- **Normalización e ID estable por portal (`a_listing`, `url_canonica`, `id_portal`)**: normaliza `fuente` eliminando tildes, espacios y puntos para formar `source` (`"agente"` si queda vacío), mapea `modalidad` a `remoto`/`hibrido`/`presencial` y valida el prefijo `YYYY-MM-DD` en `posted_at`. `url_canonica` quita fragmentos (`#...`), barra final del path (salvo `/`) y parámetros de rastreo (`utm_*`, `trk`, `trackingId`, `refId`, `position`, `pageNum`, `originalSubdomain`, `from`, `lc`). Sobre la URL canónica, `id_portal` extrae el identificador estable por portal y, si no calza (p. ej. `bne`, `empleospublicos`), `source_job_id` usa el hash FNV-1a de 64 bits en hexadecimal de `url_canonica`:
+- **Normalización e ID estable por portal (`a_listing`, `url_canonica`, `id_portal`)**: normaliza `fuente` eliminando tildes, espacios y puntos para formar `source` (`"agente"` si queda vacío), mapea `modalidad` a `remoto`/`hibrido`/`presencial` y valida el prefijo `YYYY-MM-DD` en `posted_at`. `url_canonica` quita fragmentos (`#...`), barra final del path (salvo `/`) y parámetros de rastreo (`utm_*`, `trk`, `trackingId`, `refId`, `position`, `pageNum`, `originalSubdomain`, `from`, `lc`). Sobre la URL canónica, `id_portal` extrae el identificador estable por portal y, si no calza (p. ej. `empleospublicos`), `source_job_id` usa el hash FNV-1a de 64 bits en hexadecimal de `url_canonica`:
 
   | `source` | Patrón extraído por `id_portal` |
   | --- | --- |
@@ -213,13 +216,14 @@ El servidor permite lanzar las CLIs externas `claude` (`CLAUDE_BIN`) o `agy` (`A
   | `laborum` | Sufijo numérico entre el último `-` y `.html` |
   | `trabajandocl` | Prefijo numérico entre `/trabajo/` y el primer `-` |
   | `computrabajo` | Parte de 32 caracteres hexadecimales en mayúsculas (`0-9A-F`) tras `-` en el path |
+  | `bne` | ID numérico en `/ofertas/{id}` sobre `bne.gob.cl` |
 
 - **Verificación de URLs (`cliente_verificacion`, `verificar_urls`, `destino_canonico`)**: `url_publica` rechaza esquemas distintos de `http`/`https`, IPs privadas, loopback, link-local, no especificadas, rango CGNAT (`100.64.0.0/10`), ULA IPv6 y hosts `localhost`, `*.localhost`, `*.local` y `*.ts.net`. `cliente_verificacion` configura una política de redirección que corta cualquier cadena sobre 10 saltos o ante un salto hacia un host no público. `verificar_urls` ejecuta `GET` concurrentes (timeout 10 s), descarta `404`, `410` o errores de conexión/construcción de URL, y con la URL final redefine `url` y `source_job_id` mediante `destino_canonico` (para `indeed`, si extrae `jk`, guarda `https://cl.indeed.com/viewjob?jk=<jk>` e ID `<jk>`).
 - **Ingesta y mantenimiento (`radar canonicalizar`)**: las ofertas válidas entran a `pipeline::ingest` con `origin = "agente-claude"` o `"agente-agy"`, `source_label = "agente"` y timeout global de 15 minutos. La agrupación entre portales mediante `group_key` no cambia. Para filas previas de agentes (`origin LIKE 'agente-%'`), `radar canonicalizar` resuelve URLs con `resolver_url`, recalcula `destino_canonico` y llama a `db.reasignar_id`: si el nuevo `(source, source_job_id)` colisiona con otra fila, conserva la de menor `(first_seen, id)`, mantiene `status` (salvo que la antigua esté en `"nueva"` y la otra tenga estado distinto), concatena `notes` distintas con `\n`, conserva `applied_at` si existe y toma el mayor `last_seen`.
 
 ### Modo desarrollo (`agents::desarrollar`)
 
-- Requiere `REPO_DIR` configurado y una tarea definida en `TAREAS` (`computrabajo`, `trabajando`, `chiletrabajos`, `bne`, `laborum`, `empleospublicos`).
+- Requiere `REPO_DIR` configurado y una tarea definida en `TAREAS` (hoy vacía).
 - Crea un `git worktree` hermano al repositorio en `<directorio-padre>/radar-agente-<tarea>-<YYYYMMDD-HHMMSS>` sobre una rama nueva `agente/<tarea>-<YYYYMMDD-HHMMSS>` desde `HEAD`.
 - Ejecuta el agente en el worktree con timeout de 60 minutos y la instrucción explícita de no hacer commit ni tocar `.env`:
   - `claude`: `--permission-mode acceptEdits` con herramientas `Read`, `Edit`, `Write`, `Glob`, `Grep` y `Bash` restringido a `cargo build/test/fmt/check`.

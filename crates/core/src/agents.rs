@@ -52,11 +52,7 @@ pub struct Tarea {
     pub detalle: &'static str,
 }
 
-pub const TAREAS: &[Tarea] = &[Tarea {
-    id: "bne",
-    titulo: "BNE",
-    detalle: "Bolsa Nacional de Empleo (bne.gob.cl); la busqueda y el detalle de ofertas exigen sesion (401) y el login usa reCAPTCHA",
-}];
+pub const TAREAS: &[Tarea] = &[];
 
 pub fn esquema_ofertas() -> Value {
     serde_json::json!({
@@ -756,7 +752,7 @@ mod tests {
             assert!(!t.id.is_empty());
             assert!(vistos.insert(t.id), "id duplicado: {}", t.id);
         }
-        assert_eq!(vistos.len(), 1);
+        assert!(vistos.is_empty());
     }
 
     #[test]

@@ -103,6 +103,16 @@ pub fn id_portal(source: &str, url: &str) -> Option<String> {
                     .find(|part| part.len() == 32 && part.bytes().all(|b| b.is_ascii_hexdigit()))
             })
             .map(str::to_ascii_uppercase),
+        "bne" => {
+            let raw_host = parsed.host_str()?;
+            let lowered = raw_host.trim_end_matches('.').to_ascii_lowercase();
+            let host = lowered.strip_prefix("www.").unwrap_or(&lowered);
+            if host != "bne.gob.cl" {
+                return None;
+            }
+            let id = path.strip_prefix("/ofertas/")?;
+            (!id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())).then(|| id.to_string())
+        }
         _ => None,
     }
 }
@@ -145,13 +155,14 @@ fn host_es(host: &str, dominio: &str) -> bool {
 }
 
 /// (dominio, alias en `fuente`, portal). `chiletrabajos` va antes que `trabajando`.
-const PORTALES: [(&str, &str, &str); 8] = [
+const PORTALES: [(&str, &str, &str); 9] = [
     ("indeed.com", "indeed", "indeed"),
     ("linkedin.com", "linkedin", "linkedinjobs"),
     ("laborum.cl", "laborum", "laborum"),
     ("computrabajo.com", "computrabajo", "computrabajo"),
     ("chiletrabajos.cl", "chiletrabajos", "chiletrabajos"),
     ("trabajando.cl", "trabajando", "trabajandocl"),
+    ("bne.gob.cl", "bne", "bne"),
     ("bne.cl", "bne", "bne"),
     ("empleospublicos.cl", "empleospublicos", "empleospublicos"),
 ];
@@ -423,5 +434,15 @@ mod tests {
         assert_eq!(a.0, "https://www.bne.cl/oferta/uno");
         assert_eq!(b.0, "https://www.bne.cl/oferta/dos");
         assert_ne!(a.1, b.1);
+    }
+
+    #[test]
+    fn bne_gob_id_portal() {
+        assert_eq!(
+            id_portal("bne", "https://bne.gob.cl/ofertas/1606865").as_deref(),
+            Some("1606865")
+        );
+        assert_eq!(id_portal("bne", "https://bne.gob.cl/ofertas/abc"), None);
+        assert_eq!(portal_desde("x", "https://bne.gob.cl/ofertas/1"), "bne");
     }
 }
