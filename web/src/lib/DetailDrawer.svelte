@@ -8,6 +8,7 @@
 		type ListingStatus,
 		type OtherSource
 	} from './api.ts';
+	import { abrirExterno } from './externo.ts';
 	import {
 		STATUS_LABELS,
 		STATUS_ORDER,
@@ -281,6 +282,7 @@
 							href={oferta.url}
 							target="_blank"
 							rel="noopener noreferrer"
+							onclick={(e) => abrirExterno(e, oferta.url)}
 						>
 							Ver aviso
 						</a>

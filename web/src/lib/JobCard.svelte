@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Listing, ListingStatus } from './api.ts';
+	import { abrirExterno } from './externo.ts';
 	import {
 		STATUS_LABELS,
 		STATUS_ORDER,
@@ -155,6 +156,7 @@
 				href={listing.url}
 				target="_blank"
 				rel="noopener noreferrer"
+				onclick={(e) => abrirExterno(e, listing.url)}
 			>
 				Ver aviso
 			</a>
