@@ -101,7 +101,7 @@ Biblioteca de dominio compartida por el CLI, el servidor HTTP y la versión de e
 
 - `src/main.rs`: binario de escritorio que delega en `radar_app_lib::run()`.
 - `src/lib.rs`: separa la inicialización entre escritorio y móvil:
-  - Escritorio (`#[cfg(desktop)]`): resuelve `$XDG_CONFIG_HOME/radar-empleo` o `~/.config/radar-empleo`, cambia el directorio de trabajo allí, lee `.env`, levanta `radar_server::serve` sobre `HTTP_BIND` (si el puerto devuelve `AddrInUse`, reutiliza la instancia existente), espera hasta 3 s a que acepte conexiones TCP y abre una ventana WebView apuntando a `http://<HTTP_BIND>`. Si falla la configuración o el socket, abre una ventana con `shell/index.html?error=...`.
+  - Escritorio (`#[cfg(desktop)]`): resuelve `$XDG_CONFIG_HOME/radar-empleo` o `~/.config/radar-empleo`, cambia el directorio de trabajo allí, lee `.env`, levanta `radar_server::serve` sobre `HTTP_BIND` (si el puerto devuelve `AddrInUse`, reutiliza la instancia existente), espera hasta 3 s a que acepte conexiones TCP y abre una ventana WebView sin bordes (`decorations(false)`) apuntando a `http://<HTTP_BIND>`; inyecta `window.__RADAR_ESCRITORIO__ = true` para que la SPA muestre sus controles de ventana. Los permisos de ventana están en `capabilities/default.json`. Si falla la configuración o el socket, abre una ventana con `shell/index.html?error=...`.
   - Móvil (`#[cfg(mobile)]`): abre `shell/index.html` empaquetado como cliente remoto; no compila ni incluye `radar-core` ni `radar-server`.
 - `shell/index.html`: pantalla de error para escritorio y pantalla de configuración/reconexión para Android. Guarda la URL `https://` del servidor en `localStorage` (`radarServer`), reconecta tras 1,5 s y ofrece el botón "Cambiar servidor".
 
@@ -109,13 +109,16 @@ Biblioteca de dominio compartida por el CLI, el servidor HTTP y la versión de e
 
 Aplicación estática construida con Svelte 5, TypeScript y `@sveltejs/adapter-static` (`ssr = false` en `src/routes/+layout.ts`). Su salida en `web/build` se embebe en el binario al compilar `radar-server`.
 
-- `src/routes/+layout.svelte`: carga las fuentes IBM Plex Sans y IBM Plex Mono y la hoja global `app.css`.
-- `src/routes/+page.svelte`: coordina pestañas (`Nuevas`, `Todas`, `Postuladas`, `Descartadas por filtro`), filtros sincronizados con la URL, paginación incremental de 50 ofertas, botón "Buscar ahora" y atajos de teclado (`j`, `k`, `Enter`, `p`, `d`, `v`, `/`).
+- `src/routes/+layout.svelte`: carga la fuente Overpass Variable (`@fontsource-variable/overpass`) y la hoja global `app.css`. El sistema visual (tema metro nocturno) está en `DESIGN.md`.
+- `src/routes/+page.svelte`: coordina pestañas (`Nuevas`, `Vistas`, `Postuladas`, `Entrevistas`, `Todas`, `Descartadas por filtro`), filtros sincronizados con la URL, paginación incremental de 50 ofertas, botón "Buscar ahora" y atajos de teclado (`j`, `k`, `Enter`, `p`, `d`, `v`, `/`).
 - `src/lib/api.ts`: funciones tipadas sobre `fetch` para todos los endpoints `/api/*`.
 - `src/lib/format.ts`: formateo local (`es-CL`) de números, sueldos, fechas relativas y absolutas, modalidades, ubicaciones y requisitos.
-- `src/lib/StatsBar.svelte`: resumen superior de contadores (`total`, `nuevas`, `postuladas`, `filtradas`) y fecha de la última ejecución.
+- `src/lib/StatsBar.svelte`: resumen superior de contadores (`total`, `nuevas`, `vistas`, `postuladas`, `entrevistas`, `filtradas`) y fecha de la última ejecución.
 - `src/lib/Filters.svelte`: barra lateral de filtros (texto con debounce de 200 ms, fuente, ubicación, modalidad, solo con sueldo y orden).
 - `src/lib/JobCard.svelte`: tarjeta de oferta con título, sueldo, metadatos, motivo de descarte (en la pestaña de descartadas), chips de requisitos, selector de estado y enlace externo.
+- `src/lib/StationLine.svelte`: línea de estaciones con el estado de la oferta (`nueva` → `vista` → `postulada` → `entrevista`; `descartada` queda fuera de la línea); se usa en `JobCard` y `DetailDrawer` para cambiar el estado.
+- `src/lib/VentanaControles.svelte`: botones minimizar, maximizar y cerrar para la ventana sin bordes de la app de escritorio (`@tauri-apps/api/window`); la SPA los muestra solo cuando `window.__RADAR_ESCRITORIO__` es `true`.
+- `src/lib/SubirArriba.svelte`: botón para volver al inicio de la lista; usa `IntersectionObserver` cuando el navegador no soporta `container-type: scroll-state`.
 - `src/lib/DetailDrawer.svelte`: panel lateral `<dialog>` con detalle completo, cambio de estado, edición de nota personal (`Ctrl+Enter` / `Cmd+Enter`), requisitos y lista de publicaciones duplicadas en otras fuentes.
 - `src/lib/AgentPanel.svelte`: controles para elegir agente (`Claude` / `agy`), lanzar búsqueda o desarrollo de fuentes faltantes, consultar `/api/agentes/trabajo` cada 3 s, mostrar el log en vivo, cancelar trabajos y desplegar rama, ruta, resultado de tests y `diff --stat`.
 
@@ -245,7 +248,7 @@ Implementada en `crates/server/src/lib.rs`. Todas las rutas `/api/*` devuelven J
 | `GET` | `/api/listings` | Busca ofertas con filtros opcionales (`text`, `source`, `status`, `filtered`, `location`, `modality`, `with_salary`, `since`, `sort`, `limit` hasta 500, `offset`). Omite `raw_json`. |
 | `GET` | `/api/listings/{id}` | Devuelve el detalle de una oferta (`oferta`, sin `raw_json`) y sus duplicados con igual `group_key` (`otras_fuentes`). |
 | `POST` | `/api/listings/{id}/estado` | Cambia el `estado` (`nueva`, `vista`, `postulada`, `descartada`, `entrevista`) y guarda `nota` opcional. |
-| `GET` | `/api/stats` | Entrega totales (`total`, `nuevas`, `filtradas`, `postuladas`), conteo por fuente y `ultima_ejecucion`. |
+| `GET` | `/api/stats` | Entrega totales (`total`, `nuevas`, `filtradas`, `postuladas`, `vistas`, `entrevistas`), conteo por fuente y `ultima_ejecucion`. |
 | `GET` | `/api/sources` | Lista las fuentes distintas almacenadas en `listings`, ordenadas alfabéticamente. |
 | `POST` | `/api/run` | Ejecuta `pipeline::run` con origen `"manual"` (opcionalmente filtrado a un `profile` en el cuerpo JSON) y retorna conteos por fuente y nuevas sin filtrar. |
 | `GET` | `/api/agentes` | Informa si existen los binarios `claude` y `agy`, si el modo `dev` (`REPO_DIR`) está habilitado, las `tareas` disponibles y el último `trabajo`. |
