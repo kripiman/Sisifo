@@ -21,7 +21,7 @@ Quedan fuera de alcance los portales freelance internacionales (como Upwork y Wo
 | --- | --- |
 | API | Interfaz de programación de aplicaciones (Application Programming Interface). |
 | APK | Paquete de instalación de aplicaciones para Android. |
-| BNE | Bolsa Nacional de Empleo de Chile (`bne.cl`). |
+| BNE | Bolsa Nacional de Empleo de Chile (`bne.gob.cl`). |
 | CLI | Interfaz de línea de comandos (Command-Line Interface). |
 | ERS | Especificación de Requisitos de Software. |
 | MCP | Model Context Protocol; protocolo estándar para exponer herramientas a asistentes de IA sobre `stdio`. |
@@ -54,7 +54,7 @@ La sección 2 describe el contexto del producto, sus funciones principales, el p
 
 ### 2.2 Funciones del producto
 
-- Recolección automática y manual de ofertas laborales desde fuentes nativas activas (`getonboard`, `career`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `empleospublicos` y `laborum`) según perfiles configurables.
+- Recolección automática y manual de ofertas laborales desde fuentes nativas activas (`getonboard`, `career`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `empleospublicos`, `laborum` y `bne`) según perfiles configurables.
 - Búsqueda bajo demanda en portales chilenos y globales mediante agentes IA externos (`claude` o `agy`), con verificación de URLs e ingesta normalizada.
 - Generación asistida por agente IA de fuentes nativas faltantes en un `git worktree` aislado, con ejecución de pruebas automatizadas y resumen de cambios sin commit.
 - Filtrado determinístico por palabras clave excluidas, licencia de conducir excluyente, años máximos de experiencia, zona geográfica y palabras clave requeridas, conservando siempre las ofertas descartadas con su motivo.
@@ -100,7 +100,7 @@ El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda
 | RF-04 | El sistema debe integrar Computrabajo (`computrabajo`) como fuente nativa consultando `cl.computrabajo.com/trabajo-de-<consulta>` con `reqwest` + `scraper` y user-agent de navegador, con tope de 30 avisos por corrida. | Media | Implementado |
 | RF-05 | El sistema debe integrar Trabajando.cl (`trabajandocl`) como fuente nativa consultando `trabajando.cl/trabajo-empleo/<consulta>` con `obscura` (`--dump links` y `--dump text`), extrayendo empresa, región y ciudad del texto, con tope de 20 avisos por corrida. | Media | Implementado |
 | RF-06 | El sistema debe integrar ChileTrabajos (`chiletrabajos`) como fuente nativa consultando la primera página de `encuentra-un-empleo?2=<consulta>` con `reqwest` + `scraper`, tomando empresa y ciudad del listado y detalle por aviso nuevo, con tope de 30 nuevos por corrida. | Media | Implementado |
-| RF-07 | El sistema debe integrar la Bolsa Nacional de Empleo (BNE) como fuente nativa (búsqueda y detalle exigen sesión, 401 y login con reCAPTCHA; portada pública limitada a 5 avisos; sigue por agente IA). | Media | Pendiente |
+| RF-07 | El sistema debe integrar la Bolsa Nacional de Empleo (BNE) como fuente nativa (API JSON pública de `bne.gob.cl`: búsqueda y detalle sin sesión). | Media | Implementado |
 | RF-08 | El sistema debe integrar Laborum (`laborum`) como fuente nativa vía actor Apify `jobsapi/laborum-jobs-search-scraper` (bloqueo Cloudflare/API 403), omitiéndose sin `APIFY_TOKEN` y respetando `APIFY_MAX_ITEMS` por consulta. | Media | Implementado |
 | RF-09 | El sistema debe integrar Empleos Públicos (`empleospublicos`) como fuente nativa extrayendo convocatorias de la portada con `obscura` y su detalle con `reqwest` + `scraper` (user-agent de navegador), filtrando localmente y con tope de 30 avisos. | Media | Implementado |
 | RF-10 | El sistema debe controlar el tope de ítems por consulta (`APIFY_MAX_ITEMS`) al ejecutar la fuente Apify (`laborum`). | Media | Implementado |
@@ -179,7 +179,7 @@ El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda
 | RF-04 | `crates/core/src/sources/computrabajo.rs`, `crates/core/src/sources/mod.rs` |
 | RF-05 | `crates/core/src/sources/trabajandocl.rs`, `crates/core/src/sources/obscura.rs`, `crates/core/src/sources/mod.rs` |
 | RF-06 | `crates/core/src/sources/chiletrabajos.rs`, `crates/core/src/sources/mod.rs` |
-| RF-07 | Pendiente (catálogo en `crates/core/src/agents.rs`, `TAREAS`) |
+| RF-07 | `crates/core/src/sources/bne.rs`, `crates/core/src/sources/mod.rs` |
 | RF-08 | `crates/core/src/sources/laborum.rs`, `crates/core/src/sources/mod.rs` |
 | RF-09 | `crates/core/src/sources/empleospublicos.rs`, `crates/core/src/sources/obscura.rs`, `crates/core/src/sources/mod.rs` |
 | RF-10 | `crates/core/src/config.rs`, `crates/core/src/sources/laborum.rs` |

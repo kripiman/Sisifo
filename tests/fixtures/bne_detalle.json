@@ -1,0 +1,90 @@
+{
+  "idOferta": 1606498,
+  "codigoOferta": "2026-164900",
+  "idEmpresario": 321331,
+  "idEstadoOferta": 2,
+  "estadoOferta": "Validada",
+  "mostrarEmpresa": false,
+  "mostrarSueldo": false,
+  "aceptarDiscapacidad": false,
+  "puesto": "Técnico Soporte- Antofagasta (Excluyente)",
+  "descripcion": "Estamos en búsqueda de Técnicos Soporte para importante empresa de Tecnología.\n\nEn esta función tendrás que:\nActividades del Personal de Soporte:\nSoporte a equipos de cómputo (hardware y software).\nConfiguración y reinstalación de software.\nSoporte a software institucional (Windows, Office, Antivirus, etc.).\nAyuda en diagnóstico y reporte de garantías.\n\nIdeal si cuentas con:\n\nFormación académica en carreras como: Técnico en Sistemas, computación, Electrónico y/o a fines con temas informáticos.\n1 año de experiencia en soporte de sitio.\nContar con licencia de conducir clase B (Excluyente)\n\n¿Qué puedes esperar de nosotros?\nFlexibilidad laboral, promoviendo el equilibrio en tu vida personal y profesional.\nDesarrollo profesional y evolución constante de tus habilidades, siempre según tus intereses.\nUn ambiente colaborativo, diverso e innovador, que fomenta el trabajo en equipo.",
+  "experienciaRequerida": 1,
+  "esPractica": false,
+  "fecPublicacionInicio": "2026-12-01",
+  "fecPublicacionFin": "2026-12-08",
+  "numPuestos": 2,
+  "postSolicitados": 20,
+  "salarioMinimo": null,
+  "salarioMaximo": null,
+  "rangoSalarioDescripcion": null,
+  "idRegion": 387,
+  "regionNombre": "Antofagasta",
+  "idComuna": 1359,
+  "comunaNombre": "Antofagasta",
+  "ocupacionPrincipalNombre": "Técnicos en redes y sistemas de computadores",
+  "ocupacionAlternativa1Nombre": null,
+  "nivelProfesionalPrincipalNombre": null,
+  "tipoContratoNombre": "Contrato indefinido",
+  "tipoJornadaNombre": "Jornada Completa",
+  "cargoNombre": "Técnico",
+  "nombreEmpresa": null,
+  "empresarioRazonSocial": null,
+  "empresarioDescripcion": null,
+  "empresarioDescripcionActEconomica": null,
+  "reqGeneralesPermCond1Nombre": "CLASE B - Vehículos motorizados de tres o cuatro ruedas para transporte particular (automóviles, camionetas, furgones, furgonetas, etcétera).",
+  "reqGeneralesPermCond2Nombre": null,
+  "reqGeneralesVehiculo1Nombre": null,
+  "reqGeneralesVehiculo2Nombre": null,
+  "reqGeneralesSitLaboralNombre": null,
+  "reqGeneralesIdColecEspec1": null,
+  "reqGeneralesIdColecEspec2": null,
+  "certificadosUcs": null,
+  "titulaciones": null,
+  "preguntas": [
+    {
+      "id": 1070066,
+      "idOferta": 1606498,
+      "orden": 1,
+      "pregunta": "¿Tienes disponibilidad para trabajar en Antofagasta? Considerando que no se cubre alojamiento",
+      "tipoRespuesta": {
+        "id": 3,
+        "codigo": "STXT",
+        "nombre": "Texto corto"
+      }
+    },
+    {
+      "id": 1070067,
+      "idOferta": 1606498,
+      "orden": 2,
+      "pregunta": "¿Cuántos años de experiencia tienes en relación al cargo?",
+      "tipoRespuesta": {
+        "id": 3,
+        "codigo": "STXT",
+        "nombre": "Texto corto"
+      }
+    },
+    {
+      "id": 1070068,
+      "idOferta": 1606498,
+      "orden": 3,
+      "pregunta": "Indica tu pretensión de renta.",
+      "tipoRespuesta": {
+        "id": 3,
+        "codigo": "STXT",
+        "nombre": "Texto corto"
+      }
+    }
+  ],
+  "idiomas": null,
+  "capacitaciones": null,
+  "trabajoNocturno": false,
+  "trabajoFestivos": false,
+  "soloManana": false,
+  "soloTarde": false,
+  "horariosEspeciales": false,
+  "logotipo": null,
+  "idOrigen": 1,
+  "origenOferta": "Ofertas BNE",
+  "esEnadi": false
+}

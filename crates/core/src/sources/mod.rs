@@ -1,3 +1,4 @@
+pub mod bne;
 pub mod career;
 pub mod chiletrabajos;
 pub mod computrabajo;
@@ -60,6 +61,7 @@ pub async fn fetch(
         "trabajandocl" => trabajando::fetch(cfg, q, known_urls).await,
         "empleospublicos" => empleospublicos::fetch(cfg, http, known_urls).await,
         "laborum" => laborum::fetch(cfg, q, http).await,
+        "bne" => bne::fetch(q, http, known_urls).await,
         other => bail!("fuente desconocida: {other}"),
     }
 }

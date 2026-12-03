@@ -17,6 +17,7 @@ Documentación: [Arquitectura](docs/arquitectura.md) · [Especificación de Requ
 | Trabajando.cl | `trabajandocl` | Extracción con `obscura` | `SOURCES` (`trabajandocl`) y `OBSCURA_BIN` |
 | Empleos Públicos | `empleospublicos` | Portada con `obscura`, detalle con `reqwest` + `scraper` | `SOURCES` (`empleospublicos`) y `OBSCURA_BIN` |
 | Laborum | `laborum` | Apify (`jobsapi/laborum-jobs-search-scraper`) | `SOURCES` (`laborum`), `APIFY_TOKEN` y `APIFY_MAX_ITEMS` |
+| BNE | `bne` | API JSON pública (`reqwest`) | `SOURCES` (`bne`) |
 
 ### Búsqueda vía agente IA
 
@@ -39,9 +40,7 @@ Las ofertas quedan con `source` igual al nombre del portal normalizado (`indeed`
 
 Se pueden generar con el botón "Desarrollar fuente faltante" cuando `REPO_DIR` está configurado.
 
-| Portal | Motivo | Estado |
-| --- | --- | --- |
-| BNE | Requiere sesión (401 en búsqueda y detalle, login con reCAPTCHA; portada pública con 5 avisos) | Pendiente (sigue por agente IA) |
+Sin portales pendientes.
 
 LinkedIn Jobs (429 en listado público) e Indeed Chile siguen solo vía agente IA. Fuera de alcance: portales freelance (Upwork, Workana).
 
@@ -83,7 +82,7 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 | `EXCLUDE_KEYWORDS` | Palabras o frases que descartan la oferta si aparecen en título o descripción. |
 | `EXCLUDE_DRIVER_LICENSE` | Descarta ofertas con licencia de conducir excluyente (`true` por defecto); si es deseable o solo mencionada queda visible. |
 | `MAX_YEARS_EXPERIENCE` | Máximo de años de experiencia aceptados (opcional). |
-| `SOURCES` | Fuentes activas separadas por coma (`getonboard`, `career`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `empleospublicos`, `laborum`). |
+| `SOURCES` | Fuentes activas separadas por coma (`getonboard`, `career`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `empleospublicos`, `laborum`, `bne`). |
 | `APIFY_MAX_ITEMS` | Avisos por consulta en `laborum` vía Apify (≈US$0,003 c/u; `5` en `.env.example`, `50` por defecto). |
 | `CAREER_PAGES` | URLs de páginas de empleo de empresas separadas por coma para la fuente `career`. |
 | `OBSCURA_BIN` | Binario o ruta a `obscura` (`obscura` por defecto). |
