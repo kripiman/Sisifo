@@ -322,6 +322,8 @@ fn stats_and_sources() {
     assert_eq!(st.nuevas, 1);
     assert_eq!(st.filtradas, 1);
     assert_eq!(st.postuladas, 1);
+    assert_eq!(st.vistas, 1);
+    assert_eq!(st.entrevistas, 0);
     assert_eq!(
         st.por_fuente,
         vec![("bne".to_string(), 2), ("getonboard".to_string(), 2)]

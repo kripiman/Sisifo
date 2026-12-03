@@ -68,6 +68,8 @@ export interface Stats {
 	nuevas: number;
 	filtradas: number;
 	postuladas: number;
+	vistas: number;
+	entrevistas: number;
 	por_fuente: [string, number][];
 	ultima_ejecucion: string | null;
 }

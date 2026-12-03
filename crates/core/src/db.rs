@@ -40,6 +40,8 @@ pub struct Stats {
     pub nuevas: i64,
     pub filtradas: i64,
     pub postuladas: i64,
+    pub vistas: i64,
+    pub entrevistas: i64,
     pub por_fuente: Vec<(String, i64)>,
     pub ultima_ejecucion: Option<String>,
 }
@@ -384,15 +386,33 @@ impl Db {
     }
 
     pub fn stats(&self) -> Result<Stats> {
-        let (total, nuevas, filtradas, postuladas): (i64, i64, i64, i64) = self.conn.query_row(
+        let (total, nuevas, filtradas, postuladas, vistas, entrevistas): (
+            i64,
+            i64,
+            i64,
+            i64,
+            i64,
+            i64,
+        ) = self.conn.query_row(
             "SELECT
                 COUNT(*),
                 COALESCE(SUM(CASE WHEN status = 'nueva' AND filtered = 0 THEN 1 ELSE 0 END), 0),
                 COALESCE(SUM(CASE WHEN filtered != 0 THEN 1 ELSE 0 END), 0),
-                COALESCE(SUM(CASE WHEN status = 'postulada' THEN 1 ELSE 0 END), 0)
+                COALESCE(SUM(CASE WHEN status = 'postulada' THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN status = 'vista' THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN status = 'entrevista' THEN 1 ELSE 0 END), 0)
              FROM listings",
             [],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                ))
+            },
         )?;
 
         let mut stmt = self.conn.prepare(
@@ -411,6 +431,8 @@ impl Db {
             nuevas,
             filtradas,
             postuladas,
+            vistas,
+            entrevistas,
             por_fuente,
             ultima_ejecucion,
         })

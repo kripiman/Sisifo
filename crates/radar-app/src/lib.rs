@@ -1,3 +1,7 @@
+use tauri::window::Color;
+
+const ESMALTE: Color = Color(7, 18, 44, 255);
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -20,7 +24,9 @@ mod mobile {
     use tauri::{WebviewUrl, WebviewWindowBuilder};
 
     pub(super) fn setup(app: &tauri::App) -> tauri::Result<()> {
-        WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into())).build()?;
+        WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            .background_color(super::ESMALTE)
+            .build()?;
         Ok(())
     }
 }
@@ -35,6 +41,8 @@ mod desktop {
     use radar_core::config::Config;
     use tauri::{WebviewUrl, WebviewWindowBuilder};
     use url::Url;
+
+    const MARCA_ESCRITORIO: &str = "window.__RADAR_ESCRITORIO__ = true;";
 
     pub(super) fn setup(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         let dir = match config_dir() {
@@ -100,6 +108,9 @@ mod desktop {
             .title("radar-empleo")
             .inner_size(1280.0, 860.0)
             .min_inner_size(900.0, 600.0)
+            .background_color(super::ESMALTE)
+            .decorations(false)
+            .initialization_script(MARCA_ESCRITORIO)
             .build()?;
 
         Ok(())
@@ -123,6 +134,7 @@ mod desktop {
             .title("radar-empleo")
             .inner_size(640.0, 420.0)
             .min_inner_size(480.0, 320.0)
+            .background_color(super::ESMALTE)
             .build()?;
         Ok(())
     }

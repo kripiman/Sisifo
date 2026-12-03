@@ -213,7 +213,7 @@
 
 {#if visible && info}
 	<section class="agent-panel" class:has-output={hasOutput} aria-label="Agentes IA">
-		<div class="agent-controls">
+		<div class="agent-controls tablist-scroll">
 			<fieldset class="agent-selector" aria-label="Agente IA">
 				<label
 					class="seg-option"
@@ -288,19 +288,22 @@
 
 		<div class="agent-status" class:empty={!hasOutput} role="status" aria-live="polite">
 			{#if actionError}
-				<p class="status-error">{actionError}</p>
+				<p class="status-error">
+					<span class="status-dot dot-error" aria-hidden="true"></span>
+					<span>{actionError}</span>
+				</p>
 			{/if}
 
 			{#if trabajo}
 				{#if trabajo.estado === 'corriendo'}
 					<div class="running-header">
-						<span class="running-info">
-							<span class="running-dot" aria-hidden="true"></span>
+						<span class="status-row">
+							<span class="status-dot dot-running" aria-hidden="true"></span>
 							<span>
 								{trabajo.tipo === 'buscar' ? 'Buscando ofertas' : 'Desarrollando fuente'} con
 								{agentLabel(trabajo.agente)}
 							</span>
-							<span class="elapsed mono">{elapsedText}</span>
+							<span class="elapsed num">{elapsedText}</span>
 						</span>
 						<button
 							type="button"
@@ -312,17 +315,22 @@
 							{cancelling ? 'Cancelando...' : 'Cancelar'}
 						</button>
 					</div>
-					<pre class="agent-log mono" bind:this={logEl}>{trabajo.log || 'Iniciando...'}</pre>
+					<pre class="agent-log" bind:this={logEl}>{trabajo.log || 'Iniciando...'}</pre>
 				{:else if trabajo.estado === 'error'}
 					<p class="status-error">
-						{trabajo.resumen || 'El agente terminó con error.'}
+						<span class="status-dot dot-error" aria-hidden="true"></span>
+						<span>{trabajo.resumen || 'El agente terminó con error.'}</span>
 					</p>
 				{:else if trabajo.estado === 'cancelado'}
-					<p class="status-muted">{trabajo.resumen || 'Trabajo cancelado.'}</p>
+					<p class="status-muted">
+						<span class="status-dot dot-muted" aria-hidden="true"></span>
+						<span>{trabajo.resumen || 'Trabajo cancelado.'}</span>
+					</p>
 				{:else if trabajo.tipo === 'buscar'}
 					<div class="result-line">
+						<span class="status-dot dot-ok" aria-hidden="true"></span>
 						{#if trabajo.nuevas !== null}
-							<span class="badge-ok mono">
+							<span class="badge-ok num">
 								{trabajo.nuevas} {trabajo.nuevas === 1 ? 'nueva' : 'nuevas'}
 							</span>
 						{/if}
@@ -334,20 +342,23 @@
 
 				{#if trabajo.tipo === 'desarrollar' && trabajo.estado !== 'corriendo'}
 					{#if trabajo.estado === 'ok' && trabajo.resumen}
-						<p class="result-summary">{trabajo.resumen}</p>
+						<p class="result-summary">
+							<span class="status-dot dot-ok" aria-hidden="true"></span>
+							<span>{trabajo.resumen}</span>
+						</p>
 					{/if}
 					{#if trabajo.rama || trabajo.ruta || trabajo.tests_ok !== null}
 						<dl class="dev-meta">
 							{#if trabajo.rama}
 								<div>
 									<dt>Rama</dt>
-									<dd class="mono">{trabajo.rama}</dd>
+									<dd>{trabajo.rama}</dd>
 								</div>
 							{/if}
 							{#if trabajo.ruta}
 								<div>
 									<dt>Ruta</dt>
-									<dd class="mono">{trabajo.ruta}</dd>
+									<dd>{trabajo.ruta}</dd>
 								</div>
 							{/if}
 							{#if trabajo.tests_ok !== null}
@@ -361,7 +372,7 @@
 						</dl>
 					{/if}
 					{#if trabajo.diff_stat}
-						<pre class="agent-diff mono">{trabajo.diff_stat}</pre>
+						<pre class="agent-diff">{trabajo.diff_stat}</pre>
 					{/if}
 				{/if}
 			{/if}
@@ -374,8 +385,9 @@
 		position: relative;
 		display: flex;
 		flex-direction: column;
-		gap: 0.5rem;
+		gap: 0.6rem;
 		max-width: 100%;
+		min-width: 0;
 	}
 
 	.agent-panel.has-output {
@@ -395,7 +407,7 @@
 		margin: 0;
 		padding: 2px;
 		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-pill);
 		background: var(--surface-subtle);
 		gap: 2px;
 	}
@@ -405,13 +417,16 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		padding: 0.32rem 0.65rem;
-		border-radius: calc(var(--radius-sm) - 2px);
-		font-size: 0.82rem;
-		font-weight: 500;
+		padding: 0.35rem 0.8rem;
+		border-radius: var(--radius-pill);
+		font-size: var(--text-xs);
+		font-weight: 600;
 		color: var(--text-muted);
 		cursor: pointer;
 		user-select: none;
+		transition:
+			background-color var(--dur-1) ease,
+			color var(--dur-1) ease;
 	}
 
 	.seg-option input {
@@ -428,7 +443,7 @@
 	.seg-option.selected {
 		background: var(--surface);
 		color: var(--text);
-		box-shadow: 0 1px 2px oklch(0% 0 0 / 0.08);
+		box-shadow: 0 2px 6px -2px color-mix(in oklch, var(--bg-dark) 45%, transparent);
 	}
 
 	.seg-option:not(.disabled):hover {
@@ -446,23 +461,29 @@
 	}
 
 	.run-btn {
-		padding: 0.42rem 0.85rem;
-		background: var(--accent);
-		border: 1px solid var(--accent);
-		border-radius: var(--radius-sm);
-		color: var(--accent-text);
-		font-size: 0.84rem;
-		font-weight: 500;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0.45rem 1rem;
+		background: transparent;
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-pill);
+		color: var(--text);
+		font-size: var(--text-sm);
+		font-weight: 700;
+		line-height: 1.2;
 		cursor: pointer;
+		transition:
+			background-color var(--dur-1) ease,
+			opacity var(--dur-1) ease;
 	}
 
 	.run-btn:hover:not(:disabled) {
-		background: var(--accent-hover);
-		border-color: var(--accent-hover);
+		background: var(--surface-subtle);
 	}
 
 	.run-btn:disabled {
-		opacity: 0.65;
+		opacity: 0.55;
 		cursor: wait;
 	}
 
@@ -470,54 +491,70 @@
 		display: inline-flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.4rem;
+		gap: 0.45rem;
 		max-width: 100%;
+		min-width: 0;
 	}
 
 	.task-select {
-		padding: 0.4rem 0.6rem;
+		padding: 0.42rem 0.75rem;
 		background: var(--surface);
 		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		font-size: 0.82rem;
+		border-radius: var(--radius-pill);
+		font-size: var(--text-xs);
 		color: var(--text);
 		max-width: 16rem;
+		transition: border-color var(--dur-1) ease;
+	}
+
+	.task-select:hover:not(:disabled) {
+		border-color: var(--border-strong);
 	}
 
 	.task-select:disabled {
-		opacity: 0.65;
+		opacity: 0.55;
 		cursor: not-allowed;
 	}
 
 	.dev-btn {
-		padding: 0.42rem 0.85rem;
-		background: var(--surface-subtle);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0.45rem 0.95rem;
+		background: transparent;
 		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-pill);
 		color: var(--text);
-		font-size: 0.84rem;
-		font-weight: 500;
+		font-size: var(--text-sm);
+		font-weight: 600;
+		line-height: 1.2;
 		cursor: pointer;
+		transition:
+			border-color var(--dur-1) ease,
+			background-color var(--dur-1) ease;
 	}
 
 	.dev-btn:hover:not(:disabled) {
 		border-color: var(--border-strong);
+		background: var(--surface-subtle);
 	}
 
 	.dev-btn:disabled {
-		opacity: 0.65;
+		opacity: 0.55;
 		cursor: wait;
 	}
 
 	.agent-status {
 		display: flex;
 		flex-direction: column;
-		gap: 0.45rem;
-		padding: 0.6rem 0.8rem;
-		background: var(--surface-subtle);
+		gap: 0.6rem;
+		padding: 0.8rem 0.95rem;
+		background: var(--surface);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-		font-size: 0.82rem;
+		box-shadow: 0 12px 32px -12px color-mix(in oklch, var(--bg-dark) 55%, transparent);
+		font-size: var(--text-sm);
+		min-width: 0;
 	}
 
 	.agent-status.empty {
@@ -529,17 +566,7 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 		background: transparent;
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		padding: 0;
-		margin: -1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		border: 0;
+		box-shadow: none;
 	}
 
 	.running-header {
@@ -547,22 +574,39 @@
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 0.5rem;
+		gap: 0.5rem 0.75rem;
 	}
 
-	.running-info {
+	.status-row {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.45rem;
-		font-weight: 500;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		font-weight: 600;
+		color: var(--text);
 	}
 
-	.running-dot {
-		width: 0.5rem;
-		height: 0.5rem;
-		border-radius: 999px;
-		background: var(--accent);
-		animation: agent-pulse 1.4s ease-in-out infinite;
+	.status-dot {
+		flex: none;
+		inline-size: 0.55rem;
+		block-size: 0.55rem;
+		border-radius: var(--radius-pill);
+	}
+
+	.dot-running {
+		background: var(--line-entrevista);
+	}
+
+	.dot-ok {
+		background: var(--line-postulada);
+	}
+
+	.dot-error {
+		background: var(--scarlet);
+	}
+
+	.dot-muted {
+		background: var(--line-descartada);
 	}
 
 	@keyframes agent-pulse {
@@ -575,26 +619,37 @@
 		}
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.running-dot {
-			animation: none;
+	@media (prefers-reduced-motion: no-preference) {
+		.dot-running {
+			animation: agent-pulse 2.2s ease-in-out infinite;
+		}
+
+		.run-btn:active:not(:disabled),
+		.dev-btn:active:not(:disabled),
+		.cancel-btn:active:not(:disabled) {
+			scale: 0.97;
 		}
 	}
 
 	.elapsed {
 		color: var(--text-muted);
-		font-size: 0.78rem;
+		font-size: var(--text-xs);
+		font-weight: 500;
 	}
 
 	.cancel-btn {
-		padding: 0.25rem 0.65rem;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0.32rem 0.8rem;
 		background: transparent;
 		border: 1px solid var(--risk-border);
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-pill);
 		color: var(--risk-fg);
-		font-size: 0.78rem;
-		font-weight: 500;
+		font-size: var(--text-xs);
+		font-weight: 600;
 		cursor: pointer;
+		transition: background-color var(--dur-1) ease;
 	}
 
 	.cancel-btn:hover:not(:disabled) {
@@ -602,26 +657,28 @@
 	}
 
 	.cancel-btn:disabled {
-		opacity: 0.65;
+		opacity: 0.55;
 		cursor: wait;
 	}
 
 	.agent-log,
 	.agent-diff {
 		margin: 0;
-		padding: 0.5rem 0.65rem;
-		background: var(--surface);
+		padding: 0.65rem 0.75rem;
+		background: var(--surface-subtle);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-sm);
-		font-size: 0.76rem;
-		line-height: 1.45;
+		font-family: var(--font-mono);
+		font-size: var(--text-xs);
+		line-height: 1.5;
+		color: var(--text);
 		white-space: pre-wrap;
 		word-break: break-word;
 		overflow: auto;
 	}
 
 	.agent-log {
-		max-height: calc(10 * 1.45em + 1rem);
+		max-height: calc(10 * 1.5em + 1.3rem);
 	}
 
 	.agent-diff {
@@ -630,16 +687,24 @@
 
 	.status-error {
 		margin: 0;
-		padding: 0.45rem 0.65rem;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.5rem 0.7rem;
 		background: var(--risk-bg);
 		border: 1px solid var(--risk-border);
 		border-radius: var(--radius-sm);
 		color: var(--risk-fg);
+		font-size: var(--text-sm);
 	}
 
 	.status-muted {
 		margin: 0;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
 		color: var(--text-muted);
+		font-size: var(--text-sm);
 	}
 
 	.result-line {
@@ -647,26 +712,31 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.5rem;
+		color: var(--text);
 	}
 
 	.result-summary {
 		margin: 0;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		color: var(--text);
 	}
 
 	.badge-ok {
-		padding: 0.12rem 0.45rem;
+		padding: 0.16rem 0.6rem;
 		background: var(--postulada-bg);
 		border: 1px solid var(--postulada-border);
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-pill);
 		color: var(--postulada-fg);
-		font-size: 0.76rem;
+		font-size: var(--text-xs);
 		font-weight: 600;
 	}
 
 	.dev-meta {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem 1.25rem;
+		gap: 0.45rem 1.25rem;
 		margin: 0;
 		padding: 0;
 	}
@@ -674,18 +744,22 @@
 	.dev-meta > div {
 		display: flex;
 		align-items: baseline;
-		gap: 0.35rem;
+		gap: 0.4rem;
+		min-width: 0;
 	}
 
 	.dev-meta dt {
 		color: var(--text-muted);
-		font-size: 0.76rem;
+		font-size: var(--text-xs);
+		font-weight: 600;
 	}
 
 	.dev-meta dd {
 		margin: 0;
-		font-size: 0.8rem;
+		font-size: var(--text-sm);
 		font-weight: 500;
+		color: var(--text);
+		overflow-wrap: anywhere;
 	}
 
 	.tests-ok {
@@ -696,6 +770,16 @@
 		color: var(--risk-fg);
 	}
 
+	@media (pointer: coarse) {
+		.seg-option,
+		.run-btn,
+		.dev-btn,
+		.cancel-btn,
+		.task-select {
+			min-block-size: 2.75rem;
+		}
+	}
+
 	@media (max-width: 639px) {
 		.agent-panel {
 			width: 100%;
@@ -703,28 +787,35 @@
 
 		.agent-controls {
 			width: 100%;
+			flex-wrap: nowrap;
+			overflow-x: auto;
+			scrollbar-width: none;
+			padding: 3px;
+			margin: -3px;
+		}
+
+		.agent-controls > *,
+		.dev-controls > * {
+			flex: none;
 		}
 
 		.dev-controls {
-			width: 100%;
+			flex-wrap: nowrap;
+			flex: none;
 		}
 
 		.task-select {
-			flex: 1 1 100%;
+			inline-size: 9rem;
 			max-width: none;
-			min-height: 44px;
+			min-block-size: 2.75rem;
 		}
 
 		.seg-option,
 		.run-btn,
 		.dev-btn,
 		.cancel-btn {
-			min-height: 44px;
+			min-block-size: 2.75rem;
 		}
 
-		.run-btn,
-		.dev-btn {
-			flex: 1 1 auto;
-		}
 	}
 </style>

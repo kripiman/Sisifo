@@ -10,8 +10,6 @@
 	} from './api.ts';
 	import { abrirExterno } from './externo.ts';
 	import {
-		STATUS_LABELS,
-		STATUS_ORDER,
 		formatAbsoluteDate,
 		formatDriverLicense,
 		formatLocation,
@@ -20,6 +18,8 @@
 		formatSalary,
 		formatYears
 	} from './format.ts';
+	import StationLine from './StationLine.svelte';
+	import VentanaControles from './VentanaControles.svelte';
 
 	interface Props {
 		listingId: number | null;
@@ -34,6 +34,7 @@
 	let scrollerEl: HTMLDivElement | null = $state(null);
 	let sheetEl: HTMLElement | null = $state(null);
 	let closeBtnEl: HTMLButtonElement | null = $state(null);
+	const escritorio = typeof window !== 'undefined' && window.__RADAR_ESCRITORIO__ === true;
 
 	let detail = $state<Listing | null>(null);
 	let otherSources = $state<OtherSource[]>([]);
@@ -87,7 +88,6 @@
 			dialog.showModal();
 			closeBtnEl?.focus({ preventScroll: true });
 
-			// Right-side drawer starts scrolled at 0 (spacer visible, sheet off-screen right).
 			scroller.scrollTo({ left: 0, behavior: 'instant' });
 			if (prefersReducedMotion.current) {
 				scroller.scrollTo({ left: scroller.scrollWidth, behavior: 'instant' });
@@ -119,7 +119,6 @@
 		}
 
 		scroller.scrollTo({ left: 0, behavior: 'auto' });
-		// Fallback if IntersectionObserver does not re-fire after scroll settles.
 		closeTimer = setTimeout(() => {
 			if (phase === 'closing') finishClose();
 		}, 380);
@@ -260,6 +259,7 @@
 
 <dialog
 	class="Drawer"
+	class:escritorio
 	bind:this={dialogEl}
 	aria-labelledby={oferta ? 'drawer-title' : undefined}
 	aria-label={oferta ? undefined : 'Detalle de la oferta'}
@@ -274,7 +274,21 @@
 						bind:this={closeBtnEl}
 						onclick={requestClose}
 					>
-						Cerrar
+						<svg
+							width="18"
+							height="18"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.5"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="M18 6 6 18" />
+							<path d="m6 6 12 12" />
+						</svg>
+						<span class="sr-only">Cerrar</span>
 					</button>
 					{#if oferta}
 						<a
@@ -284,21 +298,42 @@
 							rel="noopener noreferrer"
 							onclick={(e) => abrirExterno(e, oferta.url)}
 						>
-							Ver aviso
+							<span>Ver aviso</span>
+							<svg
+								width="15"
+								height="15"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.5"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+							>
+								<path d="M15 3h6v6" />
+								<path d="M10 14 21 3" />
+								<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+							</svg>
 						</a>
 					{/if}
 				</div>
 				{#if oferta}
+					{@const locationText = formatLocation(oferta.city, oferta.region)}
+					{@const modalityText = formatModality(oferta.modality)}
 					<h2 id="drawer-title" class="sheet-title">{oferta.title}</h2>
-					<p class="sheet-sub">
-						{[
-							oferta.company,
-							formatLocation(oferta.city, oferta.region),
-							formatModality(oferta.modality)
-						]
-							.filter(Boolean)
-							.join(' · ')}
-					</p>
+					{#if oferta.company || locationText || modalityText}
+						<p class="sheet-sub">
+							{#if oferta.company}
+								<span class="sub-company">{oferta.company}</span>
+							{/if}
+							{#if locationText}
+								<span>{locationText}</span>
+							{/if}
+							{#if modalityText}
+								<span>{modalityText}</span>
+							{/if}
+						</p>
+					{/if}
 				{/if}
 			</header>
 
@@ -309,20 +344,12 @@
 
 				{#if oferta}
 					<div class="status-section">
-						<div class="segmented" role="group" aria-label="Estado de la oferta">
-							{#each STATUS_ORDER as st (st)}
-								<button
-									type="button"
-									class="seg-btn"
-									data-kind={st}
-									aria-pressed={status === st}
-									disabled={saving}
-									onclick={() => persist(st)}
-								>
-									{STATUS_LABELS[st]}
-								</button>
-							{/each}
-						</div>
+						<StationLine
+							{status}
+							busy={saving}
+							size="lg"
+							onChange={(next) => void persist(next)}
+						/>
 
 						<div class="note-box">
 							<label for="drawer-note">Nota personal</label>
@@ -352,11 +379,11 @@
 					<dl class="facts">
 						<div>
 							<dt>Sueldo</dt>
-							<dd class="mono">{formatSalary(oferta)}</dd>
+							<dd class="num">{formatSalary(oferta)}</dd>
 						</div>
 						<div>
 							<dt>Fuente</dt>
-							<dd class="mono">
+							<dd>
 								{oferta.source}{oferta.is_original ? ' (original)' : ''}
 							</dd>
 						</div>
@@ -381,7 +408,7 @@
 						{#if oferta.shift}
 							<div>
 								<dt>Turno</dt>
-								<dd class="mono">{oferta.shift}</dd>
+								<dd class="num">{oferta.shift}</dd>
 							</div>
 						{/if}
 						{#if oferta.contract_type}
@@ -393,7 +420,7 @@
 						{#if oferta.posted_at}
 							<div>
 								<dt>Publicada</dt>
-								<dd class="mono" title={formatAbsoluteDate(oferta.posted_at)}>
+								<dd class="num" title={formatAbsoluteDate(oferta.posted_at)}>
 									{formatRelativeDate(oferta.posted_at)} ({formatAbsoluteDate(oferta.posted_at)})
 								</dd>
 							</div>
@@ -401,35 +428,35 @@
 						{#if oferta.expires_at}
 							<div>
 								<dt>Vence</dt>
-								<dd class="mono">{formatAbsoluteDate(oferta.expires_at)}</dd>
+								<dd class="num">{formatAbsoluteDate(oferta.expires_at)}</dd>
 							</div>
 						{/if}
 						{#if oferta.first_seen}
 							<div>
 								<dt>Detectada</dt>
-								<dd class="mono">{formatAbsoluteDate(oferta.first_seen)}</dd>
+								<dd class="num">{formatAbsoluteDate(oferta.first_seen)}</dd>
 							</div>
 						{/if}
 						{#if oferta.last_seen}
 							<div>
 								<dt>Última vista</dt>
-								<dd class="mono">{formatAbsoluteDate(oferta.last_seen)}</dd>
+								<dd class="num">{formatAbsoluteDate(oferta.last_seen)}</dd>
 							</div>
 						{/if}
 						{#if oferta.applied_at}
 							<div>
 								<dt>Postulada</dt>
-								<dd class="mono">{formatAbsoluteDate(oferta.applied_at)}</dd>
+								<dd class="num">{formatAbsoluteDate(oferta.applied_at)}</dd>
 							</div>
 						{/if}
 						<div>
 							<dt>Origen</dt>
-							<dd class="mono">{oferta.origin}</dd>
+							<dd>{oferta.origin}</dd>
 						</div>
 						{#if oferta.filtered && oferta.filter_reason}
-							<div>
+							<div class="fact-wide">
 								<dt>Filtro</dt>
-								<dd class="warn-text">{oferta.filter_reason}</dd>
+								<dd class="risk-note">{oferta.filter_reason}</dd>
 							</div>
 						{/if}
 						{#if oferta.matched_keywords.length > 0}
@@ -444,24 +471,24 @@
 								<dd class="req-list">
 									{#if oferta.requirements.driver_license}
 										<span
-											class="chip"
-											class:chip-risk={oferta.requirements.driver_license === 'excluyente'}
-											class:chip-warn={oferta.requirements.driver_license === 'deseable'}
+											class="pill"
+											class:pill-risk={oferta.requirements.driver_license === 'excluyente'}
+											class:pill-warn={oferta.requirements.driver_license === 'deseable'}
 										>
 											{formatDriverLicense(oferta.requirements.driver_license)}
 										</span>
 									{/if}
 									{#if oferta.requirements.years_experience !== null}
-										<span class="chip mono">{formatYears(oferta.requirements.years_experience)}</span>
+										<span class="pill num">{formatYears(oferta.requirements.years_experience)}</span>
 									{/if}
 									{#if oferta.requirements.english}
-										<span class="chip">Inglés</span>
+										<span class="pill">Inglés</span>
 									{/if}
 									{#if oferta.requirements.degree_required}
-										<span class="chip">Título técnico/profesional</span>
+										<span class="pill">Título técnico/profesional</span>
 									{/if}
 									{#if oferta.requirements.high_altitude}
-										<span class="chip">Altura geográfica</span>
+										<span class="pill">Altura geográfica</span>
 									{/if}
 								</dd>
 							</div>
@@ -486,13 +513,21 @@
 						{:else if otherSources.length === 0}
 							<p class="muted">No se encontraron publicaciones en otras fuentes.</p>
 						{:else}
-							<ul class="other-sources">
+							<ul class="transfers">
 								{#each otherSources as other (other.id)}
-									<li>
-										<span class="source-badge">{other.source}</span>
-										<a href={other.url} target="_blank" rel="noopener noreferrer">
-											{other.title}
-										</a>
+									<li class="transfer-stop">
+										<span class="transfer-node" aria-hidden="true"></span>
+										<div class="transfer-info">
+											<span class="transfer-source">{other.source}</span>
+											<a
+												class="transfer-link"
+												href={other.url}
+												target="_blank"
+												rel="noopener noreferrer"
+											>
+												{other.title}
+											</a>
+										</div>
 									</li>
 								{/each}
 							</ul>
@@ -504,19 +539,35 @@
 			</div>
 		</section>
 	</div>
+	{#if escritorio}
+		<VentanaControles fija />
+	{/if}
 </dialog>
 
 <style>
+	.Drawer:modal {
+		overscroll-behavior: contain;
+	}
+
+	.Drawer::backdrop {
+		overflow: hidden;
+		overscroll-behavior: contain;
+	}
+
+	.escritorio .sheet-header {
+		padding-block-start: 2.75rem;
+	}
+
 	.sheet-header {
 		position: sticky;
 		top: 0;
-		z-index: 1;
+		z-index: 2;
 		background: var(--surface);
 		border-bottom: 1px solid var(--border);
-		padding: 0.9rem 1.2rem;
+		padding: 1rem 1.35rem 1.05rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.45rem;
 	}
 
 	.header-top {
@@ -526,179 +577,184 @@
 		gap: 0.75rem;
 	}
 
-	.close-btn,
-	.ext-btn,
-	.save-btn {
-		padding: 0.35rem 0.7rem;
-		border-radius: var(--radius-sm);
-		font-size: 0.8rem;
-		font-weight: 500;
-		cursor: pointer;
-		text-decoration: none;
-	}
-
 	.close-btn {
-		background: var(--surface-subtle);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		inline-size: 2.25rem;
+		block-size: 2.25rem;
+		padding: 0;
+		border-radius: var(--radius-pill);
+		background: transparent;
 		border: 1px solid var(--border);
 		color: var(--text);
+		cursor: pointer;
+		transition:
+			background-color var(--dur-1) ease,
+			border-color var(--dur-1) ease,
+			color var(--dur-1) ease;
 	}
 
 	.close-btn:hover {
+		background: var(--surface-subtle);
 		border-color: var(--border-strong);
 	}
 
 	.ext-btn,
 	.save-btn {
-		background: var(--accent);
-		border: 1px solid var(--accent);
-		color: var(--accent-text);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		padding: 0.45rem 0.95rem;
+		border-radius: var(--radius-pill);
+		background: var(--action-bg);
+		border: 1px solid transparent;
+		color: var(--action-fg);
+		font-size: var(--text-sm);
+		font-weight: 700;
+		line-height: 1.2;
+		cursor: pointer;
+		text-decoration: none;
+		white-space: nowrap;
+		transition:
+			background-color var(--dur-1) ease,
+			opacity var(--dur-1) ease;
 	}
 
 	.ext-btn:hover,
 	.save-btn:hover:not(:disabled) {
-		background: var(--accent-hover);
-		border-color: var(--accent-hover);
+		background: color-mix(in oklch, var(--action-bg) 88%, var(--surface));
 	}
 
 	.save-btn:disabled {
-		opacity: 0.65;
+		opacity: 0.55;
 		cursor: wait;
 	}
 
 	.sheet-title {
-		margin: 0.25rem 0 0;
-		font-size: 1.1rem;
-		line-height: 1.3;
-		font-weight: 600;
+		margin: 0.35rem 0 0;
+		font-size: var(--text-xl);
+		line-height: 1.2;
+		font-weight: 750;
+		color: var(--text);
 	}
 
 	.sheet-sub {
 		margin: 0;
-		font-size: 0.84rem;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.2rem 0.9rem;
+		font-size: var(--text-sm);
 		color: var(--text-muted);
 	}
 
+	.sub-company {
+		color: var(--text);
+		font-weight: 600;
+	}
+
 	.sheet-body {
-		padding: 1rem 1.2rem 2rem;
+		padding: 1.25rem 1.35rem 2.25rem;
 		display: flex;
 		flex-direction: column;
-		gap: 1.2rem;
+		gap: 1.5rem;
+		min-width: 0;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.Drawer[open] .sheet-body {
+			opacity: 1;
+			translate: 0 0;
+			transition:
+				opacity var(--dur-2) var(--ease-out),
+				translate var(--dur-2) var(--ease-out);
+		}
+
+		@starting-style {
+			.Drawer[open] .sheet-body {
+				opacity: 0;
+				translate: 0 8px;
+			}
+		}
+
+		.close-btn:active,
+		.ext-btn:active,
+		.save-btn:active:not(:disabled) {
+			scale: 0.97;
+		}
 	}
 
 	.drawer-error {
-		padding: 0.55rem 0.75rem;
+		padding: 0.65rem 0.85rem;
 		background: var(--risk-bg);
 		border: 1px solid var(--risk-border);
 		border-radius: var(--radius-sm);
 		color: var(--risk-fg);
-		font-size: 0.84rem;
+		font-size: var(--text-sm);
 	}
 
 	.status-section {
 		display: flex;
 		flex-direction: column;
-		gap: 0.75rem;
-	}
-
-	.segmented {
-		display: inline-flex;
-		flex-wrap: wrap;
-		align-self: flex-start;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		overflow: hidden;
-		background: var(--bg);
-	}
-
-	.seg-btn {
-		border: 0;
-		border-inline-end: 1px solid var(--border);
-		background: transparent;
-		padding: 0.32rem 0.6rem;
-		font-size: 0.78rem;
-		font-weight: 500;
-		color: var(--text-muted);
-		cursor: pointer;
-		transition:
-			background-color 150ms ease,
-			color 150ms ease;
-	}
-
-	.seg-btn:last-child {
-		border-inline-end: 0;
-	}
-
-	.seg-btn:hover:not(:disabled) {
-		background: var(--surface-subtle);
-		color: var(--text);
-	}
-
-	.seg-btn[aria-pressed='true'] {
-		background: var(--surface-subtle);
-		color: var(--text);
-		font-weight: 600;
-	}
-
-	.seg-btn[data-kind='nueva'][aria-pressed='true'] {
-		background: var(--nueva-bg);
-		color: var(--nueva-fg);
-	}
-
-	.seg-btn[data-kind='postulada'][aria-pressed='true'] {
-		background: var(--postulada-bg);
-		color: var(--postulada-fg);
-	}
-
-	.seg-btn[data-kind='descartada'][aria-pressed='true'] {
-		background: var(--descartada-bg);
-		color: var(--descartada-fg);
-	}
-
-	.seg-btn[data-kind='entrevista'][aria-pressed='true'] {
-		background: var(--entrevista-bg);
-		color: var(--entrevista-fg);
+		gap: 1rem;
+		min-width: 0;
 	}
 
 	.note-box {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.45rem;
 	}
 
 	.note-box label {
-		font-size: 0.78rem;
-		font-weight: 500;
+		font-size: var(--text-xs);
+		font-weight: 600;
 		color: var(--text-muted);
 	}
 
 	.note-box textarea {
 		width: 100%;
 		resize: vertical;
-		padding: 0.5rem 0.65rem;
+		padding: 0.6rem 0.75rem;
 		background: var(--bg);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-sm);
-		font-size: 0.86rem;
+		font-size: var(--text-sm);
+		line-height: 1.5;
 		color: var(--text);
+		transition: border-color var(--dur-1) ease;
+	}
+
+	.note-box textarea::placeholder {
+		color: var(--text-muted);
+	}
+
+	.note-box textarea:hover {
+		border-color: var(--border-strong);
 	}
 
 	.note-actions {
 		display: flex;
 		align-items: center;
-		gap: 0.65rem;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		margin-top: 0.1rem;
 	}
 
 	.save-ok {
-		font-size: 0.8rem;
+		font-size: var(--text-xs);
+		font-weight: 600;
 		color: var(--postulada-fg);
 	}
 
 	.facts {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-		gap: 0.65rem 1rem;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.85rem 1.25rem;
 		margin: 0;
-		padding: 0.8rem;
+		padding: 1rem 1.1rem;
 		background: var(--bg);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
@@ -713,94 +769,184 @@
 	}
 
 	.facts dt {
-		font-size: 0.74rem;
+		font-size: var(--text-xs);
+		font-weight: 600;
 		color: var(--text-muted);
-		margin-bottom: 0.15rem;
+		margin-bottom: 0.2rem;
 	}
 
 	.facts dd {
 		margin: 0;
-		font-size: 0.84rem;
+		font-size: var(--text-sm);
+		font-weight: 500;
 		color: var(--text);
 		overflow-wrap: anywhere;
 	}
 
-	.warn-text {
-		color: var(--nueva-fg);
+	.risk-note {
+		display: inline-block;
+		padding: 0.3rem 0.65rem;
+		background: var(--risk-bg);
+		border: 1px solid var(--risk-border);
+		border-radius: var(--radius-sm);
+		color: var(--risk-fg);
 	}
 
 	.req-list {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.35rem;
+		gap: 0.4rem;
+		margin-top: 0.15rem;
 	}
 
-	.chip {
-		padding: 0.14rem 0.48rem;
-		font-size: 0.76rem;
+	.pill {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.2rem 0.65rem;
+		font-size: var(--text-xs);
 		font-weight: 500;
-		border-radius: 4px;
-		background: var(--surface);
+		line-height: 1.3;
+		border-radius: var(--radius-pill);
+		background: var(--surface-subtle);
 		border: 1px solid var(--border);
 		color: var(--text);
 	}
 
-	.chip-warn {
-		background: var(--nueva-bg);
-		border-color: var(--nueva-border);
-		color: var(--nueva-fg);
+	.pill-warn {
+		background: var(--entrevista-bg);
+		border-color: var(--entrevista-border);
+		color: var(--entrevista-fg);
 	}
 
-	.chip-risk {
+	.pill-risk {
 		background: var(--risk-bg);
 		border-color: var(--risk-border);
 		color: var(--risk-fg);
 	}
 
+	.block {
+		min-width: 0;
+	}
+
 	.block h3 {
-		margin: 0 0 0.5rem;
-		font-size: 0.88rem;
-		font-weight: 600;
+		margin: 0 0 0.65rem;
+		font-size: var(--text-md);
+		font-weight: 700;
+		line-height: 1.3;
 		color: var(--text);
 	}
 
 	.description {
+		max-inline-size: 70ch;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
-		font-size: 0.88rem;
-		line-height: 1.55;
+		font-size: var(--text-sm);
+		line-height: 1.65;
 		color: var(--text);
 	}
 
-	.other-sources {
+	.transfers {
 		margin: 0;
 		padding: 0;
 		list-style: none;
 		display: flex;
 		flex-direction: column;
-		gap: 0.45rem;
 	}
 
-	.other-sources li {
+	.transfer-stop {
+		position: relative;
+		display: grid;
+		grid-template-columns: 14px minmax(0, 1fr);
+		gap: 0.75rem;
+		align-items: start;
+		padding-bottom: 0.95rem;
+	}
+
+	.transfer-stop:last-child {
+		padding-bottom: 0;
+	}
+
+	.transfer-stop:not(:last-child)::before {
+		content: '';
+		position: absolute;
+		inset-inline-start: 5.5px;
+		inset-block-start: calc(0.2rem + 7px);
+		inset-block-end: calc(-0.2rem - 7px);
+		inline-size: 3px;
+		background: var(--border-strong);
+	}
+
+	.transfer-node {
+		position: relative;
+		z-index: 1;
+		margin-top: 0.2rem;
+		inline-size: 14px;
+		block-size: 14px;
+		border-radius: 50%;
+		border: 3px solid var(--text);
+		background: var(--surface);
+	}
+
+	.transfer-info {
 		display: flex;
-		align-items: baseline;
-		gap: 0.5rem;
-		font-size: 0.85rem;
+		flex-direction: column;
+		gap: 0.12rem;
+		min-width: 0;
 	}
 
-	.source-badge {
-		padding: 0.08rem 0.42rem;
-		border-radius: 4px;
-		background: var(--surface-subtle);
-		border: 1px solid var(--border);
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-		flex-shrink: 0;
+	.transfer-source {
+		font-size: var(--text-sm);
+		font-weight: 600;
+		color: var(--text);
+		line-height: 1.35;
+	}
+
+	.transfer-link {
+		font-size: var(--text-sm);
+		color: var(--accent);
+		overflow-wrap: anywhere;
+		line-height: 1.4;
+	}
+
+	.transfer-link:hover {
+		text-decoration-thickness: 2px;
 	}
 
 	.muted {
 		margin: 0;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		color: var(--text-muted);
+	}
+
+	@media (max-width: 480px) {
+		.sheet-header {
+			padding: 0.85rem 0.95rem 0.9rem;
+		}
+
+		.sheet-body {
+			padding: 1rem 0.95rem 2rem;
+		}
+
+		.facts {
+			grid-template-columns: 1fr;
+			padding: 0.85rem 0.95rem;
+		}
+	}
+
+	@media (pointer: coarse) {
+		.close-btn {
+			min-inline-size: 2.75rem;
+			min-block-size: 2.75rem;
+		}
+
+		.ext-btn,
+		.save-btn {
+			min-block-size: 2.75rem;
+		}
+
+		.transfer-link {
+			display: inline-block;
+			padding-block: 0.25rem;
+		}
 	}
 </style>

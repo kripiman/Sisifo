@@ -25,27 +25,27 @@
 	});
 </script>
 
-<dl class="stats-bar" aria-label="Resumen de ofertas">
-	<div class="stat">
-		<dt>Total</dt>
-		<dd class="mono">{stats ? formatNumber(totalTween.current) : '—'}</dd>
-	</div>
-	<div class="stat stat-nueva">
+<dl class="stats-bar tablist-scroll" aria-label="Resumen de ofertas">
+	<div class="stat stat-line stat-nueva">
 		<dt>Nuevas</dt>
-		<dd class="mono">{stats ? formatNumber(nuevasTween.current) : '—'}</dd>
+		<dd class="num">{stats ? formatNumber(nuevasTween.current) : '—'}</dd>
 	</div>
-	<div class="stat stat-postulada">
+	<div class="stat stat-line stat-postulada">
 		<dt>Postuladas</dt>
-		<dd class="mono">{stats ? formatNumber(postuladasTween.current) : '—'}</dd>
+		<dd class="num">{stats ? formatNumber(postuladasTween.current) : '—'}</dd>
 	</div>
-	<div class="stat stat-filtrada">
+	<div class="stat stat-line stat-total">
+		<dt>Total</dt>
+		<dd class="num">{stats ? formatNumber(totalTween.current) : '—'}</dd>
+	</div>
+	<div class="stat stat-line stat-filtrada">
 		<dt>Filtradas</dt>
-		<dd class="mono">{stats ? formatNumber(filtradasTween.current) : '—'}</dd>
+		<dd class="num">{stats ? formatNumber(filtradasTween.current) : '—'}</dd>
 	</div>
-	<div class="stat">
+	<div class="stat stat-ejecucion">
 		<dt>Última ejecución</dt>
 		<dd
-			class="mono"
+			class="num"
 			title={stats?.ultima_ejecucion ? formatAbsoluteDate(stats.ultima_ejecucion) : undefined}
 		>
 			{stats ? formatRelativeDate(stats.ultima_ejecucion, 'Nunca') : '—'}
@@ -58,38 +58,89 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
-		gap: 0.35rem 1.25rem;
+		gap: 0.45rem 1.5rem;
 		margin: 0;
 		padding: 0;
 	}
 
 	.stat {
-		display: flex;
+		display: inline-flex;
 		align-items: baseline;
 		gap: 0.4rem;
 	}
 
+	.stat-line::before {
+		content: '';
+		inline-size: 0.5rem;
+		block-size: 0.5rem;
+		border-radius: 50%;
+		background: var(--dot-color);
+		align-self: center;
+		flex: none;
+		order: -2;
+	}
+
+	.stat-nueva {
+		--dot-color: var(--line-nueva);
+	}
+
+	.stat-postulada {
+		--dot-color: var(--line-postulada);
+	}
+
+	.stat-total {
+		--dot-color: var(--line-vista);
+	}
+
+	.stat-filtrada {
+		--dot-color: var(--line-descartada);
+	}
+
 	dt {
-		font-size: 0.78rem;
+		font-size: var(--text-xs);
 		color: var(--text-muted);
 	}
 
 	dd {
 		margin: 0;
-		font-size: 0.85rem;
-		font-weight: 600;
+		font-size: 1.15rem;
+		font-weight: 700;
+		line-height: 1.2;
+		color: var(--text);
+		order: -1;
+	}
+
+	.stat-ejecucion {
+		margin-inline-start: auto;
+	}
+
+	.stat-ejecucion dd {
+		order: 0;
+		font-size: var(--text-xs);
+		font-weight: 500;
 		color: var(--text);
 	}
 
-	.stat-nueva dd {
-		color: var(--nueva-fg);
+	@media (max-width: 760px) {
+		.stat-ejecucion {
+			margin-inline-start: 0;
+		}
 	}
 
-	.stat-postulada dd {
-		color: var(--postulada-fg);
-	}
+	@media (max-width: 600px) {
+		.stats-bar {
+			flex-wrap: nowrap;
+			gap: 1rem;
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
 
-	.stat-filtrada dd {
-		color: var(--text-muted);
+		.stat {
+			flex: none;
+		}
+
+		.stat dd {
+			font-size: 1rem;
+		}
 	}
 </style>

@@ -1,25 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <rect width="1024" height="1024" rx="224" fill="#0f766e" />
+  <defs>
+    <clipPath id="tile">
+      <rect width="1024" height="1024" rx="224" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="#07122c" />
+    <rect y="904" width="1024" height="120" fill="#e94740" />
+  </g>
+  <g transform="translate(24 -116)">
   <path
-    d="M 248 580 A 196 196 0 0 1 444 776"
+    d="M 176 688 H 372 L 572 488 H 760"
     fill="none"
-    stroke="#ffffff"
-    stroke-width="56"
+    stroke="#6095fa"
+    stroke-width="88"
     stroke-linecap="round"
+    stroke-linejoin="round"
   />
-  <path
-    d="M 248 400 A 376 376 0 0 1 624 776"
-    fill="none"
-    stroke="#ffffff"
-    stroke-width="56"
-    stroke-linecap="round"
-  />
-  <path
-    d="M 248 220 A 556 556 0 0 1 804 776"
-    fill="none"
-    stroke="#ffffff"
-    stroke-width="56"
-    stroke-linecap="round"
-  />
-  <circle cx="248" cy="776" r="60" fill="#ffffff" />
+  <circle cx="200" cy="688" r="62" fill="#07122c" stroke="#f2f0ea" stroke-width="40" />
+  <circle cx="472" cy="588" r="62" fill="#07122c" stroke="#f2f0ea" stroke-width="40" />
+  <circle cx="776" cy="488" r="118" fill="#f2f0ea" />
+  <circle cx="776" cy="488" r="58" fill="#07122c" />
+  </g>
 </svg>

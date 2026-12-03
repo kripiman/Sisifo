@@ -55,7 +55,24 @@
 <aside class="filters-aside" aria-label="Filtros de búsqueda">
 	<details class="filters-details" bind:open={detailsOpen}>
 		<summary class="filters-summary">
-			<span>Filtros{activeCount > 0 ? ` (${activeCount})` : ''}</span>
+			<span class="summary-title">
+				<span>Filtros</span>
+				{#if activeCount > 0}
+					<span class="summary-count num">{activeCount}</span>
+				{/if}
+			</span>
+			<svg
+				class="chevron"
+				viewBox="0 0 16 16"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.5"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="m4 6 4 4 4-4" />
+			</svg>
 		</summary>
 
 		<div class="filters-body">
@@ -73,16 +90,30 @@
 
 			<div class="field">
 				<label for="filter-source">Fuente</label>
-				<select
-					id="filter-source"
-					value={filters.source}
-					onchange={(e) => patch({ source: e.currentTarget.value })}
-				>
-					<option value="">Todas</option>
-					{#each sources as src (src)}
-						<option value={src}>{src}</option>
-					{/each}
-				</select>
+				<div class="select-wrap">
+					<select
+						id="filter-source"
+						value={filters.source}
+						onchange={(e) => patch({ source: e.currentTarget.value })}
+					>
+						<option value="">Todas</option>
+						{#each sources as src (src)}
+							<option value={src}>{src}</option>
+						{/each}
+					</select>
+					<svg
+						class="select-chevron"
+						viewBox="0 0 16 16"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="m4 6 4 4 4-4" />
+					</svg>
+				</div>
 			</div>
 
 			<div class="field">
@@ -98,16 +129,57 @@
 
 			<div class="field">
 				<label for="filter-modality">Modalidad</label>
-				<select
-					id="filter-modality"
-					value={filters.modality}
-					onchange={(e) => patch({ modality: e.currentTarget.value })}
-				>
-					<option value="">Todas</option>
-					<option value="remoto">Remoto</option>
-					<option value="hibrido">Híbrido</option>
-					<option value="presencial">Presencial</option>
-				</select>
+				<div class="select-wrap">
+					<select
+						id="filter-modality"
+						value={filters.modality}
+						onchange={(e) => patch({ modality: e.currentTarget.value })}
+					>
+						<option value="">Todas</option>
+						<option value="remoto">Remoto</option>
+						<option value="hibrido">Híbrido</option>
+						<option value="presencial">Presencial</option>
+					</select>
+					<svg
+						class="select-chevron"
+						viewBox="0 0 16 16"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="m4 6 4 4 4-4" />
+					</svg>
+				</div>
+			</div>
+
+			<div class="field">
+				<label for="filter-sort">Ordenar por</label>
+				<div class="select-wrap">
+					<select
+						id="filter-sort"
+						value={filters.sort}
+						onchange={(e) => patch({ sort: e.currentTarget.value as SortOption })}
+					>
+						<option value="recientes">Recientes</option>
+						<option value="sueldo">Sueldo</option>
+						<option value="publicacion">Publicación</option>
+					</select>
+					<svg
+						class="select-chevron"
+						viewBox="0 0 16 16"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="m4 6 4 4 4-4" />
+					</svg>
+				</div>
 			</div>
 
 			<label class="checkbox-field">
@@ -119,21 +191,11 @@
 				<span>Solo con sueldo</span>
 			</label>
 
-			<div class="field">
-				<label for="filter-sort">Ordenar por</label>
-				<select
-					id="filter-sort"
-					value={filters.sort}
-					onchange={(e) => patch({ sort: e.currentTarget.value as SortOption })}
-				>
-					<option value="recientes">Recientes</option>
-					<option value="sueldo">Sueldo</option>
-					<option value="publicacion">Publicación</option>
-				</select>
-			</div>
-
 			{#if activeCount > 0}
-				<button type="button" class="clear-btn" onclick={onClear}>Limpiar filtros</button>
+				<button type="button" class="clear-btn" onclick={onClear}>
+					<span>Limpiar filtros</span>
+					<span class="clear-count num">{activeCount}</span>
+				</button>
 			{/if}
 		</div>
 	</details>
@@ -145,26 +207,249 @@
 	}
 
 	.filters-details {
-		background: var(--surface);
+		background: var(--surface-subtle);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 	}
 
 	.filters-summary {
-		cursor: pointer;
-		padding: 0.65rem 0.85rem;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		min-block-size: 2.75rem;
+		padding: 0.65rem 1rem;
+		background: var(--surface);
+		border-radius: var(--radius);
 		font-weight: 600;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		color: var(--text);
+		cursor: pointer;
 		user-select: none;
+		list-style: none;
+		transition: background-color var(--dur-1) ease;
+	}
+
+	.filters-summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.filters-summary:hover {
+		background: var(--surface-subtle);
+	}
+
+	.filters-details[open] .filters-summary {
+		border-end-start-radius: 0;
+		border-end-end-radius: 0;
+	}
+
+	.summary-title {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.summary-count,
+	.clear-count {
+		display: inline-grid;
+		place-items: center;
+		min-inline-size: 1.35rem;
+		block-size: 1.35rem;
+		padding-inline: 0.35rem;
+		border-radius: var(--radius-pill);
+		background: var(--nueva-bg);
+		color: var(--nueva-fg);
+		font-size: var(--text-xs);
+		font-weight: 700;
+		line-height: 1;
+	}
+
+	.chevron {
+		width: 1rem;
+		height: 1rem;
+		flex: none;
+		color: var(--text-muted);
+	}
+
+	.filters-details[open] .chevron {
+		rotate: 180deg;
 	}
 
 	.filters-body {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.9rem;
+		padding: 0.95rem 1rem 1rem;
+		border-top: 1px solid var(--border);
+	}
+
+	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.8rem;
-		padding: 0.85rem;
-		border-top: 1px solid var(--border);
+		gap: 0.35rem;
+		min-width: 0;
+	}
+
+	.field label {
+		font-size: var(--text-xs);
+		font-weight: 600;
+		color: var(--text-muted);
+	}
+
+	.select-wrap {
+		position: relative;
+		display: flex;
+		align-items: center;
+	}
+
+	.select-chevron {
+		position: absolute;
+		inset-inline-end: 0.7rem;
+		width: 1rem;
+		height: 1rem;
+		color: var(--text-muted);
+		pointer-events: none;
+	}
+
+	input[type='search'],
+	select {
+		width: 100%;
+		min-block-size: 2.5rem;
+		padding: 0.45rem 0.75rem;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		font-size: var(--text-sm);
+		color: var(--text);
+		transition: border-color var(--dur-1) ease;
+	}
+
+	select {
+		appearance: none;
+		padding-inline-end: 2.25rem;
+		cursor: pointer;
+		accent-color: var(--accent);
+	}
+
+	select option {
+		background: var(--surface);
+		color: var(--text);
+	}
+
+	input[type='search']::placeholder {
+		color: var(--text-muted);
+		opacity: 1;
+	}
+
+	input[type='search']:hover:not(:disabled),
+	select:hover:not(:disabled) {
+		border-color: var(--border-strong);
+	}
+
+	input[type='search']:focus,
+	select:focus {
+		border-color: var(--accent);
+	}
+
+	input[type='search']:disabled,
+	select:disabled {
+		opacity: 0.55;
+		cursor: not-allowed;
+	}
+
+	.checkbox-field {
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
+		min-block-size: 2.25rem;
+		font-size: var(--text-sm);
+		font-weight: 500;
+		color: var(--text);
+		cursor: pointer;
+	}
+
+	.checkbox-field input {
+		width: 1.1rem;
+		height: 1.1rem;
+		margin: 0;
+		flex: none;
+		accent-color: var(--accent);
+		cursor: pointer;
+	}
+
+	.clear-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		justify-self: start;
+		min-block-size: 2.25rem;
+		padding: 0.4rem 0.9rem;
+		background: transparent;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-pill);
+		font-size: var(--text-xs);
+		font-weight: 600;
+		color: var(--text-muted);
+		cursor: pointer;
+		transition:
+			border-color var(--dur-1) ease,
+			color var(--dur-1) ease,
+			background-color var(--dur-1) ease;
+	}
+
+	.clear-btn:hover:not(:disabled) {
+		border-color: var(--border-strong);
+		color: var(--text);
+		background: var(--surface-subtle);
+	}
+
+	.clear-btn:disabled {
+		opacity: 0.55;
+		cursor: not-allowed;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.chevron {
+			transition: rotate var(--dur-2) var(--ease-out);
+		}
+
+		.clear-btn {
+			transition:
+				border-color var(--dur-1) ease,
+				color var(--dur-1) ease,
+				background-color var(--dur-1) ease,
+				scale var(--dur-1) var(--ease-out);
+		}
+
+		.clear-btn:active:not(:disabled) {
+			scale: 0.97;
+		}
+	}
+
+	@media (pointer: coarse) {
+		input[type='search'],
+		select,
+		.checkbox-field,
+		.clear-btn {
+			min-block-size: 2.75rem;
+		}
+	}
+
+	@media (min-width: 540px) and (max-width: 899px) {
+		.filters-body {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 0.85rem 1rem;
+		}
+
+		.checkbox-field {
+			align-self: end;
+			min-block-size: 2.5rem;
+		}
+
+		.clear-btn {
+			grid-column: 1 / -1;
+		}
 	}
 
 	@media (min-width: 900px) {
@@ -174,70 +459,20 @@
 			align-self: start;
 		}
 
+		.filters-details {
+			background: transparent;
+			border: 0;
+			border-radius: 0;
+		}
+
 		.filters-summary {
 			display: none;
 		}
 
 		.filters-body {
+			padding: 0;
 			border-top: 0;
+			gap: 1rem;
 		}
-	}
-
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: 0.3rem;
-	}
-
-	label {
-		font-size: 0.78rem;
-		font-weight: 500;
-		color: var(--text-muted);
-	}
-
-	input[type='search'],
-	select {
-		width: 100%;
-		padding: 0.42rem 0.55rem;
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		font-size: 0.85rem;
-		color: var(--text);
-	}
-
-	input[type='search']:focus,
-	select:focus {
-		border-color: var(--accent);
-	}
-
-	.checkbox-field {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		font-size: 0.85rem;
-		color: var(--text);
-		cursor: pointer;
-	}
-
-	.checkbox-field input {
-		width: 1rem;
-		height: 1rem;
-		margin: 0;
-	}
-
-	.clear-btn {
-		padding: 0.42rem 0.65rem;
-		background: var(--surface-subtle);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		font-size: 0.8rem;
-		font-weight: 500;
-		color: var(--text);
-		cursor: pointer;
-	}
-
-	.clear-btn:hover {
-		border-color: var(--border-strong);
 	}
 </style>

@@ -2,67 +2,42 @@
 <html lang="es-CL">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="color-scheme" content="light dark" />
 		<title>radar-empleo</title>
 		<style>
+			@font-face {
+				font-family: 'Overpass Variable';
+				font-style: normal;
+				font-display: swap;
+				font-weight: 100 900;
+				src: url('fonts/overpass-latin-wght-normal.woff2') format('woff2-variations');
+			}
+
 			:root {
-				--bg: #f5f7f8;
-				--surface: #ffffff;
-				--surface-subtle: #eef1f3;
-				--border: #d4dce1;
-				--border-strong: #9fb0be;
-				--text: #1a2129;
-				--text-muted: #4e5c68;
-				--accent: #0f766e;
-				--accent-hover: #115e59;
-				--accent-text: #ffffff;
-				--error-bg: #fef2f2;
-				--error-border: #f5c2c0;
-				--error-fg: #991b1b;
-				--radius: 8px;
+				--bg: light-dark(oklch(97.6% 0.005 255), oklch(19% 0.055 264));
+				--surface: light-dark(oklch(100% 0 0), oklch(23.5% 0.06 264));
+				--surface-subtle: light-dark(oklch(94.5% 0.012 260), oklch(27.5% 0.062 264));
+				--border: light-dark(oklch(87% 0.02 262), oklch(33% 0.055 264));
+				--border-strong: light-dark(oklch(72% 0.035 262), oklch(46% 0.06 264));
+				--text: light-dark(oklch(22% 0.06 266), oklch(95.5% 0.008 95));
+				--text-muted: light-dark(oklch(44% 0.055 264), oklch(79% 0.035 262));
+				--line-nueva: light-dark(oklch(48% 0.2 264), oklch(68% 0.16 262));
+				--line-off: var(--border-strong);
+				--scarlet: light-dark(oklch(52% 0.2 27), oklch(63% 0.2 27));
+				--risk-bg: light-dark(oklch(95% 0.03 27), oklch(28% 0.07 27));
+				--risk-border: light-dark(oklch(78% 0.1 27), oklch(48% 0.14 27));
+				--risk-fg: light-dark(oklch(44% 0.17 27), oklch(84% 0.1 27));
+				--accent: var(--line-nueva);
+				--action-bg: var(--text);
+				--action-fg: var(--bg);
+				--radius: 10px;
 				--radius-sm: 6px;
-				--font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-				--font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+				--radius-pill: 999px;
+				--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
 				color-scheme: light dark;
 				accent-color: var(--accent);
-			}
-
-			@media (prefers-color-scheme: dark) {
-				:root {
-					--bg: #101418;
-					--surface: #181e24;
-					--surface-subtle: #222a32;
-					--border: #303b46;
-					--border-strong: #4a5a68;
-					--text: #ecf0f3;
-					--text-muted: #9fb0be;
-					--accent: #2dd4bf;
-					--accent-hover: #5eead4;
-					--accent-text: #0b1c1a;
-					--error-bg: #2b1416;
-					--error-border: #6e2b30;
-					--error-fg: #fca5a5;
-				}
-			}
-
-			@supports (color: light-dark(white, black)) {
-				:root {
-					--bg: light-dark(#f5f7f8, #101418);
-					--surface: light-dark(#ffffff, #181e24);
-					--surface-subtle: light-dark(#eef1f3, #222a32);
-					--border: light-dark(#d4dce1, #303b46);
-					--border-strong: light-dark(#9fb0be, #4a5a68);
-					--text: light-dark(#1a2129, #ecf0f3);
-					--text-muted: light-dark(#4e5c68, #9fb0be);
-					--accent: light-dark(#0f766e, #2dd4bf);
-					--accent-hover: light-dark(#115e59, #5eead4);
-					--accent-text: light-dark(#ffffff, #0b1c1a);
-					--error-bg: light-dark(#fef2f2, #2b1416);
-					--error-border: light-dark(#f5c2c0, #6e2b30);
-					--error-fg: light-dark(#991b1b, #fca5a5);
-				}
 			}
 
 			*,
@@ -78,13 +53,13 @@
 			html,
 			body {
 				margin: 0;
-				padding: 0;
 				min-height: 100%;
 				background: var(--bg);
 				color: var(--text);
-				font-family: var(--font-sans);
+				font-family: 'Overpass Variable', system-ui, sans-serif;
 				font-size: 15px;
 				line-height: 1.5;
+				font-variant-numeric: tabular-nums;
 				-webkit-font-smoothing: antialiased;
 			}
 
@@ -92,190 +67,282 @@
 				display: grid;
 				place-items: center;
 				min-height: 100dvh;
-				padding: 20px;
+				padding: max(1.25rem, env(safe-area-inset-top, 0px)) max(1.25rem, env(safe-area-inset-right, 0px))
+					max(1.25rem, env(safe-area-inset-bottom, 0px)) max(1.25rem, env(safe-area-inset-left, 0px));
+			}
+
+			body::before {
+				content: '';
+				position: fixed;
+				inset: 0 0 auto;
+				block-size: calc(4px + env(safe-area-inset-top, 0px));
+				background: var(--scarlet);
 			}
 
 			main {
-				width: 100%;
-				max-width: 440px;
-				background: var(--surface);
-				border: 1px solid var(--border);
-				border-radius: var(--radius);
-				padding: 24px;
+				inline-size: 100%;
+				max-inline-size: 28rem;
 			}
 
 			.brand {
 				display: flex;
 				align-items: center;
-				gap: 10px;
-				margin-bottom: 18px;
+				gap: 0.65rem;
+				margin-block-end: 1.75rem;
+			}
+
+			.brand svg {
+				inline-size: 2rem;
+				block-size: 2rem;
+				flex: none;
+			}
+
+			.tile-edge {
+				stroke: light-dark(transparent, var(--border-strong));
 			}
 
 			.brand-name {
-				font-size: 15px;
-				font-weight: 600;
-				color: var(--text-muted);
+				font-size: 1.2rem;
+				font-weight: 750;
+				letter-spacing: -0.02em;
 			}
 
 			h1 {
-				margin: 0 0 12px;
-				font-size: 20px;
-				line-height: 1.3;
-				font-weight: 600;
+				margin: 0 0 0.75rem;
+				font-size: 1.5rem;
+				line-height: 1.2;
+				font-weight: 750;
+				text-wrap: balance;
 			}
 
 			p {
-				margin: 0 0 12px;
+				margin: 0 0 0.75rem;
 			}
 
 			.muted {
 				color: var(--text-muted);
-				font-size: 14px;
+				font-size: 0.875rem;
 			}
 
 			code {
-				font-family: var(--font-mono);
-				font-size: 0.9em;
+				font-family: inherit;
+				font-size: 0.95em;
+				font-weight: 600;
 				background: var(--surface-subtle);
 				border: 1px solid var(--border);
-				border-radius: 4px;
-				padding: 1px 5px;
+				border-radius: var(--radius-sm);
+				padding: 0.05em 0.35em;
 				overflow-wrap: anywhere;
 			}
 
 			.error-box {
-				margin: 12px 0 16px;
-				padding: 12px 14px;
-				background: var(--error-bg);
-				border: 1px solid var(--error-border);
+				margin: 0.75rem 0 1rem;
+				padding: 0.75rem 0.9rem;
+				background: var(--risk-bg);
+				border: 1px solid var(--risk-border);
 				border-radius: var(--radius-sm);
-				color: var(--error-fg);
-				font-family: var(--font-mono);
-				font-size: 13px;
+				color: var(--risk-fg);
+				font-size: 0.875rem;
 				overflow-wrap: anywhere;
 				white-space: pre-wrap;
+			}
+
+			.recorrido {
+				position: relative;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				margin: 1.5rem 0 1rem;
+			}
+
+			.recorrido i {
+				position: relative;
+				z-index: 1;
+				inline-size: 1rem;
+				block-size: 1rem;
+				border-radius: 50%;
+				border: 3px solid var(--line-off);
+				background: var(--bg);
+			}
+
+			.recorrido progress + i {
+				border-color: var(--line-nueva);
+				background: var(--text);
+			}
+
+			progress {
+				--progress-bar-indeterminate-size: 30%;
+				--progress-bar-indeterminate-animation-duration: 1.4s;
+				container-type: inline-size;
+				position: absolute;
+				inset-inline: 0.5rem;
+				inline-size: auto;
+				block-size: 5px;
+				margin: 0;
+				border: 0;
+				border-radius: 0;
+				background: var(--line-off);
+				overflow: hidden;
+				appearance: none;
+
+				@media (prefers-reduced-motion: reduce) {
+					--progress-bar-indeterminate-animation-duration: 10s;
+				}
+			}
+
+			progress:indeterminate {
+				--progress-bar-animation: progress-bar-indeterminate
+					var(--progress-bar-indeterminate-animation-duration) infinite var(--ease-out);
+			}
+
+			progress::-webkit-progress-bar {
+				background: transparent;
+			}
+
+			progress::-webkit-progress-value {
+				background: var(--line-nueva);
+				animation: var(--progress-bar-animation);
+			}
+
+			progress::-moz-progress-bar {
+				background: var(--line-nueva);
+				animation: var(--progress-bar-animation);
+			}
+
+			@keyframes progress-bar-indeterminate {
+				from,
+				to {
+					inline-size: var(--progress-bar-indeterminate-size);
+					margin-right: auto;
+				}
+				from {
+					translate: -100%;
+				}
+				to {
+					translate: 100cqi;
+				}
+			}
+
+			.connecting-url {
+				font-size: 0.875rem;
+				color: var(--text-muted);
+				overflow-wrap: anywhere;
+				margin-block-end: 1.25rem;
 			}
 
 			.field {
 				display: flex;
 				flex-direction: column;
-				gap: 6px;
-				margin-bottom: 16px;
+				gap: 0.4rem;
+				margin-block-end: 1rem;
 			}
 
 			label {
-				font-size: 14px;
+				font-size: 0.8125rem;
 				font-weight: 600;
+				color: var(--text-muted);
 			}
 
 			input,
 			button {
 				font: inherit;
+				color: inherit;
 			}
 
 			input[type='url'] {
-				width: 100%;
-				min-height: 44px;
-				padding: 10px 12px;
-				background: var(--bg);
-				color: var(--text);
-				border: 1px solid var(--border-strong);
+				inline-size: 100%;
+				min-block-size: 2.75rem;
+				padding: 0.6rem 0.8rem;
+				background: var(--surface);
+				border: 1px solid var(--border);
 				border-radius: var(--radius-sm);
+				caret-color: var(--accent);
+				transition: border-color 140ms ease;
+			}
+
+			input[type='url']:hover {
+				border-color: var(--border-strong);
+			}
+
+			input[type='url']:focus {
+				border-color: var(--accent);
 			}
 
 			input[type='url'][aria-invalid='true'] {
-				border-color: var(--error-fg);
+				border-color: var(--scarlet);
 			}
 
 			.form-error {
 				margin: 0;
-				font-size: 14px;
-				color: var(--error-fg);
-				min-height: 1.5em;
+				font-size: 0.875rem;
+				color: var(--risk-fg);
+				min-block-size: 1.5em;
 			}
 
 			button {
 				display: inline-flex;
 				align-items: center;
 				justify-content: center;
-				min-height: 44px;
-				padding: 10px 16px;
-				border-radius: var(--radius-sm);
-				font-weight: 600;
+				min-block-size: 2.75rem;
+				padding: 0.6rem 1.25rem;
+				border-radius: var(--radius-pill);
+				font-weight: 700;
 				cursor: pointer;
+				transition:
+					background-color 140ms ease,
+					border-color 140ms ease;
 			}
 
 			.btn-primary {
-				width: 100%;
-				background: var(--accent);
-				color: var(--accent-text);
+				inline-size: 100%;
+				background: var(--action-bg);
+				color: var(--action-fg);
 				border: 1px solid transparent;
 			}
 
 			.btn-primary:hover {
-				background: var(--accent-hover);
+				background: color-mix(in oklch, var(--action-bg) 88%, var(--bg));
 			}
 
 			.btn-secondary {
-				background: var(--surface-subtle);
+				background: transparent;
 				color: var(--text);
 				border: 1px solid var(--border-strong);
 			}
 
 			.btn-secondary:hover {
-				border-color: var(--accent);
+				background: var(--surface-subtle);
 			}
 
-			.connecting-url {
-				font-family: var(--font-mono);
-				font-size: 14px;
-				overflow-wrap: anywhere;
-				margin-bottom: 18px;
+			::selection {
+				background: color-mix(in oklch, var(--accent) 30%, transparent);
 			}
 
 			:focus-visible {
 				outline: 2px solid var(--accent);
 				outline-offset: 2px;
 			}
-
-			@media (prefers-reduced-motion: reduce) {
-				*,
-				*::before,
-				*::after {
-					animation-duration: 0.01ms !important;
-					animation-iteration-count: 1 !important;
-					transition-duration: 0.01ms !important;
-				}
-			}
 		</style>
 	</head>
 	<body>
 		<main>
 			<div class="brand">
-				<svg width="24" height="24" viewBox="0 0 1024 1024" aria-hidden="true">
-					<rect width="1024" height="1024" rx="224" fill="#0f766e" />
-					<path
-						d="M 248 580 A 196 196 0 0 1 444 776"
-						fill="none"
-						stroke="#ffffff"
-						stroke-width="64"
-						stroke-linecap="round"
-					/>
-					<path
-						d="M 248 400 A 376 376 0 0 1 624 776"
-						fill="none"
-						stroke="#ffffff"
-						stroke-width="64"
-						stroke-linecap="round"
-					/>
-					<path
-						d="M 248 220 A 556 556 0 0 1 804 776"
-						fill="none"
-						stroke="#ffffff"
-						stroke-width="64"
-						stroke-linecap="round"
-					/>
-					<circle cx="248" cy="776" r="64" fill="#ffffff" />
+				<svg viewBox="0 0 1024 1024" aria-hidden="true">
+					<defs>
+						<clipPath id="tile"><rect width="1024" height="1024" rx="224" /></clipPath>
+					</defs>
+					<g clip-path="url(#tile)">
+						<rect width="1024" height="1024" fill="#07122c" />
+						<rect y="904" width="1024" height="120" fill="#e94740" />
+						<rect class="tile-edge" width="1024" height="1024" rx="224" fill="none" stroke-width="56" />
+					</g>
+					<g transform="translate(24 -116)">
+						<path d="M 176 688 H 372 L 572 488 H 760" fill="none" stroke="#6095fa" stroke-width="88" stroke-linecap="round" stroke-linejoin="round" />
+						<circle cx="200" cy="688" r="62" fill="#07122c" stroke="#f2f0ea" stroke-width="40" />
+						<circle cx="472" cy="588" r="62" fill="#07122c" stroke="#f2f0ea" stroke-width="40" />
+						<circle cx="776" cy="488" r="118" fill="#f2f0ea" />
+						<circle cx="776" cy="488" r="58" fill="#07122c" />
+					</g>
 				</svg>
 				<span class="brand-name">radar-empleo</span>
 			</div>
@@ -283,11 +350,15 @@
 			<section id="view-error" hidden>
 				<h1>No se pudo iniciar radar-empleo</h1>
 				<div id="error-message" class="error-box" role="alert" aria-live="assertive"></div>
-				<p class="muted">Revisa <code>~/.config/radar-empleo/.env</code></p>
+				<p class="muted">Revisa <code>~/.config/radar-empleo/.env</code> y vuelve a abrir la app.</p>
 			</section>
 
 			<section id="view-connecting" hidden>
 				<h1>Conectando</h1>
+				<div class="recorrido">
+					<progress aria-label="Conectando con el servidor"></progress>
+					<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+				</div>
 				<p id="connecting-text" class="connecting-url" role="status" aria-live="polite"></p>
 				<button id="change-server" type="button" class="btn-secondary">Cambiar servidor</button>
 			</section>

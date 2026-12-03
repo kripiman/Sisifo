@@ -2,8 +2,6 @@
 	import type { Listing, ListingStatus } from './api.ts';
 	import { abrirExterno } from './externo.ts';
 	import {
-		STATUS_LABELS,
-		STATUS_ORDER,
 		formatAbsoluteDate,
 		formatDriverLicense,
 		formatLocation,
@@ -13,6 +11,7 @@
 		formatYears,
 		hasSalary
 	} from './format.ts';
+	import StationLine from './StationLine.svelte';
 
 	interface Props {
 		listing: Listing;
@@ -41,20 +40,17 @@
 		return () => registerFocusTarget?.(null);
 	});
 
-	const metaParts = $derived.by(() => {
-		const parts: string[] = [];
-		if (listing.company) parts.push(listing.company);
-		const loc = formatLocation(listing.city, listing.region);
-		if (loc) parts.push(loc);
-		const mod = formatModality(listing.modality);
-		if (mod) parts.push(mod);
-		if (listing.shift) parts.push(`Turno ${listing.shift}`);
-		return parts;
-	});
-
+	const locationText = $derived(formatLocation(listing.city, listing.region));
+	const modalityText = $derived(formatModality(listing.modality));
+	const shiftText = $derived(listing.shift ? `Turno ${listing.shift}` : null);
 	const dateIso = $derived(listing.posted_at ?? listing.first_seen);
+	const hasMetaLeft = $derived(
+		Boolean(listing.company || locationText || modalityText || shiftText)
+	);
+	const hasMetaRow = $derived(hasMetaLeft || Boolean(dateIso));
 	const salaryText = $derived(formatSalary(listing));
 	const salaryKnown = $derived(hasSalary(listing));
+	const noteText = $derived(listing.notes?.trim() ?? '');
 	const hasChips = $derived(
 		Boolean(
 			listing.requirements.driver_license ||
@@ -77,17 +73,68 @@
 				{listing.title}
 			</button>
 		</h2>
-		<span class="salary mono" class:muted={!salaryKnown}>{salaryText}</span>
+		<span class="salary num" class:muted={!salaryKnown}>{salaryText}</span>
 	</div>
 
-	{#if metaParts.length > 0}
-		<p class="meta">{metaParts.join(' · ')}</p>
+	{#if hasMetaRow}
+		<div class="meta-row">
+			{#if hasMetaLeft}
+				<div class="meta-items">
+					{#if listing.company}
+						<span class="company">{listing.company}</span>
+					{/if}
+					{#if locationText}
+						<span class="meta-item">
+							<svg
+								class="icon"
+								viewBox="0 0 16 16"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.5"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+							>
+								<path d="M8 14s4.5-4.1 4.5-7.75a4.5 4.5 0 1 0-9 0C3.5 9.9 8 14 8 14Z" />
+								<circle cx="8" cy="6.25" r="1.5" />
+							</svg>
+							<span>{locationText}</span>
+						</span>
+					{/if}
+					{#if modalityText}
+						<span class="meta-item">{modalityText}</span>
+					{/if}
+					{#if shiftText}
+						<span class="meta-item">{shiftText}</span>
+					{/if}
+				</div>
+			{/if}
+			{#if dateIso}
+				<time class="date num" datetime={dateIso} title={formatAbsoluteDate(dateIso)}>
+					{formatRelativeDate(dateIso)}
+				</time>
+			{/if}
+		</div>
 	{/if}
 
 	{#if showFilterReason && listing.filter_reason}
 		<p class="filter-reason">
-			<span class="filter-reason-label">Descartada por filtro:</span>
-			{listing.filter_reason}
+			<svg
+				class="icon"
+				viewBox="0 0 16 16"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.5"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="M2 3h12l-4.5 5.25v4.25l-3 1.5V8.25L2 3Z" />
+			</svg>
+			<span>
+				<strong class="filter-reason-label">Descartada por filtro:</strong>
+				{listing.filter_reason}
+			</span>
 		</p>
 	{/if}
 
@@ -103,7 +150,7 @@
 				</li>
 			{/if}
 			{#if listing.requirements.years_experience !== null}
-				<li class="chip mono">{formatYears(listing.requirements.years_experience)}</li>
+				<li class="chip num">{formatYears(listing.requirements.years_experience)}</li>
 			{/if}
 			{#if listing.requirements.english}
 				<li class="chip">Inglés</li>
@@ -114,43 +161,47 @@
 		</ul>
 	{/if}
 
-	<div class="sub-row">
-		<div class="sub-left">
-			<span class="source-badge">{listing.source}</span>
-			{#if listing.is_original}
-				<span class="original-mark">original</span>
-			{/if}
-			{#if listing.matched_keywords.length > 0}
-				<span class="keywords">{listing.matched_keywords.join(', ')}</span>
-			{/if}
-		</div>
-		{#if dateIso}
-			<time class="date mono" datetime={dateIso} title={formatAbsoluteDate(dateIso)}>
-				{formatRelativeDate(dateIso)}
-			</time>
-		{/if}
-	</div>
+	{#if listing.matched_keywords.length > 0}
+		<p class="keywords">{listing.matched_keywords.join(', ')}</p>
+	{/if}
 
 	<div class="card-foot">
-		<div class="segmented" role="group" aria-label="Estado de la oferta">
-			{#each STATUS_ORDER as status (status)}
-				<button
-					type="button"
-					class="seg-btn"
-					data-kind={status}
-					aria-pressed={listing.status === status}
-					disabled={busy}
-					onclick={() => onStatusChange(listing, status)}
-				>
-					{STATUS_LABELS[status]}
-				</button>
-			{/each}
+		<div class="foot-line">
+			<StationLine
+				status={listing.status}
+				{busy}
+				size="sm"
+				onChange={(s) => onStatusChange(listing, s)}
+			/>
 		</div>
 
 		<div class="foot-right">
-			{#if listing.notes?.trim()}
-				<span class="note-mark" title={listing.notes}>Con nota</span>
+			<span class="source-meta">
+				<span>en {listing.source}</span>
+				{#if listing.is_original}
+					<span class="original-mark">original</span>
+				{/if}
+			</span>
+
+			{#if noteText}
+				<span class="note-mark" title={noteText}>
+					<svg
+						class="icon"
+						viewBox="0 0 16 16"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M3.5 2.5h9a1 1 0 0 1 1 1v6.25L10.25 13H3.5a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1Z" />
+						<path d="M10 13V9.5h3.5" />
+					</svg>
+					<span>Con nota</span>
+				</span>
 			{/if}
+
 			<a
 				class="ext-link"
 				href={listing.url}
@@ -158,7 +209,21 @@
 				rel="noopener noreferrer"
 				onclick={(e) => abrirExterno(e, listing.url)}
 			>
-				Ver aviso
+				<span>Ver aviso</span>
+				<svg
+					class="icon"
+					viewBox="0 0 16 16"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.5"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="M6.5 3.5H3.5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3" />
+					<path d="M9.5 2.5h4v4" />
+					<path d="M7.5 8.5 13.5 2.5" />
+				</svg>
 			</a>
 		</div>
 	</div>
@@ -168,49 +233,44 @@
 	.card {
 		background: var(--surface);
 		border: 1px solid var(--border);
-		border-inline-start: 3px solid var(--border);
 		border-radius: var(--radius);
-		padding: 0.85rem 1rem;
+		padding: 1rem 1.25rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.45rem;
-		transition:
-			border-color 180ms ease,
-			background-color 180ms ease;
+		gap: 0.5rem;
+		min-width: 0;
+		transition: border-color var(--dur-1) ease;
 	}
 
-	.card[data-status='nueva'] {
-		border-inline-start-color: var(--nueva-border);
-	}
-
-	.card[data-status='postulada'] {
-		border-inline-start-color: var(--postulada-border);
-	}
-
-	.card[data-status='descartada'] {
-		border-inline-start-color: var(--descartada-border);
-	}
-
-	.card[data-status='entrevista'] {
-		border-inline-start-color: var(--entrevista-border);
+	.card:hover {
+		border-color: var(--border-strong);
 	}
 
 	.card:focus-within {
 		border-color: var(--accent);
 	}
 
+	.card[data-status='descartada'] .card-title,
+	.card[data-status='descartada'] .salary {
+		color: var(--text-muted);
+	}
+
+	.card[data-status='descartada'] .card-title:hover {
+		color: var(--text);
+	}
+
 	.card-head {
-		display: flex;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: baseline;
-		justify-content: space-between;
-		gap: 0.75rem;
+		gap: 0.25rem 1.5rem;
 	}
 
 	.title-wrap {
 		margin: 0;
-		font-size: 0.98rem;
-		font-weight: 600;
-		line-height: 1.3;
+		font-size: var(--text-lg);
+		font-weight: 700;
+		line-height: 1.25;
 		min-width: 0;
 	}
 
@@ -223,41 +283,88 @@
 		cursor: pointer;
 		font: inherit;
 		border-radius: 3px;
+		overflow-wrap: break-word;
+		transition: color var(--dur-1) ease;
 	}
 
 	.card-title:hover {
 		color: var(--accent);
 		text-decoration: underline;
-		text-underline-offset: 2px;
+		text-underline-offset: 0.2em;
+		text-decoration-thickness: 1.5px;
 	}
 
 	.salary {
-		flex-shrink: 0;
-		font-size: 0.85rem;
-		font-weight: 600;
+		font-size: var(--text-lg);
+		font-weight: 700;
 		color: var(--text);
+		text-align: right;
+		justify-self: end;
 		white-space: nowrap;
 	}
 
 	.salary.muted {
+		font-size: var(--text-sm);
 		font-weight: 400;
 		color: var(--text-muted);
 	}
 
-	.meta {
-		margin: 0;
-		font-size: 0.84rem;
+	.meta-row {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.3rem 1rem;
+		flex-wrap: wrap;
+		font-size: var(--text-sm);
+		color: var(--text-muted);
+		min-width: 0;
+	}
+
+	.meta-items {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		column-gap: 1rem;
+		row-gap: 0.25rem;
+		min-width: 0;
+	}
+
+	.company {
+		font-weight: 500;
+		color: var(--text);
+		overflow-wrap: break-word;
+	}
+
+	.meta-item {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
 		color: var(--text-muted);
 	}
 
+	.date {
+		margin-inline-start: auto;
+		font-size: var(--text-xs);
+		color: var(--text-muted);
+		white-space: nowrap;
+	}
+
 	.filter-reason {
-		margin: 0.15rem 0 0;
-		padding: 0.4rem 0.6rem;
-		background: var(--nueva-bg);
-		border: 1px solid var(--nueva-border);
+		margin: 0.1rem 0 0;
+		padding: 0.45rem 0.7rem;
+		background: var(--descartada-bg);
+		border: 1px solid var(--descartada-border);
 		border-radius: var(--radius-sm);
-		font-size: 0.82rem;
-		color: var(--nueva-fg);
+		font-size: var(--text-xs);
+		color: var(--descartada-fg);
+		display: flex;
+		align-items: flex-start;
+		gap: 0.45rem;
+		overflow-wrap: break-word;
+	}
+
+	.filter-reason .icon {
+		margin-top: 0.18em;
 	}
 
 	.filter-reason-label {
@@ -267,26 +374,27 @@
 	.chips {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.35rem;
+		gap: 0.4rem;
 		margin: 0.1rem 0 0;
 		padding: 0;
 		list-style: none;
 	}
 
 	.chip {
-		padding: 0.14rem 0.48rem;
-		font-size: 0.76rem;
+		padding: 0.18rem 0.65rem;
+		font-size: var(--text-xs);
 		font-weight: 500;
-		border-radius: 4px;
+		line-height: 1.35;
+		border-radius: var(--radius-pill);
 		background: var(--surface-subtle);
 		border: 1px solid var(--border);
 		color: var(--text);
 	}
 
 	.chip-warn {
-		background: var(--nueva-bg);
-		border-color: var(--nueva-border);
-		color: var(--nueva-fg);
+		background: var(--entrevista-bg);
+		border-color: var(--entrevista-border);
+		color: var(--entrevista-fg);
 	}
 
 	.chip-risk {
@@ -295,151 +403,159 @@
 		color: var(--risk-fg);
 	}
 
-	.sub-row {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 0.75rem;
-		flex-wrap: wrap;
-		font-size: 0.78rem;
-	}
-
-	.sub-left {
-		display: flex;
-		align-items: baseline;
-		flex-wrap: wrap;
-		gap: 0.45rem;
-		min-width: 0;
-	}
-
-	.source-badge {
-		padding: 0.08rem 0.42rem;
-		border-radius: 4px;
-		background: var(--surface-subtle);
-		border: 1px solid var(--border);
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-		color: var(--text);
-	}
-
-	.original-mark {
-		font-size: 0.72rem;
-		font-weight: 500;
-		color: var(--accent);
-	}
-
 	.keywords {
+		margin: 0;
+		font-size: var(--text-xs);
 		color: var(--text-muted);
-		font-size: 0.75rem;
-	}
-
-	.date {
-		color: var(--text-muted);
-		font-size: 0.76rem;
-		white-space: nowrap;
+		overflow-wrap: break-word;
 	}
 
 	.card-foot {
 		display: flex;
-		align-items: center;
+		flex-direction: column;
+		align-items: stretch;
 		justify-content: space-between;
-		gap: 0.6rem;
+		gap: 0.75rem 1.25rem;
 		flex-wrap: wrap;
-		padding-top: 0.35rem;
+		margin-top: 0.15rem;
+		padding-top: 0.65rem;
 		border-top: 1px solid var(--border);
 	}
 
-	.segmented {
-		display: inline-flex;
-		flex-wrap: wrap;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		overflow: hidden;
-		background: var(--bg);
-	}
-
-	.seg-btn {
-		border: 0;
-		border-inline-end: 1px solid var(--border);
-		background: transparent;
-		padding: 0.28rem 0.55rem;
-		font-size: 0.76rem;
-		font-weight: 500;
-		color: var(--text-muted);
-		cursor: pointer;
-		transition:
-			background-color 150ms ease,
-			color 150ms ease;
-	}
-
-	.seg-btn:last-child {
-		border-inline-end: 0;
-	}
-
-	.seg-btn:hover:not(:disabled) {
-		color: var(--text);
-		background: var(--surface-subtle);
-	}
-
-	.seg-btn[aria-pressed='true'] {
-		color: var(--text);
-		background: var(--surface-subtle);
-		font-weight: 600;
-	}
-
-	.seg-btn[data-kind='nueva'][aria-pressed='true'] {
-		background: var(--nueva-bg);
-		color: var(--nueva-fg);
-	}
-
-	.seg-btn[data-kind='postulada'][aria-pressed='true'] {
-		background: var(--postulada-bg);
-		color: var(--postulada-fg);
-	}
-
-	.seg-btn[data-kind='descartada'][aria-pressed='true'] {
-		background: var(--descartada-bg);
-		color: var(--descartada-fg);
-	}
-
-	.seg-btn[data-kind='entrevista'][aria-pressed='true'] {
-		background: var(--entrevista-bg);
-		color: var(--entrevista-fg);
-	}
-
-	.seg-btn:disabled {
-		opacity: 0.6;
-		cursor: wait;
+	.foot-line {
+		min-width: 0;
 	}
 
 	.foot-right {
 		display: flex;
 		align-items: center;
-		gap: 0.65rem;
+		justify-content: flex-start;
+		flex-wrap: wrap;
+		gap: 0.45rem 0.9rem;
+		min-width: 0;
+	}
+
+	.foot-right .ext-link {
+		margin-inline-start: auto;
+	}
+
+	.source-meta {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.4rem;
+		font-size: var(--text-xs);
+		color: var(--text-muted);
+	}
+
+	.original-mark {
+		font-weight: 600;
+		color: var(--accent);
 	}
 
 	.note-mark {
-		font-size: 0.74rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		font-size: var(--text-xs);
 		color: var(--text-muted);
 	}
 
 	.ext-link {
-		font-size: 0.8rem;
-		font-weight: 500;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		font-size: var(--text-sm);
+		font-weight: 600;
 		color: var(--accent);
 		text-decoration: none;
 		white-space: nowrap;
+		border-radius: 3px;
+		transition: color var(--dur-1) ease;
 	}
 
 	.ext-link:hover {
+		color: var(--accent-hover);
 		text-decoration: underline;
-		text-underline-offset: 2px;
+		text-underline-offset: 0.2em;
+		text-decoration-thickness: 1.5px;
+	}
+
+	.icon {
+		width: 0.95em;
+		height: 0.95em;
+		flex: none;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.ext-link {
+			transition:
+				color var(--dur-1) ease,
+				scale var(--dur-1) var(--ease-out);
+		}
+
+		.ext-link:active {
+			scale: 0.97;
+		}
+
+		.ext-link .icon {
+			transition: translate var(--dur-1) var(--ease-out);
+		}
+
+		.ext-link:hover .icon {
+			translate: 1px -1px;
+		}
+	}
+
+	@media (pointer: coarse) {
+		.card-title {
+			display: inline-block;
+			padding-block: 0.65rem;
+			margin-block: -0.65rem;
+		}
+
+		.ext-link {
+			min-block-size: 2.75rem;
+			padding-inline: 0.25rem;
+		}
 	}
 
 	@media (max-width: 600px) {
+		.card {
+			padding: 0.9rem 1rem;
+		}
+
 		.card-head {
-			flex-direction: column;
+			grid-template-columns: 1fr;
 			gap: 0.25rem;
+		}
+
+		.salary {
+			text-align: left;
+			justify-self: start;
+		}
+
+		.date {
+			margin-inline-start: 0;
+		}
+
+		.card-foot {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 0.7rem;
+		}
+
+		.foot-line {
+			flex: none;
+			width: 100%;
+		}
+
+		.foot-right {
+			justify-content: flex-start;
+			width: 100%;
+		}
+
+		.ext-link {
+			margin-inline-start: auto;
 		}
 	}
 </style>
