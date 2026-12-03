@@ -16,6 +16,8 @@ use crate::model::Listing;
 
 pub(crate) const MAX_TITLE_CHARS: usize = 120;
 pub(crate) const MAX_DESC_CHARS: usize = 6000;
+/// Computrabajo y Empleos Públicos responden 403 al user-agent del cliente.
+pub(crate) const BROWSER_UA: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 
 #[derive(Debug, Clone, Default)]
 pub struct SearchQuery {

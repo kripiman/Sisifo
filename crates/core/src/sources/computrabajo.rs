@@ -5,11 +5,10 @@ use reqwest::header::USER_AGENT;
 use scraper::{ElementRef, Html, Node, Selector};
 
 use crate::model::Listing;
-use crate::sources::{MAX_DESC_CHARS, SearchQuery, truncate_chars};
+use crate::sources::{BROWSER_UA, MAX_DESC_CHARS, SearchQuery, truncate_chars};
 use crate::urls;
 
 const BASE_URL: &str = "https://cl.computrabajo.com";
-const BROWSER_UA: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 const MAX_NEW: usize = 30;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

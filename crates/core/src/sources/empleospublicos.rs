@@ -1,12 +1,13 @@
 use std::collections::HashSet;
 
 use anyhow::Result;
+use reqwest::header::USER_AGENT;
 use scraper::{ElementRef, Html, Selector};
 
 use crate::config::Config;
 use crate::model::Listing;
 use crate::sources::obscura::run_obscura;
-use crate::sources::{MAX_DESC_CHARS, MAX_TITLE_CHARS, truncate_chars};
+use crate::sources::{BROWSER_UA, MAX_DESC_CHARS, MAX_TITLE_CHARS, truncate_chars};
 use crate::urls;
 
 const HOME_URL: &str = "https://www.empleospublicos.cl/";
@@ -81,6 +82,7 @@ pub async fn fetch(
 async fn fetch_detail(http: &reqwest::Client, url: &str) -> Result<String> {
     let text = http
         .get(url)
+        .header(USER_AGENT, BROWSER_UA)
         .send()
         .await?
         .error_for_status()?
