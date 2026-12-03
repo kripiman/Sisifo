@@ -170,7 +170,7 @@
 	@media (min-width: 900px) {
 		.filters-aside {
 			position: sticky;
-			top: 1rem;
+			top: calc(var(--topbar-h, 0px) + 1rem);
 			align-self: start;
 		}
 
