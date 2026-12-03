@@ -52,38 +52,11 @@ pub struct Tarea {
     pub detalle: &'static str,
 }
 
-pub const TAREAS: &[Tarea] = &[
-    Tarea {
-        id: "computrabajo",
-        titulo: "Computrabajo",
-        detalle: "Computrabajo Chile via actor de Apify usando APIFY_TOKEN y APIFY_MAX_ITEMS",
-    },
-    Tarea {
-        id: "trabajando",
-        titulo: "Trabajando.cl",
-        detalle: "Trabajando.cl via actor de Apify usando APIFY_TOKEN y APIFY_MAX_ITEMS",
-    },
-    Tarea {
-        id: "chiletrabajos",
-        titulo: "ChileTrabajos",
-        detalle: "ChileTrabajos via actor de Apify usando APIFY_TOKEN y APIFY_MAX_ITEMS",
-    },
-    Tarea {
-        id: "bne",
-        titulo: "BNE",
-        detalle: "Bolsa Nacional de Empleo (bne.cl) via actor de Apify usando APIFY_TOKEN y APIFY_MAX_ITEMS",
-    },
-    Tarea {
-        id: "laborum",
-        titulo: "Laborum",
-        detalle: "Laborum.cl consultando su API o listado publico de avisos en Chile",
-    },
-    Tarea {
-        id: "empleospublicos",
-        titulo: "Empleos Publicos",
-        detalle: "empleospublicos.cl extrayendo convocatorias vigentes del portal publico",
-    },
-];
+pub const TAREAS: &[Tarea] = &[Tarea {
+    id: "bne",
+    titulo: "BNE",
+    detalle: "Bolsa Nacional de Empleo (bne.gob.cl); la busqueda y el detalle de ofertas exigen sesion (401) y el login usa reCAPTCHA",
+}];
 
 pub fn esquema_ofertas() -> Value {
     serde_json::json!({
@@ -783,7 +756,7 @@ mod tests {
             assert!(!t.id.is_empty());
             assert!(vistos.insert(t.id), "id duplicado: {}", t.id);
         }
-        assert_eq!(vistos.len(), 6);
+        assert_eq!(vistos.len(), 1);
     }
 
     #[test]

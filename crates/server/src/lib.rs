@@ -712,7 +712,7 @@ mod tests {
 
         let err_dev = match post_agentes_desarrollar(
             State(state),
-            Bytes::from_static(br#"{"agente":"agy","tarea":"laborum"}"#),
+            Bytes::from_static(br#"{"agente":"agy","tarea":"bne"}"#),
         )
         .await
         {
