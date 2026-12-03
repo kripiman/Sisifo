@@ -1,17 +1,15 @@
 use std::collections::HashSet;
-use std::time::Duration;
 
-use anyhow::{Result, anyhow, bail};
+use anyhow::Result;
 
 use crate::config::Config;
 use crate::filter;
 use crate::model::Listing;
+use crate::sources::obscura::{clean_description, extract_title_from_text, run_obscura};
 
 const LINKS_TIMEOUT_SECS: u64 = 90;
 const PAGE_TIMEOUT_SECS: u64 = 60;
 const MAX_NEW_PER_PAGE: usize = 15;
-const MAX_TITLE_CHARS: usize = 120;
-const MAX_DESC_CHARS: usize = 6000;
 
 const CANDIDATE_KEYWORDS: &[&str] = &[
     "postular",
@@ -163,34 +161,6 @@ pub fn parse_links(output: &str, page_url: &str) -> Vec<(String, String)> {
     out
 }
 
-async fn run_obscura(bin: &str, url: &str, dump: &str, timeout_secs: u64) -> Result<String> {
-    let mut cmd = tokio::process::Command::new(bin);
-    cmd.args([
-        "--stealth",
-        "fetch",
-        url,
-        "--wait-until",
-        "networkidle0",
-        "--wait",
-        "3",
-        "--dump",
-        dump,
-    ])
-    .kill_on_drop(true);
-    let output = tokio::time::timeout(Duration::from_secs(timeout_secs), cmd.output())
-        .await
-        .map_err(|_| anyhow!("timeout ({timeout_secs}s) en {url}"))??;
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let detail = stderr.trim();
-        if detail.is_empty() {
-            bail!("obscura salio con estado {} en {url}", output.status);
-        }
-        bail!("obscura fallo en {url}: {detail}");
-    }
-    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
-}
-
 fn host_of(url: &str) -> String {
     reqwest::Url::parse(url)
         .ok()
@@ -210,35 +180,6 @@ fn is_generic_link_text(text: &str) -> bool {
             norm.as_str(),
             "postular" | "ver mas" | "apply" | "ver oferta" | "leer mas"
         )
-}
-
-fn is_js_warning_line(line: &str) -> bool {
-    line.to_ascii_lowercase().contains("enable javascript")
-}
-
-fn extract_title_from_text(text: &str, fallback: &str) -> String {
-    let line = text
-        .lines()
-        .map(str::trim)
-        .find(|l| !l.is_empty() && !is_js_warning_line(l))
-        .unwrap_or(fallback);
-    truncate_chars(line, MAX_TITLE_CHARS)
-}
-
-fn clean_description(text: &str) -> String {
-    let cleaned = text
-        .lines()
-        .filter(|l| !is_js_warning_line(l))
-        .collect::<Vec<_>>()
-        .join("\n");
-    truncate_chars(cleaned.trim(), MAX_DESC_CHARS)
-}
-
-fn truncate_chars(s: &str, max_chars: usize) -> String {
-    match s.char_indices().nth(max_chars) {
-        Some((idx, _)) => s[..idx].to_string(),
-        None => s.to_string(),
-    }
 }
 
 #[cfg(test)]
@@ -285,15 +226,5 @@ https://www.ucn.cl/docs/concurso-soporte.pdf\tConcurso Técnico Soporte
         assert!(!is_generic_link_text("Concurso Técnico Soporte"));
         assert!(is_pdf_url("https://www.ucn.cl/bases.PDF?v=1"));
         assert!(!is_pdf_url("https://www.ucn.cl/ofertas/1"));
-    }
-
-    #[test]
-    fn extract_title_skips_empty_and_js_warning_lines() {
-        let sample = "You need to enable JavaScript to run this app.\n\n\nJefe de Soporte TI\nEnergía";
-        assert_eq!(
-            extract_title_from_text(sample, "Postular"),
-            "Jefe de Soporte TI"
-        );
-        assert_eq!(clean_description(sample), "Jefe de Soporte TI\nEnergía");
     }
 }

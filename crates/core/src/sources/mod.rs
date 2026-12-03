@@ -1,7 +1,10 @@
 pub mod career;
 pub mod chiletrabajos;
 pub mod computrabajo;
+pub mod empleospublicos;
 pub mod getonboard;
+mod obscura;
+pub mod trabajando;
 
 use std::collections::HashSet;
 
@@ -48,6 +51,8 @@ pub async fn fetch(
         "career" => career::fetch(cfg, known_urls).await,
         "chiletrabajos" => chiletrabajos::fetch(q, http, known_urls).await,
         "computrabajo" => computrabajo::fetch(q, http, known_urls).await,
+        "trabajandocl" => trabajando::fetch(cfg, q, known_urls).await,
+        "empleospublicos" => empleospublicos::fetch(cfg, known_urls).await,
         other => bail!("fuente desconocida: {other}"),
     }
 }
