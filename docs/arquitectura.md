@@ -11,6 +11,11 @@ flowchart LR
     subgraph Fuentes
         GOB["Get on Board API v0 (getonboard)"]
         CAR["Páginas de empresas vía obscura (career)"]
+        CT["ChileTrabajos HTML (chiletrabajos)"]
+        COMP["Computrabajo HTML (computrabajo)"]
+        TRAB["Trabajando.cl vía obscura (trabajandocl)"]
+        EP["Empleos Públicos: obscura + HTML (empleospublicos)"]
+        LAB["Laborum vía Apify (laborum)"]
         AG["Agentes IA: claude / agy (agents::buscar)"]
     end
 
@@ -35,6 +40,11 @@ flowchart LR
 
     GOB --> FETCH
     CAR --> FETCH
+    CT --> FETCH
+    COMP --> FETCH
+    TRAB --> FETCH
+    EP --> FETCH
+    LAB --> FETCH
     FETCH --> FILT
     AG --> FILT
     FILT --> ING
@@ -65,9 +75,15 @@ Biblioteca de dominio compartida por el CLI, el servidor HTTP y la versión de e
 - `agents.rs`: invoca `claude` y `agy` en modo búsqueda (`buscar`) y desarrollo en worktree (`desarrollar`), define `TAREAS`, genera el esquema JSON de ofertas (`esquema_ofertas`), parsea la salida (`parsear_salida`), normaliza a `Listing` (`a_listing`), aísla los procesos hijos (`aislar`) y garantiza la terminación del grupo de procesos (`GrupoGuard`).
 - `urls.rs`: URL canónica, ID por portal (`url_canonica`, `id_portal`, `source_job_id`, `destino_canonico`) y portal por host o alias (`portal_desde`, tabla `PORTALES`).
 - `red.rs`: filtro de hosts no públicos (`url_publica`, `host_resuelve_publico`) y verificación HTTP (`cliente_verificacion`, `verificar_urls`, `resolver_url`).
-- `sources/mod.rs`: construye `SearchQuery::from_profiles` sin consultas ni ubicaciones repetidas y despacha `sources::fetch` por nombre de fuente.
+- `sources/mod.rs`: construye `SearchQuery::from_profiles` sin consultas ni ubicaciones repetidas, despacha `sources::fetch` por nombre de fuente y expone helpers comunes (`MAX_TITLE_CHARS`, `MAX_DESC_CHARS`, `truncate_chars`, `BROWSER_UA`).
+- `sources/obscura.rs`: helpers compartidos sobre `obscura` (`run_obscura`, `clean_description`, `extract_title_from_text`).
 - `sources/getonboard.rs`: consulta la API pública v0 de Get on Board (`categories/technical-support/jobs`, `categories/sysadmin-devops-qa/jobs` y `search/jobs` con `country_code=cl`, hasta 5 páginas de 100 resultados), limpia HTML (`strip_html`) y mapea modalidad, ciudad y sueldo en USD bruto.
 - `sources/career.rs`: recorre `CAREER_PAGES` usando `obscura --stealth fetch` (`--dump links` con timeout de 90 s y `--dump text` con timeout de 60 s), filtra enlaces candidatos por palabras clave, omite URLs ya presentes en la base (`known_urls`), acepta PDFs usando el texto del enlace y limita la captura a 15 avisos nuevos por página (`MAX_NEW_PER_PAGE`).
+- `sources/chiletrabajos.rs`: consulta `encuentra-un-empleo?2=<consulta>` (1ª página por consulta) con `reqwest` + `scraper`, extrae empresa y ciudad del listado y descarga el detalle solo de URLs nuevas (tope 30 nuevos por corrida).
+- `sources/computrabajo.rs`: consulta `cl.computrabajo.com/trabajo-de-<consulta>` con `reqwest` + `scraper` usando `BROWSER_UA`, y descarga el detalle por aviso nuevo (tope 30).
+- `sources/trabajandocl.rs`: consulta `trabajando.cl/trabajo-empleo/<consulta>` con `obscura` (`--dump links` para listado y `--dump text` para detalle), extrae empresa, región y ciudad del texto (tope 20).
+- `sources/empleospublicos.rs`: obtiene convocatorias de la portada (~12 únicas) con `obscura`, filtra con `filter.rs` y extrae institución, región, ciudad y tipo de vacante del detalle con `reqwest` + `scraper` y `BROWSER_UA` (tope 30).
+- `sources/laborum.rs`: consulta el actor Apify `jobsapi/laborum-jobs-search-scraper` (Laborum bloquea acceso directo con Cloudflare/API 403); requiere `APIFY_TOKEN` (sin token se omite), usa `APIFY_MAX_ITEMS` avisos por consulta y no salta avisos ya vistos.
 
 ### `crates/server` (`radar-server`)
 
@@ -107,7 +123,7 @@ Aplicación estática construida con Svelte 5, TypeScript y `@sveltejs/adapter-s
 3. `Db::open(&cfg.db_path)` crea el directorio padre si falta, abre SQLite con WAL y `busy_timeout(10s)` y aplica `MIGRATION_V1` y `MIGRATION_V2` que falten dentro de una transacción `BEGIN IMMEDIATE`, releyendo `user_version` tras tomar el bloqueo para que dos procesos no migren a la vez.
 4. `SearchQuery::from_profiles` arma las listas sin duplicados de consultas y ubicaciones a partir del perfil pedido o de todos los perfiles configurados.
 5. `pipeline::run` crea un cliente `reqwest` (timeout de 30 s) e itera sobre cada entrada de `cfg.sources`:
-   - Si la fuente es `career`, carga las URLs ya guardadas con `db.known_urls("career:")` para no volver a descargar páginas conocidas.
+   - Carga las URLs ya guardadas con `db.known_urls` para toda fuente (`"career:"` para `career` y el identificador de la fuente en las demás) para no volver a bajar el detalle de URLs ya guardadas (salvo `laborum` vía Apify).
    - Llama a `sources::fetch(source, cfg, q, &http, &known)`.
    - Si obtiene resultados, llama a `pipeline::ingest`:
      - Ejecuta `filter::apply` sobre cada oferta.
@@ -128,8 +144,8 @@ Definido en `crates/core/src/db.rs` (`MIGRATION_V1` y `MIGRATION_V2`, `PRAGMA us
 | Campo | Tipo SQLite | Descripción |
 | --- | --- | --- |
 | `id` | `INTEGER PRIMARY KEY AUTOINCREMENT` | Identificador interno. |
-| `source` | `TEXT NOT NULL` | Identificador de la fuente (`getonboard`, `career:<host>`, o portal normalizado de agente). |
-| `source_job_id` | `TEXT NOT NULL` | ID en la fuente (slug en Get on Board, URL en `career`, hash FNV-1a hex de la URL en agentes). |
+| `source` | `TEXT NOT NULL` | Identificador de la fuente (`getonboard`, `career:<host>`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `empleospublicos`, `laborum`, o portal normalizado de agente). |
+| `source_job_id` | `TEXT NOT NULL` | ID en la fuente (slug en Get on Board, URL en `career`, o `urls::source_job_id`: ID del portal o hash FNV-1a hex de la URL canónica). |
 | `url` | `TEXT NOT NULL` | Enlace al aviso. |
 | `is_original` | `INTEGER NOT NULL` | Booleano (0/1) que marca publicación directa. |
 | `title`, `company`, `city`, `region` | `TEXT` | Datos básicos de la oferta (`title` obligatorio). |

@@ -1,7 +1,7 @@
 # Especificación de Requisitos de Software — radar-empleo-cl
 
 - Versión: 1.1
-- Fecha: 2026-12-02
+- Fecha: 2026-12-03
 
 ## 1. Introducción
 
@@ -54,8 +54,8 @@ La sección 2 describe el contexto del producto, sus funciones principales, el p
 
 ### 2.2 Funciones del producto
 
-- Recolección automática y manual de ofertas laborales desde fuentes nativas activas (`getonboard` y `career`) según perfiles configurables.
-- Búsqueda bajo demanda en portales chilenos no integrados nativamente mediante agentes IA externos (`claude` o `agy`), con verificación de URLs e ingesta normalizada.
+- Recolección automática y manual de ofertas laborales desde fuentes nativas activas (`getonboard`, `career`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `empleospublicos` y `laborum`) según perfiles configurables.
+- Búsqueda bajo demanda en portales chilenos y globales mediante agentes IA externos (`claude` o `agy`), con verificación de URLs e ingesta normalizada.
 - Generación asistida por agente IA de fuentes nativas faltantes en un `git worktree` aislado, con ejecución de pruebas automatizadas y resumen de cambios sin commit.
 - Filtrado determinístico por palabras clave excluidas, licencia de conducir excluyente, años máximos de experiencia, zona geográfica y palabras clave requeridas, conservando siempre las ofertas descartadas con su motivo.
 - Detección automática de requisitos (licencia, experiencia, inglés, título técnico/profesional, altura geográfica) y turnos (`NxM`).
@@ -80,13 +80,13 @@ El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda
 ### 2.5 Suposiciones y dependencias
 
 - Disponibilidad y compatibilidad de la API pública v0 de Get on Board para la fuente `getonboard`.
-- Presencia del binario `obscura` en `PATH` o en `OBSCURA_BIN` para habilitar la fuente `career`.
+- Presencia del binario `obscura` en `PATH` o en `OBSCURA_BIN` para habilitar las fuentes `career`, `trabajandocl` y `empleospublicos`.
 - Presencia y autenticación previa de las CLIs `claude` (`CLAUDE_BIN`) y/o `agy` (`AGY_BIN`) con cuota disponible para los modos de agente IA, además de `git` y `cargo` en `PATH` para el modo desarrollo.
 - Presencia de `systemd --user` en Linux para las unidades programadas y persistentes.
 - Cuenta de Telegram con bot creado mediante `@BotFather` si se habilitan avisos por Telegram.
 - Tailscale activo con certificados HTTPS habilitados en la tailnet para usar el cliente Android.
 - Biblioteca `webkit2gtk-4.1` para la compilación y ejecución en escritorio Linux, y `ANDROID_HOME`, `NDK_HOME`, `JAVA_HOME`, `zipalign` y `apksigner` para generar y firmar el APK Android.
-- Cuenta y token de Apify (`APIFY_TOKEN`) cuando se implementen las fuentes pendientes basadas en actores de Apify.
+- Cuenta y token de Apify (`APIFY_TOKEN`) para habilitar la fuente `laborum` (sin token se omite).
 
 ## 3. Requisitos específicos
 
@@ -97,13 +97,13 @@ El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda
 | RF-01 | El sistema debe ejecutar búsquedas para un perfil específico (`--profile` o parámetro `profile`) o combinando consultas y ubicaciones de todos los perfiles definidos en `PROFILES` sin duplicados. | Alta | Implementado |
 | RF-02 | El sistema debe obtener ofertas vigentes desde la API pública v0 de Get on Board (`getonboard`) consultando las categorías `technical-support`, `sysadmin-devops-qa` y las consultas del perfil para `country_code=cl`, limpiando HTML y mapeando ciudad, modalidad y sueldo. | Alta | Implementado |
 | RF-03 | El sistema debe extraer ofertas desde las URLs listadas en `CAREER_PAGES` (`career`) usando `obscura --stealth fetch`, omitiendo URLs ya registradas, soportando enlaces PDF y limitando a 15 avisos nuevos por página. | Alta | Implementado |
-| RF-04 | El sistema debe integrar Computrabajo Chile como fuente nativa vía actor de Apify respetando `APIFY_TOKEN` y `APIFY_MAX_ITEMS`. | Media | Pendiente |
-| RF-05 | El sistema debe integrar Trabajando.cl como fuente nativa vía actor de Apify respetando `APIFY_TOKEN` y `APIFY_MAX_ITEMS`. | Media | Pendiente |
-| RF-06 | El sistema debe integrar ChileTrabajos como fuente nativa vía actor de Apify respetando `APIFY_TOKEN` y `APIFY_MAX_ITEMS`. | Media | Pendiente |
-| RF-07 | El sistema debe integrar la Bolsa Nacional de Empleo (BNE) como fuente nativa vía actor de Apify respetando `APIFY_TOKEN` y `APIFY_MAX_ITEMS`. | Media | Pendiente |
-| RF-08 | El sistema debe integrar Laborum.cl como fuente nativa consultando su API o listado público de avisos en Chile. | Media | Pendiente |
-| RF-09 | El sistema debe integrar Empleos Públicos (`empleospublicos.cl`) como fuente nativa extrayendo convocatorias vigentes. | Media | Pendiente |
-| RF-10 | El sistema debe controlar el tope de ítems por ejecución (`APIFY_MAX_ITEMS`) al ejecutar fuentes basadas en Apify. | Media | Pendiente |
+| RF-04 | El sistema debe integrar Computrabajo (`computrabajo`) como fuente nativa consultando `cl.computrabajo.com/trabajo-de-<consulta>` con `reqwest` + `scraper` y user-agent de navegador, con tope de 30 avisos por corrida. | Media | Implementado |
+| RF-05 | El sistema debe integrar Trabajando.cl (`trabajandocl`) como fuente nativa consultando `trabajando.cl/trabajo-empleo/<consulta>` con `obscura` (`--dump links` y `--dump text`), extrayendo empresa, región y ciudad del texto, con tope de 20 avisos por corrida. | Media | Implementado |
+| RF-06 | El sistema debe integrar ChileTrabajos (`chiletrabajos`) como fuente nativa consultando la primera página de `encuentra-un-empleo?2=<consulta>` con `reqwest` + `scraper`, tomando empresa y ciudad del listado y detalle por aviso nuevo, con tope de 30 nuevos por corrida. | Media | Implementado |
+| RF-07 | El sistema debe integrar la Bolsa Nacional de Empleo (BNE) como fuente nativa (búsqueda y detalle exigen sesión, 401 y login con reCAPTCHA; portada pública limitada a 5 avisos; sigue por agente IA). | Media | Pendiente |
+| RF-08 | El sistema debe integrar Laborum (`laborum`) como fuente nativa vía actor Apify `jobsapi/laborum-jobs-search-scraper` (bloqueo Cloudflare/API 403), omitiéndose sin `APIFY_TOKEN` y respetando `APIFY_MAX_ITEMS` por consulta. | Media | Implementado |
+| RF-09 | El sistema debe integrar Empleos Públicos (`empleospublicos`) como fuente nativa extrayendo convocatorias de la portada con `obscura` y su detalle con `reqwest` + `scraper` (user-agent de navegador), filtrando localmente y con tope de 30 avisos. | Media | Implementado |
+| RF-10 | El sistema debe controlar el tope de ítems por consulta (`APIFY_MAX_ITEMS`) al ejecutar la fuente Apify (`laborum`). | Media | Implementado |
 | RF-11 | El sistema debe filtrar cada oferta normalizando acentos y mayúsculas, coincidiendo por palabra completa, y evaluando en orden: palabra excluida (`excluye: <palabra>`), licencia de conducir excluyente (`licencia de conducir excluyente`), experiencia sobre `MAX_YEARS_EXPERIENCE` (`experiencia: <N> anos`), ubicación fuera de zona (`fuera de zona: <ubicacion>`, aceptando `remoto` y ofertas sin ubicación) y ausencia de `INCLUDE_KEYWORDS` (`sin palabras clave`). Las ofertas descartadas deben conservarse con `filtered = true` y `filter_reason`. | Alta | Implementado |
 | RF-12 | El sistema debe detectar automáticamente requisitos en título y descripción (licencia de conducir `excluyente`/`deseable`/`mencionada`, años mínimos de experiencia ignorando edad, inglés, título técnico/profesional y altura geográfica) y turnos (`NxM` entre 1 y 14). | Alta | Implementado |
 | RF-13 | El sistema debe almacenar cada oferta en SQLite usando la clave única `(source, source_job_id)`, actualizando datos y `last_seen` en ejecuciones repetidas sin sobrescribir `status`, `notes`, `applied_at`, `origin` ni `first_seen`. | Alta | Implementado |
@@ -116,7 +116,7 @@ El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda
 | RF-20 | El binario `radar mcp` debe exponer un servidor MCP sobre `stdio` con las herramientas `buscar_ofertas`, `ver_oferta`, `ejecutar_busqueda`, `marcar_estado` y `resumen`. | Alta | Implementado |
 | RF-21 | La aplicación de escritorio `radar-app` (Tauri 2) debe leer `~/.config/radar-empleo/.env`, iniciar el servidor web embebido en `HTTP_BIND` o reutilizar uno ya activo y mostrar la interfaz web (o una pantalla de error si falla la inicialización). | Media | Implementado |
 | RF-22 | El cliente Android (`radar-app` móvil) debe solicitar una dirección `https://` de `tailscale serve`, guardarla en `localStorage`, reconectar automáticamente en inicios posteriores y permitir cambiar de servidor. | Media | Implementado |
-| RF-23 | El sistema debe permitir lanzar búsquedas bajo demanda con agentes IA (`claude` o `agy`) sobre portales no integrados (Indeed Chile, LinkedIn Jobs, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos, BNE y Empleos Públicos), exigiendo salida JSON estructurada, descartando URLs privadas o con respuestas `404`/`410`/error de conexión, normalizando `source` e ingiriendo con `origin = agente-claude` o `agente-agy`. | Media | Implementado |
+| RF-23 | El sistema debe permitir lanzar búsquedas bajo demanda con agentes IA (`claude` o `agy`) sobre 8 portales (Indeed Chile, LinkedIn Jobs, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos, BNE y Empleos Públicos), exigiendo salida JSON estructurada, descartando URLs privadas o con respuestas `404`/`410`/error de conexión, normalizando `source` e ingiriendo con `origin = agente-claude` o `agente-agy`. | Media | Implementado |
 | RF-24 | Cuando `REPO_DIR` esté configurado, el sistema debe permitir lanzar tareas de desarrollo asistido con `claude` o `agy` para implementar una fuente pendiente del catálogo en un `git worktree` nuevo (`agente/<tarea>-<timestamp>`), sin hacer commit, ejecutando `cargo test --workspace --exclude radar-app` y devolviendo rama, ruta, estado de pruebas y `git diff --stat`. | Baja | Implementado |
 | RF-25 | El servidor debe limitar la ejecución de agentes IA a un único trabajo concurrente (devolviendo HTTP `409 Conflict` si ya hay uno corriendo), exponer su progreso y últimas 60 líneas de log por polling y permitir cancelarlo terminando todo su grupo de procesos. | Media | Implementado |
 | RF-26 | El sistema debe leer toda su configuración desde variables de entorno y archivo `.env` (`PROFILES`, `PROFILE_<NOMBRE>_QUERIES`, `PROFILE_<NOMBRE>_LOCATIONS`, `INCLUDE_KEYWORDS`, `EXCLUDE_KEYWORDS`, `EXCLUDE_DRIVER_LICENSE`, `MAX_YEARS_EXPERIENCE`, `SOURCES`, `CAREER_PAGES`, `OBSCURA_BIN`, `DB_PATH`, `HTTP_BIND`, `DESKTOP_NOTIFY`, `TELEGRAM_*`, `APIFY_*`, `CLAUDE_BIN`, `AGY_BIN`, `REPO_DIR`). | Alta | Implementado |
@@ -128,7 +128,7 @@ El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda
 | ID | Categoría | Requisito |
 | --- | --- | --- |
 | RNF-01 | Rendimiento | La base SQLite debe operar en modo WAL con `busy_timeout` de 10 s y contar con índices sobre `status`, `group_key` y `first_seen`. |
-| RNF-02 | Rendimiento | La API debe acotar consultas a un máximo de 500 resultados (100 por defecto), la SPA debe cargar lotes de 50 ofertas con debounce de 200 ms en texto/ubicación, y `career` debe omitir URLs ya almacenadas. |
+| RNF-02 | Rendimiento | La API debe acotar consultas a un máximo de 500 resultados (100 por defecto), la SPA debe cargar lotes de 50 ofertas con debounce de 200 ms en texto/ubicación, y `pipeline::run` debe cargar `known_urls` para omitir descargas repetidas de detalle (salvo `laborum`). |
 | RNF-03 | Rendimiento | Las operaciones de red y subprocesos deben tener timeouts definidos: 30 s en `pipeline::run`, 20 s en Telegram, 10 s en verificación de URLs de agentes, 90 s/60 s en `obscura`, 15 min en búsqueda con agente y `cargo test`, y 60 min en desarrollo con agente. |
 | RNF-04 | Seguridad | El servidor HTTP debe escuchar por defecto únicamente en `127.0.0.1:8787`; el acceso remoto debe realizarse solo por HTTPS dentro de la tailnet mediante `tailscale serve`. |
 | RNF-05 | Seguridad | Los subprocesos lanzados por agentes IA (y `cargo test` en desarrollo) no deben heredar `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` ni `APIFY_TOKEN`. |
@@ -176,13 +176,13 @@ El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda
 | RF-01 | `crates/core/src/sources/mod.rs`, `crates/core/src/pipeline.rs`, `crates/radar/src/main.rs`, `crates/server/src/lib.rs`, `crates/radar/src/mcp.rs` |
 | RF-02 | `crates/core/src/sources/getonboard.rs`, `crates/core/src/sources/mod.rs` |
 | RF-03 | `crates/core/src/sources/career.rs`, `crates/core/src/sources/mod.rs`, `crates/core/src/db.rs` |
-| RF-04 | Pendiente (catálogo en `crates/core/src/agents.rs`, `TAREAS`) |
-| RF-05 | Pendiente (catálogo en `crates/core/src/agents.rs`, `TAREAS`) |
-| RF-06 | Pendiente (catálogo en `crates/core/src/agents.rs`, `TAREAS`) |
+| RF-04 | `crates/core/src/sources/computrabajo.rs`, `crates/core/src/sources/mod.rs` |
+| RF-05 | `crates/core/src/sources/trabajandocl.rs`, `crates/core/src/sources/obscura.rs`, `crates/core/src/sources/mod.rs` |
+| RF-06 | `crates/core/src/sources/chiletrabajos.rs`, `crates/core/src/sources/mod.rs` |
 | RF-07 | Pendiente (catálogo en `crates/core/src/agents.rs`, `TAREAS`) |
-| RF-08 | Pendiente (catálogo en `crates/core/src/agents.rs`, `TAREAS`) |
-| RF-09 | Pendiente (catálogo en `crates/core/src/agents.rs`, `TAREAS`) |
-| RF-10 | Parcial: configuración en `crates/core/src/config.rs`; ejecución pendiente en fuentes Apify |
+| RF-08 | `crates/core/src/sources/laborum.rs`, `crates/core/src/sources/mod.rs` |
+| RF-09 | `crates/core/src/sources/empleospublicos.rs`, `crates/core/src/sources/obscura.rs`, `crates/core/src/sources/mod.rs` |
+| RF-10 | `crates/core/src/config.rs`, `crates/core/src/sources/laborum.rs` |
 | RF-11 | `crates/core/src/filter.rs`, `crates/core/src/pipeline.rs` |
 | RF-12 | `crates/core/src/filter.rs`, `crates/core/src/model.rs` |
 | RF-13 | `crates/core/src/db.rs`, `crates/core/src/model.rs` |

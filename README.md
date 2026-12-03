@@ -12,6 +12,11 @@ Documentación: [Arquitectura](docs/arquitectura.md) · [Especificación de Requ
 | --- | --- | --- | --- |
 | Get on Board | `getonboard` | API pública v0 | `SOURCES` (`getonboard`) |
 | Páginas de empleo de empresas | `career` | Extracción con `obscura` | `SOURCES` (`career`) y `CAREER_PAGES` |
+| ChileTrabajos | `chiletrabajos` | HTML (`reqwest` + `scraper`) | `SOURCES` (`chiletrabajos`) |
+| Computrabajo | `computrabajo` | HTML (`reqwest` + `scraper`) | `SOURCES` (`computrabajo`) |
+| Trabajando.cl | `trabajandocl` | Extracción con `obscura` | `SOURCES` (`trabajandocl`) y `OBSCURA_BIN` |
+| Empleos Públicos | `empleospublicos` | Portada con `obscura`, detalle con `reqwest` + `scraper` | `SOURCES` (`empleospublicos`) y `OBSCURA_BIN` |
+| Laborum | `laborum` | Apify (`jobsapi/laborum-jobs-search-scraper`) | `SOURCES` (`laborum`), `APIFY_TOKEN` y `APIFY_MAX_ITEMS` |
 
 ### Búsqueda vía agente IA
 
@@ -34,22 +39,17 @@ Las ofertas quedan con `source` igual al nombre del portal normalizado (`indeed`
 
 Se pueden generar con el botón "Desarrollar fuente faltante" cuando `REPO_DIR` está configurado.
 
-| Portal | Método previsto | Estado |
+| Portal | Motivo | Estado |
 | --- | --- | --- |
-| Computrabajo | Apify | Pendiente |
-| Trabajando.cl | Apify | Pendiente |
-| ChileTrabajos | Apify | Pendiente |
-| BNE | Apify | Pendiente |
-| Laborum | API o listado público | Pendiente |
-| Empleos Públicos | Extracción del portal público | Pendiente |
+| BNE | Requiere sesión (401 en búsqueda y detalle, login con reCAPTCHA; portada pública con 5 avisos) | Pendiente (sigue por agente IA) |
 
-Fuera de alcance: portales freelance (Upwork, Workana).
+LinkedIn Jobs (429 en listado público) e Indeed Chile siguen solo vía agente IA. Fuera de alcance: portales freelance (Upwork, Workana).
 
 ## Requisitos
 
 - Rust con soporte para edition 2024.
 - Node.js 20 o superior (solo para compilar el frontend en `web/`).
-- [obscura](https://github.com/h4ckf0r0day/obscura) en `PATH` (o configurado en `OBSCURA_BIN`) si usas la fuente `career`.
+- [obscura](https://github.com/h4ckf0r0day/obscura) en `PATH` (o configurado en `OBSCURA_BIN`) si usas las fuentes `career`, `trabajandocl` o `empleospublicos`.
 
 ## Instalación
 
@@ -70,7 +70,7 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 
 | Variable | Descripción |
 | --- | --- |
-| `APIFY_TOKEN` | Token de API de Apify (opcional, para fuentes futuras). |
+| `APIFY_TOKEN` | Token de API de Apify (opcional; requerido por `laborum`, sin token se omite). |
 | `TELEGRAM_BOT_TOKEN` | Token del bot de Telegram para avisos (opcional). |
 | `TELEGRAM_CHAT_ID` | ID del chat de Telegram que recibe los avisos (opcional). |
 | `DESKTOP_NOTIFY` | Activa notificaciones de escritorio (`true` por defecto). |
@@ -83,8 +83,8 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 | `EXCLUDE_KEYWORDS` | Palabras o frases que descartan la oferta si aparecen en título o descripción. |
 | `EXCLUDE_DRIVER_LICENSE` | Descarta ofertas con licencia de conducir excluyente (`true` por defecto); si es deseable o solo mencionada queda visible. |
 | `MAX_YEARS_EXPERIENCE` | Máximo de años de experiencia aceptados (opcional). |
-| `SOURCES` | Fuentes activas separadas por coma (`getonboard` por defecto; ej. `getonboard,career`). |
-| `APIFY_MAX_ITEMS` | Límite de ítems por ejecución de Apify (`50` por defecto). |
+| `SOURCES` | Fuentes activas separadas por coma (`getonboard`, `career`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `empleospublicos`, `laborum`). |
+| `APIFY_MAX_ITEMS` | Avisos por consulta en `laborum` vía Apify (≈US$0,003 c/u; `5` en `.env.example`, `50` por defecto). |
 | `CAREER_PAGES` | URLs de páginas de empleo de empresas separadas por coma para la fuente `career`. |
 | `OBSCURA_BIN` | Binario o ruta a `obscura` (`obscura` por defecto). |
 | `CLAUDE_BIN` | Binario o ruta a la CLI `claude` (`claude` por defecto). |
@@ -158,7 +158,7 @@ Herramientas disponibles:
 
 Desde la interfaz web (`radar serve`) se pueden lanzar las CLIs externas `claude` o `agy` en dos modos (un solo trabajo a la vez, cancelable):
 
-- **Buscar**: consulta portales aún no integrados en `radar` (Indeed Chile, LinkedIn Jobs, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos, BNE y Empleos Públicos), verifica las URLs devueltas (descarta 404, 410 y errores de conexión o DNS) y pasa las ofertas por el mismo filtro e ingesta SQLite.
+- **Buscar**: consulta los 8 portales configurados en el prompt del agente (Indeed Chile, LinkedIn Jobs, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos, BNE y Empleos Públicos), verifica las URLs devueltas (descarta 404, 410 y errores de conexión o DNS) y pasa las ofertas por el mismo filtro e ingesta SQLite.
 - **Desarrollar** (requiere `REPO_DIR`): crea un `git worktree` aparte (`radar-agente-<tarea>-<timestamp>` en la rama `agente/<tarea>-<timestamp>`), encarga al agente implementar una fuente pendiente con sus tests, ejecuta `cargo test --workspace --exclude radar-app` y muestra el `git diff --stat`.
 
 La búsqueda es incremental: antes de lanzar el agente se envían en el prompt hasta 150 ofertas de agentes vistas en los últimos 30 días y la fecha de la última búsqueda sin error para evitar duplicados. Si ya tienes ofertas antiguas cargadas por agentes, ejecuta `radar canonicalizar` una vez desde `~/.config/radar-empleo` tras respaldar la base (`cp data/radar.db data/radar.db.bak`) para recalcular URLs e IDs por portal y fusionar repetidas sin perder estado ni notas.
