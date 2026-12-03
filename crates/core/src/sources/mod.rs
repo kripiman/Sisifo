@@ -3,6 +3,7 @@ pub mod chiletrabajos;
 pub mod computrabajo;
 pub mod empleospublicos;
 pub mod getonboard;
+pub mod laborum;
 mod obscura;
 pub mod trabajando;
 
@@ -56,6 +57,7 @@ pub async fn fetch(
         "computrabajo" => computrabajo::fetch(q, http, known_urls).await,
         "trabajandocl" => trabajando::fetch(cfg, q, known_urls).await,
         "empleospublicos" => empleospublicos::fetch(cfg, http, known_urls).await,
+        "laborum" => laborum::fetch(cfg, q, http).await,
         other => bail!("fuente desconocida: {other}"),
     }
 }
