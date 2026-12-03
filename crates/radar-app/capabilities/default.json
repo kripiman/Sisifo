@@ -1,5 +1,9 @@
 {
   "identifier": "default",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "remote": { "urls": ["http://127.0.0.1:*/*", "http://localhost:*/*", "https://*.ts.net/*"] },
+  "permissions": [
+    "core:default",
+    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://*" }, { "url": "http://*" }] }
+  ]
 }
