@@ -67,6 +67,7 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Re
 
             let source_job_id = urls::source_job_id("trabajandocl", &url);
             let company = parse_empresa(&text);
+            let (region, city) = parse_ubicacion(&text);
             let description = clean_description(&text);
             let raw_json = serde_json::json!({
                 "query": query,
@@ -81,6 +82,8 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Re
                 is_original: true,
                 title: link_text,
                 company,
+                city,
+                region,
                 description,
                 raw_json,
                 ..Default::default()
@@ -150,6 +153,17 @@ pub fn parse_empresa(texto: &str) -> Option<String> {
     None
 }
 
+pub fn parse_ubicacion(texto: &str) -> (Option<String>, Option<String>) {
+    let mut lines = texto.lines().map(str::trim).filter(|l| !l.is_empty());
+    while let Some(line) = lines.next() {
+        if line.starts_with("Región") {
+            let city = lines.next().map(str::to_string);
+            return (Some(line.to_string()), city);
+        }
+    }
+    (None, None)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -201,5 +215,17 @@ https://www.trabajando.cl/trabajo/sin-id-numerico\tInvalido
     fn parse_empresa_fixture() {
         assert_eq!(parse_empresa(DETALLE_FIXTURE).as_deref(), Some("HRGROWIN"));
         assert!(!clean_description(DETALLE_FIXTURE).is_empty());
+    }
+
+    #[test]
+    fn parse_ubicacion_fixture() {
+        assert_eq!(
+            parse_ubicacion(DETALLE_FIXTURE),
+            (
+                Some("Región Metropolitana de Santiago".to_string()),
+                Some("Santiago".to_string()),
+            )
+        );
+        assert_eq!(parse_ubicacion("sin ubicacion"), (None, None));
     }
 }
