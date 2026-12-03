@@ -4,7 +4,8 @@ use anyhow::Result;
 
 use crate::config::Config;
 use crate::model::Listing;
-use crate::sources::obscura::{MAX_TITLE_CHARS, clean_description, run_obscura, truncate_chars};
+use crate::sources::obscura::{clean_description, run_obscura};
+use crate::sources::{MAX_TITLE_CHARS, truncate_chars};
 use crate::urls;
 
 const HOME_URL: &str = "https://www.empleospublicos.cl/";
@@ -131,6 +132,6 @@ https://x.com/intent/post?url=https://www.empleospublicos.cl/pub/convocatorias/c
     fn clean_description_fixture() {
         let desc = clean_description(DETALLE_FIXTURE);
         assert!(!desc.is_empty());
-        assert!(desc.chars().count() <= crate::sources::obscura::MAX_DESC_CHARS);
+        assert!(desc.chars().count() <= crate::sources::MAX_DESC_CHARS);
     }
 }

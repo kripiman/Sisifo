@@ -13,6 +13,9 @@ use anyhow::{Result, bail};
 use crate::config::{Config, Profile};
 use crate::model::Listing;
 
+pub(crate) const MAX_TITLE_CHARS: usize = 120;
+pub(crate) const MAX_DESC_CHARS: usize = 6000;
+
 #[derive(Debug, Clone, Default)]
 pub struct SearchQuery {
     pub queries: Vec<String>,
@@ -54,5 +57,12 @@ pub async fn fetch(
         "trabajandocl" => trabajando::fetch(cfg, q, known_urls).await,
         "empleospublicos" => empleospublicos::fetch(cfg, known_urls).await,
         other => bail!("fuente desconocida: {other}"),
+    }
+}
+
+pub(crate) fn truncate_chars(s: &str, max_chars: usize) -> String {
+    match s.char_indices().nth(max_chars) {
+        Some((idx, _)) => s[..idx].to_string(),
+        None => s.to_string(),
     }
 }

@@ -4,13 +4,12 @@ use anyhow::Result;
 use scraper::{ElementRef, Html, Node, Selector};
 
 use crate::model::Listing;
-use crate::sources::SearchQuery;
+use crate::sources::{MAX_DESC_CHARS, SearchQuery, truncate_chars};
 use crate::urls;
 
 const BASE_URL: &str = "https://www.chiletrabajos.cl";
 const SEARCH_URL: &str = "https://www.chiletrabajos.cl/encuentra-un-empleo";
 const MAX_NEW: usize = 30;
-const MAX_DESC_CHARS: usize = 6000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Aviso {
@@ -189,13 +188,6 @@ fn collect_text(el: ElementRef<'_>) -> String {
 
 fn collapse_ws(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
-fn truncate_chars(s: &str, max_chars: usize) -> String {
-    match s.char_indices().nth(max_chars) {
-        Some((idx, _)) => s[..idx].to_string(),
-        None => s.to_string(),
-    }
 }
 
 #[cfg(test)]

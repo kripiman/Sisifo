@@ -2,8 +2,7 @@ use std::time::Duration;
 
 use anyhow::{Result, anyhow, bail};
 
-pub(crate) const MAX_TITLE_CHARS: usize = 120;
-pub(crate) const MAX_DESC_CHARS: usize = 6000;
+use super::{MAX_DESC_CHARS, MAX_TITLE_CHARS, truncate_chars};
 
 pub(crate) async fn run_obscura(
     bin: &str,
@@ -58,13 +57,6 @@ pub(crate) fn clean_description(text: &str) -> String {
         .collect::<Vec<_>>()
         .join("\n");
     truncate_chars(cleaned.trim(), MAX_DESC_CHARS)
-}
-
-pub(crate) fn truncate_chars(s: &str, max_chars: usize) -> String {
-    match s.char_indices().nth(max_chars) {
-        Some((idx, _)) => s[..idx].to_string(),
-        None => s.to_string(),
-    }
 }
 
 #[cfg(test)]

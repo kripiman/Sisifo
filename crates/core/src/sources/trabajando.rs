@@ -13,11 +13,7 @@ const LINKS_TIMEOUT_SECS: u64 = 90;
 const PAGE_TIMEOUT_SECS: u64 = 60;
 const MAX_NEW: usize = 20;
 
-pub async fn fetch(
-    cfg: &Config,
-    q: &SearchQuery,
-    known: &HashSet<String>,
-) -> Result<Vec<Listing>> {
+pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Result<Vec<Listing>> {
     let mut queries: Vec<&str> = q
         .queries
         .iter()
@@ -92,10 +88,10 @@ pub async fn fetch(
         }
     }
 
-    if ok_queries == 0 {
-        if let Some(err) = last_err {
-            return Err(err);
-        }
+    if ok_queries == 0
+        && let Some(err) = last_err
+    {
+        return Err(err);
     }
 
     Ok(listings)
