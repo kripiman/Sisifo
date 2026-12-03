@@ -86,6 +86,8 @@
 	let openPreview = $state<Listing | null>(null);
 	let focusedIndex = $state(-1);
 	let focusSearchTick = $state(0);
+	let barraOculta = $state(false);
+	let altoBarra = $state(0);
 
 	let tablistEl: HTMLDivElement | null = $state(null);
 	const cardFocusTargets = new Map<number, HTMLButtonElement>();
@@ -209,6 +211,7 @@
 	}
 
 	onMount(() => {
+		barraOculta = localStorage.getItem('radar.barraOculta') === '1';
 		const initial = readFiltersFromUrl(new URLSearchParams(page.url.search));
 		activeTab = initial.tab;
 		filters = initial.filters;
@@ -220,6 +223,11 @@
 			if (debounceTimer) clearTimeout(debounceTimer);
 		};
 	});
+
+	function toggleBarra(): void {
+		barraOculta = !barraOculta;
+		localStorage.setItem('radar.barraOculta', barraOculta ? '1' : '0');
+	}
 
 	function selectTab(tab: TabId, idx: number): void {
 		if (activeTab === tab) return;
@@ -452,12 +460,23 @@
 
 <svelte:window onkeydown={handleWindowKeydown} />
 
-<div class="shell">
-	<header class="topbar">
+<div class="shell" style:--topbar-h="{altoBarra}px">
+	<header class="topbar" bind:offsetHeight={altoBarra}>
 		<div class="topbar-inner">
 			<div class="brand-row">
-				<h1 class="brand">radar-empleo</h1>
-				<div class="brand-actions">
+				<div class="brand-head">
+					<h1 class="brand">radar-empleo</h1>
+					<button
+						type="button"
+						class="toggle-bar"
+						aria-expanded={!barraOculta}
+						aria-controls="topbar-actions topbar-stats"
+						onclick={toggleBarra}
+					>
+						{barraOculta ? 'Mostrar' : 'Ocultar'}
+					</button>
+				</div>
+				<div id="topbar-actions" class="brand-actions" hidden={barraOculta}>
 					<button
 						type="button"
 						class="run-btn"
@@ -471,9 +490,19 @@
 				</div>
 			</div>
 
-			<StatsBar {stats} />
+			<div id="topbar-stats" class="topbar-stats" hidden={barraOculta}>
+				<StatsBar {stats} />
+			</div>
 
-			<p class="live-status" role="status" aria-live="polite" aria-atomic="true">{runMessage}</p>
+			<p
+				class="live-status"
+				class:sr-only={barraOculta}
+				role="status"
+				aria-live="polite"
+				aria-atomic="true"
+			>
+				{runMessage}
+			</p>
 		</div>
 	</header>
 
@@ -610,6 +639,9 @@
 	}
 
 	.topbar {
+		position: sticky;
+		top: 0;
+		z-index: 10;
 		background: var(--surface);
 		border-bottom: 1px solid var(--border);
 	}
@@ -631,6 +663,12 @@
 		gap: 0.65rem 1rem;
 	}
 
+	.brand-head {
+		display: flex;
+		align-items: center;
+		gap: 0.65rem;
+	}
+
 	.brand-actions {
 		display: flex;
 		flex-wrap: wrap;
@@ -639,6 +677,11 @@
 		gap: 0.5rem;
 		flex: 1 1 auto;
 		max-width: 100%;
+	}
+
+	.brand-actions[hidden],
+	.topbar-stats[hidden] {
+		display: none;
 	}
 
 	@media (max-width: 639px) {
@@ -655,6 +698,21 @@
 		font-weight: 600;
 		letter-spacing: -0.01em;
 		font-family: var(--font-mono);
+	}
+
+	.toggle-bar {
+		padding: 0.3rem 0.65rem;
+		background: var(--surface-subtle);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		font-size: 0.8rem;
+		font-weight: 500;
+		color: var(--text);
+		cursor: pointer;
+	}
+
+	.toggle-bar:hover {
+		border-color: var(--border-strong);
 	}
 
 	.run-btn {
@@ -682,6 +740,17 @@
 		margin: 0;
 		font-size: 0.8rem;
 		color: var(--text-muted);
+	}
+
+	.live-status.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		border: 0;
 	}
 
 	.workspace {
