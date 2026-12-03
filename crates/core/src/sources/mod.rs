@@ -55,7 +55,7 @@ pub async fn fetch(
         "chiletrabajos" => chiletrabajos::fetch(q, http, known_urls).await,
         "computrabajo" => computrabajo::fetch(q, http, known_urls).await,
         "trabajandocl" => trabajando::fetch(cfg, q, known_urls).await,
-        "empleospublicos" => empleospublicos::fetch(cfg, known_urls).await,
+        "empleospublicos" => empleospublicos::fetch(cfg, http, known_urls).await,
         other => bail!("fuente desconocida: {other}"),
     }
 }

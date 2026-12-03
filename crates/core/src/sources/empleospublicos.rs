@@ -1,21 +1,34 @@
 use std::collections::HashSet;
 
 use anyhow::Result;
+use scraper::{ElementRef, Html, Selector};
 
 use crate::config::Config;
 use crate::model::Listing;
-use crate::sources::obscura::{clean_description, run_obscura};
-use crate::sources::{MAX_TITLE_CHARS, truncate_chars};
+use crate::sources::obscura::run_obscura;
+use crate::sources::{MAX_DESC_CHARS, MAX_TITLE_CHARS, truncate_chars};
 use crate::urls;
 
 const HOME_URL: &str = "https://www.empleospublicos.cl/";
 const CONVOCATORIA_PREFIX: &str =
     "https://www.empleospublicos.cl/pub/convocatorias/convpostularavisoTrabajo.aspx";
 const LINKS_TIMEOUT_SECS: u64 = 90;
-const PAGE_TIMEOUT_SECS: u64 = 60;
 const MAX_NEW: usize = 30;
 
-pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Vec<Listing>> {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Detalle {
+    pub institucion: Option<String>,
+    pub region: Option<String>,
+    pub city: Option<String>,
+    pub tipo: Option<String>,
+    pub descripcion: String,
+}
+
+pub async fn fetch(
+    cfg: &Config,
+    http: &reqwest::Client,
+    known: &HashSet<String>,
+) -> Result<Vec<Listing>> {
     let raw_links = run_obscura(&cfg.obscura_bin, HOME_URL, "links", LINKS_TIMEOUT_SECS).await?;
 
     let mut listings = Vec::new();
@@ -30,17 +43,17 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Vec<Listing>
             continue;
         }
 
-        let text = match run_obscura(&cfg.obscura_bin, &url, "text", PAGE_TIMEOUT_SECS).await {
-            Ok(t) => t,
+        let html = match fetch_detail(http, &url).await {
+            Ok(h) => h,
             Err(err) => {
                 eprintln!("empleospublicos: {url}: {err}");
                 continue;
             }
         };
 
+        let detalle = parse_detalle(&html);
         let source_job_id = urls::source_job_id("empleospublicos", &url);
         let title = truncate_chars(&link_text, MAX_TITLE_CHARS);
-        let description = clean_description(&text);
         let raw_json = serde_json::json!({
             "link_text": link_text,
         })
@@ -52,13 +65,28 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Vec<Listing>
             url,
             is_original: true,
             title,
-            description,
+            company: detalle.institucion,
+            city: detalle.city,
+            region: detalle.region,
+            contract_type: detalle.tipo,
+            description: detalle.descripcion,
             raw_json,
             ..Default::default()
         });
     }
 
     Ok(listings)
+}
+
+async fn fetch_detail(http: &reqwest::Client, url: &str) -> Result<String> {
+    let text = http
+        .get(url)
+        .send()
+        .await?
+        .error_for_status()?
+        .text()
+        .await?;
+    Ok(text)
 }
 
 pub fn parse_links(output: &str) -> Vec<(String, String)> {
@@ -82,6 +110,82 @@ pub fn parse_links(output: &str) -> Vec<(String, String)> {
     out
 }
 
+pub fn parse_detalle(html: &str) -> Detalle {
+    let doc = Html::parse_document(html);
+    let inst_sel = Selector::parse("#lblInstitucion").unwrap();
+    let meta_item_sel =
+        Selector::parse("dl.detail-template__meta div.detail-template__meta-item").unwrap();
+    let dt_sel = Selector::parse("dt").unwrap();
+    let dd_sel = Selector::parse("dd").unwrap();
+    let module_sel = Selector::parse("section.detail-template__module").unwrap();
+
+    let institucion = doc
+        .select(&inst_sel)
+        .next()
+        .map(collect_text)
+        .filter(|s| !s.is_empty());
+
+    let mut region = None;
+    let mut city = None;
+    let mut tipo = None;
+    for item in doc.select(&meta_item_sel) {
+        let Some(label) = item.select(&dt_sel).next().map(collect_text) else {
+            continue;
+        };
+        let Some(val) = item
+            .select(&dd_sel)
+            .next()
+            .map(collect_text)
+            .filter(|s| !s.is_empty())
+        else {
+            continue;
+        };
+        match label.as_str() {
+            "Región" => region = Some(val),
+            "Ciudad" => city = Some(val),
+            "Tipo de Vacante" => tipo = Some(val),
+            _ => {}
+        }
+    }
+
+    let mut prioritarios = Vec::new();
+    let mut otros = Vec::new();
+    for sec in doc.select(&module_sel) {
+        let text = collect_text(sec);
+        if text.is_empty() {
+            continue;
+        }
+        if text.starts_with("Descripción del Cargo") || text.starts_with("Perfil de la Función") {
+            prioritarios.push(text);
+        } else {
+            otros.push(text);
+        }
+    }
+    prioritarios.extend(otros);
+    let descripcion = truncate_chars(&collapse_ws(&prioritarios.join(" ")), MAX_DESC_CHARS);
+
+    Detalle {
+        institucion,
+        region,
+        city,
+        tipo,
+        descripcion,
+    }
+}
+
+fn collect_text(el: ElementRef<'_>) -> String {
+    let mut buf = String::new();
+    for chunk in el.text() {
+        buf.push_str(chunk);
+        buf.push(' ');
+    }
+    collapse_ws(&buf)
+}
+
+fn collapse_ws(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -92,7 +196,7 @@ mod tests {
     ));
     const DETALLE_FIXTURE: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../tests/fixtures/empleospublicos_detalle.txt"
+        "/../../tests/fixtures/empleospublicos_detalle.html"
     ));
 
     #[test]
@@ -129,9 +233,18 @@ https://x.com/intent/post?url=https://www.empleospublicos.cl/pub/convocatorias/c
     }
 
     #[test]
-    fn clean_description_fixture() {
-        let desc = clean_description(DETALLE_FIXTURE);
-        assert!(!desc.is_empty());
-        assert!(desc.chars().count() <= crate::sources::MAX_DESC_CHARS);
+    fn parse_detalle_fixture() {
+        let d = parse_detalle(DETALLE_FIXTURE);
+        assert_eq!(
+            d.institucion.as_deref(),
+            Some("Ministerio de Salud / Servicio de Salud Tarapacá")
+        );
+        assert_eq!(d.region.as_deref(), Some("Región de Tarapacá"));
+        assert_eq!(d.city.as_deref(), Some("Iquique"));
+        assert_eq!(d.tipo.as_deref(), Some("Contrata"));
+        assert!(!d.descripcion.is_empty());
+        assert!(d.descripcion.chars().count() <= MAX_DESC_CHARS);
+        assert!(d.descripcion.contains("Funciones del Cargo"));
+        assert!(!d.descripcion.contains("Regístrate"));
     }
 }
