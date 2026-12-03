@@ -1,4 +1,3 @@
-use std::collections::HashSet;
 use std::time::Duration;
 
 use anyhow::Result;
@@ -68,11 +67,12 @@ pub async fn run(cfg: &Config, db: &Db, origin: &str, q: &SearchQuery) -> Result
 
     for source in &cfg.sources {
         let started_at = Utc::now().to_rfc3339();
-        let known = if source == "career" {
-            db.known_urls("career:")?
+        let prefix = if source == "career" {
+            "career:"
         } else {
-            HashSet::new()
+            source.as_str()
         };
+        let known = db.known_urls(prefix)?;
         match sources::fetch(source, cfg, q, &http, &known).await {
             Ok(listings) => {
                 let (total, new_count, new_unf) =
