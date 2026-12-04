@@ -8,6 +8,7 @@
 		formatModality,
 		formatRelativeDate,
 		formatSalary,
+		formatSalaryRefClp,
 		formatYears,
 		hasSalary
 	} from './format.ts';
@@ -50,6 +51,7 @@
 	const hasMetaRow = $derived(hasMetaLeft || Boolean(dateIso));
 	const salaryText = $derived(formatSalary(listing));
 	const salaryKnown = $derived(hasSalary(listing));
+	const salaryRef = $derived(formatSalaryRefClp(listing));
 	const noteText = $derived(listing.notes?.trim() ?? '');
 	const hasChips = $derived(
 		Boolean(
@@ -73,7 +75,12 @@
 				{listing.title}
 			</button>
 		</h2>
-		<span class="salary num" class:muted={!salaryKnown}>{salaryText}</span>
+		<span class="salary num" class:muted={!salaryKnown}>
+			{salaryText}
+			{#if salaryRef}
+				<span class="salary-ref">{salaryRef}</span>
+			{/if}
+		</span>
 	</div>
 
 	{#if hasMetaRow}
@@ -301,6 +308,13 @@
 		text-align: right;
 		justify-self: end;
 		white-space: nowrap;
+	}
+
+	.salary-ref {
+		display: block;
+		font-size: var(--text-sm);
+		font-weight: 400;
+		color: var(--text-muted);
 	}
 
 	.salary.muted {

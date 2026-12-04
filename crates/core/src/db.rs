@@ -20,7 +20,7 @@ const SELECT_LISTING: &str = "SELECT id, source, source_job_id, url, is_original
      modality, shift, contract_type, salary_min, salary_max, salary_currency, salary_kind, \
      posted_at, expires_at, description, requirements, matched_keywords, filtered, \
      filter_reason, status, notes, applied_at, origin, group_key, first_seen, last_seen, \
-     raw_json FROM listings";
+     raw_json, salary_ref_clp, score FROM listings";
 
 #[derive(Debug, Default, Clone, Deserialize)]
 pub struct ListingQuery {
@@ -31,6 +31,7 @@ pub struct ListingQuery {
     pub location: Option<String>,
     pub modality: Option<String>,
     pub with_salary: Option<bool>,
+    pub min_salary_clp: Option<i64>,
     pub since: Option<String>,
     pub sort: Option<String>,
     pub limit: Option<u32>,
@@ -172,7 +173,14 @@ CREATE INDEX IF NOT EXISTS idx_status_history_listing ON status_history(listing_
 PRAGMA user_version = 3;
 ";
 
-const MIGRACIONES: &[&str] = &[MIGRATION_V1, MIGRATION_V2, MIGRATION_V3];
+const MIGRATION_V4: &str = "
+ALTER TABLE listings ADD COLUMN salary_ref_clp INTEGER;
+ALTER TABLE listings ADD COLUMN score INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX IF NOT EXISTS idx_listings_score ON listings(score);
+PRAGMA user_version = 4;
+";
+
+const MIGRACIONES: &[&str] = &[MIGRATION_V1, MIGRATION_V2, MIGRATION_V3, MIGRATION_V4];
 
 pub struct Db {
     conn: Connection,
@@ -223,13 +231,13 @@ impl Db {
                 modality, shift, contract_type, salary_min, salary_max, salary_currency,
                 salary_kind, posted_at, expires_at, description, requirements, matched_keywords,
                 filtered, filter_reason, status, notes, applied_at, origin, group_key,
-                first_seen, last_seen, raw_json
+                first_seen, last_seen, raw_json, salary_ref_clp, score
             ) VALUES (
                 ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
                 ?9, ?10, ?11, ?12, ?13, ?14,
                 ?15, ?16, ?17, ?18, ?19, ?20,
                 ?21, ?22, ?23, ?24, ?25, ?26, ?27,
-                ?28, ?29, ?30
+                ?28, ?29, ?30, ?31, ?32
             )
             ON CONFLICT(source, source_job_id) DO UPDATE SET
                 url = excluded.url,
@@ -256,7 +264,9 @@ impl Db {
                     THEN excluded.filter_reason ELSE listings.filter_reason END,
                 group_key = excluded.group_key,
                 last_seen = excluded.last_seen,
-                raw_json = excluded.raw_json",
+                raw_json = excluded.raw_json,
+                salary_ref_clp = excluded.salary_ref_clp,
+                score = excluded.score",
             params![
                 l.source,
                 l.source_job_id,
@@ -288,6 +298,8 @@ impl Db {
                 now,
                 now,
                 l.raw_json,
+                l.salary_ref_clp,
+                l.score,
             ],
         )?;
 
@@ -369,6 +381,10 @@ impl Db {
         if q.with_salary == Some(true) {
             conds.push("(salary_min IS NOT NULL OR salary_max IS NOT NULL)");
         }
+        if let Some(min) = q.min_salary_clp {
+            conds.push("(salary_ref_clp IS NULL OR salary_ref_clp >= ?)");
+            values.push(Value::Integer(min));
+        }
         if let Some(since) = q.since.as_deref() {
             if !since.is_empty() {
                 conds.push("first_seen >= ?");
@@ -382,8 +398,9 @@ impl Db {
         }
 
         let order_by = match q.sort.as_deref() {
-            Some("sueldo") => {
-                " ORDER BY COALESCE(salary_max, salary_min) DESC NULLS LAST, first_seen DESC, id DESC"
+            Some("sueldo") => " ORDER BY salary_ref_clp DESC NULLS LAST, first_seen DESC, id DESC",
+            Some("prioridad") => {
+                " ORDER BY score - MIN(30, MAX(0, COALESCE(julianday('now') - julianday(COALESCE(posted_at, first_seen)), 0))) DESC, first_seen DESC, id DESC"
             }
             Some("publicacion") => " ORDER BY posted_at DESC NULLS LAST, first_seen DESC, id DESC",
             _ => " ORDER BY first_seen DESC, id DESC",
@@ -647,8 +664,8 @@ impl Db {
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
-    /// Guarda el resultado de volver a filtrar. `group_key` se actualiza siempre;
-    /// el veredicto del filtro solo en ofertas aun en estado `nueva`.
+    /// Guarda el resultado de volver a filtrar. `group_key`, `salary_ref_clp` y `score` se
+    /// actualizan siempre; el veredicto del filtro solo en ofertas aun en estado `nueva`.
     pub fn guardar_refiltro(&self, listings: &[Listing]) -> Result<()> {
         let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
         {
@@ -659,8 +676,10 @@ impl Db {
                     filter_reason = CASE WHEN status = 'nueva' THEN ?3 ELSE filter_reason END,
                     matched_keywords = ?4,
                     requirements = ?5,
-                    shift = ?6
-                 WHERE id = ?7",
+                    shift = ?6,
+                    salary_ref_clp = ?7,
+                    score = ?8
+                 WHERE id = ?9",
             )?;
             for l in listings {
                 let Some(id) = l.id else { continue };
@@ -671,6 +690,8 @@ impl Db {
                     serde_json::to_string(&l.matched_keywords)?,
                     serde_json::to_string(&l.requirements)?,
                     l.shift,
+                    l.salary_ref_clp,
+                    l.score,
                     id,
                 ])?;
             }
@@ -976,6 +997,8 @@ fn row_to_listing(row: &Row<'_>) -> rusqlite::Result<Listing> {
         first_seen: row.get(28)?,
         last_seen: row.get(29)?,
         raw_json: row.get(30)?,
+        salary_ref_clp: row.get(31)?,
+        score: row.get(32)?,
     })
 }
 

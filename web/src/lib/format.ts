@@ -58,6 +58,15 @@ export function formatSalary(
 	return kindLabel ? `${amount} ${kindLabel}` : amount;
 }
 
+export function formatSalaryRefClp(
+	listing: Pick<Listing, 'salary_currency' | 'salary_ref_clp'>
+): string | null {
+	if (listing.salary_currency?.toUpperCase() !== 'USD' || listing.salary_ref_clp === null) {
+		return null;
+	}
+	return `≈ $${intFormatter.format(listing.salary_ref_clp)} CLP`;
+}
+
 export function formatRelativeDate(iso: string | null | undefined, emptyLabel = 'Sin fecha'): string {
 	if (!iso) return emptyLabel;
 	const ms = Date.parse(iso);

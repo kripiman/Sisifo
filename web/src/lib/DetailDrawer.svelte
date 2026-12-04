@@ -17,6 +17,7 @@
 		formatModality,
 		formatRelativeDate,
 		formatSalary,
+		formatSalaryRefClp,
 		formatYears
 	} from './format.ts';
 	import StationLine from './StationLine.svelte';
@@ -52,6 +53,7 @@
 	let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
 	const oferta = $derived(detail ?? preview);
+	const salaryRef = $derived(oferta ? formatSalaryRefClp(oferta) : null);
 
 	function finishClose(): void {
 		if (closeTimer) {
@@ -408,7 +410,15 @@
 					<dl class="facts">
 						<div>
 							<dt>Sueldo</dt>
-							<dd class="num">{formatSalary(oferta)}</dd>
+							<dd class="num">
+								{formatSalary(oferta)}
+								{#if salaryRef}
+									<span class="salary-ref">{salaryRef}</span>
+									<span class="salary-note">
+										Conversión aproximada; el aviso puede informar sueldo bruto o líquido.
+									</span>
+								{/if}
+							</dd>
 						</div>
 						<div>
 							<dt>Fuente</dt>
@@ -810,6 +820,18 @@
 		font-weight: 500;
 		color: var(--text);
 		overflow-wrap: anywhere;
+	}
+
+	.salary-ref,
+	.salary-note {
+		display: block;
+		font-weight: 400;
+		color: var(--text-muted);
+	}
+
+	.salary-note {
+		margin-top: 0.15rem;
+		font-size: var(--text-xs);
 	}
 
 	.risk-note {

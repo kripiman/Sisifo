@@ -44,6 +44,7 @@
 			(filters.location.trim() ? 1 : 0) +
 			(filters.modality ? 1 : 0) +
 			(filters.with_salary ? 1 : 0) +
+			(filters.min_salary_clp ? 1 : 0) +
 			(filters.sort !== 'recientes' ? 1 : 0)
 	);
 
@@ -166,6 +167,7 @@
 						<option value="recientes">Recientes</option>
 						<option value="sueldo">Sueldo</option>
 						<option value="publicacion">Publicación</option>
+						<option value="prioridad">Prioridad</option>
 					</select>
 					<svg
 						class="select-chevron"
@@ -180,6 +182,20 @@
 						<path d="m4 6 4 4 4-4" />
 					</svg>
 				</div>
+			</div>
+
+			<div class="field">
+				<label for="filter-min-salary">Sueldo mínimo (CLP)</label>
+				<input
+					id="filter-min-salary"
+					type="number"
+					inputmode="numeric"
+					min="0"
+					step="50000"
+					value={filters.min_salary_clp}
+					placeholder="Ej: 800000"
+					oninput={(e) => patch({ min_salary_clp: e.currentTarget.value.trim() }, true)}
+				/>
 			</div>
 
 			<label class="checkbox-field">
@@ -312,6 +328,7 @@
 	}
 
 	input[type='search'],
+	input[type='number'],
 	select {
 		width: 100%;
 		min-block-size: 2.5rem;
@@ -336,22 +353,26 @@
 		color: var(--text);
 	}
 
-	input[type='search']::placeholder {
+	input[type='search']::placeholder,
+	input[type='number']::placeholder {
 		color: var(--text-muted);
 		opacity: 1;
 	}
 
 	input[type='search']:hover:not(:disabled),
+	input[type='number']:hover:not(:disabled),
 	select:hover:not(:disabled) {
 		border-color: var(--border-strong);
 	}
 
 	input[type='search']:focus,
+	input[type='number']:focus,
 	select:focus {
 		border-color: var(--accent);
 	}
 
 	input[type='search']:disabled,
+	input[type='number']:disabled,
 	select:disabled {
 		opacity: 0.55;
 		cursor: not-allowed;
@@ -429,6 +450,7 @@
 
 	@media (pointer: coarse) {
 		input[type='search'],
+		input[type='number'],
 		select,
 		.checkbox-field,
 		.clear-btn {

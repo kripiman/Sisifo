@@ -1,5 +1,5 @@
 export type ListingStatus = 'nueva' | 'vista' | 'postulada' | 'descartada' | 'entrevista';
-export type SortOption = 'recientes' | 'sueldo' | 'publicacion';
+export type SortOption = 'recientes' | 'sueldo' | 'publicacion' | 'prioridad';
 
 export interface FilterState {
 	text: string;
@@ -7,6 +7,7 @@ export interface FilterState {
 	location: string;
 	modality: string;
 	with_salary: boolean;
+	min_salary_clp: string;
 	sort: SortOption;
 }
 
@@ -35,6 +36,8 @@ export interface Listing {
 	salary_max: number | null;
 	salary_currency: string | null;
 	salary_kind: string;
+	salary_ref_clp: number | null;
+	score: number;
 	posted_at: string | null;
 	expires_at: string | null;
 	description: string;
@@ -126,6 +129,7 @@ export interface ListingQuery {
 	location?: string;
 	modality?: string;
 	with_salary?: boolean;
+	min_salary_clp?: number;
 	since?: string;
 	sort?: SortOption;
 	limit?: number;
@@ -159,6 +163,7 @@ export function fetchListings(query: ListingQuery, signal?: AbortSignal): Promis
 	if (query.location?.trim()) params.set('location', query.location.trim());
 	if (query.modality) params.set('modality', query.modality);
 	if (query.with_salary) params.set('with_salary', 'true');
+	if (query.min_salary_clp !== undefined) params.set('min_salary_clp', String(query.min_salary_clp));
 	if (query.since) params.set('since', query.since);
 	if (query.sort) params.set('sort', query.sort);
 	if (query.limit !== undefined) params.set('limit', String(query.limit));

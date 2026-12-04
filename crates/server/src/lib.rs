@@ -509,6 +509,9 @@ async fn list_listings(
     query: Result<Query<ListingQuery>, QueryRejection>,
 ) -> Result<Json<Vec<Listing>>, ApiError> {
     let Query(q) = query.map_err(|e| ApiError::bad_request(e.to_string()))?;
+    if q.min_salary_clp.is_some_and(|m| m < 0) {
+        return Err(ApiError::bad_request("min_salary_clp invalido: minimo 0"));
+    }
     let db = Db::open(&state.cfg.db_path)?;
     let mut listings = db.search(&q)?;
     for listing in &mut listings {
@@ -930,6 +933,8 @@ mod tests {
             repo_dir,
             fuente_alerta_corridas: 3,
             respaldos_max: 7,
+            usd_clp: 950.0,
+            salary_min_clp: None,
         }
     }
 
@@ -1002,6 +1007,25 @@ mod tests {
         assert!(hosts.permite("pc.tailnet.ts.net."));
         assert!(hosts.permite("localhost.:8787"));
         assert!(hosts.permite("pc.tailnet.ts.net.:443"));
+    }
+
+    #[tokio::test]
+    async fn sueldo_minimo_invalido_devuelve_400() {
+        for uri in [
+            "/api/listings?min_salary_clp=-1",
+            "/api/listings?min_salary_clp=abc",
+        ] {
+            let (st, _) = enviar(
+                Request::builder()
+                    .method("GET")
+                    .uri(uri)
+                    .header(header::HOST, "127.0.0.1:8787")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await;
+            assert_eq!(st, StatusCode::BAD_REQUEST, "{uri}");
+        }
     }
 
     #[tokio::test]
