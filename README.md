@@ -105,6 +105,7 @@ En ubicaciones, incluir `remoto` acepta cualquier oferta con modalidad remota si
 
 El filtro evalúa las reglas en este orden y guarda el primer motivo que aplica:
 
+- `empresa en lista negra`: la empresa (comparada sin acentos ni mayúsculas) está en la lista negra.
 - `excluye: <palabra>`: el título o la descripción contiene una entrada de `EXCLUDE_KEYWORDS`.
 - `licencia de conducir excluyente`: se detectó licencia clase B como requisito excluyente y `EXCLUDE_DRIVER_LICENSE=true`.
 - `experiencia: <N> anos`: los años mínimos de experiencia detectados superan `MAX_YEARS_EXPERIENCE`.
@@ -134,7 +135,7 @@ radar refiltrar
 
 Imprime cuántas ofertas cambiaron. El veredicto del filtro (`filtered` y `filter_reason`) solo se actualiza en ofertas en estado `nueva`; las que ya marcaste conservan el suyo. El sueldo de referencia y el puntaje se recalculan en todas las ofertas, también las ya marcadas; así un cambio de `USD_CLP` o `SALARY_MIN_CLP` se aplica con este mismo comando.
 
-Al actualizar a esta versión la base migra sola (`user_version = 4`), pero las ofertas existentes quedan con puntaje `0` y sin sueldo de referencia hasta que corras `radar refiltrar` una vez (el timer lo hace al final de cada corrida).
+Al actualizar a esta versión la base migra sola (`user_version = 5`), pero las ofertas existentes quedan con puntaje `0` y sin sueldo de referencia hasta que corras `radar refiltrar` una vez (el timer lo hace al final de cada corrida).
 
 ### Prioridad, sueldo y puntaje
 
@@ -143,6 +144,7 @@ El orden `prioridad` (parámetro `sort=prioridad`) pone primero las ofertas con 
 - 10 por cada palabra clave de `INCLUDE_KEYWORDS` encontrada.
 - 15 si su ciudad o región coincide con una ubicación de los perfiles; si no coincide pero es remota, 10.
 - 5 si informa sueldo, y 10 más si su sueldo de referencia alcanza `SALARY_MIN_CLP`.
+- 20 si la empresa está en la lista blanca.
 
 El sueldo de referencia es el tope del rango (o el mínimo si falta), en CLP: un sueldo en USD se convierte con `USD_CLP` y se muestra como `≈ CLP`; otras monedas no tienen referencia. El orden `sueldo` usa este valor, de modo que mezcla USD y CLP en la misma escala. El filtro `min_salary_clp` (API y MCP) oculta ofertas con sueldo de referencia menor al indicado; las que no informan sueldo no se ocultan. El sueldo de los portales puede ser bruto o líquido según el aviso, así que la comparación es una guía y no una equivalencia exacta.
 
@@ -188,6 +190,28 @@ Una oferta pasa por `nueva`, `vista`, `postulada`, `descartada` y `entrevista`. 
 
 `POST /api/listings/{id}/estado` recibe solo `{"estado": "..."}`. La nota tiene su endpoint, `POST /api/listings/{id}/nota` con `{"nota": "..."}` (hasta 4000 caracteres; vacía borra la nota).
 
+### Ficha de postulación
+
+Cada oferta guarda cuatro datos tuyos: `cv_version` (versión del CV enviada), `carta` (si enviaste carta), `contacto` y `entrevista_at`. Se guardan juntos con `POST /api/listings/{id}/postulacion`:
+
+```json
+{"cv_version": "v3", "carta": true, "contacto": "ana@empresa.cl", "entrevista_at": "2026-12-10T15:30"}
+```
+
+El cuerpo es completo y reemplaza los cuatro valores (`null` o texto vacío los borra). Los textos se recortan y admiten hasta 200 caracteres. `entrevista_at` acepta RFC 3339, `AAAA-MM-DDTHH:MM` (hora local) o `AAAA-MM-DD` (00:00 local) y se guarda en RFC 3339 con el offset local; una hora que no existe por cambio de horario se rechaza. Responde `204`; `400` si algo no valida y `404` si la oferta no existe. Una búsqueda nueva o `radar refiltrar` no tocan estos datos. El buscador de texto también mira las notas y el contacto.
+
+Cada oferta lleva `postulaste_empresa`: es `true` si otra oferta de la misma empresa (sin acentos ni mayúsculas; vacía o `Confidencial` nunca cuenta) ya tiene `applied_at`. `GET /api/listings/{id}` agrega `postulaciones_empresa` (`id`, `title`, `source`, `status`, `applied_at` de esas otras ofertas).
+
+### Listas de empresas
+
+La lista negra descarta ofertas de una empresa y la blanca les suma 20 puntos. Se administran en la interfaz o por API:
+
+- `GET /api/empresas`: `[{"nombre_norm", "nombre", "lista"}]`.
+- `POST /api/empresas` con `{"nombre": "...", "lista": "negra"|"blanca"}`: crea o cambia de lista (clave: nombre normalizado). `400` si el nombre es vacío o `Confidencial`, o la lista no existe.
+- `DELETE /api/empresas/{nombre_norm}`: la quita (`nombre_norm` va codificado en la URL); `404` si no existe.
+
+Tras cada alta o baja el servidor re-filtra la base, salvo que haya una búsqueda corriendo (esa búsqueda re-filtra al terminar). La lista negra solo afecta a ofertas en estado `nueva`.
+
 ### Notificaciones
 
 Probar notificaciones configuradas (escritorio y Telegram):
@@ -212,6 +236,7 @@ Herramientas disponibles:
 - `ver_oferta`: devuelve el detalle completo de una oferta por ID y sus duplicados en otras fuentes.
 - `ejecutar_busqueda`: ejecuta una búsqueda en vivo con perfil, consultas, ubicaciones o fuentes opcionales y guarda las nuevas. Falla si ya hay otra búsqueda corriendo.
 - `marcar_estado`: cambia el estado de una oferta (`nueva`, `vista`, `postulada`, `descartada`, `entrevista`) y guarda una nota opcional (una nota vacía la borra).
+- `registrar_postulacion`: guarda la ficha de postulación de una oferta (`cv_version`, `carta`, `contacto`, `entrevista_at`) con las mismas reglas que la API; reemplaza los cuatro valores.
 - `resumen`: entrega totales por estado y fuente y fecha de la última ejecución.
 
 ## Agentes IA

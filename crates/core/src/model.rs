@@ -35,6 +35,12 @@ pub struct Listing {
     pub first_seen: Option<String>,
     pub last_seen: Option<String>,
     pub raw_json: String,
+    pub cv_version: Option<String>,
+    pub carta: bool,
+    pub contacto: Option<String>,
+    pub entrevista_at: Option<String>,
+    #[serde(default)]
+    pub postulaste_empresa: bool,
 }
 
 impl Default for Listing {
@@ -73,6 +79,11 @@ impl Default for Listing {
             first_seen: None,
             last_seen: None,
             raw_json: String::new(),
+            cv_version: None,
+            carta: false,
+            contacto: None,
+            entrevista_at: None,
+            postulaste_empresa: false,
         }
     }
 }

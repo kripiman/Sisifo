@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use crate::model::{Listing, Requirements};
 
 pub fn normalize(s: &str) -> String {
@@ -39,6 +41,17 @@ pub fn normalizar_empresa(empresa: Option<String>) -> Option<String> {
     let empresa = empresa?.trim().to_string();
     let norm = normalize(&empresa);
     (!norm.is_empty() && norm != "confidencial").then_some(empresa)
+}
+
+/// `lista` guarda nombres ya normalizados. Sin empresa identificable nunca esta en una lista.
+pub fn en_lista(l: &Listing, lista: &HashSet<String>) -> bool {
+    empresa_norm(l.company.as_deref()).is_some_and(|c| lista.contains(&c))
+}
+
+/// Nombre normalizado para comparar empresas; `None` si vacio o "Confidencial".
+pub fn empresa_norm(empresa: Option<&str>) -> Option<String> {
+    let norm = normalize(empresa?);
+    (!norm.is_empty() && norm != "confidencial").then_some(norm)
 }
 
 /// Sin empresa no hay forma de saber si dos avisos son el mismo: cada uno queda en su grupo.
@@ -347,6 +360,7 @@ const PESO_ZONA: i64 = 15;
 const PESO_REMOTO: i64 = 10;
 const PESO_SUELDO_INFORMADO: i64 = 5;
 const PESO_SUELDO_MINIMO: i64 = 10;
+const PESO_LISTA_BLANCA: i64 = 20;
 
 /// Sueldo de referencia en CLP: tope del rango o, si falta, el minimo. Solo CLP y USD.
 pub fn sueldo_ref_clp(l: &Listing, usd_clp: f64) -> Option<i64> {
@@ -362,8 +376,16 @@ pub fn sueldo_ref_clp(l: &Listing, usd_clp: f64) -> Option<i64> {
 }
 
 /// Puntaje estatico de la oferta. Requiere `matched_keywords` y `salary_ref_clp` ya calculados.
-pub fn puntaje(l: &Listing, ubicaciones: &[String], salary_min_clp: Option<i64>) -> i64 {
+pub fn puntaje(
+    l: &Listing,
+    ubicaciones: &[String],
+    salary_min_clp: Option<i64>,
+    en_lista_blanca: bool,
+) -> i64 {
     let mut total = l.matched_keywords.len() as i64 * PESO_PALABRA_CLAVE;
+    if en_lista_blanca {
+        total += PESO_LISTA_BLANCA;
+    }
 
     let norm_locs: Vec<String> = ubicaciones
         .iter()
@@ -396,6 +418,7 @@ pub fn apply(
     max_years: Option<u32>,
     locations: &[String],
     exclude_driver_license: bool,
+    lista_negra: &HashSet<String>,
 ) {
     let haystack = normalize(&format!("{} {}", listing.title, listing.description));
 
@@ -416,7 +439,10 @@ pub fn apply(
     listing.filtered = false;
     listing.filter_reason = None;
 
-    if let Some(kw) = exclude
+    if en_lista(listing, lista_negra) {
+        listing.filtered = true;
+        listing.filter_reason = Some("empresa en lista negra".to_string());
+    } else if let Some(kw) = exclude
         .iter()
         .map(|k| normalize(k))
         .find(|kw| !kw.is_empty() && contains_word(&haystack, kw))
@@ -489,7 +515,7 @@ mod tests {
             matched_keywords: ubic(&["soporte", "helpdesk"]),
             ..Listing::default()
         };
-        assert_eq!(puntaje(&l, &[], None), 20);
+        assert_eq!(puntaje(&l, &[], None, false), 20);
     }
 
     #[test]
@@ -498,17 +524,17 @@ mod tests {
             city: Some("Antofagasta".to_string()),
             ..Listing::default()
         };
-        assert_eq!(puntaje(&en_zona, &ubic(&["antofagasta"]), None), PESO_ZONA);
-        assert_eq!(puntaje(&en_zona, &ubic(&["calama"]), None), 0);
+        assert_eq!(puntaje(&en_zona, &ubic(&["antofagasta"]), None, false), PESO_ZONA);
+        assert_eq!(puntaje(&en_zona, &ubic(&["calama"]), None, false), 0);
 
         let remota = Listing {
             modality: Some("remoto".to_string()),
             city: Some("Santiago".to_string()),
             ..Listing::default()
         };
-        assert_eq!(puntaje(&remota, &ubic(&["antofagasta", "remoto"]), None), PESO_REMOTO);
+        assert_eq!(puntaje(&remota, &ubic(&["antofagasta", "remoto"]), None, false), PESO_REMOTO);
         let remota_en_zona = Listing { city: Some("Antofagasta".to_string()), ..remota };
-        assert_eq!(puntaje(&remota_en_zona, &ubic(&["antofagasta"]), None), PESO_ZONA);
+        assert_eq!(puntaje(&remota_en_zona, &ubic(&["antofagasta"]), None, false), PESO_ZONA);
     }
 
     #[test]
@@ -519,13 +545,55 @@ mod tests {
             salary_ref_clp: Some(700_000),
             ..Listing::default()
         };
-        assert_eq!(puntaje(&l, &[], None), PESO_SUELDO_INFORMADO);
-        assert_eq!(puntaje(&l, &[], Some(800_000)), PESO_SUELDO_INFORMADO);
+        assert_eq!(puntaje(&l, &[], None, false), PESO_SUELDO_INFORMADO);
+        assert_eq!(puntaje(&l, &[], Some(800_000), false), PESO_SUELDO_INFORMADO);
         assert_eq!(
-            puntaje(&l, &[], Some(700_000)),
+            puntaje(&l, &[], Some(700_000), false),
             PESO_SUELDO_INFORMADO + PESO_SUELDO_MINIMO
         );
-        assert_eq!(puntaje(&Listing::default(), &[], Some(1)), 0);
+        assert_eq!(puntaje(&Listing::default(), &[], Some(1), false), 0);
+    }
+
+    #[test]
+    fn lista_blanca_suma_20_y_confidencial_nunca_cuenta() {
+        let mut l = Listing {
+            company: Some("Acme".to_string()),
+            ..Listing::default()
+        };
+        assert_eq!(puntaje(&l, &[], None, false), 0);
+        assert_eq!(puntaje(&l, &[], None, true), 20);
+        let lista: HashSet<String> = ["confidencial".to_string(), "acme sa".to_string()].into();
+        assert!(!en_lista(&l, &lista));
+        l.company = Some("ACME  S.A.".to_string());
+        assert!(!en_lista(&l, &lista));
+        l.company = Some("Acmé SA".to_string());
+        assert!(en_lista(&l, &lista));
+        l.company = Some("Confidencial".to_string());
+        assert!(!en_lista(&l, &lista));
+        l.company = None;
+        assert!(!en_lista(&l, &lista));
+    }
+
+    #[test]
+    fn lista_negra_es_el_primer_motivo_de_descarte() {
+        let mut listing = Listing {
+            title: "Soporte TI".to_string(),
+            description: "Requiere licencia clase B vigente".to_string(),
+            company: Some("Mala Empresa".to_string()),
+            ..Listing::default()
+        };
+        let negra: HashSet<String> = [normalize("mala empresa")].into();
+        apply(
+            &mut listing,
+            &["soporte".to_string()],
+            &["licencia clase b".to_string()],
+            None,
+            &[],
+            true,
+            &negra,
+        );
+        assert!(listing.filtered);
+        assert_eq!(listing.filter_reason.as_deref(), Some("empresa en lista negra"));
     }
 
     #[test]
@@ -542,6 +610,7 @@ mod tests {
             None,
             &[],
             true,
+            &HashSet::new(),
         );
         assert!(listing.filtered);
         assert_eq!(
@@ -557,7 +626,7 @@ mod tests {
             description: "Cierre contable mensual".to_string(),
             ..Listing::default()
         };
-        apply(&mut listing, &["soporte".to_string()], &[], None, &[], true);
+        apply(&mut listing, &["soporte".to_string()], &[], None, &[], true, &HashSet::new());
         assert!(listing.filtered);
         assert_eq!(
             listing.filter_reason.as_deref(),
@@ -579,6 +648,7 @@ mod tests {
             Some(2),
             &[],
             true,
+            &HashSet::new(),
         );
         assert!(listing.filtered);
         assert_eq!(
@@ -614,7 +684,7 @@ mod tests {
             description: "Atención a usuarios".to_string(),
             ..Listing::default()
         };
-        apply(&mut listing, &["tecnico".to_string()], &[], None, &[], true);
+        apply(&mut listing, &["tecnico".to_string()], &[], None, &[], true, &HashSet::new());
         assert!(!listing.filtered);
         assert_eq!(listing.matched_keywords, vec!["tecnico"]);
     }
@@ -626,7 +696,7 @@ mod tests {
             description: "conocimientos tecnicos".to_string(),
             ..Listing::default()
         };
-        apply(&mut no_match, &["noc".to_string()], &[], None, &[], true);
+        apply(&mut no_match, &["noc".to_string()], &[], None, &[], true, &HashSet::new());
         assert!(no_match.filtered);
         assert!(no_match.matched_keywords.is_empty());
 
@@ -634,7 +704,7 @@ mod tests {
             title: "operador NOC".to_string(),
             ..Listing::default()
         };
-        apply(&mut noc, &["noc".to_string()], &[], None, &[], true);
+        apply(&mut noc, &["noc".to_string()], &[], None, &[], true, &HashSet::new());
         assert!(!noc.filtered);
         assert_eq!(noc.matched_keywords, vec!["noc"]);
 
@@ -642,7 +712,7 @@ mod tests {
             title: "soporte n1/n2".to_string(),
             ..Listing::default()
         };
-        apply(&mut n1_slash, &["n1".to_string()], &[], None, &[], true);
+        apply(&mut n1_slash, &["n1".to_string()], &[], None, &[], true, &HashSet::new());
         assert!(!n1_slash.filtered);
         assert_eq!(n1_slash.matched_keywords, vec!["n1"]);
 
@@ -650,7 +720,7 @@ mod tests {
             title: "soporte n10".to_string(),
             ..Listing::default()
         };
-        apply(&mut n10, &["n1".to_string()], &[], None, &[], true);
+        apply(&mut n10, &["n1".to_string()], &[], None, &[], true, &HashSet::new());
         assert!(n10.filtered);
         assert!(n10.matched_keywords.is_empty());
     }
@@ -666,7 +736,7 @@ mod tests {
             modality: Some("presencial".to_string()),
             ..Listing::default()
         };
-        apply(&mut stgo_presencial, &inc, &[], None, &locs, true);
+        apply(&mut stgo_presencial, &inc, &[], None, &locs, true, &HashSet::new());
         assert!(stgo_presencial.filtered);
         assert_eq!(
             stgo_presencial.filter_reason.as_deref(),
@@ -679,7 +749,7 @@ mod tests {
             modality: Some("remoto".to_string()),
             ..Listing::default()
         };
-        apply(&mut stgo_remoto, &inc, &[], None, &locs, true);
+        apply(&mut stgo_remoto, &inc, &[], None, &locs, true, &HashSet::new());
         assert!(!stgo_remoto.filtered);
 
         let mut antofa_hibrido = Listing {
@@ -688,7 +758,7 @@ mod tests {
             modality: Some("hibrido".to_string()),
             ..Listing::default()
         };
-        apply(&mut antofa_hibrido, &inc, &[], None, &locs, true);
+        apply(&mut antofa_hibrido, &inc, &[], None, &locs, true, &HashSet::new());
         assert!(!antofa_hibrido.filtered);
 
         let mut no_city = Listing {
@@ -696,7 +766,7 @@ mod tests {
             modality: Some("presencial".to_string()),
             ..Listing::default()
         };
-        apply(&mut no_city, &inc, &[], None, &locs, true);
+        apply(&mut no_city, &inc, &[], None, &locs, true, &HashSet::new());
         assert!(!no_city.filtered);
     }
 
@@ -709,7 +779,7 @@ mod tests {
             description: "Licencia B deseable".to_string(),
             ..Listing::default()
         };
-        apply(&mut desirable, &inc, &[], None, &[], true);
+        apply(&mut desirable, &inc, &[], None, &[], true, &HashSet::new());
         assert!(!desirable.filtered);
         assert_eq!(desirable.filter_reason, None);
 
@@ -718,7 +788,7 @@ mod tests {
             description: "Licencia de conducir clase B vigente (excluyente)".to_string(),
             ..Listing::default()
         };
-        apply(&mut required, &inc, &[], None, &[], true);
+        apply(&mut required, &inc, &[], None, &[], true, &HashSet::new());
         assert!(required.filtered);
         assert_eq!(
             required.filter_reason.as_deref(),
@@ -730,7 +800,7 @@ mod tests {
             description: "Licencia de conducir clase B vigente (excluyente)".to_string(),
             ..Listing::default()
         };
-        apply(&mut allowed, &inc, &[], None, &[], false);
+        apply(&mut allowed, &inc, &[], None, &[], false, &HashSet::new());
         assert!(!allowed.filtered);
         assert_eq!(allowed.filter_reason, None);
     }

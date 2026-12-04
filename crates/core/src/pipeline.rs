@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::time::Duration;
 
 use anyhow::Result;
@@ -27,6 +28,7 @@ pub fn ingest(
     let total = listings.len();
     let mut nuevas = 0usize;
     let mut new_unfiltered = Vec::new();
+    let listas = db.listas_empresas()?;
     for listing in &mut listings {
         filter::apply(
             listing,
@@ -35,8 +37,9 @@ pub fn ingest(
             cfg.max_years_experience,
             locations,
             cfg.exclude_driver_license,
+            &listas.negra,
         );
-        valorar(cfg, listing, locations);
+        valorar(cfg, listing, locations, &listas.blanca);
         listing.origin = origin.to_string();
         let grupo_nuevo = !db.grupo_existe(&listing.group_key)?;
         // Una copia nueva hereda el estado del grupo; en una fila existente el upsert no pisa status.
@@ -62,9 +65,14 @@ pub fn ingest(
     Ok((total, nuevas, new_unfiltered))
 }
 
-fn valorar(cfg: &Config, l: &mut Listing, ubicaciones: &[String]) {
+fn valorar(cfg: &Config, l: &mut Listing, ubicaciones: &[String], lista_blanca: &HashSet<String>) {
     l.salary_ref_clp = filter::sueldo_ref_clp(l, cfg.usd_clp);
-    l.score = filter::puntaje(l, ubicaciones, cfg.salary_min_clp);
+    l.score = filter::puntaje(
+        l,
+        ubicaciones,
+        cfg.salary_min_clp,
+        filter::en_lista(l, lista_blanca),
+    );
 }
 
 pub async fn run(
@@ -121,6 +129,7 @@ pub async fn run(
 /// Devuelve cuantas filas cambiaron.
 pub fn refiltrar(cfg: &Config, db: &Db, ubicaciones: &[String]) -> Result<usize> {
     let mut cambiadas = Vec::new();
+    let listas = db.listas_empresas()?;
     for original in db.todas()? {
         let mut l = original.clone();
         filter::apply(
@@ -130,8 +139,9 @@ pub fn refiltrar(cfg: &Config, db: &Db, ubicaciones: &[String]) -> Result<usize>
             cfg.max_years_experience,
             ubicaciones,
             cfg.exclude_driver_license,
+            &listas.negra,
         );
-        valorar(cfg, &mut l, ubicaciones);
+        valorar(cfg, &mut l, ubicaciones, &listas.blanca);
         // guardar_refiltro no toca el veredicto fuera de `nueva`: compararlo daria falsos cambios.
         let veredicto_cambia = original.status == "nueva"
             && (l.filtered != original.filtered || l.filter_reason != original.filter_reason);
@@ -153,6 +163,7 @@ pub fn refiltrar(cfg: &Config, db: &Db, ubicaciones: &[String]) -> Result<usize>
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::db::Empresa;
 
     fn config(include: &[&str]) -> Config {
         Config {
@@ -292,5 +303,49 @@ mod tests {
         let guardada = &db.todas().unwrap()[0];
         assert_eq!(guardada.salary_ref_clp, Some(900_000));
         assert_eq!(guardada.score, 10 + 15 + 5 + 10);
+    }
+
+    #[test]
+    fn lista_negra_filtra_nueva_y_no_toca_postulada() {
+        let db = Db::open(":memory:").unwrap();
+        let otro_cargo = Listing { title: "Soporte N2".to_string(), ..oferta("bne", "2", "Mala SA") };
+        for l in [oferta("bne", "1", "Mala SA"), otro_cargo, oferta("bne", "3", "Buena")] {
+            db.upsert_listing(&l).unwrap();
+        }
+        let cfg = config(&["soporte"]);
+        refiltrar(&cfg, &db, &[]).unwrap();
+        let filas = db.todas().unwrap();
+        let id = |job: &str| filas.iter().find(|l| l.source_job_id == job).unwrap().id.unwrap();
+        db.set_status(id("2"), "postulada").unwrap();
+
+        db.guardar_empresa(&Empresa::nueva("  MALA  sa ", "negra").unwrap()).unwrap();
+        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 1);
+        let nueva = db.get_listing(id("1")).unwrap().unwrap();
+        assert!(nueva.filtered);
+        assert_eq!(nueva.filter_reason.as_deref(), Some("empresa en lista negra"));
+        assert!(!db.get_listing(id("2")).unwrap().unwrap().filtered);
+        assert!(!db.get_listing(id("3")).unwrap().unwrap().filtered);
+
+        assert!(db.borrar_empresa("mala sa").unwrap());
+        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 1);
+        assert!(!db.get_listing(id("1")).unwrap().unwrap().filtered);
+    }
+
+    #[test]
+    fn lista_blanca_suma_20_al_puntaje() {
+        let db = Db::open(":memory:").unwrap();
+        db.upsert_listing(&oferta("bne", "1", "Acme")).unwrap();
+        let cfg = config(&["soporte"]);
+        refiltrar(&cfg, &db, &[]).unwrap();
+        let id = db.todas().unwrap()[0].id.unwrap();
+        let base = db.get_listing(id).unwrap().unwrap().score;
+
+        db.guardar_empresa(&Empresa::nueva("acme", "blanca").unwrap()).unwrap();
+        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 1);
+        assert_eq!(db.get_listing(id).unwrap().unwrap().score, base + 20);
+
+        ingest(&cfg, &db, "manual", "x", &[], "t", vec![oferta("laborum", "9", "ACME")]).unwrap();
+        let copia = db.todas().unwrap().into_iter().find(|l| l.source == "laborum").unwrap();
+        assert_eq!(copia.score, base + 20);
     }
 }
