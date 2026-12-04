@@ -36,6 +36,7 @@ pub fn ingest(
             locations,
             cfg.exclude_driver_license,
         );
+        valorar(cfg, listing, locations);
         listing.origin = origin.to_string();
         let grupo_nuevo = !db.grupo_existe(&listing.group_key)?;
         // Una copia nueva hereda el estado del grupo; en una fila existente el upsert no pisa status.
@@ -59,6 +60,11 @@ pub fn ingest(
         None,
     )?;
     Ok((total, nuevas, new_unfiltered))
+}
+
+fn valorar(cfg: &Config, l: &mut Listing, ubicaciones: &[String]) {
+    l.salary_ref_clp = filter::sueldo_ref_clp(l, cfg.usd_clp);
+    l.score = filter::puntaje(l, ubicaciones, cfg.salary_min_clp);
 }
 
 pub async fn run(
@@ -111,7 +117,8 @@ pub async fn run(
     })
 }
 
-/// Aplica el filtro vigente a toda la base. Devuelve cuantas filas cambiaron.
+/// Aplica el filtro vigente y recalcula sueldo de referencia y puntaje en toda la base.
+/// Devuelve cuantas filas cambiaron.
 pub fn refiltrar(cfg: &Config, db: &Db, ubicaciones: &[String]) -> Result<usize> {
     let mut cambiadas = Vec::new();
     for original in db.todas()? {
@@ -124,6 +131,7 @@ pub fn refiltrar(cfg: &Config, db: &Db, ubicaciones: &[String]) -> Result<usize>
             ubicaciones,
             cfg.exclude_driver_license,
         );
+        valorar(cfg, &mut l, ubicaciones);
         // guardar_refiltro no toca el veredicto fuera de `nueva`: compararlo daria falsos cambios.
         let veredicto_cambia = original.status == "nueva"
             && (l.filtered != original.filtered || l.filter_reason != original.filter_reason);
@@ -132,6 +140,8 @@ pub fn refiltrar(cfg: &Config, db: &Db, ubicaciones: &[String]) -> Result<usize>
             || l.matched_keywords != original.matched_keywords
             || l.requirements != original.requirements
             || l.shift != original.shift
+            || l.salary_ref_clp != original.salary_ref_clp
+            || l.score != original.score
         {
             cambiadas.push(l);
         }
@@ -167,6 +177,8 @@ mod tests {
             repo_dir: None,
             fuente_alerta_corridas: 3,
             respaldos_max: 7,
+            usd_clp: 950.0,
+            salary_min_clp: None,
         }
     }
 
@@ -243,5 +255,42 @@ mod tests {
         assert!(!post.filtered);
         assert!(post.matched_keywords.is_empty());
         assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 0);
+    }
+
+    #[test]
+    fn refiltrar_recalcula_sueldo_ref_en_postuladas() {
+        let db = Db::open(":memory:").unwrap();
+        db.upsert_listing(&Listing {
+            salary_max: Some(1000),
+            salary_currency: Some("USD".to_string()),
+            ..oferta("getonboard", "1", "Acme")
+        })
+        .unwrap();
+        let mut cfg = config(&["soporte"]);
+        refiltrar(&cfg, &db, &[]).unwrap();
+        let id = db.todas().unwrap()[0].id.unwrap();
+        db.set_status(id, "postulada").unwrap();
+        assert_eq!(db.get_listing(id).unwrap().unwrap().salary_ref_clp, Some(950_000));
+
+        cfg.usd_clp = 1000.0;
+        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 1);
+        assert_eq!(db.get_listing(id).unwrap().unwrap().salary_ref_clp, Some(1_000_000));
+        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 0);
+    }
+
+    #[test]
+    fn ingest_calcula_sueldo_ref_y_puntaje() {
+        let mut cfg = config(&["soporte"]);
+        cfg.salary_min_clp = Some(800_000);
+        let db = Db::open(":memory:").unwrap();
+        let l = Listing {
+            salary_min: Some(900_000),
+            salary_currency: Some("CLP".to_string()),
+            ..oferta("bne", "1", "Acme")
+        };
+        ingest(&cfg, &db, "manual", "x", &["antofagasta".to_string()], "t", vec![l]).unwrap();
+        let guardada = &db.todas().unwrap()[0];
+        assert_eq!(guardada.salary_ref_clp, Some(900_000));
+        assert_eq!(guardada.score, 10 + 15 + 5 + 10);
     }
 }

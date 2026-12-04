@@ -70,10 +70,10 @@ Biblioteca de dominio compartida por el CLI, el servidor HTTP y la versión de e
 
 - `config.rs`: lee `.env` mediante `dotenvy::dotenv()`, arma `Config` y los perfiles (`PROFILES`, `PROFILE_<NOMBRE>_QUERIES`, `PROFILE_<NOMBRE>_LOCATIONS`), hosts extra permitidos (`ALLOWED_HOSTS`), palabras clave, fuentes activas, límites y rutas de binarios externos. `ubicaciones_filtro` devuelve la unión sin repetidos de las ubicaciones de todos los perfiles; es la lista que usa el filtro de zona.
 - `model.rs`: define `Listing` y `Requirements` con sus valores por defecto (`status: "nueva"`, `salary_kind: "no_informado"`, `origin: "manual"`).
-- `db.rs`: encapsula `rusqlite::Connection` en `Db`, configura `PRAGMA journal_mode = WAL` y `busy_timeout` de 10 s, aplica en orden las migraciones de `MIGRACIONES` que falten (`MIGRATION_V1`; `MIGRATION_V2`, que quita `ai_score` y `cost_usd`; `MIGRATION_V3`, que crea `status_history`) y expone consultas y mutaciones (`upsert_listing`, `insert_run`, `search`, `get_listing`, `group_members`, `grupo_existe`, `estado_grupo`, `stats` (incluye `alertas_fuentes`), `alertas_fuentes`, `sources`, `set_status`, `set_nota`, `historial`, `known_urls`, `tocar_vistas`, `todas`, `guardar_refiltro`) y `respaldar`, que copia la base con `VACUUM INTO` a un `.tmp` y lo renombra a `respaldos/radar-AAAAMMDD.db`, y rota los más antiguos. Tests en `db/tests.rs`.
+- `db.rs`: encapsula `rusqlite::Connection` en `Db`, configura `PRAGMA journal_mode = WAL` y `busy_timeout` de 10 s, aplica en orden las migraciones de `MIGRACIONES` que falten (`MIGRATION_V1`; `MIGRATION_V2`, que quita `ai_score` y `cost_usd`; `MIGRATION_V3`, que crea `status_history`; `MIGRATION_V4`, que agrega `salary_ref_clp` y `score`) y expone consultas y mutaciones (`upsert_listing`, `insert_run`, `search`, `get_listing`, `group_members`, `grupo_existe`, `estado_grupo`, `stats` (incluye `alertas_fuentes`), `alertas_fuentes`, `sources`, `set_status`, `set_nota`, `historial`, `known_urls`, `tocar_vistas`, `todas`, `guardar_refiltro`) y `respaldar`, que copia la base con `VACUUM INTO` a un `.tmp` y lo renombra a `respaldos/radar-AAAAMMDD.db`, y rota los más antiguos. Tests en `db/tests.rs`.
 - `exportar.rs`: `csv` escribe todas las ofertas por `id` como CSV UTF-8 con BOM, escape RFC 4180 manual y prefijo `'` en celdas de texto que empiezan con `=`, `+`, `-`, `@`, tab o CR. Sin `description` ni `raw_json`.
 - `filter.rs`: normaliza texto sin tildes ni mayúsculas (`normalize`), normaliza la empresa (`normalizar_empresa`), genera `group_key` (`group_key`), detecta requisitos (`detect_requirements`) y turnos (`detect_shift`), realiza coincidencia por palabra completa (`contains_word`), valida ubicación (`outside_locations`) y aplica las reglas de descarte (`apply`).
-- `pipeline.rs`: coordina `run` (iteración sobre `cfg.sources`, captura de errores por fuente y `refiltrar` al final), `ingest` (filtrado, upsert y registro en la tabla `runs`) y `refiltrar` (reaplica el filtro vigente a toda la base).
+- `pipeline.rs`: coordina `run` (iteración sobre `cfg.sources`, captura de errores por fuente y `refiltrar` al final), `ingest` (filtrado, upsert y registro en la tabla `runs`) y `refiltrar` (reaplica el filtro vigente a toda la base y recalcula `salary_ref_clp` y `score`).
 - `notify.rs` (aviso de fuentes): `avisar_fuentes` envía un mensaje de Telegram por las alertas cuya racha es exactamente `FUENTE_ALERTA_CORRIDAS` (`alertas_nuevas`), para no repetirlo en cada corrida.
 - `bloqueo.rs`: `tomar` abre `<DB_PATH>.lock` y toma un bloqueo exclusivo del sistema operativo (`File::try_lock`). Devuelve el error `ya hay una busqueda corriendo` si otra corrida lo tiene (lo toman `radar run`, `radar refiltrar`, `radar canonicalizar`, `POST /api/run` y `ejecutar_busqueda`); el bloqueo se suelta al destruir el guardián (`BloqueoCorrida`). Con `DB_PATH=:memory:` no bloquea.
 - `notify.rs`: `agrupar` deja un aviso por `group_key` (si el grupo trae otras fuentes, el título agrega `(también en <fuentes>)`). Envía los avisos al escritorio con `notify-rust` (hasta 5 líneas) y a Telegram vía `sendMessage` con HTML escapado (hasta 15 líneas y tope de 4000 caracteres). Ambos canales cuentan grupos y cierran con `…y N más` cuando recortan. Oculta el token del bot en los mensajes de error.
@@ -142,14 +142,14 @@ Aplicación estática construida con Svelte 5, TypeScript y `@sveltejs/adapter-s
      - Inserta un registro en `runs` con inicio, fin, fuente, total de ofertas y cantidad de nuevas.
    - Llama a `db.tocar_vistas(prefix, &cosecha.conocidas)` para actualizar `last_seen` de las URLs conocidas que la fuente volvió a listar sin bajar su detalle.
    - Si la fuente devuelve error, inserta el fallo en `runs` y continúa con la fuente siguiente.
-7. Al terminar todas las fuentes, `pipeline::run` llama a `pipeline::refiltrar` con las mismas ubicaciones de la corrida (la herramienta MCP `ejecutar_busqueda` con `locations` explícitas las respeta); si falla, la corrida no se aborta. `refiltrar` reaplica `filter::apply` a toda la base (`db.todas`) y guarda solo las filas que cambian (`db.guardar_refiltro`). El veredicto (`filtered`, `filter_reason`) solo cambia en ofertas en estado `nueva`; `group_key`, `matched_keywords`, `requirements` y `shift` se actualizan siempre. `radar refiltrar` ejecuta el mismo paso sin buscar.
+7. Al terminar todas las fuentes, `pipeline::run` llama a `pipeline::refiltrar` con las mismas ubicaciones de la corrida (la herramienta MCP `ejecutar_busqueda` con `locations` explícitas las respeta); si falla, la corrida no se aborta. `refiltrar` reaplica `filter::apply` a toda la base (`db.todas`) y guarda solo las filas que cambian (`db.guardar_refiltro`). El veredicto (`filtered`, `filter_reason`) solo cambia en ofertas en estado `nueva`; `group_key`, `matched_keywords`, `requirements`, `shift`, `salary_ref_clp` y `score` se actualizan siempre. `radar refiltrar` ejecuta el mismo paso sin buscar.
 8. El CLI imprime por consola el conteo por fuente y el total de ofertas nuevas que pasaron el filtro.
 9. Si `--notify` está activo y `new_unfiltered` no está vacío, `notify::notify` agrupa por `group_key` y despacha la notificación de escritorio (si `DESKTOP_NOTIFY=true`) y el mensaje a Telegram (si `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` están configurados).
 10. El proceso sale con error solo si fallaron todas las fuentes configuradas; en caso contrario termina con estado exitoso.
 
 ## Modelo de datos
 
-Definido en `crates/core/src/db.rs`. `MIGRACIONES` lista `MIGRATION_V1`, `MIGRATION_V2` y `MIGRATION_V3`; cada una termina con su `PRAGMA user_version` y la última deja `user_version = 3`. La migración V3 también recalcula el `group_key` de todas las filas existentes.
+Definido en `crates/core/src/db.rs`. `MIGRACIONES` lista `MIGRATION_V1` a `MIGRATION_V4`; cada una termina con su `PRAGMA user_version` y la última deja `user_version = 4`. La migración V3 también recalcula el `group_key` de todas las filas existentes. La V4 agrega `salary_ref_clp` y `score`; las filas previas quedan en `NULL` y `0` hasta que `radar refiltrar` (o el final de la siguiente corrida) los calcula.
 
 ### Tabla `listings`
 
@@ -173,8 +173,10 @@ Definido en `crates/core/src/db.rs`. `MIGRACIONES` lista `MIGRATION_V1`, `MIGRAT
 | `group_key` | `TEXT NOT NULL` | Clave de agrupación de duplicados entre fuentes (`sin-empresa:{source}:{source_job_id}` si no hay empresa). |
 | `first_seen`, `last_seen` | `TEXT NOT NULL` | Fechas RFC 3339 de primera y última detección. |
 | `raw_json` | `TEXT NOT NULL` | Payload crudo de la fuente (excluido de las respuestas HTTP y MCP). |
+| `salary_ref_clp` | `INTEGER` | Sueldo de referencia en CLP: tope del rango o, si falta, el mínimo; USD × `USD_CLP` redondeado; otra moneda o sin sueldo, `NULL`. |
+| `score` | `INTEGER NOT NULL DEFAULT 0` | Puntaje estático de prioridad (ver `filter::puntaje`). |
 
-Índices: `idx_listings_status`, `idx_listings_group_key`, `idx_listings_first_seen`.
+Índices: `idx_listings_status`, `idx_listings_group_key`, `idx_listings_first_seen`, `idx_listings_score`.
 
 ### Tabla `runs`
 
@@ -221,6 +223,10 @@ Las ofertas descartadas no se borran; quedan con `filtered = true` y el primer m
 3. `experiencia: <N> anos`: `MAX_YEARS_EXPERIENCE` está configurado y el mínimo de años detectado supera ese umbral (ignorando requisitos de edad como "mayor de 18 años").
 4. `fuera de zona: <ubicacion>`: hay ubicaciones configuradas (la unión de las de todos los perfiles), la oferta informa ciudad o región, no califica como `remoto` (modalidad `"remoto"` con `"remoto"` en las ubicaciones permitidas) y ninguna ubicación permitida coincide por palabra completa y sin acentos con ciudad o región. Las ofertas sin ciudad ni región no se descartan por zona.
 5. `sin palabras clave`: `INCLUDE_KEYWORDS` no está vacía y ninguna palabra clave apareció en título o descripción.
+
+### Sueldo de referencia y puntaje
+
+`filter::sueldo_ref_clp(l, usd_clp)` toma `salary_max` o, si falta, `salary_min` (ignora montos <= 0) y lo expresa en CLP: CLP tal cual, USD × `USD_CLP` redondeado, otra moneda o sin moneda `None`. `filter::puntaje(l, ubicaciones, salary_min_clp)` suma 10 por palabra clave encontrada, 15 si ciudad o región calzan con alguna ubicación (misma coincidencia por palabra completa que el filtro de zona) o 10 si no calzan pero la modalidad es remota, 5 por sueldo informado y 10 si el sueldo de referencia alcanza `SALARY_MIN_CLP`. `pipeline::ingest` y `pipeline::refiltrar` calculan ambos tras `filter::apply`; `refiltrar` los recalcula en todas las filas, sin importar su estado. El orden `prioridad` es `score - MIN(30, días desde COALESCE(posted_at, first_seen))` descendente, con los días acotados a 0 para fechas futuras.
 
 ## Agentes IA (`crates/core/src/agents.rs`)
 
@@ -281,7 +287,7 @@ Implementada en `crates/server/src/lib.rs`. Todas las rutas `/api/*` devuelven J
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
-| `GET` | `/api/listings` | Busca ofertas con filtros opcionales (`text`, `source`, `status`, `filtered`, `location`, `modality`, `with_salary`, `since`, `sort`, `limit` hasta 500, `offset`). Omite `raw_json`. |
+| `GET` | `/api/listings` | Busca ofertas con filtros opcionales (`text`, `source`, `status`, `filtered`, `location`, `modality`, `with_salary`, `min_salary_clp` (entero >= 0, `400` si no; las ofertas sin sueldo no se ocultan), `since`, `sort` (`recientes` por defecto, `sueldo`, `publicacion`, `prioridad`), `limit` hasta 500, `offset`). Omite `raw_json`. |
 | `GET` | `/api/listings/{id}` | Devuelve el detalle de una oferta (`oferta`, sin `raw_json`) y sus duplicados con igual `group_key` (`otras_fuentes`). |
 | `POST` | `/api/listings/{id}/estado` | Cambia el `estado` (`nueva`, `vista`, `postulada`, `descartada`, `entrevista`) de la oferta y de su grupo de duplicados. El cuerpo solo admite `estado`: un campo desconocido (como `nota`) responde `400`. |
 | `POST` | `/api/listings/{id}/nota` | Guarda la `nota` de la oferta (hasta 4000 caracteres; vacía la borra). `404` si la oferta no existe, `400` si excede el tope o el cuerpo trae campos desconocidos. |

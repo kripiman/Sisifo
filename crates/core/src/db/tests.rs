@@ -182,10 +182,12 @@ fn search_sort_by_sueldo() {
 
     let mut low = sample_listing("low-sal", false);
     low.salary_min = Some(900_000);
+    low.salary_ref_clp = Some(900_000);
 
     let mut high = sample_listing("high-sal", false);
     high.salary_min = Some(1_200_000);
     high.salary_max = Some(1_800_000);
+    high.salary_ref_clp = Some(1_800_000);
 
     let no_sal = sample_listing("no-sal", false);
 
@@ -749,7 +751,7 @@ fn migracion_v2_quita_columnas_y_conserva_filas() {
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 3);
+    assert_eq!(version, 4);
     let columnas = |tabla: &str| -> Vec<String> {
         let mut stmt = db
             .conn
@@ -790,7 +792,7 @@ fn apertura_concurrente_de_base_nueva_migra_una_vez() {
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 3);
+    assert_eq!(version, 4);
 
     drop(db);
     cleanup_db(&path);
@@ -807,14 +809,14 @@ fn id_de(db: &Db, job_id: &str) -> i64 {
 }
 
 #[test]
-fn base_nueva_queda_en_v3_con_historial() {
+fn base_nueva_queda_en_v4_con_historial() {
     let path = temp_db_path("migracion_v3");
     let db = Db::open(&path).unwrap();
     let version: i32 = db
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 3);
+    assert_eq!(version, 4);
     let existe: i64 = db
         .conn
         .query_row(
@@ -1284,4 +1286,89 @@ fn respaldar_rota_y_conserva_max() {
 fn respaldar_rechaza_base_en_memoria() {
     let err = respaldar(":memory:", 7).unwrap_err();
     assert_eq!(err.to_string(), "no se puede respaldar una base en memoria");
+}
+
+fn con_valores(job_id: &str, score: i64, ref_clp: Option<i64>, posted_at: Option<String>) -> Listing {
+    Listing {
+        score,
+        salary_ref_clp: ref_clp,
+        posted_at,
+        ..sample_listing(job_id, false)
+    }
+}
+
+fn ids_por(db: &Db, q: ListingQuery) -> Vec<String> {
+    db.search(&q).unwrap().into_iter().map(|l| l.source_job_id).collect()
+}
+
+#[test]
+fn orden_prioridad_resta_antiguedad_al_puntaje() {
+    let db = Db::open(":memory:").unwrap();
+    let hace = |dias: i64| Some((Utc::now() - chrono::Duration::days(dias)).to_rfc3339());
+    db.upsert_listing(&con_valores("alto-viejo", 50, None, hace(30))).unwrap();
+    db.upsert_listing(&con_valores("medio-nuevo", 40, None, hace(0))).unwrap();
+    db.upsert_listing(&con_valores("bajo-nuevo", 10, None, hace(0))).unwrap();
+    db.upsert_listing(&con_valores("alto-futuro", 35, None, hace(-5))).unwrap();
+
+    let q = ListingQuery {
+        sort: Some("prioridad".to_string()),
+        ..ListingQuery::default()
+    };
+    // 50-30=20 < 35-0 (fecha futura acotada a 0) < 40-0; bajo-nuevo = 10.
+    assert_eq!(
+        ids_por(&db, q),
+        ["medio-nuevo", "alto-futuro", "alto-viejo", "bajo-nuevo"]
+    );
+}
+
+#[test]
+fn filtro_sueldo_minimo_no_oculta_ofertas_sin_sueldo() {
+    let db = Db::open(":memory:").unwrap();
+    db.upsert_listing(&con_valores("bajo", 0, Some(500_000), None)).unwrap();
+    db.upsert_listing(&con_valores("alto", 0, Some(900_000), None)).unwrap();
+    db.upsert_listing(&con_valores("sin", 0, None, None)).unwrap();
+
+    let q = ListingQuery {
+        min_salary_clp: Some(800_000),
+        sort: Some("sueldo".to_string()),
+        ..ListingQuery::default()
+    };
+    assert_eq!(ids_por(&db, q), ["alto", "sin"]);
+}
+
+#[test]
+fn orden_sueldo_usa_referencia_en_clp() {
+    let db = Db::open(":memory:").unwrap();
+    db.upsert_listing(&con_valores("clp", 0, Some(1_000_000), None)).unwrap();
+    db.upsert_listing(&con_valores("usd", 0, Some(1_425_000), None)).unwrap();
+    db.upsert_listing(&con_valores("sin", 0, None, None)).unwrap();
+
+    let q = ListingQuery {
+        sort: Some("sueldo".to_string()),
+        ..ListingQuery::default()
+    };
+    assert_eq!(ids_por(&db, q), ["usd", "clp", "sin"]);
+}
+
+#[test]
+fn migracion_v4_conserva_filas_con_valores_por_defecto() {
+    let path = temp_db_path("v4");
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(&format!("{MIGRATION_V1}{MIGRATION_V2}{MIGRATION_V3}")).unwrap();
+        conn.execute(
+            "INSERT INTO listings (source, source_job_id, url, is_original, title, description,
+                requirements, matched_keywords, filtered, status, origin, group_key, salary_kind,
+                first_seen, last_seen, raw_json)
+             VALUES ('s', '1', 'u', 1, 't', 'd', '{}', '[]', 0, 'nueva', 'manual', 'g', 'no_informado',
+                '2026-01-01', '2026-01-01', '{}')",
+            [],
+        )
+        .unwrap();
+    }
+    let db = Db::open(&path).unwrap();
+    let l = &db.todas().unwrap()[0];
+    assert_eq!((l.salary_ref_clp, l.score), (None, 0));
+    drop(db);
+    cleanup_db(&path);
 }

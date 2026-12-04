@@ -46,8 +46,12 @@
 	}
 
 	function parseSort(raw: string | null): SortOption {
-		if (raw === 'sueldo' || raw === 'publicacion') return raw;
+		if (raw === 'sueldo' || raw === 'publicacion' || raw === 'prioridad') return raw;
 		return 'recientes';
+	}
+
+	function parseMinSalary(raw: string | null): string {
+		return raw && /^\d+$/.test(raw) ? raw : '';
 	}
 
 	function readFiltersFromUrl(sp: URLSearchParams): { tab: TabId; filters: FilterState } {
@@ -59,6 +63,7 @@
 				location: sp.get('location') ?? '',
 				modality: sp.get('modality') ?? '',
 				with_salary: sp.get('with_salary') === 'true',
+				min_salary_clp: parseMinSalary(sp.get('min_salary_clp')),
 				sort: parseSort(sp.get('sort'))
 			}
 		};
@@ -71,6 +76,7 @@
 		location: '',
 		modality: '',
 		with_salary: false,
+		min_salary_clp: '',
 		sort: 'recientes'
 	});
 
@@ -110,6 +116,7 @@
 			location: f.location,
 			modality: f.modality,
 			with_salary: f.with_salary || undefined,
+			min_salary_clp: f.min_salary_clp ? Number(f.min_salary_clp) : undefined,
 			sort: f.sort
 		};
 		if (tab === 'nuevas') {
@@ -137,6 +144,7 @@
 		if (f.location.trim()) params.set('location', f.location.trim());
 		if (f.modality) params.set('modality', f.modality);
 		if (f.with_salary) params.set('with_salary', 'true');
+		if (f.min_salary_clp) params.set('min_salary_clp', f.min_salary_clp);
 		if (f.sort !== 'recientes') params.set('sort', f.sort);
 
 		const qs = params.toString();
@@ -335,6 +343,7 @@
 				location: '',
 				modality: '',
 				with_salary: false,
+				min_salary_clp: '',
 				sort: 'recientes'
 			},
 			false

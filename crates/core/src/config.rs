@@ -32,6 +32,8 @@ pub struct Config {
     pub repo_dir: Option<PathBuf>,
     pub fuente_alerta_corridas: u32,
     pub respaldos_max: usize,
+    pub usd_clp: f64,
+    pub salary_min_clp: Option<i64>,
 }
 
 impl Config {
@@ -97,6 +99,23 @@ impl Config {
             bail!("RESPALDOS_MAX invalido (0): minimo 1");
         }
 
+        let usd_clp = env_parse("USD_CLP", 950.0f64)?;
+        if !usd_clp.is_finite() || usd_clp <= 0.0 {
+            bail!("USD_CLP invalido ({usd_clp}): debe ser mayor que 0");
+        }
+        let salary_min_clp = match env_opt("SALARY_MIN_CLP") {
+            None => None,
+            Some(v) => {
+                let n = v
+                    .parse::<i64>()
+                    .map_err(|e| anyhow!("SALARY_MIN_CLP invalido ({v}): {e}"))?;
+                if n < 0 {
+                    bail!("SALARY_MIN_CLP invalido ({n}): minimo 0");
+                }
+                Some(n)
+            }
+        };
+
         Ok(Config {
             db_path: env_opt("DB_PATH").unwrap_or_else(|| "./data/radar.db".to_string()),
             http_bind: env_opt("HTTP_BIND").unwrap_or_else(|| "127.0.0.1:8787".to_string()),
@@ -119,6 +138,8 @@ impl Config {
             repo_dir: env_opt("REPO_DIR").map(PathBuf::from),
             fuente_alerta_corridas,
             respaldos_max,
+            usd_clp,
+            salary_min_clp,
         })
     }
 }

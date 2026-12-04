@@ -33,9 +33,11 @@ struct SearchParams {
     modality: Option<String>,
     /// true para incluir solo ofertas con sueldo informado
     with_salary: Option<bool>,
+    /// Sueldo de referencia minimo en CLP; las ofertas sin sueldo no se ocultan
+    min_salary_clp: Option<i64>,
     /// Fecha minima de deteccion en formato RFC3339
     since: Option<String>,
-    /// Orden: reciente, sueldo o publicacion
+    /// Orden: reciente, sueldo, publicacion o prioridad (puntaje menos antiguedad)
     sort: Option<String>,
     /// Maximo de resultados (por defecto 30)
     limit: Option<u32>,
@@ -147,6 +149,9 @@ struct RunSearchOutput {
 impl RadarMcp {
     #[tool(description = "Busca ofertas guardadas aplicando filtros opcionales")]
     async fn buscar_ofertas(&self, Parameters(params): Parameters<SearchParams>) -> String {
+        if params.min_salary_clp.is_some_and(|m| m < 0) {
+            return "error: min_salary_clp invalido: minimo 0".to_string();
+        }
         let db = match Db::open(&self.cfg.db_path) {
             Ok(db) => db,
             Err(err) => return format!("error: {err}"),
@@ -159,6 +164,7 @@ impl RadarMcp {
             location: params.location,
             modality: params.modality,
             with_salary: params.with_salary,
+            min_salary_clp: params.min_salary_clp,
             since: params.since,
             sort: params.sort,
             limit: Some(params.limit.unwrap_or(DEFAULT_SEARCH_LIMIT)),

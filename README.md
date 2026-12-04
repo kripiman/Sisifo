@@ -87,6 +87,8 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 | `APIFY_MAX_ITEMS` | Avisos por consulta en `laborum` vía Apify (≈US$0,003 c/u; `5` en `.env.example`, `50` por defecto). |
 | `CAREER_PAGES` | URLs de páginas de empleo de empresas separadas por coma para la fuente `career`. |
 | `OBSCURA_BIN` | Binario o ruta a `obscura` (`obscura` por defecto). |
+| `USD_CLP` | Tipo de cambio para convertir sueldos en USD a CLP (`950` por defecto, mayor que `0`). |
+| `SALARY_MIN_CLP` | Sueldo mínimo de referencia en CLP (opcional): las ofertas que lo alcanzan suman puntaje de prioridad. |
 | `FUENTE_ALERTA_CORRIDAS` | Corridas seguidas con 0 ofertas o error tras las cuales una fuente de `SOURCES` queda en alerta (`3` por defecto, mínimo `1`). |
 | `RESPALDOS_MAX` | Respaldos diarios que conserva `radar respaldar` (`7` por defecto, mínimo `1`). |
 | `CLAUDE_BIN` | Binario o ruta a la CLI `claude` (`claude` por defecto). |
@@ -130,7 +132,19 @@ Cada `radar run` termina reaplicando el filtro a toda la base, con las mismas ub
 radar refiltrar
 ```
 
-Imprime cuántas ofertas cambiaron. El veredicto del filtro (`filtered` y `filter_reason`) solo se actualiza en ofertas en estado `nueva`; las que ya marcaste conservan el suyo.
+Imprime cuántas ofertas cambiaron. El veredicto del filtro (`filtered` y `filter_reason`) solo se actualiza en ofertas en estado `nueva`; las que ya marcaste conservan el suyo. El sueldo de referencia y el puntaje se recalculan en todas las ofertas, también las ya marcadas; así un cambio de `USD_CLP` o `SALARY_MIN_CLP` se aplica con este mismo comando.
+
+Al actualizar a esta versión la base migra sola (`user_version = 4`), pero las ofertas existentes quedan con puntaje `0` y sin sueldo de referencia hasta que corras `radar refiltrar` una vez (el timer lo hace al final de cada corrida).
+
+### Prioridad, sueldo y puntaje
+
+El orden `prioridad` (parámetro `sort=prioridad`) pone primero las ofertas con más puntaje, restando un punto por día desde su publicación (o desde que se detectó), con un máximo de 30. El puntaje de cada oferta suma:
+
+- 10 por cada palabra clave de `INCLUDE_KEYWORDS` encontrada.
+- 15 si su ciudad o región coincide con una ubicación de los perfiles; si no coincide pero es remota, 10.
+- 5 si informa sueldo, y 10 más si su sueldo de referencia alcanza `SALARY_MIN_CLP`.
+
+El sueldo de referencia es el tope del rango (o el mínimo si falta), en CLP: un sueldo en USD se convierte con `USD_CLP` y se muestra como `≈ CLP`; otras monedas no tienen referencia. El orden `sueldo` usa este valor, de modo que mezcla USD y CLP en la misma escala. El filtro `min_salary_clp` (API y MCP) oculta ofertas con sueldo de referencia menor al indicado; las que no informan sueldo no se ocultan. El sueldo de los portales puede ser bruto o líquido según el aviso, así que la comparación es una guía y no una equivalencia exacta.
 
 ### Salud de las fuentes
 
@@ -194,7 +208,7 @@ claude mcp add radar -- radar mcp
 
 Herramientas disponibles:
 
-- `buscar_ofertas`: busca ofertas guardadas por texto, fuente, estado, filtro, ubicación, modalidad, sueldo, fecha y orden.
+- `buscar_ofertas`: busca ofertas guardadas por texto, fuente, estado, filtro, ubicación, modalidad, sueldo, sueldo mínimo en CLP (`min_salary_clp`), fecha y orden (`prioridad` incluido).
 - `ver_oferta`: devuelve el detalle completo de una oferta por ID y sus duplicados en otras fuentes.
 - `ejecutar_busqueda`: ejecuta una búsqueda en vivo con perfil, consultas, ubicaciones o fuentes opcionales y guarda las nuevas. Falla si ya hay otra búsqueda corriendo.
 - `marcar_estado`: cambia el estado de una oferta (`nueva`, `vista`, `postulada`, `descartada`, `entrevista`) y guarda una nota opcional (una nota vacía la borra).
