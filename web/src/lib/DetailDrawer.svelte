@@ -7,7 +7,8 @@
 		updateListingStatus,
 		type Listing,
 		type ListingStatus,
-		type OtherSource
+		type OtherSource,
+		type PostulacionEmpresa
 	} from './api.ts';
 	import { abrirExterno } from './externo.ts';
 	import {
@@ -18,8 +19,12 @@
 		formatRelativeDate,
 		formatSalary,
 		formatSalaryRefClp,
-		formatYears
+		formatYears,
+		normalizarEmpresa,
+		STATUS_LABELS
 	} from './format.ts';
+	import FichaPostulacion from './FichaPostulacion.svelte';
+	import ListaEmpresa from './ListaEmpresa.svelte';
 	import StationLine from './StationLine.svelte';
 	import VentanaControles from './VentanaControles.svelte';
 
@@ -28,9 +33,11 @@
 		preview: Listing | null;
 		onClose: () => void;
 		onStatusUpdated: (id: number, status: ListingStatus, notes: string) => void;
+		onOpenOther: (id: number) => void;
+		onEmpresaChanged: () => void;
 	}
 
-	let { listingId, preview, onClose, onStatusUpdated }: Props = $props();
+	let { listingId, preview, onClose, onStatusUpdated, onOpenOther, onEmpresaChanged }: Props = $props();
 
 	let dialogEl: HTMLDialogElement | null = $state(null);
 	let scrollerEl: HTMLDivElement | null = $state(null);
@@ -40,6 +47,7 @@
 
 	let detail = $state<Listing | null>(null);
 	let otherSources = $state<OtherSource[]>([]);
+	let postulacionesEmpresa = $state<PostulacionEmpresa[]>([]);
 	let loading = $state(false);
 	let errorMsg = $state<string | null>(null);
 
@@ -54,6 +62,9 @@
 
 	const oferta = $derived(detail ?? preview);
 	const salaryRef = $derived(oferta ? formatSalaryRefClp(oferta) : null);
+	const empresaListable = $derived(
+		oferta?.company ? !['', 'confidencial'].includes(normalizarEmpresa(oferta.company)) : false
+	);
 
 	function finishClose(): void {
 		if (closeTimer) {
@@ -202,6 +213,7 @@
 
 		detail = null;
 		otherSources = [];
+		postulacionesEmpresa = [];
 		errorMsg = null;
 		saveFeedback = null;
 		const initialPreview = untrack(() => preview);
@@ -218,6 +230,7 @@
 			.then((res) => {
 				detail = res.oferta;
 				otherSources = res.otras_fuentes;
+				postulacionesEmpresa = res.postulaciones_empresa;
 				status = res.oferta.status;
 				noteText = res.oferta.notes ?? '';
 			})
@@ -278,6 +291,12 @@
 		} finally {
 			saving = false;
 		}
+	}
+
+	function handlePostulacionSaved(
+		datos: Pick<Listing, 'cv_version' | 'carta' | 'contacto' | 'entrevista_at'>
+	): void {
+		if (detail) detail = { ...detail, ...datos };
 	}
 
 	function handleNoteKeydown(event: KeyboardEvent): void {
@@ -374,6 +393,25 @@
 				{/if}
 
 				{#if oferta}
+					{#if postulacionesEmpresa.length > 0}
+						<section class="aviso-empresa" aria-labelledby="aviso-empresa-titulo">
+							<h3 id="aviso-empresa-titulo">Ya postulaste a esta empresa</h3>
+							<ul>
+								{#each postulacionesEmpresa as previa (previa.id)}
+									<li>
+										<button type="button" class="aviso-link" onclick={() => onOpenOther(previa.id)}>
+											{previa.title}
+										</button>
+										<span class="aviso-meta">
+											{STATUS_LABELS[previa.status] ?? previa.status}, {previa.source},
+											<span class="num">{formatAbsoluteDate(previa.applied_at)}</span>
+										</span>
+									</li>
+								{/each}
+							</ul>
+						</section>
+					{/if}
+
 					<div class="status-section">
 						<StationLine
 							{status}
@@ -388,7 +426,7 @@
 								id="drawer-note"
 								rows="3"
 								bind:value={noteText}
-								placeholder="Comentarios, contacto, fecha de entrevista..."
+								placeholder="Comentarios sobre la oferta o el proceso…"
 								onkeydown={handleNoteKeydown}
 							></textarea>
 							<div class="note-actions">
@@ -406,6 +444,18 @@
 							</div>
 						</div>
 					</div>
+
+					<section class="block" aria-labelledby="postulacion-titulo">
+						<h3 id="postulacion-titulo">Postulación</h3>
+						<FichaPostulacion {oferta} onSaved={handlePostulacionSaved} />
+					</section>
+
+					{#if empresaListable && oferta.company}
+						<section class="block" aria-labelledby="empresa-titulo">
+							<h3 id="empresa-titulo">Empresa</h3>
+							<ListaEmpresa empresa={oferta.company} onChanged={onEmpresaChanged} />
+						</section>
+					{/if}
 
 					<dl class="facts">
 						<div>
@@ -788,6 +838,60 @@
 		color: var(--postulada-fg);
 	}
 
+	.aviso-empresa {
+		padding: 0.75rem 0.95rem;
+		background: var(--postulada-bg);
+		border: 1px solid var(--postulada-border);
+		border-radius: var(--radius-sm);
+		color: var(--postulada-fg);
+	}
+
+	.aviso-empresa h3 {
+		margin: 0 0 0.4rem;
+		font-size: var(--text-sm);
+		font-weight: 700;
+	}
+
+	.aviso-empresa ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+	}
+
+	.aviso-empresa li {
+		display: flex;
+		flex-direction: column;
+		gap: 0.1rem;
+		min-width: 0;
+		font-size: var(--text-sm);
+	}
+
+	.aviso-link {
+		align-self: flex-start;
+		padding: 0;
+		background: none;
+		border: 0;
+		font: inherit;
+		font-weight: 600;
+		color: inherit;
+		text-align: left;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+		cursor: pointer;
+		overflow-wrap: anywhere;
+	}
+
+	.aviso-link:hover {
+		text-decoration-thickness: 2px;
+	}
+
+	.aviso-meta {
+		font-size: var(--text-xs);
+	}
+
 	.facts {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -998,6 +1102,10 @@
 		.transfer-link {
 			display: inline-block;
 			padding-block: 0.25rem;
+		}
+
+		.aviso-link {
+			min-block-size: 2.75rem;
 		}
 	}
 </style>

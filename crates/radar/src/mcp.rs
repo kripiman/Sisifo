@@ -1,8 +1,9 @@
 use radar_core::bloqueo;
 use radar_core::config::Config;
-use radar_core::db::{Db, ListingQuery, MAX_NOTA_CHARS};
+use radar_core::db::{Db, ListingQuery, MAX_NOTA_CHARS, PostulacionEmpresa};
 use radar_core::model::Listing;
 use radar_core::pipeline;
+use radar_core::postulacion;
 use radar_core::sources::SearchQuery;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{ServerCapabilities, ServerConfig};
@@ -10,7 +11,7 @@ use rmcp::{ServerHandler, schemars, tool, tool_handler, tool_router};
 use serde::{Deserialize, Serialize};
 
 const DEFAULT_SEARCH_LIMIT: u32 = 30;
-const SERVER_INSTRUCTIONS: &str = "Ofertas de soporte TI y mesa de ayuda en Chile guardadas por radar; busca, revisa y marca su estado.";
+const SERVER_INSTRUCTIONS: &str = "Ofertas de soporte TI y mesa de ayuda en Chile guardadas por radar; busca, revisa, marca su estado y registra postulaciones.";
 
 #[derive(Clone)]
 pub struct RadarMcp {
@@ -19,7 +20,7 @@ pub struct RadarMcp {
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 struct SearchParams {
-    /// Texto a buscar en titulo, empresa o descripcion
+    /// Texto a buscar en titulo, empresa, descripcion, notas o contacto
     text: Option<String>,
     /// Nombre de la fuente (ej: getonboard)
     source: Option<String>,
@@ -69,6 +70,20 @@ struct SetStatusParams {
     estado: String,
     /// Nota opcional sobre la oferta
     nota: Option<String>,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct PostulacionParams {
+    /// Identificador numerico de la oferta
+    id: i64,
+    /// Version del CV enviada (maximo 200 caracteres); vacio o null la borra
+    cv_version: Option<String>,
+    /// true si se envio carta de presentacion
+    carta: bool,
+    /// Contacto de la empresa (maximo 200 caracteres); vacio o null lo borra
+    contacto: Option<String>,
+    /// Fecha de entrevista: RFC 3339, AAAA-MM-DDTHH:MM (hora local) o AAAA-MM-DD; vacio o null la borra
+    entrevista_at: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -129,6 +144,7 @@ struct OtherSource {
 struct ListingDetail {
     oferta: serde_json::Value,
     otras_fuentes: Vec<OtherSource>,
+    postulaciones_empresa: Vec<PostulacionEmpresa>,
 }
 
 #[derive(Serialize)]
@@ -189,11 +205,16 @@ impl RadarMcp {
             Ok(db) => db,
             Err(err) => return format!("error: {err}"),
         };
-        let listing = match db.get_listing(id) {
+        let mut listing = match db.get_listing(id) {
             Ok(Some(listing)) => listing,
             Ok(None) => return format!("no existe la oferta {id}"),
             Err(err) => return format!("error: {err}"),
         };
+        let postulaciones_empresa = match db.postulaciones_empresa(&listing) {
+            Ok(previas) => previas,
+            Err(err) => return format!("error: {err}"),
+        };
+        listing.postulaste_empresa = !postulaciones_empresa.is_empty();
         let members = match db.group_members(&listing.group_key, id) {
             Ok(members) => members,
             Err(err) => return format!("error: {err}"),
@@ -217,6 +238,7 @@ impl RadarMcp {
         to_json(&ListingDetail {
             oferta,
             otras_fuentes,
+            postulaciones_empresa,
         })
     }
 
@@ -317,6 +339,38 @@ impl RadarMcp {
             None => Ok(()),
         });
         match res {
+            Ok(()) => "ok".to_string(),
+            Err(err) => err.to_string(),
+        }
+    }
+
+    #[tool(
+        description = "Reemplaza los datos de postulacion de una oferta: version de CV, carta, contacto y fecha de entrevista. Los campos omitidos se borran"
+    )]
+    async fn registrar_postulacion(
+        &self,
+        Parameters(params): Parameters<PostulacionParams>,
+    ) -> String {
+        let p = match postulacion::validar(
+            params.cv_version.as_deref(),
+            params.carta,
+            params.contacto.as_deref(),
+            params.entrevista_at.as_deref(),
+        ) {
+            Ok(p) => p,
+            Err(err) => return err.to_string(),
+        };
+        let db = match Db::open(&self.cfg.db_path) {
+            Ok(db) => db,
+            Err(err) => return format!("error: {err}"),
+        };
+        match db.set_postulacion(
+            params.id,
+            p.cv_version.as_deref(),
+            p.carta,
+            p.contacto.as_deref(),
+            p.entrevista_at.as_deref(),
+        ) {
             Ok(()) => "ok".to_string(),
             Err(err) => err.to_string(),
         }

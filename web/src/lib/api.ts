@@ -52,6 +52,11 @@ export interface Listing {
 	group_key: string;
 	first_seen: string | null;
 	last_seen: string | null;
+	cv_version: string | null;
+	carta: boolean;
+	contacto: string | null;
+	entrevista_at: string | null;
+	postulaste_empresa: boolean;
 }
 
 export interface OtherSource {
@@ -61,9 +66,33 @@ export interface OtherSource {
 	title: string;
 }
 
+export interface PostulacionEmpresa {
+	id: number;
+	title: string;
+	source: string;
+	status: ListingStatus;
+	applied_at: string;
+}
+
 export interface ListingDetail {
 	oferta: Listing;
 	otras_fuentes: OtherSource[];
+	postulaciones_empresa: PostulacionEmpresa[];
+}
+
+export interface DatosPostulacion {
+	cv_version: string | null;
+	carta: boolean;
+	contacto: string | null;
+	entrevista_at: string | null;
+}
+
+export type TipoLista = 'negra' | 'blanca';
+
+export interface Empresa {
+	nombre_norm: string;
+	nombre: string;
+	lista: TipoLista;
 }
 
 export interface AlertaFuente {
@@ -151,6 +180,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 		}
 		throw new Error(message);
 	}
+	if (!text) return undefined as T;
 	return JSON.parse(text) as T;
 }
 
@@ -191,6 +221,30 @@ export function updateListingNote(id: number, nota: string): Promise<{ ok: boole
 		headers: { 'content-type': 'application/json' },
 		body: JSON.stringify({ nota })
 	});
+}
+
+export function updatePostulacion(id: number, datos: DatosPostulacion): Promise<void> {
+	return request<void>(`/api/listings/${id}/postulacion`, {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify(datos)
+	});
+}
+
+export function fetchEmpresas(signal?: AbortSignal): Promise<Empresa[]> {
+	return request<Empresa[]>('/api/empresas', { signal });
+}
+
+export function guardarEmpresa(nombre: string, lista: TipoLista): Promise<void> {
+	return request<void>('/api/empresas', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ nombre, lista })
+	});
+}
+
+export function borrarEmpresa(nombreNorm: string): Promise<void> {
+	return request<void>(`/api/empresas/${encodeURIComponent(nombreNorm)}`, { method: 'DELETE' });
 }
 
 export function fetchStats(signal?: AbortSignal): Promise<Stats> {

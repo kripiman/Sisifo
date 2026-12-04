@@ -751,7 +751,7 @@ fn migracion_v2_quita_columnas_y_conserva_filas() {
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 4);
+    assert_eq!(version, 5);
     let columnas = |tabla: &str| -> Vec<String> {
         let mut stmt = db
             .conn
@@ -792,7 +792,7 @@ fn apertura_concurrente_de_base_nueva_migra_una_vez() {
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 4);
+    assert_eq!(version, 5);
 
     drop(db);
     cleanup_db(&path);
@@ -809,14 +809,14 @@ fn id_de(db: &Db, job_id: &str) -> i64 {
 }
 
 #[test]
-fn base_nueva_queda_en_v4_con_historial() {
+fn base_nueva_queda_en_v5_con_historial() {
     let path = temp_db_path("migracion_v3");
     let db = Db::open(&path).unwrap();
     let version: i32 = db
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 4);
+    assert_eq!(version, 5);
     let existe: i64 = db
         .conn
         .query_row(
@@ -1371,4 +1371,162 @@ fn migracion_v4_conserva_filas_con_valores_por_defecto() {
     assert_eq!((l.salary_ref_clp, l.score), (None, 0));
     drop(db);
     cleanup_db(&path);
+}
+
+#[test]
+fn migracion_v5_conserva_filas_con_postulacion_vacia() {
+    let path = temp_db_path("v5");
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(&format!(
+            "{MIGRATION_V1}{MIGRATION_V2}{MIGRATION_V3}{MIGRATION_V4}"
+        ))
+        .unwrap();
+        conn.execute(
+            "INSERT INTO listings (source, source_job_id, url, is_original, title, description,
+                requirements, matched_keywords, filtered, status, origin, group_key, salary_kind,
+                first_seen, last_seen, raw_json)
+             VALUES ('s', '1', 'u', 1, 't', 'd', '{}', '[]', 0, 'nueva', 'manual', 'g', 'no_informado',
+                '2026-01-01', '2026-01-01', '{}')",
+            [],
+        )
+        .unwrap();
+    }
+    let db = Db::open(&path).unwrap();
+    let l = &db.todas().unwrap()[0];
+    assert_eq!((l.cv_version.as_deref(), l.carta, l.contacto.as_deref()), (None, false, None));
+    assert_eq!(l.entrevista_at, None);
+    assert!(db.empresas().unwrap().is_empty());
+    drop(db);
+    cleanup_db(&path);
+}
+
+fn con_empresa(job_id: &str, empresa: &str) -> Listing {
+    Listing {
+        company: Some(empresa.to_string()),
+        title: format!("Cargo {job_id}"),
+        group_key: format!("{empresa}|cargo {job_id}|"),
+        ..sample_listing(job_id, false)
+    }
+}
+
+#[test]
+fn set_postulacion_persiste_y_upsert_no_la_pisa() {
+    let db = Db::open(":memory:").unwrap();
+    db.upsert_listing(&sample_listing("a", false)).unwrap();
+    let id = id_de(&db, "a");
+
+    db.set_postulacion(id, Some("v3"), true, Some("ana@acme.cl"), Some("2026-12-10T15:30:00-03:00"))
+        .unwrap();
+    db.upsert_listing(&sample_listing("a", false)).unwrap();
+    let l = db.get_listing(id).unwrap().unwrap();
+    assert_eq!(l.cv_version.as_deref(), Some("v3"));
+    assert!(l.carta);
+    assert_eq!(l.contacto.as_deref(), Some("ana@acme.cl"));
+    assert_eq!(l.entrevista_at.as_deref(), Some("2026-12-10T15:30:00-03:00"));
+
+    db.set_postulacion(id, None, false, None, None).unwrap();
+    let l = db.get_listing(id).unwrap().unwrap();
+    assert_eq!((l.cv_version, l.carta, l.contacto, l.entrevista_at), (None, false, None, None));
+
+    let err = db.set_postulacion(999, None, false, None, None).unwrap_err();
+    assert_eq!(err.to_string(), "oferta no encontrada: 999");
+}
+
+#[test]
+fn busqueda_de_texto_incluye_notas_y_contacto() {
+    let db = Db::open(":memory:").unwrap();
+    db.upsert_listing(&sample_listing("a", false)).unwrap();
+    db.upsert_listing(&sample_listing("b", false)).unwrap();
+    db.set_nota(id_de(&db, "a"), "llamar a Zulema").unwrap();
+    db.set_postulacion(id_de(&db, "b"), None, false, Some("rrhh@zeta.cl"), None).unwrap();
+
+    let buscar = |t: &str| {
+        db.search(&ListingQuery { text: Some(t.to_string()), ..ListingQuery::default() })
+            .unwrap()
+            .into_iter()
+            .map(|l| l.source_job_id)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(buscar("zulema"), ["a"]);
+    assert_eq!(buscar("ZETA.cl"), ["b"]);
+}
+
+#[test]
+fn postulaste_empresa_y_postulaciones_empresa() {
+    let db = Db::open(":memory:").unwrap();
+    for (job, empresa) in [("a", "Acme S.A."), ("b", "ACME S.A."), ("c", "Beta"), ("d", "Confidencial"), ("e", "Confidencial")] {
+        db.upsert_listing(&con_empresa(job, empresa)).unwrap();
+    }
+    for job in ["a", "d"] {
+        db.set_status(id_de(&db, job), "postulada").unwrap();
+    }
+
+    let todas = db.search(&ListingQuery::default()).unwrap();
+    let marca = |job: &str| todas.iter().find(|l| l.source_job_id == job).unwrap().postulaste_empresa;
+    assert!(!marca("a"), "la propia no cuenta");
+    assert!(marca("b"));
+    assert!(!marca("c"));
+    assert!(!marca("e"), "Confidencial nunca cuenta");
+
+    let b = db.get_listing(id_de(&db, "b")).unwrap().unwrap();
+    let previas = db.postulaciones_empresa(&b).unwrap();
+    assert_eq!(previas.len(), 1);
+    assert_eq!(previas[0].id, id_de(&db, "a"));
+    assert_eq!(previas[0].status, "postulada");
+    assert!(previas[0].applied_at.len() > 10);
+
+    let a = db.get_listing(id_de(&db, "a")).unwrap().unwrap();
+    assert!(db.postulaciones_empresa(&a).unwrap().is_empty());
+    let e = db.get_listing(id_de(&db, "e")).unwrap().unwrap();
+    assert!(db.postulaciones_empresa(&e).unwrap().is_empty());
+}
+
+#[test]
+fn empresas_upsert_lista_y_borrado() {
+    let db = Db::open(":memory:").unwrap();
+    db.guardar_empresa(&Empresa::nueva(" Acmé  SA ", "negra").unwrap()).unwrap();
+    db.guardar_empresa(&Empresa::nueva("Beta", "blanca").unwrap()).unwrap();
+    db.guardar_empresa(&Empresa::nueva("ACME sa", "blanca").unwrap()).unwrap();
+
+    let todas = db.empresas().unwrap();
+    assert_eq!(todas.len(), 2);
+    assert_eq!(todas[0].nombre_norm, "acme sa");
+    assert_eq!(todas[0].nombre, "ACME sa");
+    assert_eq!(todas[0].lista, "blanca");
+    let listas = db.listas_empresas().unwrap();
+    assert!(listas.negra.is_empty());
+    assert_eq!(listas.blanca.len(), 2);
+
+    assert!(db.borrar_empresa("beta").unwrap());
+    assert!(!db.borrar_empresa("beta").unwrap());
+}
+
+#[test]
+fn empresa_rechaza_nombre_y_lista_invalidos() {
+    for nombre in ["", "   ", "Confidencial"] {
+        assert!(Empresa::nueva(nombre, "negra").is_err(), "{nombre:?}");
+    }
+    assert_eq!(
+        Empresa::nueva("Acme", "gris").unwrap_err().to_string(),
+        "lista invalida: gris"
+    );
+    assert!(Empresa::nueva(&"a".repeat(201), "negra").is_err());
+}
+
+#[test]
+fn reasignar_fusion_conserva_datos_de_postulacion() {
+    let mut db = Db::open(":memory:").unwrap();
+    let mut vieja = sample_listing("1", false);
+    vieja.url = "https://x/1".to_string();
+    let mut nueva = sample_listing("2", false);
+    nueva.url = "https://x/2".to_string();
+    db.upsert_listing(&vieja).unwrap();
+    db.upsert_listing(&nueva).unwrap();
+    let (id_vieja, id_nueva) = (id_de(&db, "1"), id_de(&db, "2"));
+    db.set_postulacion(id_nueva, Some("v2"), true, None, None).unwrap();
+
+    assert_eq!(db.reasignar_id(id_vieja, "https://x/2", "2").unwrap(), Reasignacion::Fusionada);
+    let l = db.get_listing(id_vieja).unwrap().unwrap();
+    assert_eq!((l.cv_version.as_deref(), l.carta), (Some("v2"), true));
 }

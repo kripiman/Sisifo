@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Result, anyhow, bail};
@@ -14,13 +14,15 @@ use crate::model::{Listing, Requirements};
 
 pub const MAX_NOTA_CHARS: usize = 4000;
 
+pub const LISTAS_EMPRESA: &[&str] = &["negra", "blanca"];
+
 pub const VALID_STATUSES: &[&str] = &["nueva", "vista", "postulada", "descartada", "entrevista"];
 
 const SELECT_LISTING: &str = "SELECT id, source, source_job_id, url, is_original, title, company, city, region, \
      modality, shift, contract_type, salary_min, salary_max, salary_currency, salary_kind, \
      posted_at, expires_at, description, requirements, matched_keywords, filtered, \
      filter_reason, status, notes, applied_at, origin, group_key, first_seen, last_seen, \
-     raw_json, salary_ref_clp, score FROM listings";
+     raw_json, salary_ref_clp, score, cv_version, carta, contacto, entrevista_at FROM listings";
 
 #[derive(Debug, Default, Clone, Deserialize)]
 pub struct ListingQuery {
@@ -65,6 +67,52 @@ pub struct CambioEstado {
     pub at: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Empresa {
+    pub nombre_norm: String,
+    pub nombre: String,
+    pub lista: String,
+}
+
+impl Empresa {
+    /// Falla si el nombre no identifica una empresa (vacio, "Confidencial") o la lista no existe.
+    pub fn nueva(nombre: &str, lista: &str) -> Result<Empresa> {
+        let nombre = nombre.trim();
+        let nombre_norm = filter::empresa_norm(Some(nombre))
+            .ok_or_else(|| anyhow!("nombre de empresa invalido"))?;
+        if nombre.chars().count() > crate::postulacion::MAX_CAMPO_CHARS {
+            bail!(
+                "nombre de empresa demasiado largo (maximo {} caracteres)",
+                crate::postulacion::MAX_CAMPO_CHARS
+            );
+        }
+        if !LISTAS_EMPRESA.contains(&lista) {
+            bail!("lista invalida: {lista}");
+        }
+        Ok(Empresa {
+            nombre_norm,
+            nombre: nombre.to_string(),
+            lista: lista.to_string(),
+        })
+    }
+}
+
+#[derive(Debug, Default, Clone)]
+pub struct ListasEmpresas {
+    pub negra: HashSet<String>,
+    pub blanca: HashSet<String>,
+}
+
+/// Otra oferta de la misma empresa a la que ya se postulo.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PostulacionEmpresa {
+    pub id: i64,
+    pub title: String,
+    pub source: String,
+    pub status: String,
+    pub applied_at: String,
+}
+
 #[derive(Debug, Clone)]
 pub struct Conocida {
     pub source: String,
@@ -88,7 +136,7 @@ pub enum Reasignacion {
 }
 
 const SELECT_REASIGNAR: &str = "SELECT id, source, source_job_id, url, status, notes, applied_at, \
-     first_seen, last_seen FROM listings";
+     first_seen, last_seen, cv_version, carta, contacto, entrevista_at FROM listings";
 
 struct FilaReasignar {
     id: i64,
@@ -100,6 +148,10 @@ struct FilaReasignar {
     applied_at: Option<String>,
     first_seen: String,
     last_seen: String,
+    cv_version: Option<String>,
+    carta: bool,
+    contacto: Option<String>,
+    entrevista_at: Option<String>,
 }
 
 const MIGRATION_V1: &str = "
@@ -180,7 +232,43 @@ CREATE INDEX IF NOT EXISTS idx_listings_score ON listings(score);
 PRAGMA user_version = 4;
 ";
 
-const MIGRACIONES: &[&str] = &[MIGRATION_V1, MIGRATION_V2, MIGRATION_V3, MIGRATION_V4];
+const MIGRATION_V5: &str = "
+ALTER TABLE listings ADD COLUMN cv_version TEXT;
+ALTER TABLE listings ADD COLUMN carta INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE listings ADD COLUMN contacto TEXT;
+ALTER TABLE listings ADD COLUMN entrevista_at TEXT;
+CREATE TABLE IF NOT EXISTS empresas (
+    nombre_norm TEXT PRIMARY KEY,
+    nombre TEXT NOT NULL,
+    lista TEXT NOT NULL CHECK (lista IN ('negra', 'blanca'))
+);
+PRAGMA user_version = 5;
+";
+
+const MIGRACIONES: &[&str] = &[
+    MIGRATION_V1,
+    MIGRATION_V2,
+    MIGRATION_V3,
+    MIGRATION_V4,
+    MIGRATION_V5,
+];
+
+/// Pasar a WAL necesita un bloqueo exclusivo y SQLite responde BUSY sin llamar a
+/// `busy_timeout` si otra conexion abre la misma base nueva al mismo tiempo.
+fn activar_wal(conn: &Connection) -> Result<()> {
+    let limite = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    loop {
+        match conn.execute_batch("PRAGMA journal_mode = WAL;") {
+            Err(rusqlite::Error::SqliteFailure(e, _))
+                if e.code == rusqlite::ErrorCode::DatabaseBusy
+                    && std::time::Instant::now() < limite =>
+            {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            res => return Ok(res?),
+        }
+    }
+}
 
 pub struct Db {
     conn: Connection,
@@ -196,7 +284,7 @@ impl Db {
         }
         let mut conn = Connection::open(path)?;
         conn.busy_timeout(std::time::Duration::from_secs(10))?;
-        conn.execute_batch("PRAGMA journal_mode = WAL;")?;
+        activar_wal(&conn)?;
         let version: usize = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
         if version < MIGRACIONES.len() {
             // Otro proceso puede haber migrado entre la lectura y el bloqueo: se relee la version.
@@ -340,11 +428,11 @@ impl Db {
             if !t.is_empty() {
                 let pat = format!("%{t}%");
                 conds.push(
-                    "(LOWER(title) LIKE LOWER(?) OR LOWER(company) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?))",
+                    "(LOWER(title) LIKE LOWER(?) OR LOWER(company) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?) OR LOWER(notes) LIKE LOWER(?) OR LOWER(contacto) LIKE LOWER(?))",
                 );
-                values.push(Value::Text(pat.clone()));
-                values.push(Value::Text(pat.clone()));
-                values.push(Value::Text(pat));
+                for _ in 0..5 {
+                    values.push(Value::Text(pat.clone()));
+                }
             }
         }
         if let Some(source) = q.source.as_deref() {
@@ -415,7 +503,90 @@ impl Db {
 
         let mut stmt = self.conn.prepare(&sql)?;
         let rows = stmt.query_map(params_from_iter(values), row_to_listing)?;
+        let mut listings = rows.collect::<rusqlite::Result<Vec<_>>>()?;
+        if !listings.is_empty() {
+            let postuladas = self.postuladas_por_empresa()?;
+            for l in &mut listings {
+                l.postulaste_empresa = !otras_postuladas(&postuladas, l).is_empty();
+            }
+        }
+        Ok(listings)
+    }
+
+    /// Otras ofertas de la misma empresa (normalizada) con `applied_at`, sin la propia.
+    pub fn postulaciones_empresa(&self, l: &Listing) -> Result<Vec<PostulacionEmpresa>> {
+        Ok(otras_postuladas(&self.postuladas_por_empresa()?, l))
+    }
+
+    fn postuladas_por_empresa(&self) -> Result<HashMap<String, Vec<PostulacionEmpresa>>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, company, title, source, status, applied_at FROM listings
+             WHERE applied_at IS NOT NULL AND company IS NOT NULL ORDER BY applied_at DESC, id DESC",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(1)?,
+                PostulacionEmpresa {
+                    id: r.get(0)?,
+                    title: r.get(2)?,
+                    source: r.get(3)?,
+                    status: r.get(4)?,
+                    applied_at: r.get(5)?,
+                },
+            ))
+        })?;
+        let mut mapa: HashMap<String, Vec<PostulacionEmpresa>> = HashMap::new();
+        for fila in rows {
+            let (company, p) = fila?;
+            if let Some(clave) = filter::empresa_norm(Some(&company)) {
+                mapa.entry(clave).or_default().push(p);
+            }
+        }
+        Ok(mapa)
+    }
+
+    pub fn empresas(&self) -> Result<Vec<Empresa>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT nombre_norm, nombre, lista FROM empresas ORDER BY lista ASC, nombre_norm ASC",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok(Empresa {
+                nombre_norm: r.get(0)?,
+                nombre: r.get(1)?,
+                lista: r.get(2)?,
+            })
+        })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    }
+
+    pub fn listas_empresas(&self) -> Result<ListasEmpresas> {
+        let mut listas = ListasEmpresas::default();
+        for e in self.empresas()? {
+            match e.lista.as_str() {
+                "negra" => listas.negra.insert(e.nombre_norm),
+                _ => listas.blanca.insert(e.nombre_norm),
+            };
+        }
+        Ok(listas)
+    }
+
+    /// Upsert por nombre normalizado: repetir el nombre cambia la lista.
+    pub fn guardar_empresa(&self, e: &Empresa) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO empresas (nombre_norm, nombre, lista) VALUES (?1, ?2, ?3)
+             ON CONFLICT(nombre_norm) DO UPDATE SET nombre = excluded.nombre, lista = excluded.lista",
+            params![e.nombre_norm, e.nombre, e.lista],
+        )?;
+        Ok(())
+    }
+
+    /// `false` si no existia.
+    pub fn borrar_empresa(&self, nombre_norm: &str) -> Result<bool> {
+        let n = self.conn.execute(
+            "DELETE FROM empresas WHERE nombre_norm = ?1",
+            params![nombre_norm],
+        )?;
+        Ok(n > 0)
     }
 
     pub fn get_listing(&self, id: i64) -> Result<Option<Listing>> {
@@ -598,6 +769,26 @@ impl Db {
         Ok(())
     }
 
+    /// Reemplaza los cuatro datos de postulacion; los valores deben venir de `postulacion::validar`.
+    pub fn set_postulacion(
+        &self,
+        id: i64,
+        cv_version: Option<&str>,
+        carta: bool,
+        contacto: Option<&str>,
+        entrevista_at: Option<&str>,
+    ) -> Result<()> {
+        let cambiadas = self.conn.execute(
+            "UPDATE listings SET cv_version = ?1, carta = ?2, contacto = ?3, entrevista_at = ?4
+             WHERE id = ?5",
+            params![cv_version, i64::from(carta), contacto, entrevista_at, id],
+        )?;
+        if cambiadas == 0 {
+            return Err(anyhow!("oferta no encontrada: {id}"));
+        }
+        Ok(())
+    }
+
     pub fn historial(&self, id: i64) -> Result<Vec<CambioEstado>> {
         let mut stmt = self.conn.prepare(
             "SELECT de, a, at FROM status_history WHERE listing_id = ?1 ORDER BY id ASC",
@@ -768,6 +959,10 @@ impl Db {
                 applied_at: r.get(6)?,
                 first_seen: r.get(7)?,
                 last_seen: r.get(8)?,
+                cv_version: r.get(9)?,
+                carta: r.get::<_, i64>(10)? != 0,
+                contacto: r.get(11)?,
+                entrevista_at: r.get(12)?,
             })
         };
 
@@ -839,6 +1034,11 @@ impl Db {
             vieja.last_seen
         };
 
+        let cv_version = vieja.cv_version.or(nueva.cv_version);
+        let carta = vieja.carta || nueva.carta;
+        let contacto = vieja.contacto.or(nueva.contacto);
+        let entrevista_at = vieja.entrevista_at.or(nueva.entrevista_at);
+
         tx.execute(
             "UPDATE status_history SET listing_id = ?1 WHERE listing_id = ?2",
             params![vieja.id, nueva.id],
@@ -857,7 +1057,11 @@ impl Db {
                  status = ?3,
                  notes = ?4,
                  applied_at = ?5,
-                 last_seen = ?6
+                 last_seen = ?6,
+                 cv_version = ?8,
+                 carta = ?9,
+                 contacto = ?10,
+                 entrevista_at = ?11
              WHERE id = ?7",
             params![
                 nuevo_id,
@@ -867,11 +1071,25 @@ impl Db {
                 applied_at,
                 last_seen,
                 vieja.id,
+                cv_version,
+                i64::from(carta),
+                contacto,
+                entrevista_at,
             ],
         )?;
         tx.commit()?;
         Ok(Reasignacion::Fusionada)
     }
+}
+
+fn otras_postuladas(
+    mapa: &HashMap<String, Vec<PostulacionEmpresa>>,
+    l: &Listing,
+) -> Vec<PostulacionEmpresa> {
+    filter::empresa_norm(l.company.as_deref())
+        .and_then(|clave| mapa.get(&clave))
+        .map(|v| v.iter().filter(|p| Some(p.id) != l.id).cloned().collect())
+        .unwrap_or_default()
 }
 
 // La fase 6 sumara estados: cada uno nuevo necesita su rango aqui.
@@ -999,6 +1217,11 @@ fn row_to_listing(row: &Row<'_>) -> rusqlite::Result<Listing> {
         raw_json: row.get(30)?,
         salary_ref_clp: row.get(31)?,
         score: row.get(32)?,
+        cv_version: row.get(33)?,
+        carta: row.get::<_, i64>(34)? != 0,
+        contacto: row.get(35)?,
+        entrevista_at: row.get(36)?,
+        postulaste_empresa: false,
     })
 }
 

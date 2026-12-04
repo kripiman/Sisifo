@@ -190,6 +190,24 @@
 				{/if}
 			</span>
 
+			{#if listing.postulaste_empresa}
+				<span class="empresa-mark">
+					<svg
+						class="icon"
+						viewBox="0 0 16 16"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="m3 8.5 3.25 3.25L13 4.5" />
+					</svg>
+					<span>Ya postulaste aquí</span>
+				</span>
+			{/if}
+
 			{#if noteText}
 				<span class="note-mark" title={noteText}>
 					<svg
@@ -464,6 +482,19 @@
 	.original-mark {
 		font-weight: 600;
 		color: var(--accent);
+	}
+
+	.empresa-mark {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		padding: 0.12rem 0.55rem;
+		font-size: var(--text-xs);
+		font-weight: 600;
+		border-radius: var(--radius-sm);
+		background: var(--postulada-bg);
+		border: 1px solid var(--postulada-border);
+		color: var(--postulada-fg);
 	}
 
 	.note-mark {

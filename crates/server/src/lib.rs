@@ -7,16 +7,17 @@ use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use chrono::Utc;
 use radar_core::agents::{self, Agente, TAREAS};
 use radar_core::config::Config;
 use radar_core::bloqueo;
 use radar_core::exportar;
-use radar_core::db::{Db, ListingQuery, Stats, VALID_STATUSES};
+use radar_core::db::{Db, Empresa, ListingQuery, PostulacionEmpresa, Stats, VALID_STATUSES};
 use radar_core::model::Listing;
 use radar_core::pipeline;
+use radar_core::postulacion;
 use radar_core::sources::SearchQuery;
 use rust_embed::Embed;
 use serde::{Deserialize, Serialize};
@@ -231,6 +232,7 @@ struct OtherSource {
 struct ListingDetail {
     oferta: Listing,
     otras_fuentes: Vec<OtherSource>,
+    postulaciones_empresa: Vec<PostulacionEmpresa>,
 }
 
 #[derive(Deserialize)]
@@ -243,6 +245,22 @@ struct EstadoBody {
 #[serde(deny_unknown_fields)]
 struct NotaBody {
     nota: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PostulacionBody {
+    cv_version: Option<String>,
+    carta: bool,
+    contacto: Option<String>,
+    entrevista_at: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EmpresaBody {
+    nombre: String,
+    lista: String,
 }
 
 #[derive(Serialize)]
@@ -315,6 +333,9 @@ pub fn router(cfg: Arc<Config>) -> Router {
         .route("/api/listings/{id}", get(get_listing))
         .route("/api/listings/{id}/estado", post(set_estado))
         .route("/api/listings/{id}/nota", post(set_nota))
+        .route("/api/listings/{id}/postulacion", post(set_postulacion))
+        .route("/api/empresas", get(get_empresas).post(post_empresa))
+        .route("/api/empresas/{nombre_norm}", delete(delete_empresa))
         .route("/api/stats", get(get_stats))
         .route("/api/sources", get(get_sources))
         .route("/api/exportar.csv", get(get_exportar_csv))
@@ -530,6 +551,8 @@ async fn get_listing(
         return Err(ApiError::not_found("oferta no encontrada"));
     };
     let others = db.group_members(&listing.group_key, id)?;
+    let postulaciones_empresa = db.postulaciones_empresa(&listing)?;
+    listing.postulaste_empresa = !postulaciones_empresa.is_empty();
     listing.raw_json.clear();
     let otras_fuentes = others
         .into_iter()
@@ -543,6 +566,7 @@ async fn get_listing(
     Ok(Json(ListingDetail {
         oferta: listing,
         otras_fuentes,
+        postulaciones_empresa,
     }))
 }
 
@@ -589,6 +613,75 @@ async fn set_nota(
         }
     })?;
     Ok(Json(OkResponse { ok: true }))
+}
+
+async fn set_postulacion(
+    State(state): State<AppState>,
+    path: Result<Path<i64>, PathRejection>,
+    body: Bytes,
+) -> Result<StatusCode, ApiError> {
+    let Path(id) = path.map_err(|e| ApiError::bad_request(e.to_string()))?;
+    let payload: PostulacionBody = serde_json::from_slice(&body)
+        .map_err(|e| ApiError::bad_request(format!("json invalido: {e}")))?;
+    let p = postulacion::validar(
+        payload.cv_version.as_deref(),
+        payload.carta,
+        payload.contacto.as_deref(),
+        payload.entrevista_at.as_deref(),
+    )
+    .map_err(|e| ApiError::bad_request(e.to_string()))?;
+    let db = Db::open(&state.cfg.db_path)?;
+    if db.get_listing(id)?.is_none() {
+        return Err(ApiError::not_found("oferta no encontrada"));
+    }
+    db.set_postulacion(
+        id,
+        p.cv_version.as_deref(),
+        p.carta,
+        p.contacto.as_deref(),
+        p.entrevista_at.as_deref(),
+    )?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Si hay una corrida en curso no hace nada: ella re-filtra al terminar.
+fn refiltrar_si_libre(cfg: &Config, db: &Db) -> anyhow::Result<()> {
+    if let Ok(_bloqueo) = bloqueo::tomar(&cfg.db_path) {
+        pipeline::refiltrar(cfg, db, &cfg.ubicaciones_filtro())?;
+    }
+    Ok(())
+}
+
+async fn get_empresas(State(state): State<AppState>) -> Result<Json<Vec<Empresa>>, ApiError> {
+    let db = Db::open(&state.cfg.db_path)?;
+    Ok(Json(db.empresas()?))
+}
+
+async fn post_empresa(
+    State(state): State<AppState>,
+    body: Bytes,
+) -> Result<StatusCode, ApiError> {
+    let payload: EmpresaBody = serde_json::from_slice(&body)
+        .map_err(|e| ApiError::bad_request(format!("json invalido: {e}")))?;
+    let empresa = Empresa::nueva(&payload.nombre, &payload.lista)
+        .map_err(|e| ApiError::bad_request(e.to_string()))?;
+    let db = Db::open(&state.cfg.db_path)?;
+    db.guardar_empresa(&empresa)?;
+    refiltrar_si_libre(&state.cfg, &db)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn delete_empresa(
+    State(state): State<AppState>,
+    path: Result<Path<String>, PathRejection>,
+) -> Result<StatusCode, ApiError> {
+    let Path(nombre_norm) = path.map_err(|e| ApiError::bad_request(e.to_string()))?;
+    let db = Db::open(&state.cfg.db_path)?;
+    if !db.borrar_empresa(&nombre_norm)? {
+        return Err(ApiError::not_found("empresa no encontrada"));
+    }
+    refiltrar_si_libre(&state.cfg, &db)?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn get_stats(State(state): State<AppState>) -> Result<Json<Stats>, ApiError> {
@@ -1272,5 +1365,256 @@ mod tests {
             Err(e) => e,
         };
         assert_eq!(err_dev.status, StatusCode::CONFLICT);
+    }
+
+    struct Api {
+        app: Router,
+        db_path: PathBuf,
+    }
+
+    impl Api {
+        fn nueva(label: &str) -> Self {
+            let db_path = std::env::temp_dir().join(format!(
+                "radar_server_{label}_{}_{}.db",
+                std::process::id(),
+                Utc::now().timestamp_nanos_opt().unwrap()
+            ));
+            let mut cfg = test_config(None);
+            cfg.db_path = db_path.to_str().unwrap().to_string();
+            cfg.http_bind = "127.0.0.1:8787".to_string();
+            cfg.include_keywords = vec!["soporte".to_string()];
+            Self {
+                app: router(Arc::new(cfg)),
+                db_path,
+            }
+        }
+
+        fn db(&self) -> Db {
+            Db::open(&self.db_path).unwrap()
+        }
+
+        async fn pedir(
+            &self,
+            metodo: &str,
+            uri: &str,
+            cuerpo: Option<&str>,
+        ) -> (StatusCode, serde_json::Value) {
+            let mut req = Request::builder()
+                .method(metodo)
+                .uri(uri)
+                .header(header::HOST, "127.0.0.1:8787");
+            if let Some(c) = cuerpo {
+                req = req
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .header(header::CONTENT_LENGTH, c.len().to_string());
+            }
+            let resp = self
+                .app
+                .clone()
+                .oneshot(req.body(Body::from(cuerpo.unwrap_or("").to_string())).unwrap())
+                .await
+                .unwrap();
+            let status = resp.status();
+            let bytes = to_bytes(resp.into_body(), 64 * 1024).await.unwrap();
+            (status, serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null))
+        }
+
+        fn oferta(&self, job: &str, empresa: &str, titulo: &str) -> i64 {
+            let db = self.db();
+            db.upsert_listing(&Listing {
+                source: "bne".to_string(),
+                source_job_id: job.to_string(),
+                url: format!("https://x/{job}"),
+                title: titulo.to_string(),
+                company: Some(empresa.to_string()),
+                group_key: format!("{empresa}|{titulo}|"),
+                raw_json: "{}".to_string(),
+                ..Listing::default()
+            })
+            .unwrap();
+            db.todas().unwrap().into_iter().find(|l| l.source_job_id == job).unwrap().id.unwrap()
+        }
+    }
+
+    impl Drop for Api {
+        fn drop(&mut self) {
+            let base = self.db_path.to_string_lossy().to_string();
+            for sufijo in ["", "-wal", "-shm", ".lock"] {
+                let _ = std::fs::remove_file(format!("{base}{sufijo}"));
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn postulacion_ok_devuelve_204_y_persiste() {
+        let api = Api::nueva("post_ok");
+        let id = api.oferta("1", "Acme", "Soporte TI");
+        let cuerpo = r#"{"cv_version":" v3 ","carta":true,"contacto":"ana@acme.cl","entrevista_at":"2026-12-10T15:30"}"#;
+        let (st, body) = api.pedir("POST", &format!("/api/listings/{id}/postulacion"), Some(cuerpo)).await;
+        assert_eq!(st, StatusCode::NO_CONTENT);
+        assert!(body.is_null());
+
+        let l = api.db().get_listing(id).unwrap().unwrap();
+        assert_eq!(l.cv_version.as_deref(), Some("v3"));
+        assert!(l.carta);
+        assert_eq!(l.contacto.as_deref(), Some("ana@acme.cl"));
+        let fecha = chrono::DateTime::parse_from_rfc3339(l.entrevista_at.as_deref().unwrap()).unwrap();
+        assert_eq!(fecha.naive_local().to_string(), "2026-12-10 15:30:00");
+
+        let (st, detalle) = api.pedir("GET", &format!("/api/listings/{id}"), None).await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!(detalle["oferta"]["cv_version"], "v3");
+        assert_eq!(detalle["oferta"]["carta"], true);
+
+        let vacio = r#"{"cv_version":null,"carta":false,"contacto":"  ","entrevista_at":null}"#;
+        let (st, _) = api.pedir("POST", &format!("/api/listings/{id}/postulacion"), Some(vacio)).await;
+        assert_eq!(st, StatusCode::NO_CONTENT);
+        let l = api.db().get_listing(id).unwrap().unwrap();
+        assert_eq!((l.cv_version, l.carta, l.contacto, l.entrevista_at), (None, false, None, None));
+    }
+
+    #[tokio::test]
+    async fn postulacion_rechaza_entradas_invalidas() {
+        let api = Api::nueva("post_400");
+        let id = api.oferta("1", "Acme", "Soporte TI");
+        let uri = format!("/api/listings/{id}/postulacion");
+
+        let (st, body) = api
+            .pedir("POST", &uri, Some(r#"{"cv_version":null,"carta":false,"contacto":null,"entrevista_at":"manana"}"#))
+            .await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
+        assert!(body["error"].as_str().unwrap().starts_with("entrevista_at invalida"));
+
+        let largo = format!(r#"{{"cv_version":"{}","carta":false,"contacto":null,"entrevista_at":null}}"#, "a".repeat(201));
+        let (st, body) = api.pedir("POST", &uri, Some(&largo)).await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
+        assert!(body["error"].as_str().unwrap().starts_with("cv_version demasiado largo"));
+
+        let (st, body) = api
+            .pedir("POST", &uri, Some(r#"{"cv_version":null,"carta":false,"contacto":null,"entrevista_at":null,"extra":1}"#))
+            .await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
+        assert!(body["error"].as_str().unwrap().starts_with("json invalido"));
+
+        let (st, _) = api.pedir("POST", &uri, Some(r#"{"cv_version":null}"#)).await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
+    }
+
+    #[tokio::test]
+    async fn postulacion_en_oferta_inexistente_devuelve_404() {
+        let api = Api::nueva("post_404");
+        let (st, body) = api
+            .pedir("POST", "/api/listings/99/postulacion", Some(r#"{"cv_version":null,"carta":false,"contacto":null,"entrevista_at":null}"#))
+            .await;
+        assert_eq!(st, StatusCode::NOT_FOUND);
+        assert_eq!(body["error"], "oferta no encontrada");
+    }
+
+    #[tokio::test]
+    async fn detalle_y_listado_marcan_postulaciones_de_la_empresa() {
+        let api = Api::nueva("misma_empresa");
+        let a = api.oferta("1", "Acme", "Soporte TI");
+        let b = api.oferta("2", "ACME", "Soporte N2");
+        api.db().set_status(a, "postulada").unwrap();
+
+        let (_, detalle) = api.pedir("GET", &format!("/api/listings/{b}"), None).await;
+        assert_eq!(detalle["oferta"]["postulaste_empresa"], true);
+        let previas = detalle["postulaciones_empresa"].as_array().unwrap();
+        assert_eq!(previas.len(), 1);
+        assert_eq!(previas[0]["id"], a);
+        assert_eq!(previas[0]["title"], "Soporte TI");
+        assert_eq!(previas[0]["source"], "bne");
+        assert_eq!(previas[0]["status"], "postulada");
+        assert!(previas[0]["applied_at"].is_string());
+
+        let (_, detalle) = api.pedir("GET", &format!("/api/listings/{a}"), None).await;
+        assert_eq!(detalle["oferta"]["postulaste_empresa"], false);
+        assert_eq!(detalle["postulaciones_empresa"].as_array().unwrap().len(), 0);
+
+        let (_, lista) = api.pedir("GET", "/api/listings", None).await;
+        let marca = |id: i64| {
+            lista.as_array().unwrap().iter().find(|l| l["id"] == id).unwrap()["postulaste_empresa"].clone()
+        };
+        assert_eq!((marca(a), marca(b)), (false.into(), true.into()));
+    }
+
+    #[tokio::test]
+    async fn empresas_alta_lista_y_baja() {
+        let api = Api::nueva("empresas");
+        let (st, lista) = api.pedir("GET", "/api/empresas", None).await;
+        assert_eq!((st, lista), (StatusCode::OK, serde_json::json!([])));
+
+        let (st, _) = api.pedir("POST", "/api/empresas", Some(r#"{"nombre":" Acmé  SA ","lista":"negra"}"#)).await;
+        assert_eq!(st, StatusCode::NO_CONTENT);
+        let (_, lista) = api.pedir("GET", "/api/empresas", None).await;
+        assert_eq!(
+            lista,
+            serde_json::json!([{"nombre_norm":"acme sa","nombre":"Acmé  SA","lista":"negra"}])
+        );
+
+        let (st, _) = api.pedir("POST", "/api/empresas", Some(r#"{"nombre":"acme sa","lista":"blanca"}"#)).await;
+        assert_eq!(st, StatusCode::NO_CONTENT);
+        let (_, lista) = api.pedir("GET", "/api/empresas", None).await;
+        assert_eq!(lista.as_array().unwrap().len(), 1);
+        assert_eq!(lista[0]["lista"], "blanca");
+
+        let (st, _) = api.pedir("DELETE", "/api/empresas/acme%20sa", None).await;
+        assert_eq!(st, StatusCode::NO_CONTENT);
+        let (st, body) = api.pedir("DELETE", "/api/empresas/acme%20sa", None).await;
+        assert_eq!(st, StatusCode::NOT_FOUND);
+        assert_eq!(body["error"], "empresa no encontrada");
+    }
+
+    #[tokio::test]
+    async fn empresas_rechaza_entradas_invalidas() {
+        let api = Api::nueva("empresas_400");
+        for cuerpo in [
+            r#"{"nombre":"  ","lista":"negra"}"#,
+            r#"{"nombre":"Acme","lista":"gris"}"#,
+            r#"{"nombre":"Acme","lista":"negra","x":1}"#,
+            r#"{"nombre":"Acme"}"#,
+        ] {
+            let (st, _) = api.pedir("POST", "/api/empresas", Some(cuerpo)).await;
+            assert_eq!(st, StatusCode::BAD_REQUEST, "{cuerpo}");
+        }
+    }
+
+    #[tokio::test]
+    async fn lista_negra_refiltra_nuevas_y_no_toca_postuladas() {
+        let api = Api::nueva("negra_refiltro");
+        let nueva = api.oferta("1", "Mala SA", "Soporte TI");
+        let post = api.oferta("2", "Mala SA", "Soporte N2");
+        api.db().set_status(post, "postulada").unwrap();
+
+        let (st, _) = api.pedir("POST", "/api/empresas", Some(r#"{"nombre":"mala sa","lista":"negra"}"#)).await;
+        assert_eq!(st, StatusCode::NO_CONTENT);
+        let n = api.db().get_listing(nueva).unwrap().unwrap();
+        assert!(n.filtered);
+        assert_eq!(n.filter_reason.as_deref(), Some("empresa en lista negra"));
+        assert!(!api.db().get_listing(post).unwrap().unwrap().filtered);
+
+        let (st, _) = api.pedir("DELETE", "/api/empresas/mala%20sa", None).await;
+        assert_eq!(st, StatusCode::NO_CONTENT);
+        assert!(!api.db().get_listing(nueva).unwrap().unwrap().filtered);
+    }
+
+    #[tokio::test]
+    async fn delete_sin_origin_desde_localhost_pasa_el_middleware() {
+        let api = Api::nueva("delete_origin");
+        api.pedir("POST", "/api/empresas", Some(r#"{"nombre":"Acme","lista":"blanca"}"#)).await;
+        let (st, _) = api.pedir("DELETE", "/api/empresas/acme", None).await;
+        assert_eq!(st, StatusCode::NO_CONTENT);
+
+        let resp = enviar_crudo(
+            Request::builder()
+                .method("DELETE")
+                .uri("/api/empresas/acme")
+                .header(header::HOST, "127.0.0.1:8787")
+                .header(header::ORIGIN, "https://malo.example")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(resp.status(), StatusCode::FORBIDDEN);
     }
 }

@@ -129,3 +129,21 @@ export function formatDriverLicense(kind: string): string {
 export function formatYears(years: number): string {
 	return years === 1 ? '1 año exp.' : `${years} años exp.`;
 }
+
+export function normalizarEmpresa(nombre: string): string {
+	return nombre
+		.trim()
+		.toLowerCase()
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.replace(/\s+/g, ' ');
+}
+
+export function isoALocalInput(iso: string | null | undefined): string {
+	if (!iso) return '';
+	const ms = Date.parse(iso);
+	if (Number.isNaN(ms)) return '';
+	const d = new Date(ms);
+	const dos = (n: number) => String(n).padStart(2, '0');
+	return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}`;
+}

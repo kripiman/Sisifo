@@ -355,6 +355,18 @@
 		openListingId = listing.id;
 	}
 
+	function openDrawerById(id: number): void {
+		openPreview = null;
+		openListingId = id;
+	}
+
+	function handleEmpresaChanged(): void {
+		void loadListings();
+		void fetchStats().then((s) => {
+			stats = s;
+		});
+	}
+
 	function closeDrawer(): void {
 		openListingId = null;
 		openPreview = null;
@@ -795,6 +807,8 @@
 	preview={openPreview}
 	onClose={closeDrawer}
 	onStatusUpdated={handleDrawerStatusUpdated}
+	onOpenOther={openDrawerById}
+	onEmpresaChanged={handleEmpresaChanged}
 />
 
 <style>
