@@ -1,0 +1,69 @@
+{
+ "estado": "CARGANDO",
+ "ofertas": [
+  {
+   "idOferta": 6158276,
+   "nombreCargo": "Especialista de Soporte e Infraestructura TI Senior",
+   "urlLogo": "https://staticcdn.trabajando.cl/company/96978/logo.png",
+   "nombreEmpresa": "Geosinergia",
+   "descripcionOferta": "En Grupo Geosinergia nos encontramos...",
+   "publicadoHace": "Publicada hoy",
+   "ubicacion": "Las Condes, Metropolitana de Santiago",
+   "ofertaDestacada": false,
+   "geolocalizacion": "-33.414331,-70.5833141",
+   "nombreJornada": "Jornada Completa",
+   "ofertaInclusiva": true,
+   "ofertaExclusiva": false,
+   "fechaPublicacion": "2026-12-04 09:17"
+  },
+  {
+   "idOferta": 6158323,
+   "nombreCargo": "Encargado de Administración y Finanzas",
+   "urlLogo": "https://staticcdn.trabajando.cl/logo_tbj/logo_generico_azul.jpg",
+   "nombreEmpresa": "Empresa Confidencial",
+   "descripcionOferta": "¡Buscamos un Encargado/a de Administración...",
+   "publicadoHace": "Publicada hoy",
+   "ubicacion": "San Miguel, Metropolitana de Santiago",
+   "ofertaDestacada": false,
+   "geolocalizacion": "-33.4876622,-70.6445901",
+   "nombreJornada": "Jornada Completa",
+   "ofertaInclusiva": false,
+   "ofertaExclusiva": false,
+   "fechaPublicacion": "2026-12-04 10:25"
+  },
+  {
+   "idOferta": 6158238,
+   "nombreCargo": "Prácticante Informática",
+   "urlLogo": "https://staticcdn.trabajando.cl/company/88783/logo.png",
+   "nombreEmpresa": "Quillayes Surlat",
+   "descripcionOferta": "¿Te interesa la tecnología, la automatización...",
+   "publicadoHace": "Publicada ayer",
+   "ubicacion": "Pitrufquén, La Araucanía",
+   "ofertaDestacada": false,
+   "geolocalizacion": "-38.9805487,-72.6346734",
+   "nombreJornada": "Práctica",
+   "ofertaInclusiva": true,
+   "ofertaExclusiva": false,
+   "fechaPublicacion": "2026-12-03 18:15"
+  },
+  {
+   "idOferta": 6157533,
+   "nombreCargo": "Ingeniero Químico",
+   "urlLogo": "https://staticcdn.trabajando.cl/company/25531/logo.png",
+   "nombreEmpresa": "Pares&Alvarez;",
+   "descripcionOferta": "En Pares&Alvarez, creemos en el poder...",
+   "publicadoHace": "Publicada hoy",
+   "ubicacion": "Antofagasta, Antofagasta",
+   "ofertaDestacada": false,
+   "geolocalizacion": "0.0,0.0",
+   "nombreJornada": "En terreno",
+   "ofertaInclusiva": false,
+   "ofertaExclusiva": true,
+   "fechaPublicacion": "2026-12-04 10:10"
+  }
+ ],
+ "cantidadRegistros": 428,
+ "cantidadPaginas": 29,
+ "paginaActual": 1,
+ "registrosPorPagina": 15
+}

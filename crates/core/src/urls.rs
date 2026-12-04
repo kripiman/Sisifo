@@ -90,7 +90,7 @@ pub fn id_portal(source: &str, url: &str) -> Option<String> {
             let (_, id) = stem.rsplit_once('-')?;
             (id.len() >= 6 && id.bytes().all(|b| b.is_ascii_digit())).then(|| id.to_string())
         }
-        "trabajandocl" => {
+        "trabajandocl" | "ucn" => {
             let rest = path.strip_prefix("/trabajo/")?;
             let id = rest.split_once('-').map_or(rest, |(id, _)| id);
             (!id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())).then(|| id.to_string())
@@ -154,13 +154,15 @@ fn host_es(host: &str, dominio: &str) -> bool {
             .is_some_and(|pref| pref.ends_with('.'))
 }
 
-/// (dominio, alias en `fuente`, portal). `chiletrabajos` va antes que `trabajando`.
-const PORTALES: [(&str, &str, &str); 9] = [
+/// (dominio, alias en `fuente`, portal). `chiletrabajos` va antes que `trabajando` y
+/// `egresadosucn.trabajando.cl` antes que `trabajando.cl`.
+const PORTALES: [(&str, &str, &str); 10] = [
     ("indeed.com", "indeed", "indeed"),
     ("linkedin.com", "linkedin", "linkedinjobs"),
     ("laborum.cl", "laborum", "laborum"),
     ("computrabajo.com", "computrabajo", "computrabajo"),
     ("chiletrabajos.cl", "chiletrabajos", "chiletrabajos"),
+    ("egresadosucn.trabajando.cl", "ucn", "ucn"),
     ("trabajando.cl", "trabajando", "trabajandocl"),
     ("bne.gob.cl", "bne", "bne"),
     ("bne.cl", "bne", "bne"),
@@ -273,6 +275,31 @@ mod tests {
             )
             .as_deref(),
             Some("4493214405")
+        );
+    }
+
+    #[test]
+    fn id_portal_ucn() {
+        assert_eq!(
+            id_portal("ucn", "https://egresadosucn.trabajando.cl/trabajo/6158276").as_deref(),
+            Some("6158276")
+        );
+        assert_eq!(
+            id_portal(
+                "ucn",
+                "https://egresadosucn.trabajando.cl/trabajo/6158276-soporte-ti-senior"
+            )
+            .as_deref(),
+            Some("6158276")
+        );
+        assert_eq!(id_portal("ucn", "https://egresadosucn.trabajando.cl/"), None);
+        assert_eq!(
+            portal_desde("x", "https://egresadosucn.trabajando.cl/trabajo/6158276"),
+            "ucn"
+        );
+        assert_eq!(
+            portal_desde("x", "https://www.trabajando.cl/trabajo/6158276"),
+            "trabajandocl"
         );
     }
 

@@ -2,6 +2,8 @@ use std::path::PathBuf;
 
 use anyhow::{Result, anyhow, bail};
 
+use crate::sources::ats;
+
 #[derive(Debug, Clone)]
 pub struct Profile {
     pub name: String,
@@ -26,6 +28,7 @@ pub struct Config {
     pub desktop_notify: bool,
     pub apify_max_items: u32,
     pub career_pages: Vec<String>,
+    pub ats_pages: Vec<String>,
     pub obscura_bin: String,
     pub claude_bin: String,
     pub agy_bin: String,
@@ -127,6 +130,11 @@ impl Config {
             bail!("CIERRE_AVISO_DIAS invalido ({cierre_aviso_dias}): minimo 0");
         }
 
+        let ats_pages = env_list("ATS_PAGES");
+        for portal in &ats_pages {
+            validar_portal_ats(portal)?;
+        }
+
         Ok(Config {
             db_path: env_opt("DB_PATH").unwrap_or_else(|| "./data/radar.db".to_string()),
             http_bind: env_opt("HTTP_BIND").unwrap_or_else(|| "127.0.0.1:8787".to_string()),
@@ -143,6 +151,7 @@ impl Config {
             desktop_notify: env_bool("DESKTOP_NOTIFY", true)?,
             apify_max_items: env_parse("APIFY_MAX_ITEMS", 50)?,
             career_pages: env_list("CAREER_PAGES"),
+            ats_pages,
             obscura_bin: env_opt("OBSCURA_BIN").unwrap_or_else(|| "obscura".to_string()),
             claude_bin: env_opt("CLAUDE_BIN").unwrap_or_else(|| "claude".to_string()),
             agy_bin: env_opt("AGY_BIN").unwrap_or_else(|| "agy".to_string()),
@@ -155,6 +164,23 @@ impl Config {
             cierre_aviso_dias,
         })
     }
+}
+
+fn validar_portal_ats(portal: &str) -> Result<()> {
+    let url = reqwest::Url::parse(portal)
+        .map_err(|e| anyhow!("ATS_PAGES invalido: {portal} (url invalida: {e})"))?;
+    if !matches!(url.scheme(), "http" | "https") {
+        bail!("ATS_PAGES invalido: {portal} (el esquema debe ser http o https)");
+    }
+    if !(ats::teamtailor::es_teamtailor(&url)
+        || ats::workday::es_workday(&url)
+        || ats::hiringroom::es_hiringroom(&url))
+    {
+        bail!(
+            "ATS_PAGES invalido: {portal} (proveedor no soportado: teamtailor.com, myworkdayjobs.com u hiringroom.com)"
+        );
+    }
+    Ok(())
 }
 
 fn env_opt(key: &str) -> Option<String> {
@@ -195,5 +221,35 @@ where
         Some(v) => v
             .parse::<T>()
             .map_err(|e| anyhow!("{key} invalido ({v}): {e}")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ats_pages_acepta_proveedores_soportados() {
+        for ok in [
+            "https://tinet.teamtailor.com/jobs",
+            "https://accenture.wd103.myworkdayjobs.com/AccentureCareers",
+            "https://tatachile.hiringroom.com/jobs",
+        ] {
+            assert!(validar_portal_ats(ok).is_ok(), "{ok}");
+        }
+    }
+
+    #[test]
+    fn ats_pages_rechaza_url_esquema_y_proveedor() {
+        for (malo, motivo) in [
+            ("no es url", "url invalida"),
+            ("tatachile.hiringroom.com", "url invalida"),
+            ("ftp://tinet.teamtailor.com/jobs", "esquema"),
+            ("https://empresa.buk.cl/trabaja", "proveedor no soportado"),
+        ] {
+            let err = validar_portal_ats(malo).unwrap_err().to_string();
+            assert!(err.starts_with(&format!("ATS_PAGES invalido: {malo}")), "{err}");
+            assert!(err.contains(motivo), "{err}");
+        }
     }
 }

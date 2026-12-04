@@ -18,6 +18,15 @@ Documentación: [Arquitectura](docs/arquitectura.md) · [Especificación de Requ
 | Empleos Públicos | `empleospublicos` | Portada con `obscura`, detalle con `reqwest` + `scraper` | `SOURCES` (`empleospublicos`) y `OBSCURA_BIN` |
 | Laborum | `laborum` | Apify (`jobsapi/laborum-jobs-search-scraper`) | `SOURCES` (`laborum`), `APIFY_TOKEN` y `APIFY_MAX_ITEMS` |
 | BNE | `bne` | API JSON pública (`reqwest`) | `SOURCES` (`bne`) |
+| Egresados UCN | `ucn` | API JSON pública de `egresadosucn.trabajando.cl` (`reqwest`), sin token | `SOURCES` (`ucn`) |
+| Páginas de empleo en ATS | `ats` | Teamtailor (JSON Feed), Workday (API `wday/cxs`) y HiringRoom (listado y detalle HTML) con `reqwest`, sin token | `SOURCES` (`ats`) y `ATS_PAGES` |
+
+### Notas de `ucn` y `ats`
+
+- `ucn` consulta sin sesión la búsqueda del portal de egresados UCN. Los avisos exclusivos para egresados requieren sesión para ver el detalle: se guardan con el resumen del listado y la marca "Oferta exclusiva UCN (requiere sesion en el portal)."
+- `ats` recorre `ATS_PAGES` y elige el proveedor por el host de cada URL. Para Teamtailor hay que usar el subdominio `.teamtailor.com` de la empresa; un dominio propio que corra Teamtailor no se detecta. Ejemplo: `ATS_PAGES="https://tinet.teamtailor.com/jobs,https://accenture.wd103.myworkdayjobs.com/AccentureCareers,https://tatachile.hiringroom.com/jobs"`.
+- En Workday solo se guardan avisos de Chile. Un portal caído no detiene a los demás; la fuente falla solo si fallan todos.
+- No se soporta Buk: su `robots.txt` prohíbe el acceso automatizado. Tampoco Firstjob: sus términos prohíben la extracción.
 
 ### Búsqueda vía agente IA
 
@@ -83,9 +92,10 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 | `EXCLUDE_KEYWORDS` | Palabras o frases que descartan la oferta si aparecen en título o descripción. |
 | `EXCLUDE_DRIVER_LICENSE` | Descarta ofertas con licencia de conducir excluyente (`true` por defecto); si es deseable o solo mencionada queda visible. |
 | `MAX_YEARS_EXPERIENCE` | Máximo de años de experiencia aceptados (opcional). |
-| `SOURCES` | Fuentes activas separadas por coma (`getonboard`, `career`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `empleospublicos`, `laborum`, `bne`). |
+| `SOURCES` | Fuentes activas separadas por coma (`getonboard`, `career`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `empleospublicos`, `laborum`, `bne`, `ats`, `ucn`). |
 | `APIFY_MAX_ITEMS` | Avisos por consulta en `laborum` vía Apify (≈US$0,003 c/u; `5` en `.env.example`, `50` por defecto). |
 | `CAREER_PAGES` | URLs de páginas de empleo de empresas separadas por coma para la fuente `career`. |
+| `ATS_PAGES` | URLs de páginas de empleo separadas por coma para la fuente `ats`. Cada host debe ser de Teamtailor (`*.teamtailor.com`), Workday (`*.myworkdayjobs.com`) o HiringRoom (`*.hiringroom.com`); otro host o una URL inválida impide arrancar. |
 | `OBSCURA_BIN` | Binario o ruta a `obscura` (`obscura` por defecto). |
 | `USD_CLP` | Tipo de cambio para convertir sueldos en USD a CLP (`950` por defecto, mayor que `0`). |
 | `SALARY_MIN_CLP` | Sueldo mínimo de referencia en CLP (opcional): las ofertas que lo alcanzan suman puntaje de prioridad. |

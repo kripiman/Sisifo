@@ -1,0 +1,97 @@
+{
+ "idOferta": 6158276,
+ "slug": "6158276-especialista-de-soporte-e-infraestructura-ti-senior",
+ "idEmpresa": 949480,
+ "idCompany": 96978,
+ "ofertaConfidencial": false,
+ "nombreCargo": "Especialista de Soporte e Infraestructura TI Senior",
+ "nombreTipoCargo": "Administrativo",
+ "descripcionOferta": "<p>En <strong>Grupo Geosinergia</strong> nos encontramos en búsqueda de un profesional de Soporte e Infraestructura TI Senior, con experiencia en administración de infraestructura tecnológica, soporte corporativo, redes y soluciones Microsoft.</p><p>Buscamos un profesional proactivo, con capacidad resolutiva, autonomía y orientación a la mejora continua, que contribuya a garantizar la continuidad operativa, seguridad y eficiencia de los sistemas tecnológicos de nuestra organización.</p>Principales funciones<ul><li><p>Administrar, implementar y mantener la infraestructura TI y los sistemas de telecomunicaciones de la organización.</p></li><li><p>Evaluar las necesidades tecnológicas y proponer soluciones que optimicen los procesos internos.</p></li><li><p>Planificar y ejecutar proyectos tecnológicos, incluyendo implementación y actualización de hardware y software.</p></li><li><p>Liderar el soporte técnico a usuarios a nivel corporativo.</p></li><li><p>Garantizar la seguridad de la información y la integridad de los sistemas tecnológicos.</p></li><li><p>Gestionar proveedores tecnológicos y negociar contratos de servicios.</p></li><li><p>Realizar pruebas y monitorear el correcto funcionamiento de los sistemas.</p></li><li><p>Elaborar informes de rendimiento y eficiencia de la infraestructura tecnológica.</p></li><li><p>Colaborar con las distintas áreas de la organización en la implementación de mejoras tecnológicas.</p></li><li><p>Capacitar a los usuarios y mantenerse actualizado sobre nuevas tecnologías.</p></li></ul><p><strong>¡Te invitamos a ser parte de nuestro equipo y contribuir al desarrollo tecnológico de Grupo Geosinergia!</strong></p>",
+ "cantidadVacantes": 1,
+ "nombreEmpresaFantasia": "Geosinergia",
+ "categorias": [],
+ "nombreArea": "Otra Área",
+ "tiempoContrato": null,
+ "nombreJornada": "Jornada Completa",
+ "mostrarSueldo": false,
+ "nombreMoneda": "Pesos Chilenos",
+ "sueldo": 0,
+ "nombreOperadorExperiencia": "Desde",
+ "aniosExperiencia": 3,
+ "nombreNivelAcademico": "Técnico profesional superior",
+ "nombreSituacionAcademica": "Graduado",
+ "requisitosMinimos": "Formación académica<ul><li><p>Licenciatura o Ingeniería en Sistemas, Informática, Telecomunicaciones o carreras afines.</p></li></ul>Requisitos excluyentes<ul><li><p>Mínimo 3 años de experiencia en infraestructura TI.</p></li><li><p>Administración de Active Directory, Windows Server y Microsoft 365.</p></li><li><p>Experiencia en Microsoft Azure y Microsoft Entra ID.</p></li><li><p>Conocimientos sólidos de redes TCP/IP, VLAN, WiFi y firewalls.</p></li><li><p>Gestión de sistemas de tickets.</p></li><li><p>Conocimientos de políticas de seguridad, respaldos y gestión de accesos.</p></li><li><p>Experiencia liderando el soporte de usuarios a nivel corporativo.</p></li><li><p>Experiencia en implementación y soporte de soluciones tecnológicas.</p></li></ul>Requisitos deseables<ul><li><p>Administración de IIS y aplicaciones corporativas.</p></li><li><p>Certificaciones Microsoft (MS-102, AZ-104, MD-102).</p></li><li><p>Certificaciones ITIL, CCNA, MCSA, PMP, SCRUM o similares.</p></li><li><p>Conocimientos de PowerShell, Power BI y SQL Server.</p></li><li><p>Experiencia en ITIL, Microsoft Intune y Ubiquiti.</p></li><li><p>Experiencia con Starlink para sitios remotos.</p></li></ul>",
+ "preguntas": [
+  {
+   "idPregunta": 10445405,
+   "orden": 1,
+   "pregunta": "Indique expectativa de renta líquida mensual",
+   "tipoPregunta": "NUMERO",
+   "alternativasPregunta": []
+  }
+ ],
+ "ofertaInclusiva": true,
+ "fechaPublicacion": "04/12/2026",
+ "fechaExpiracion": "03/01/2027",
+ "fechaPublicacionFormatoIngles": "2026-12-04",
+ "fechaExpiracionFormatoIngles": "2027-01-03",
+ "urlLogo": "https://staticcdn.trabajando.cl/company/96978/logo.png",
+ "finalizaEn": "Finaliza en 30 días",
+ "publicadoHace": "Publicada hoy por",
+ "carreras": [
+  {
+   "nombreCarrera": "Técnico en Computación e Informática"
+  },
+  {
+   "nombreCarrera": "Informática"
+  }
+ ],
+ "instituciones": [
+  {
+   "idInstitucion": 4643,
+   "idInstitucionSqlServer": 49,
+   "nombreInstitucion": "Universidad Adolfo Ibañez ( UAI )"
+  },
+  {
+   "idInstitucion": 4647,
+   "idInstitucionSqlServer": 53,
+   "nombreInstitucion": "Universidad Arturo Prat ( UNAP )"
+  }
+ ],
+ "idiomas": [],
+ "habilidades": [],
+ "ubicacion": {
+  "nombrePais": "Chile",
+  "nombreRegion": "Metropolitana de Santiago",
+  "nombreComuna": "Las Condes",
+  "direccion": "Paseo Apoquindo 6433, Las Condes, Chile",
+  "codigoPostal": "7550000",
+  "coordenadas": {
+   "type": "Point",
+   "coordinates": [
+    -33.414331,
+    -70.5833141
+   ]
+  }
+ },
+ "indicadorAtractivo": {
+  "texto": "Sé uno de los primeros",
+  "color": "amarillo",
+  "icono": "trophy",
+  "tipoIcono": "fas"
+ },
+ "archivosAdjuntos": [],
+ "evaluacionesInternasOnline": [],
+ "evaluaciones": [],
+ "documentosRequeridos": [],
+ "linkPostulacionExterno": null,
+ "postulacionValidaInstitucion": false,
+ "candidadPostulaciones": 0,
+ "candidadVisualizaciones": 0,
+ "tipoCurriculumAceptado": "NORMAL",
+ "exclusiva": false,
+ "estadoOferta": "PUBLICADA",
+ "usaScoreScreening": false,
+ "esBuscable": true,
+ "tieneEntrevistaIa": false
+}

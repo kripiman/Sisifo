@@ -1033,6 +1033,7 @@ mod tests {
             desktop_notify: false,
             apify_max_items: 50,
             career_pages: Vec::new(),
+            ats_pages: Vec::new(),
             obscura_bin: "obscura".to_string(),
             claude_bin: "claude".to_string(),
             agy_bin: "agy".to_string(),

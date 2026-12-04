@@ -1,3 +1,4 @@
+pub mod ats;
 pub mod bne;
 pub mod career;
 pub mod chiletrabajos;
@@ -7,10 +8,14 @@ pub mod getonboard;
 pub mod laborum;
 mod obscura;
 pub mod trabajando;
+pub mod ucn;
 
 use std::collections::HashSet;
 
 use anyhow::{Result, bail};
+use reqwest::StatusCode;
+use scraper::node::Text;
+use scraper::{ElementRef, Html, Node};
 
 use crate::config::{Config, Profile};
 use crate::model::Listing;
@@ -69,6 +74,8 @@ pub async fn fetch(
         "empleospublicos" => empleospublicos::fetch(cfg, http, known_urls).await,
         "laborum" => laborum::fetch(cfg, q, http).await,
         "bne" => bne::fetch(q, http, known_urls).await,
+        "ats" => ats::fetch(cfg, q, http, known_urls).await,
+        "ucn" => ucn::fetch(q, http, known_urls).await,
         other => bail!("fuente desconocida: {other}"),
     }
 }
@@ -77,5 +84,178 @@ pub(crate) fn truncate_chars(s: &str, max_chars: usize) -> String {
     match s.char_indices().nth(max_chars) {
         Some((idx, _)) => s[..idx].to_string(),
         None => s.to_string(),
+    }
+}
+
+/// Un detalle caido por red, timeout, 5xx o 429 se reintenta en la proxima corrida;
+/// cualquier otro fallo (404/410, cuerpo ilegible) se trata como permanente.
+pub(crate) fn detalle_reintentable(err: &anyhow::Error) -> bool {
+    let Some(e) = err.downcast_ref::<reqwest::Error>() else {
+        return false;
+    };
+    match e.status() {
+        Some(s) => s.is_server_error() || s == StatusCode::TOO_MANY_REQUESTS,
+        None => !e.is_decode(),
+    }
+}
+
+const ETIQUETAS_BLOQUE: &[&str] = &[
+    "p",
+    "div",
+    "li",
+    "ul",
+    "ol",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "tr",
+    "table",
+    "section",
+    "article",
+    "header",
+    "footer",
+    "blockquote",
+    "pre",
+];
+
+enum Paso<'a> {
+    Elemento(ElementRef<'a>),
+    Texto(&'a Text),
+    Cierre,
+}
+
+pub(crate) fn html_a_texto(html: &str) -> String {
+    elemento_a_texto(Html::parse_fragment(html).root_element())
+}
+
+/// Texto plano del elemento: un salto de linea alrededor de cada bloque, `- ` antes de
+/// cada `li`, espacios colapsados y sin lineas vacias repetidas.
+pub(crate) fn elemento_a_texto(raiz: ElementRef<'_>) -> String {
+    let mut buf = String::new();
+    let mut vineta = false;
+    let mut pila = vec![Paso::Elemento(raiz)];
+
+    while let Some(paso) = pila.pop() {
+        match paso {
+            Paso::Texto(t) => {
+                if t.trim().is_empty() {
+                    if !buf.is_empty() && !buf.ends_with(['\n', ' ']) {
+                        buf.push(' ');
+                    }
+                    continue;
+                }
+                if vineta {
+                    buf.push_str("- ");
+                    vineta = false;
+                }
+                buf.push_str(t);
+            }
+            Paso::Cierre => salto_de_linea(&mut buf),
+            Paso::Elemento(el) => {
+                let nombre = el.value().name();
+                match nombre {
+                    "br" => {
+                        buf.push('\n');
+                        continue;
+                    }
+                    "td" | "th" => buf.push(' '),
+                    _ => {}
+                }
+                if ETIQUETAS_BLOQUE.contains(&nombre) {
+                    salto_de_linea(&mut buf);
+                    if nombre == "li" {
+                        vineta = true;
+                    }
+                    pila.push(Paso::Cierre);
+                }
+                for hijo in el.children().rev() {
+                    if let Some(sub) = ElementRef::wrap(hijo) {
+                        pila.push(Paso::Elemento(sub));
+                    } else if let Node::Text(t) = hijo.value() {
+                        pila.push(Paso::Texto(t));
+                    }
+                }
+            }
+        }
+    }
+
+    let mut lineas: Vec<String> = Vec::new();
+    for linea in buf.lines() {
+        let linea = linea.split_whitespace().collect::<Vec<_>>().join(" ");
+        if linea.is_empty() && lineas.last().is_none_or(|l| l.is_empty()) {
+            continue;
+        }
+        lineas.push(linea);
+    }
+    lineas.join("\n").trim().to_string()
+}
+
+fn salto_de_linea(buf: &mut String) {
+    buf.truncate(buf.trim_end_matches([' ', '\t']).len());
+    if !buf.is_empty() && !buf.ends_with('\n') {
+        buf.push('\n');
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn html_a_texto_bloques_y_entidades() {
+        let t = html_a_texto(
+            "<p>Hola&nbsp;mundo<br />linea 2</p><p></p><p></p><ul><li>a &amp; b</li></ul>",
+        );
+        assert_eq!(t, "Hola mundo\nlinea 2\n- a & b");
+    }
+
+    #[test]
+    fn html_a_texto_br_mayuscula_y_atributos() {
+        assert_eq!(html_a_texto("a<BR>b"), "a\nb");
+        assert_eq!(html_a_texto("<p class=\"x\">uno</p><P ID=y>dos</P>"), "uno\ndos");
+    }
+
+    #[test]
+    fn html_a_texto_tablas() {
+        let t = html_a_texto("<table><tr><td>a</td><td>b</td></tr><tr><td>c</td></tr></table>");
+        assert_eq!(t, "a b\nc");
+    }
+
+    #[test]
+    fn html_a_texto_titulos_y_entidades() {
+        assert_eq!(html_a_texto("<h5>Titulo</h5>texto"), "Titulo\ntexto");
+        assert_eq!(html_a_texto("a&nbsp;&nbsp;b &amp; c"), "a b & c");
+    }
+
+    #[test]
+    fn html_a_texto_listas() {
+        assert_eq!(
+            html_a_texto("<ul><li>a</li><li>b</li></ul><ol><li><p>c</p></li></ol>"),
+            "- a\n- b\n- c"
+        );
+        assert_eq!(html_a_texto("<ul><li></li><li>x</li></ul>"), "- x");
+    }
+
+    #[test]
+    fn html_a_texto_colapsa_lineas_vacias() {
+        assert_eq!(html_a_texto("a<br><br><br>b"), "a\n\nb");
+        assert_eq!(html_a_texto("  <p> </p>\n<div>\n x  y \n</div> "), "x y");
+    }
+
+    #[tokio::test]
+    async fn detalle_reintentable_distingue_red_de_otros_errores() {
+        let caido = reqwest::Client::builder()
+            .no_proxy()
+            .build()
+            .unwrap()
+            .get("http://127.0.0.1:1/")
+            .send()
+            .await
+            .unwrap_err();
+        assert!(detalle_reintentable(&anyhow::Error::from(caido)));
+        assert!(!detalle_reintentable(&anyhow::anyhow!("detalle sin descripcion")));
     }
 }

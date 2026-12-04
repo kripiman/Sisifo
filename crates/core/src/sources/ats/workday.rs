@@ -1,0 +1,683 @@
+use std::collections::HashSet;
+
+use anyhow::{Context, Result, anyhow, bail};
+use chrono::{Duration, Local, NaiveDate};
+use serde_json::{Value, json};
+
+use crate::filter::normalizar_empresa;
+use crate::model::Listing;
+use crate::sources::{
+    Cosecha, MAX_DESC_CHARS, MAX_TITLE_CHARS, SearchQuery, detalle_reintentable, html_a_texto,
+    truncate_chars,
+};
+
+const SUFIJO_HOST: &str = ".myworkdayjobs.com";
+const DEFAULT_QUERY: &str = "soporte ti";
+const PAIS: &str = "Chile";
+const PAGE_SIZE: usize = 20;
+const MAX_PAGES: usize = 3;
+const MAX_NEW: usize = 40;
+const MAX_ERR_BODY_CHARS: usize = 300;
+
+#[derive(Debug, PartialEq)]
+pub struct Portal {
+    pub host: String,
+    pub tenant: String,
+    pub site: String,
+    pub locale: Option<String>,
+}
+
+impl Portal {
+    fn api(&self) -> String {
+        format!(
+            "https://{}/wday/cxs/{}/{}",
+            self.host, self.tenant, self.site
+        )
+    }
+
+    fn url_aviso(&self, external_path: &str) -> String {
+        match &self.locale {
+            Some(l) => format!("https://{}/{l}/{}{external_path}", self.host, self.site),
+            None => format!("https://{}/{}{external_path}", self.host, self.site),
+        }
+    }
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Aviso {
+    pub title: String,
+    pub external_path: String,
+    pub posted_on: Option<String>,
+}
+
+/// `Sin`: el portal no ofrece facet de pais (se asume local). `SinChile`: lo ofrece pero sin Chile.
+#[derive(Debug, PartialEq)]
+pub enum FacetPais {
+    Sin,
+    SinChile,
+    Id(String),
+}
+
+pub fn es_workday(url: &reqwest::Url) -> bool {
+    url.host_str()
+        .is_some_and(|h| h.to_ascii_lowercase().ends_with(SUFIJO_HOST))
+}
+
+pub async fn fetch(
+    portal: &str,
+    q: &SearchQuery,
+    http: &reqwest::Client,
+    known: &HashSet<String>,
+) -> Result<Cosecha> {
+    let portal = parse_portal(portal)?;
+    let hoy = Local::now().date_naive();
+
+    // El id del pais cambia por tenant y no se puede fijar: se descubre en el portal.
+    let descubrimiento = buscar(http, &portal, &json!({}), "", 1, 0).await?;
+    let facets = match parse_facet_pais(&descubrimiento)? {
+        FacetPais::SinChile => return Ok(Cosecha::default()),
+        FacetPais::Sin => json!({}),
+        FacetPais::Id(id) => json!({ "locationCountry": [id] }),
+    };
+
+    let queries: Vec<&str> = q
+        .queries
+        .iter()
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .collect();
+    let queries = if queries.is_empty() {
+        vec![DEFAULT_QUERY]
+    } else {
+        queries
+    };
+
+    let mut seen = HashSet::new();
+    let mut listings = Vec::new();
+    let mut conocidas = Vec::new();
+
+    'queries: for query in queries {
+        for p in 0..MAX_PAGES {
+            let (avisos, n) = match buscar_avisos(http, &portal, &facets, query, p * PAGE_SIZE).await
+            {
+                Ok(res) => res,
+                Err(err) => {
+                    eprintln!(
+                        "workday: {}: busqueda {query:?} pagina {p}: {err:#}",
+                        portal.host
+                    );
+                    break;
+                }
+            };
+
+            for aviso in avisos {
+                let mut listing = nuevo(&portal, &aviso, hoy);
+                if !seen.insert(listing.url.clone()) {
+                    continue;
+                }
+                if known.contains(&listing.url) {
+                    conocidas.push(listing.url);
+                    continue;
+                }
+
+                let res = fetch_detalle(http, &portal, &aviso.external_path)
+                    .await
+                    .and_then(|d| aplicar_detalle(&mut listing, &d));
+                if let Err(err) = res {
+                    if detalle_reintentable(&err) {
+                        eprintln!(
+                            "workday: {}: detalle caido, se reintenta: {err}",
+                            listing.url
+                        );
+                        continue;
+                    }
+                    eprintln!("workday: {}: {err}", listing.url);
+                }
+                listings.push(listing);
+                if listings.len() >= MAX_NEW {
+                    break 'queries;
+                }
+            }
+
+            // Workday devuelve `total` 0 desde la segunda pagina: solo sirve la pagina corta.
+            if n < PAGE_SIZE {
+                break;
+            }
+        }
+    }
+
+    Ok(Cosecha {
+        ofertas: listings,
+        conocidas,
+    })
+}
+
+async fn buscar_avisos(
+    http: &reqwest::Client,
+    portal: &Portal,
+    facets: &Value,
+    query: &str,
+    offset: usize,
+) -> Result<(Vec<Aviso>, usize)> {
+    let body = buscar(http, portal, facets, query, PAGE_SIZE, offset).await?;
+    parse_busqueda(&body)
+}
+
+async fn buscar(
+    http: &reqwest::Client,
+    portal: &Portal,
+    facets: &Value,
+    query: &str,
+    limit: usize,
+    offset: usize,
+) -> Result<String> {
+    let resp = http
+        .post(format!("{}/jobs", portal.api()))
+        .header("Accept-Language", "en-US")
+        .json(&json!({
+            "appliedFacets": facets,
+            "limit": limit,
+            "offset": offset,
+            "searchText": query,
+        }))
+        .send()
+        .await?;
+    let status = resp.status();
+    let body = resp.text().await?;
+    if !status.is_success() {
+        bail!(
+            "workday: {}: HTTP {status}: {}",
+            portal.host,
+            truncate_chars(&body, MAX_ERR_BODY_CHARS)
+        );
+    }
+    Ok(body)
+}
+
+async fn fetch_detalle(
+    http: &reqwest::Client,
+    portal: &Portal,
+    external_path: &str,
+) -> Result<Value> {
+    let detalle = http
+        .get(format!("{}{external_path}", portal.api()))
+        .header("Accept-Language", "en-US")
+        .send()
+        .await?
+        .error_for_status()?
+        .json::<Value>()
+        .await?;
+    Ok(detalle)
+}
+
+pub fn parse_portal(portal: &str) -> Result<Portal> {
+    let url = reqwest::Url::parse(portal)
+        .with_context(|| format!("workday: portal invalido: {portal}"))?;
+    if !matches!(url.scheme(), "http" | "https") {
+        bail!("workday: esquema no soportado: {portal}");
+    }
+    if !es_workday(&url) {
+        bail!("workday: host no es myworkdayjobs.com: {portal}");
+    }
+    let host = url.host_str().unwrap_or_default().to_ascii_lowercase();
+    let tenant = host.split('.').next().unwrap_or_default().to_string();
+    if tenant.is_empty() {
+        bail!("workday: portal sin tenant: {portal}");
+    }
+
+    let mut segs = url
+        .path_segments()
+        .into_iter()
+        .flatten()
+        .filter(|s| !s.is_empty());
+    let primero = segs.next();
+    let locale = primero.filter(|s| es_locale(s)).map(str::to_string);
+    let site = if locale.is_some() {
+        segs.next()
+    } else {
+        primero
+    }
+    .ok_or_else(|| anyhow!("workday: portal sin site: {portal}"))?
+    .to_string();
+
+    Ok(Portal {
+        host,
+        tenant,
+        site,
+        locale,
+    })
+}
+
+fn es_locale(seg: &str) -> bool {
+    let b = seg.as_bytes();
+    b.len() == 5
+        && b[2] == b'-'
+        && b[..2].iter().all(u8::is_ascii_alphabetic)
+        && b[3..].iter().all(u8::is_ascii_alphabetic)
+}
+
+/// Devuelve los avisos validos y el largo del arreglo crudo `jobPostings`: el corte de
+/// paginacion depende de lo que trajo la pagina, no de lo que sobrevivio al filtro.
+pub fn parse_busqueda(json: &str) -> Result<(Vec<Aviso>, usize)> {
+    let value: Value = serde_json::from_str(json).context("workday: json invalido")?;
+    let items = value
+        .get("jobPostings")
+        .and_then(Value::as_array)
+        .ok_or_else(|| anyhow!("workday: respuesta sin arreglo jobPostings"))?;
+
+    let avisos = items
+        .iter()
+        .filter_map(|item| {
+            let external_path = str_field(item, "externalPath")?;
+            if !external_path_valido(&external_path) {
+                eprintln!("workday: externalPath ignorado: {external_path:?}");
+                return None;
+            }
+            Some(Aviso {
+                title: truncate_chars(&str_field(item, "title")?, MAX_TITLE_CHARS),
+                external_path,
+                posted_on: str_field(item, "postedOn"),
+            })
+        })
+        .collect();
+    Ok((avisos, items.len()))
+}
+
+fn external_path_valido(path: &str) -> bool {
+    path.starts_with("/job/") && !path.contains("..") && !path.contains(['?', '#', '\\'])
+}
+
+fn parse_facet_pais(json: &str) -> Result<FacetPais> {
+    let value: Value = serde_json::from_str(json).context("workday: json invalido")?;
+    let facets = value
+        .get("facets")
+        .ok_or_else(|| anyhow!("workday: respuesta sin facets"))?;
+
+    let Some(paises) = buscar_facet(facets, "locationCountry") else {
+        return Ok(FacetPais::Sin);
+    };
+    let id = paises
+        .get("values")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find(|v| {
+            v.get("descriptor")
+                .and_then(Value::as_str)
+                .is_some_and(|d| d.eq_ignore_ascii_case(PAIS))
+        })
+        .and_then(|v| str_field(v, "id"));
+    Ok(id.map_or(FacetPais::SinChile, FacetPais::Id))
+}
+
+/// El facet de pais va anidado en `locationMainGroup` o suelto, segun el tenant.
+fn buscar_facet<'a>(facets: &'a Value, param: &str) -> Option<&'a Value> {
+    facets.as_array()?.iter().find_map(|f| {
+        if f.get("facetParameter").and_then(Value::as_str) == Some(param) {
+            Some(f)
+        } else {
+            f.get("values").and_then(|vs| buscar_facet(vs, param))
+        }
+    })
+}
+
+/// Id de requisicion: lo que sigue al ultimo `_` del ultimo segmento, o el segmento completo.
+fn id_requisicion(external_path: &str) -> String {
+    let segmento = external_path
+        .trim_end_matches('/')
+        .rsplit('/')
+        .next()
+        .unwrap_or_default();
+    match segmento.rsplit_once('_') {
+        Some((_, id)) if !id.is_empty() => id,
+        _ => segmento,
+    }
+    .to_string()
+}
+
+fn nuevo(portal: &Portal, aviso: &Aviso, hoy: NaiveDate) -> Listing {
+    Listing {
+        source: format!("ats:{}", portal.host),
+        source_job_id: id_requisicion(&aviso.external_path),
+        url: portal.url_aviso(&aviso.external_path),
+        is_original: true,
+        title: aviso.title.clone(),
+        company: normalizar_empresa(Some(portal.tenant.clone())),
+        posted_at: aviso
+            .posted_on
+            .as_deref()
+            .and_then(|t| posted_relativo(t, hoy)),
+        ..Listing::default()
+    }
+}
+
+pub fn aplicar_detalle(listing: &mut Listing, detalle: &Value) -> Result<()> {
+    let info = detalle
+        .get("jobPostingInfo")
+        .ok_or_else(|| anyhow!("workday: detalle sin jobPostingInfo"))?;
+
+    if let Some(html) = info.get("jobDescription").and_then(Value::as_str) {
+        listing.description = truncate_chars(&html_a_texto(html), MAX_DESC_CHARS);
+    }
+    if let Some(nombre) = detalle
+        .get("hiringOrganization")
+        .and_then(|o| str_field(o, "name"))
+    {
+        listing.company = normalizar_empresa(Some(limpiar_empresa(&nombre).to_string()));
+    }
+    listing.city = ciudad(info);
+    if let Some(fecha) = str_field(info, "startDate") {
+        listing.posted_at = Some(fecha);
+    }
+    if let Some(fecha) = str_field(info, "endDate") {
+        listing.expires_at = Some(fecha);
+    }
+    listing.modality = str_field(info, "remoteType").and_then(|t| modalidad(&t));
+
+    let mut raw = detalle.clone();
+    if let Some(o) = raw.as_object_mut() {
+        o.remove("similarJobs");
+    }
+    if let Some(info) = raw.get_mut("jobPostingInfo").and_then(Value::as_object_mut) {
+        info.remove("jobDescription");
+    }
+    listing.raw_json = serde_json::to_string(&raw).unwrap_or_default();
+    Ok(())
+}
+
+/// Con varias sedes `location` dice "2 Locations": se usa la sede principal.
+fn ciudad(info: &Value) -> Option<String> {
+    let location = str_field(info, "location")?;
+    if !location.to_ascii_lowercase().ends_with("locations") {
+        return Some(location);
+    }
+    let principal = info
+        .get("jobRequisitionLocation")
+        .and_then(|l| str_field(l, "descriptor"))?;
+    let ciudad = principal.split(',').next()?.trim();
+    (!ciudad.is_empty()).then(|| ciudad.to_string())
+}
+
+/// Workday antepone el codigo de la sociedad: "1600 Accenture Chile Asesorias Company".
+fn limpiar_empresa(nombre: &str) -> &str {
+    match nombre.split_once(' ') {
+        Some((cod, resto))
+            if !cod.is_empty()
+                && cod.bytes().all(|b| b.is_ascii_digit())
+                && !resto.trim().is_empty() =>
+        {
+            resto.trim()
+        }
+        _ => nombre.trim(),
+    }
+}
+
+fn modalidad(raw: &str) -> Option<String> {
+    let t = raw.to_ascii_lowercase();
+    let m = if t.contains("remot") {
+        "remoto"
+    } else if t.contains("hybrid") || t.contains("hibrid") {
+        "hibrido"
+    } else if t.contains("on-site") || t.contains("onsite") || t.contains("presencial") {
+        "presencial"
+    } else {
+        return None;
+    };
+    Some(m.to_string())
+}
+
+/// "Posted 3 Days Ago" -> fecha. "Posted 30+ Days Ago" solo da una cota inferior: queda sin fecha.
+fn posted_relativo(texto: &str, hoy: NaiveDate) -> Option<String> {
+    let t = texto.to_ascii_lowercase();
+    let dias = if t.contains("today") {
+        0
+    } else if t.contains("yesterday") {
+        1
+    } else if t.contains('+') || !t.contains("day") {
+        return None;
+    } else {
+        t.split(|c: char| !c.is_ascii_digit())
+            .find(|s| !s.is_empty())?
+            .parse::<i64>()
+            .ok()?
+    };
+    Some((hoy - Duration::days(dias)).format("%Y-%m-%d").to_string())
+}
+
+fn str_field(v: &Value, key: &str) -> Option<String> {
+    v.get(key)
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const BUSQUEDA: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/fixtures/workday_busqueda.json"
+    ));
+    const DETALLE: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/fixtures/workday_detalle.json"
+    ));
+
+    fn hoy() -> NaiveDate {
+        NaiveDate::from_ymd_opt(2026, 12, 4).unwrap()
+    }
+
+    fn portal() -> Portal {
+        parse_portal("https://accenture.wd103.myworkdayjobs.com/AccentureCareers").unwrap()
+    }
+
+    #[test]
+    fn parse_portal_sin_y_con_locale() {
+        let p = portal();
+        assert_eq!(p.host, "accenture.wd103.myworkdayjobs.com");
+        assert_eq!(p.tenant, "accenture");
+        assert_eq!(p.site, "AccentureCareers");
+        assert_eq!(p.locale, None);
+
+        let p =
+            parse_portal("https://accenture.wd103.myworkdayjobs.com/es-ES/AccentureCareers/job/x")
+                .unwrap();
+        assert_eq!(p.site, "AccentureCareers");
+        assert_eq!(p.locale.as_deref(), Some("es-ES"));
+        assert_eq!(
+            p.url_aviso("/job/Santiago/X_1"),
+            "https://accenture.wd103.myworkdayjobs.com/es-ES/AccentureCareers/job/Santiago/X_1"
+        );
+        assert_eq!(
+            p.api(),
+            "https://accenture.wd103.myworkdayjobs.com/wday/cxs/accenture/AccentureCareers"
+        );
+    }
+
+    #[test]
+    fn parse_portal_rechaza_invalidos() {
+        assert!(parse_portal("https://example.com/site").is_err());
+        assert!(parse_portal("https://acme.wd1.myworkdayjobs.com/").is_err());
+        assert!(parse_portal("https://acme.wd1.myworkdayjobs.com/en-US").is_err());
+        assert!(parse_portal("no es url").is_err());
+    }
+
+    #[test]
+    fn parse_portal_exige_url_completa_http() {
+        assert!(parse_portal("acme.wd1.myworkdayjobs.com/site").is_err());
+        assert!(parse_portal("ftp://acme.wd1.myworkdayjobs.com/site").is_err());
+    }
+
+    #[test]
+    fn es_workday_por_host() {
+        let u = |s: &str| reqwest::Url::parse(s).unwrap();
+        assert!(es_workday(&u("https://acme.wd5.myworkdayjobs.com/x")));
+        assert!(!es_workday(&u("https://myworkdayjobs.com.evil.cl/x")));
+        assert!(!es_workday(&u("https://acme.cl/x")));
+    }
+
+    #[test]
+    fn parse_busqueda_fixture() {
+        let (avisos, crudos) = parse_busqueda(BUSQUEDA).unwrap();
+        assert_eq!(avisos.len(), 3);
+        assert_eq!(crudos, 3);
+        assert_eq!(avisos[0].title, "Soporte técnico terreno N1 - Andina");
+        assert_eq!(
+            avisos[0].external_path,
+            "/job/Santiago/Soporte-tcnico-terreno-N1---Andina_14927106"
+        );
+        assert_eq!(avisos[0].posted_on.as_deref(), Some("Posted 15 Days Ago"));
+        assert!(parse_busqueda("{}").is_err());
+        assert!(parse_busqueda("<html>").is_err());
+    }
+
+    #[test]
+    fn parse_busqueda_descarta_rutas_peligrosas_pero_cuenta_crudos() {
+        let json = json!({
+            "jobPostings": [
+                { "title": "ok", "externalPath": "/job/Santiago/X_1" },
+                { "title": "abs", "externalPath": "https://evil.com/job/x" },
+                { "title": "sin prefijo", "externalPath": "/otra/x_2" },
+                { "title": "punto", "externalPath": "/job/../admin_3" },
+                { "title": "query", "externalPath": "/job/x_4?a=1" },
+                { "title": "frag", "externalPath": "/job/x_5#a" },
+                { "title": "barra", "externalPath": "/job/x\\y_6" },
+                { "title": "sin ruta" }
+            ]
+        })
+        .to_string();
+        let (avisos, crudos) = parse_busqueda(&json).unwrap();
+        assert_eq!(crudos, 8);
+        assert_eq!(avisos.len(), 1);
+        assert_eq!(avisos[0].external_path, "/job/Santiago/X_1");
+    }
+
+    #[test]
+    fn id_requisicion_casos() {
+        assert_eq!(id_requisicion("/job/Santiago/Soporte---Andina_14927106"), "14927106");
+        assert_eq!(id_requisicion("/job/Santiago/Tcnico_R00339436"), "R00339436");
+        assert_eq!(id_requisicion("/job/Santiago/sin-guion"), "sin-guion");
+        assert_eq!(id_requisicion("/job/Santiago/X_1/"), "1");
+        assert_eq!(id_requisicion("/job/Santiago/X_"), "X_");
+    }
+
+    #[test]
+    fn nuevo_arma_url_e_id() {
+        let (avisos, _) = parse_busqueda(BUSQUEDA).unwrap();
+        let l = nuevo(&portal(), &avisos[0], hoy());
+        assert_eq!(l.source, "ats:accenture.wd103.myworkdayjobs.com");
+        assert_eq!(l.source_job_id, "14927106");
+        assert_eq!(
+            l.url,
+            "https://accenture.wd103.myworkdayjobs.com/AccentureCareers/job/Santiago/Soporte-tcnico-terreno-N1---Andina_14927106"
+        );
+        assert_eq!(l.company.as_deref(), Some("accenture"));
+        assert_eq!(l.posted_at.as_deref(), Some("2026-11-19"));
+        assert_eq!(nuevo(&portal(), &avisos[1], hoy()).posted_at, None);
+    }
+
+    #[test]
+    fn facet_pais_chile_sin_chile_y_sin_facet() {
+        assert_eq!(
+            parse_facet_pais(BUSQUEDA).unwrap(),
+            FacetPais::Id("53fe09ef12b9408682a1d2439823f2e0".to_string())
+        );
+
+        let sin_chile = r#"{"facets":[{"facetParameter":"locationCountry","values":[{"descriptor":"Peru","id":"a"}]}]}"#;
+        assert_eq!(parse_facet_pais(sin_chile).unwrap(), FacetPais::SinChile);
+
+        let sin = r#"{"facets":[{"facetParameter":"timeType","values":[]}]}"#;
+        assert_eq!(parse_facet_pais(sin).unwrap(), FacetPais::Sin);
+        assert!(parse_facet_pais("{}").is_err());
+    }
+
+    #[test]
+    fn aplicar_detalle_fixture() {
+        let (avisos, _) = parse_busqueda(BUSQUEDA).unwrap();
+        let mut l = nuevo(&portal(), &avisos[0], hoy());
+        let detalle: Value = serde_json::from_str(DETALLE).unwrap();
+        aplicar_detalle(&mut l, &detalle).unwrap();
+
+        assert_eq!(l.source_job_id, "14927106");
+        assert_eq!(
+            l.company.as_deref(),
+            Some("Accenture Chile Asesorias Company")
+        );
+        assert_eq!(l.city.as_deref(), Some("Santiago"));
+        assert_eq!(l.posted_at.as_deref(), Some("2026-11-19"));
+        assert_eq!(l.modality.as_deref(), Some("presencial"));
+        assert!(
+            l.description
+                .starts_with("Formación Académica:\nTécnico titulado")
+        );
+        assert!(l.description.contains("Licencia de conducir clase B"));
+        assert!(!l.description.contains('<'));
+        assert!(l.description.chars().count() <= MAX_DESC_CHARS);
+        assert!(l.raw_json.contains("14927106"));
+        assert!(!l.raw_json.contains("Formación Académica"));
+    }
+
+    #[test]
+    fn aplicar_detalle_no_cambia_id() {
+        let mut l = Listing {
+            source_job_id: "14927106".to_string(),
+            ..Listing::default()
+        };
+        aplicar_detalle(&mut l, &json!({ "jobPostingInfo": { "jobReqId": "R99" } })).unwrap();
+        assert_eq!(l.source_job_id, "14927106");
+    }
+
+    #[test]
+    fn aplicar_detalle_sin_info_falla() {
+        let mut l = Listing::default();
+        assert!(aplicar_detalle(&mut l, &json!({})).is_err());
+    }
+
+    #[test]
+    fn ciudad_con_varias_sedes() {
+        let info = json!({
+            "location": "2 Locations",
+            "jobRequisitionLocation": { "descriptor": "Valparaiso, Centro" }
+        });
+        assert_eq!(ciudad(&info).as_deref(), Some("Valparaiso"));
+        assert_eq!(
+            ciudad(&json!({ "location": "Santiago" })).as_deref(),
+            Some("Santiago")
+        );
+    }
+
+    #[test]
+    fn posted_relativo_casos() {
+        assert_eq!(
+            posted_relativo("Posted Today", hoy()).as_deref(),
+            Some("2026-12-04")
+        );
+        assert_eq!(
+            posted_relativo("Posted Yesterday", hoy()).as_deref(),
+            Some("2026-12-03")
+        );
+        assert_eq!(
+            posted_relativo("Posted 3 Days Ago", hoy()).as_deref(),
+            Some("2026-12-01")
+        );
+        assert_eq!(posted_relativo("Posted 30+ Days Ago", hoy()), None);
+        assert_eq!(posted_relativo("Publicado", hoy()), None);
+    }
+
+    #[test]
+    fn modalidad_casos() {
+        assert_eq!(modalidad("Remote").as_deref(), Some("remoto"));
+        assert_eq!(modalidad("Hybrid").as_deref(), Some("hibrido"));
+        assert_eq!(modalidad("On-Site").as_deref(), Some("presencial"));
+        assert_eq!(modalidad("Flex"), None);
+    }
+
+    #[test]
+    fn limpiar_empresa_quita_codigo() {
+        assert_eq!(limpiar_empresa("1600 Accenture Chile"), "Accenture Chile");
+        assert_eq!(limpiar_empresa("3M Chile"), "3M Chile");
+        assert_eq!(limpiar_empresa("1600"), "1600");
+    }
+}

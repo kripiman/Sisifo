@@ -36,11 +36,14 @@ pub fn normalize(s: &str) -> String {
 
 pub const SIN_EMPRESA: &str = "sin-empresa:";
 
-/// Vacio o "Confidencial" no identifica a la empresa: se guarda como `None`.
+fn sin_identidad(norm: &str) -> bool {
+    matches!(norm, "" | "confidencial" | "empresa confidencial")
+}
+
+/// Vacio, "Confidencial" o "Empresa confidencial" no identifica a la empresa: se guarda como `None`.
 pub fn normalizar_empresa(empresa: Option<String>) -> Option<String> {
     let empresa = empresa?.trim().to_string();
-    let norm = normalize(&empresa);
-    (!norm.is_empty() && norm != "confidencial").then_some(empresa)
+    (!sin_identidad(&normalize(&empresa))).then_some(empresa)
 }
 
 /// `lista` guarda nombres ya normalizados. Sin empresa identificable nunca esta en una lista.
@@ -48,16 +51,16 @@ pub fn en_lista(l: &Listing, lista: &HashSet<String>) -> bool {
     empresa_norm(l.company.as_deref()).is_some_and(|c| lista.contains(&c))
 }
 
-/// Nombre normalizado para comparar empresas; `None` si vacio o "Confidencial".
+/// Nombre normalizado para comparar empresas; `None` si vacio o confidencial.
 pub fn empresa_norm(empresa: Option<&str>) -> Option<String> {
     let norm = normalize(empresa?);
-    (!norm.is_empty() && norm != "confidencial").then_some(norm)
+    (!sin_identidad(&norm)).then_some(norm)
 }
 
 /// Sin empresa no hay forma de saber si dos avisos son el mismo: cada uno queda en su grupo.
 pub fn group_key(l: &Listing) -> String {
     let empresa = normalize(l.company.as_deref().unwrap_or(""));
-    if empresa.is_empty() || empresa == "confidencial" {
+    if sin_identidad(&empresa) {
         return format!("{SIN_EMPRESA}{}:{}", l.source, l.source_job_id);
     }
     let loc = l
@@ -807,7 +810,13 @@ mod tests {
 
     #[test]
     fn normalizar_empresa_descarta_vacias_y_confidencial() {
-        for vacia in [Some(" Confidencial "), Some("CONFIDENCIAL"), Some(""), None] {
+        for vacia in [
+            Some(" Confidencial "),
+            Some("CONFIDENCIAL"),
+            Some("Empresa Confidencial"),
+            Some(""),
+            None,
+        ] {
             assert_eq!(normalizar_empresa(vacia.map(str::to_string)), None);
         }
         assert_eq!(
@@ -833,6 +842,13 @@ mod tests {
         assert_ne!(ka, kb);
         assert!(ka.starts_with(SIN_EMPRESA));
         assert!(kb.starts_with(SIN_EMPRESA));
+
+        let anonima = Listing {
+            company: Some("Empresa Confidencial".to_string()),
+            ..a.clone()
+        };
+        assert!(group_key(&anonima).starts_with(SIN_EMPRESA));
+        assert_eq!(empresa_norm(Some("Empresa Confidencial")), None);
 
         let con_empresa = Listing {
             company: Some("Minera Ñandú".to_string()),

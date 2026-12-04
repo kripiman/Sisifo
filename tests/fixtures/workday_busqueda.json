@@ -1,0 +1,61 @@
+{
+ "total": 24,
+ "jobPostings": [
+  {
+   "title": "Soporte técnico terreno N1 - Andina",
+   "externalPath": "/job/Santiago/Soporte-tcnico-terreno-N1---Andina_14927106",
+   "postedOn": "Posted 15 Days Ago",
+   "bulletFields": [
+    "14927106",
+    "Santiago"
+   ]
+  },
+  {
+   "title": "Técnico Soporte Terreno Nivel 2 - Región Antofagasta & Atacama",
+   "externalPath": "/job/Santiago/Tcnico-Soporte-Terreno-Nivel-2---Regin-Antofagasta---Atacama_R00339436",
+   "postedOn": "Posted 30+ Days Ago",
+   "bulletFields": [
+    "R00339436",
+    "Santiago"
+   ]
+  },
+  {
+   "title": "Técnico Soporte Terreno Nivel 2 (Polifuncional) Chuquicamata Subterraneo",
+   "externalPath": "/job/Santiago/Tcnico-Soporte-Terreno-Nivel-2--Polifuncional--Chuquicamata-Subterraneo_14865110",
+   "postedOn": "Posted 30+ Days Ago",
+   "bulletFields": [
+    "14865110",
+    "Santiago"
+   ]
+  }
+ ],
+ "facets": [
+  {
+   "facetParameter": "locationMainGroup",
+   "values": [
+    {
+     "facetParameter": "locationCountry",
+     "descriptor": "Country",
+     "values": [
+      {
+       "descriptor": "Argentina",
+       "id": "e42ad5eac46d4cc9b367ceaef42577c5",
+       "count": 24
+      },
+      {
+       "descriptor": "Chile",
+       "id": "53fe09ef12b9408682a1d2439823f2e0",
+       "count": 24
+      },
+      {
+       "descriptor": "Colombia",
+       "id": "e8106cd6a3534f2dba6fdee2d41db89d",
+       "count": 31
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "userAuthenticated": false
+}
