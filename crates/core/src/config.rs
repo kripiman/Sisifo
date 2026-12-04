@@ -13,6 +13,7 @@ pub struct Profile {
 pub struct Config {
     pub db_path: String,
     pub http_bind: String,
+    pub allowed_hosts: Vec<String>,
     pub profiles: Vec<Profile>,
     pub include_keywords: Vec<String>,
     pub exclude_keywords: Vec<String>,
@@ -68,9 +69,16 @@ impl Config {
             }
         };
 
+        let allowed_hosts = env_list("ALLOWED_HOSTS")
+            .into_iter()
+            .map(|h| h.trim_end_matches('.').to_lowercase())
+            .filter(|h| !h.is_empty())
+            .collect();
+
         Ok(Config {
             db_path: env_opt("DB_PATH").unwrap_or_else(|| "./data/radar.db".to_string()),
             http_bind: env_opt("HTTP_BIND").unwrap_or_else(|| "127.0.0.1:8787".to_string()),
+            allowed_hosts,
             profiles,
             include_keywords: env_list("INCLUDE_KEYWORDS"),
             exclude_keywords: env_list("EXCLUDE_KEYWORDS"),

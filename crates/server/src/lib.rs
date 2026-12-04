@@ -4,7 +4,8 @@ use anyhow::anyhow;
 use axum::body::Bytes;
 use axum::extract::rejection::{PathRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
-use axum::http::{HeaderValue, StatusCode, Uri, header};
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, header};
+use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -26,17 +27,100 @@ const MAX_LOG_LINES: usize = 60;
 #[folder = "../../web/build"]
 struct Assets;
 
+struct HostsPermitidos {
+    exactos: Vec<String>,
+    cualquier_puerto: Vec<String>,
+}
+
+impl HostsPermitidos {
+    fn desde_config(cfg: &Config) -> Self {
+        let mut exactos = Vec::new();
+        let mut cualquier_puerto = Vec::new();
+
+        let bind = cfg.http_bind.trim().to_lowercase();
+        if !bind.is_empty() {
+            exactos.push(bind.clone());
+        }
+        if let Some((_, puerto)) = bind.rsplit_once(':')
+            && !puerto.is_empty()
+            && puerto.bytes().all(|b| b.is_ascii_digit())
+        {
+            for cand in [format!("127.0.0.1:{puerto}"), format!("localhost:{puerto}")] {
+                if !exactos.contains(&cand) {
+                    exactos.push(cand);
+                }
+            }
+        }
+
+        for raw in &cfg.allowed_hosts {
+            let item = raw.trim().trim_end_matches('.').to_lowercase();
+            if item.is_empty() {
+                continue;
+            }
+            if let Some((host, puerto)) = item.rsplit_once(':')
+                && !puerto.is_empty()
+                && puerto.bytes().all(|b| b.is_ascii_digit())
+            {
+                let host = host.trim_end_matches('.');
+                if !host.is_empty() {
+                    let cand = format!("{host}:{puerto}");
+                    if !exactos.contains(&cand) {
+                        exactos.push(cand);
+                    }
+                }
+            } else if !cualquier_puerto.contains(&item) {
+                cualquier_puerto.push(item);
+            }
+        }
+
+        Self {
+            exactos,
+            cualquier_puerto,
+        }
+    }
+
+    fn permite(&self, autoridad: &str) -> bool {
+        if autoridad.is_empty()
+            || autoridad
+                .bytes()
+                .any(|b| b.is_ascii_whitespace() || matches!(b, b'/' | b'?' | b'#' | b'@' | b'\\'))
+        {
+            return false;
+        }
+        let norm = autoridad.trim_end_matches('.').to_lowercase();
+        if norm.is_empty() {
+            return false;
+        }
+        if let Some((h, p)) = norm.rsplit_once(':') {
+            if p.is_empty() || !p.bytes().all(|b| b.is_ascii_digit()) {
+                return false;
+            }
+            let host = h.trim_end_matches('.');
+            if host.is_empty() {
+                return false;
+            }
+            let canon = format!("{host}:{p}");
+            self.exactos.contains(&canon) || self.cualquier_puerto.iter().any(|c| c == host)
+        } else {
+            self.exactos.contains(&norm) || self.cualquier_puerto.contains(&norm)
+        }
+    }
+}
+
 #[derive(Clone)]
 pub struct AppState {
     cfg: Arc<Config>,
+    hosts: Arc<HostsPermitidos>,
     trabajo: Arc<Mutex<Option<Trabajo>>>,
     cancelar: Arc<Mutex<Option<oneshot::Sender<()>>>>,
 }
 
 impl AppState {
     fn new(cfg: Arc<Config>) -> Self {
+        let hosts = Arc::new(HostsPermitidos::desde_config(&cfg));
         Self {
             cfg,
+            hosts,
             trabajo: Arc::new(Mutex::new(None)),
             cancelar: Arc::new(Mutex::new(None)),
         }
@@ -72,6 +156,13 @@ impl ApiError {
         }
     }
 
+    fn forbidden(message: impl Into<String>) -> Self {
+        Self {
+            status: StatusCode::FORBIDDEN,
+            message: message.into(),
+        }
+    }
+
     fn not_found(message: impl Into<String>) -> Self {
         Self {
             status: StatusCode::NOT_FOUND,
@@ -82,6 +173,20 @@ impl ApiError {
     fn conflict(message: impl Into<String>) -> Self {
         Self {
             status: StatusCode::CONFLICT,
+            message: message.into(),
+        }
+    }
+
+    fn unsupported_media_type(message: impl Into<String>) -> Self {
+        Self {
+            status: StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            message: message.into(),
+        }
+    }
+
+    fn misdirected(message: impl Into<String>) -> Self {
+        Self {
+            status: StatusCode::MISDIRECTED_REQUEST,
             message: message.into(),
         }
     }
@@ -197,6 +302,7 @@ pub async fn serve(listener: tokio::net::TcpListener, cfg: Config) -> anyhow::Re
 }
 
 pub fn router(cfg: Arc<Config>) -> Router {
+    let state = AppState::new(cfg);
     Router::new()
         .route("/api/listings", get(list_listings))
         .route("/api/listings/{id}", get(get_listing))
@@ -210,7 +316,99 @@ pub fn router(cfg: Arc<Config>) -> Router {
         .route("/api/agentes/trabajo", get(get_agentes_trabajo))
         .route("/api/agentes/cancelar", post(post_agentes_cancelar))
         .fallback(static_handler)
-        .with_state(AppState::new(cfg))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            validar_origen,
+        ))
+        .with_state(state)
+}
+
+fn origen_permitido(raw: &str, hosts: &HostsPermitidos) -> bool {
+    let Some((esquema, autoridad)) = raw.trim().split_once("://") else {
+        return false;
+    };
+    if !esquema.eq_ignore_ascii_case("http") && !esquema.eq_ignore_ascii_case("https") {
+        return false;
+    }
+    hosts.permite(autoridad)
+}
+
+fn trae_cuerpo(headers: &HeaderMap) -> bool {
+    if headers.contains_key(header::TRANSFER_ENCODING) {
+        return true;
+    }
+    let mut lens = headers.get_all(header::CONTENT_LENGTH).iter();
+    match (lens.next(), lens.next()) {
+        (None, _) => false,
+        (Some(v), None) => v
+            .to_str()
+            .ok()
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .is_none_or(|n| n > 0),
+        (Some(_), Some(_)) => true,
+    }
+}
+
+fn es_json(headers: &HeaderMap) -> bool {
+    let mut cts = headers.get_all(header::CONTENT_TYPE).iter();
+    let (Some(val), None) = (cts.next(), cts.next()) else {
+        return false;
+    };
+    let Ok(s) = val.to_str() else {
+        return false;
+    };
+    s.split(';')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .eq_ignore_ascii_case("application/json")
+}
+
+async fn validar_origen(
+    State(state): State<AppState>,
+    req: axum::extract::Request,
+    next: Next,
+) -> Response {
+    let headers = req.headers();
+    let mut hosts = headers.get_all(header::HOST).iter();
+    let host_ok = match (hosts.next(), hosts.next()) {
+        (Some(v), None) => v.to_str().is_ok_and(|h| state.hosts.permite(h)),
+        _ => false,
+    };
+    if !host_ok {
+        return ApiError::misdirected("host no permitido").into_response();
+    }
+
+    if !matches!(req.method(), &Method::GET | &Method::HEAD | &Method::OPTIONS) {
+        for val in headers.get_all("sec-fetch-site") {
+            let Ok(s) = val.to_str() else {
+                return ApiError::forbidden("origen no permitido").into_response();
+            };
+            if s.trim().eq_ignore_ascii_case("cross-site") {
+                return ApiError::forbidden("origen no permitido").into_response();
+            }
+        }
+
+        let mut origins = headers.get_all(header::ORIGIN).iter();
+        match (origins.next(), origins.next()) {
+            (None, _) => {}
+            (Some(v), None) => {
+                if !v.to_str().is_ok_and(|o| origen_permitido(o, &state.hosts)) {
+                    return ApiError::forbidden("origen no permitido").into_response();
+                }
+            }
+            (Some(_), Some(_)) => {
+                return ApiError::forbidden("origen no permitido").into_response();
+            }
+        }
+
+        if *req.method() == Method::POST && trae_cuerpo(headers) && !es_json(headers) {
+            return ApiError::unsupported_media_type("content-type debe ser application/json")
+                .into_response();
+        }
+    }
+
+    next.run(req).await
 }
 
 fn resolver_query(cfg: &Config, profile: Option<&str>) -> Result<SearchQuery, ApiError> {
@@ -642,12 +840,17 @@ async fn static_handler(uri: Uri) -> Response {
 mod tests {
     use std::path::PathBuf;
 
+    use axum::body::{Body, to_bytes};
+    use axum::http::Request;
+    use tower::ServiceExt;
+
     use super::*;
 
     fn test_config(repo_dir: Option<PathBuf>) -> Config {
         Config {
             db_path: ":memory:".to_string(),
             http_bind: "127.0.0.1:0".to_string(),
+            allowed_hosts: Vec::new(),
             profiles: Vec::new(),
             include_keywords: Vec::new(),
             exclude_keywords: Vec::new(),
@@ -665,6 +868,201 @@ mod tests {
             agy_bin: "agy".to_string(),
             repo_dir,
         }
+    }
+
+    async fn enviar(req: Request<Body>) -> (StatusCode, serde_json::Value) {
+        let mut cfg = test_config(None);
+        cfg.http_bind = "127.0.0.1:8787".to_string();
+        cfg.allowed_hosts = vec!["pc.tailnet.ts.net".to_string()];
+        let resp = router(Arc::new(cfg)).oneshot(req).await.unwrap();
+        let status = resp.status();
+        let bytes = to_bytes(resp.into_body(), 64 * 1024).await.unwrap();
+        let json = serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null);
+        (status, json)
+    }
+
+    #[test]
+    fn hosts_permitidos_permite_casos() {
+        let mut cfg = test_config(None);
+        cfg.http_bind = "127.0.0.1:8787".to_string();
+        cfg.allowed_hosts = vec![
+            "pc.tailnet.ts.net".to_string(),
+            "extra.local:9000".to_string(),
+        ];
+        let hosts = HostsPermitidos::desde_config(&cfg);
+
+        assert!(hosts.permite("127.0.0.1:8787"));
+        assert!(hosts.permite("localhost:8787"));
+        assert!(hosts.permite("extra.local:9000"));
+        assert!(!hosts.permite("127.0.0.1:9999"));
+        assert!(!hosts.permite("127.0.0.1"));
+        assert!(!hosts.permite("extra.local"));
+        assert!(!hosts.permite("extra.local:8080"));
+
+        assert!(hosts.permite("pc.tailnet.ts.net"));
+        assert!(hosts.permite("pc.tailnet.ts.net:443"));
+        assert!(hosts.permite("pc.tailnet.ts.net:8443"));
+        assert!(!hosts.permite("otro.tailnet.ts.net"));
+        assert!(!hosts.permite("pc.tailnet.ts.net:invalido"));
+
+        assert!(hosts.permite("LOCALHOST:8787"));
+        assert!(hosts.permite("PC.TAILNET.TS.NET"));
+        assert!(hosts.permite("EXTRA.LOCAL:9000"));
+
+        assert!(hosts.permite("pc.tailnet.ts.net."));
+        assert!(hosts.permite("localhost.:8787"));
+        assert!(hosts.permite("pc.tailnet.ts.net.:443"));
+    }
+
+    #[tokio::test]
+    async fn middleware_seguridad_api() {
+        let (st, _) = enviar(
+            Request::builder()
+                .method("GET")
+                .uri("/api/sources")
+                .header(header::HOST, "127.0.0.1:8787")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+
+        let (st, _) = enviar(
+            Request::builder()
+                .method("GET")
+                .uri("/api/sources")
+                .header(header::HOST, "localhost:8787")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+
+        let (st, body) = enviar(
+            Request::builder()
+                .method("GET")
+                .uri("/api/sources")
+                .header(header::HOST, "evil.example:8787")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::MISDIRECTED_REQUEST);
+        assert_eq!(body["error"], "host no permitido");
+
+        let (st, body) = enviar(
+            Request::builder()
+                .method("GET")
+                .uri("/api/sources")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::MISDIRECTED_REQUEST);
+        assert_eq!(body["error"], "host no permitido");
+
+        let (st, _) = enviar(
+            Request::builder()
+                .method("GET")
+                .uri("/api/sources")
+                .header(header::HOST, "PC.tailnet.ts.net")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+
+        let (st, body) = enviar(
+            Request::builder()
+                .method("POST")
+                .uri("/api/agentes/cancelar")
+                .header(header::HOST, "127.0.0.1:8787")
+                .header(header::ORIGIN, "https://evil.example")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::FORBIDDEN);
+        assert_eq!(body["error"], "origen no permitido");
+
+        let (st, body) = enviar(
+            Request::builder()
+                .method("POST")
+                .uri("/api/agentes/cancelar")
+                .header(header::HOST, "127.0.0.1:8787")
+                .header(header::ORIGIN, "null")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::FORBIDDEN);
+        assert_eq!(body["error"], "origen no permitido");
+
+        let (st, body) = enviar(
+            Request::builder()
+                .method("POST")
+                .uri("/api/agentes/cancelar")
+                .header(header::HOST, "127.0.0.1:8787")
+                .header("sec-fetch-site", "cross-site")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::FORBIDDEN);
+        assert_eq!(body["error"], "origen no permitido");
+
+        let (st, body) = enviar(
+            Request::builder()
+                .method("POST")
+                .uri("/api/agentes/cancelar")
+                .header(header::HOST, "pc.tailnet.ts.net")
+                .header(header::ORIGIN, "https://pc.tailnet.ts.net")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::CONFLICT);
+        assert_eq!(body["error"], "no hay trabajo corriendo");
+
+        let (st, body) = enviar(
+            Request::builder()
+                .method("POST")
+                .uri("/api/agentes/cancelar")
+                .header(header::HOST, "127.0.0.1:8787")
+                .header(header::CONTENT_TYPE, "text/plain")
+                .header(header::CONTENT_LENGTH, "2")
+                .body(Body::from("{}"))
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::UNSUPPORTED_MEDIA_TYPE);
+        assert_eq!(body["error"], "content-type debe ser application/json");
+
+        let payload = r#"{"estado":"vista"}"#;
+        let (st, body) = enviar(
+            Request::builder()
+                .method("POST")
+                .uri("/api/listings/1/estado")
+                .header(header::HOST, "127.0.0.1:8787")
+                .header(header::CONTENT_TYPE, "application/json; charset=utf-8")
+                .header(header::CONTENT_LENGTH, payload.len().to_string())
+                .body(Body::from(payload))
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::NOT_FOUND);
+        assert_eq!(body["error"], "oferta no encontrada");
+
+        let (st, _) = enviar(
+            Request::builder()
+                .method("GET")
+                .uri("/")
+                .header(header::HOST, "evil.example:8787")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::MISDIRECTED_REQUEST);
     }
 
     #[tokio::test]

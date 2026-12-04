@@ -142,6 +142,7 @@ El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda
 | RNF-13 | Mantenibilidad | El código debe permanecer modularizado en los crates `core`, `server`, `radar` y `radar-app` más `web/`, con pruebas unitarias sobre fixtures locales en `tests/fixtures/` ejecutables mediante `cargo test` y verificación de tipos del frontend mediante `npm run check`. |
 | RNF-14 | Privacidad | Todas las ofertas, notas y configuraciones deben residir localmente en el equipo del usuario sin servicios intermedios propios ni alertas por correo; el repositorio público no debe contener credenciales, hostnames reales ni datos personales. |
 | RNF-15 | Seguridad | El cliente HTTP de verificación de URLs de agentes debe cortar cualquier redirección antes de seguir un salto que apunte a un host no público (o supere 10 saltos). |
+| RNF-16 | Seguridad | El servidor HTTP debe validar en todo el router que el header `Host` pertenezca a `HTTP_BIND`, `127.0.0.1:<puerto>`, `localhost:<puerto>` o `ALLOWED_HOSTS` (respondiendo `421` si falta o no coincide); en métodos distintos de `GET`, `HEAD` y `OPTIONS` debe rechazar con `403` `Sec-Fetch-Site: cross-site` y cualquier `Origin` presente inválido o no permitido; y en `POST` con cuerpo debe exigir `Content-Type: application/json` (`415`). |
 
 ### 3.3 Interfaces externas
 
@@ -201,3 +202,4 @@ El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda
 | RF-26 | `crates/core/src/config.rs`, `.env.example` |
 | RF-27 | `crates/core/src/agents.rs`, `crates/core/src/db.rs`, `crates/server/src/lib.rs` |
 | RF-28 | `crates/core/src/urls.rs`, `crates/core/src/red.rs`, `crates/core/src/db.rs`, `crates/server/src/lib.rs`, `crates/radar/src/main.rs` |
+| RNF-16 | `crates/server/src/lib.rs` |

@@ -68,7 +68,7 @@ El repositorio organiza el código en un workspace Cargo de cuatro crates y un f
 
 Biblioteca de dominio compartida por el CLI, el servidor HTTP y la versión de escritorio de `radar-app`.
 
-- `config.rs`: lee `.env` mediante `dotenvy::dotenv()`, arma `Config` y los perfiles (`PROFILES`, `PROFILE_<NOMBRE>_QUERIES`, `PROFILE_<NOMBRE>_LOCATIONS`), palabras clave, fuentes activas, límites y rutas de binarios externos.
+- `config.rs`: lee `.env` mediante `dotenvy::dotenv()`, arma `Config` y los perfiles (`PROFILES`, `PROFILE_<NOMBRE>_QUERIES`, `PROFILE_<NOMBRE>_LOCATIONS`), hosts extra permitidos (`ALLOWED_HOSTS`), palabras clave, fuentes activas, límites y rutas de binarios externos.
 - `model.rs`: define `Listing` y `Requirements` con sus valores por defecto (`status: "nueva"`, `salary_kind: "no_informado"`, `origin: "timer"`).
 - `db.rs`: encapsula `rusqlite::Connection` en `Db`, configura `PRAGMA journal_mode = WAL` y `busy_timeout` de 10 s, ejecuta `MIGRATION_V1` y `MIGRATION_V2` (quita `ai_score` y `cost_usd`) y expone consultas y mutaciones (`upsert_listing`, `insert_run`, `search`, `get_listing`, `group_members`, `stats`, `sources`, `set_status`, `known_urls`). Tests en `db/tests.rs`.
 - `filter.rs`: normaliza texto sin tildes ni mayúsculas (`normalize`), genera `group_key`, detecta requisitos (`detect_requirements`) y turnos (`detect_shift`), realiza coincidencia por palabra completa (`contains_word`), valida ubicación (`outside_locations`) y aplica las reglas de descarte (`apply`).
@@ -90,7 +90,7 @@ Biblioteca de dominio compartida por el CLI, el servidor HTTP y la versión de e
 
 ### `crates/server` (`radar-server`)
 
-- `lib.rs`: construye el `Router` de Axum 0.8 (`router`, `serve`, `run`), mantiene `AppState` (`Config`, ranura única `trabajo` protegida por `Mutex` y canal `oneshot` `cancelar`), implementa los endpoints `/api/*` y sirve los archivos estáticos de `../../web/build` embebidos con `rust-embed` (`static_handler` con fallback a `index.html`).
+- `lib.rs`: construye el `Router` de Axum 0.8 (`router`, `serve`, `run`), mantiene `AppState` (`Config`, `HostsPermitidos`, ranura única `trabajo` protegida por `Mutex` y canal `oneshot` `cancelar`), aplica el middleware `validar_origen` sobre todo el router (incluido el fallback estático) para validar `Host` (`421`), `Sec-Fetch-Site` y `Origin` en métodos no seguros (`403`) y `Content-Type: application/json` en `POST` con cuerpo (`415`), implementa los endpoints `/api/*` y sirve los archivos estáticos de `../../web/build` embebidos con `rust-embed` (`static_handler` con fallback a `index.html`).
 
 ### `crates/radar` (binario `radar`)
 
@@ -272,7 +272,8 @@ Implementada en `crates/server/src/lib.rs`. Todas las rutas `/api/*` devuelven J
 ## Seguridad
 
 - **Sin autenticación en la API**: `radar-server` no implementa login ni tokens. Por diseño escucha en `127.0.0.1:8787` (`HTTP_BIND`) para restringir el acceso al equipo local.
-- **Acceso remoto**: solo mediante `tailscale serve` sobre HTTPS privado dentro de la tailnet. Cualquier dispositivo autorizado en la tailnet puede consultar la API y lanzar trabajos; en redes compartidas corresponde restringir el acceso con ACLs de Tailscale.
+- **Validación de origen y tipo de contenido (`validar_origen`)**: el middleware global rechaza con `421` peticiones sin header `Host` o hacia hosts fuera de `HTTP_BIND`, `127.0.0.1:<puerto>`, `localhost:<puerto>` y `ALLOWED_HOSTS` (mitigación frente a DNS rebinding). En métodos distintos de `GET`, `HEAD` y `OPTIONS`, rechaza con `403` `Sec-Fetch-Site: cross-site` y cualquier `Origin` presente que sea `null`, no use esquema `http`/`https` o cuya autoridad no esté permitida (`Origin` ausente se acepta para `curl` y scripts locales). En `POST` con cuerpo (`Content-Length > 0` o `Transfer-Encoding`), exige `Content-Type: application/json` o responde `415`.
+- **Acceso remoto**: solo mediante `tailscale serve` sobre HTTPS privado dentro de la tailnet, declarando el host `<pc>.<tailnet>.ts.net` en `ALLOWED_HOSTS`. Cualquier dispositivo autorizado en la tailnet puede consultar la API y lanzar trabajos; en redes compartidas corresponde restringir el acceso con ACLs de Tailscale.
 - **Riesgos de los agentes IA**:
   - Consumo de cuota: tanto buscar como desarrollar consumen cuota de las cuentas locales configuradas en `claude` o `agy`.
   - Ejecución de código en "Desarrollar": tras finalizar el agente en el worktree, `radar` ejecuta `cargo test --workspace --exclude radar-app` sobre código recién generado bajo la cuenta `<usuario>` del sistema. Aunque el worktree queda separado de la rama principal, nunca se hace commit y los subprocesos no reciben `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` ni `APIFY_TOKEN`, los tests sí pueden ejecutar código arbitrario durante la compilación y pruebas.
