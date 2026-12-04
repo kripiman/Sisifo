@@ -4,6 +4,7 @@ use std::time::Duration;
 use anyhow::Result;
 use tokio::task::JoinSet;
 
+use crate::filter::normalize;
 use crate::model::Listing;
 use crate::urls::destino_canonico;
 
@@ -91,6 +92,40 @@ enum Resolucion {
     Descartar,
 }
 
+const MAX_CUERPO: usize = 64 * 1024;
+
+// Frases ya normalizadas (minusculas, sin acentos) como las deja `normalize`.
+const FRASES_CIERRE: &[&str] = &[
+    "ya no esta disponible",
+    "oferta finalizada",
+    "oferta ha finalizado",
+    "oferta cerrada",
+    "proceso finalizado",
+    "postulacion cerrada",
+    "ya no acepta postulaciones",
+    "no longer accepting applications",
+    "no longer available",
+    "this job has expired",
+    "job is closed",
+];
+
+fn texto_indica_cierre(html: &str) -> bool {
+    let texto = normalize(html);
+    FRASES_CIERRE.iter().any(|f| texto.contains(f))
+}
+
+async fn aviso_cerrado(resp: &mut reqwest::Response) -> bool {
+    let mut cuerpo = Vec::new();
+    while cuerpo.len() < MAX_CUERPO {
+        match resp.chunk().await {
+            Ok(Some(chunk)) => cuerpo.extend_from_slice(&chunk),
+            Ok(None) | Err(_) => break,
+        }
+    }
+    cuerpo.truncate(MAX_CUERPO);
+    texto_indica_cierre(&String::from_utf8_lossy(&cuerpo))
+}
+
 async fn consultar_url(http: &reqwest::Client, url: &str) -> Resolucion {
     if !url_publica(url) {
         return Resolucion::Descartar;
@@ -103,15 +138,20 @@ async fn consultar_url(http: &reqwest::Client, url: &str) -> Resolucion {
         return Resolucion::Descartar;
     }
     match http.get(url).timeout(Duration::from_secs(10)).send().await {
-        Ok(resp) => {
+        Ok(mut resp) => {
+            // 3xx: la politica de redirecciones se detuvo en un destino no publico.
+            // 403/429 se conservan: LinkedIn y otros bloquean bots aunque el aviso exista.
             if resp.status().is_redirection() || matches!(resp.status().as_u16(), 404 | 410) {
                 return Resolucion::Descartar;
             }
-            let final_url = resp.url().as_str();
-            if !url_publica(final_url) {
+            let final_url = resp.url().to_string();
+            if !url_publica(&final_url) {
                 return Resolucion::Descartar;
             }
-            Resolucion::Resuelta(final_url.to_string())
+            if resp.status().is_success() && aviso_cerrado(&mut resp).await {
+                return Resolucion::Descartar;
+            }
+            Resolucion::Resuelta(final_url)
         }
         Err(err) if err.is_connect() || err.is_builder() => Resolucion::Descartar,
         Err(_) => Resolucion::Conservar,
@@ -221,6 +261,30 @@ mod tests {
             "http://[::ffff:0.1.2.3]/job",
         ] {
             assert!(!url_publica(bad), "debio rechazar {bad}");
+        }
+    }
+
+    #[test]
+    fn texto_indica_cierre_detecta_frases() {
+        for html in [
+            "<p>Esta oferta ya no est\u{e1} disponible</p>",
+            "<h1>OFERTA FINALIZADA</h1>",
+            "<div>Postulaci\u{f3}n   cerrada</div>",
+            "This job is no longer available",
+            "<span>This Job Has Expired</span>",
+        ] {
+            assert!(texto_indica_cierre(html), "debio detectar {html}");
+        }
+    }
+
+    #[test]
+    fn texto_indica_cierre_ignora_avisos_vigentes() {
+        for html in [
+            "<p>Disponible para turnos rotativos</p>",
+            "<p>Estamos disponibles para recibir tu postulacion</p>",
+            "<p>Oferta vigente, postula ahora</p>",
+        ] {
+            assert!(!texto_indica_cierre(html), "no debio detectar {html}");
         }
     }
 

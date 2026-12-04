@@ -9,9 +9,12 @@ use rusqlite::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::filter::{self, SIN_EMPRESA};
 use crate::model::{Listing, Requirements};
 
-const VALID_STATUSES: &[&str] = &["nueva", "vista", "postulada", "descartada", "entrevista"];
+pub const MAX_NOTA_CHARS: usize = 4000;
+
+pub const VALID_STATUSES: &[&str] = &["nueva", "vista", "postulada", "descartada", "entrevista"];
 
 const SELECT_LISTING: &str = "SELECT id, source, source_job_id, url, is_original, title, company, city, region, \
      modality, shift, contract_type, salary_min, salary_max, salary_currency, salary_kind, \
@@ -44,6 +47,13 @@ pub struct Stats {
     pub entrevistas: i64,
     pub por_fuente: Vec<(String, i64)>,
     pub ultima_ejecucion: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CambioEstado {
+    pub de: String,
+    pub a: String,
+    pub at: String,
 }
 
 #[derive(Debug, Clone)]
@@ -142,6 +152,20 @@ ALTER TABLE runs DROP COLUMN cost_usd;
 PRAGMA user_version = 2;
 ";
 
+const MIGRATION_V3: &str = "
+CREATE TABLE IF NOT EXISTS status_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    listing_id INTEGER NOT NULL REFERENCES listings(id),
+    de TEXT NOT NULL,
+    a TEXT NOT NULL,
+    at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_status_history_listing ON status_history(listing_id);
+PRAGMA user_version = 3;
+";
+
+const MIGRACIONES: &[&str] = &[MIGRATION_V1, MIGRATION_V2, MIGRATION_V3];
+
 pub struct Db {
     conn: Connection,
 }
@@ -157,16 +181,16 @@ impl Db {
         let mut conn = Connection::open(path)?;
         conn.busy_timeout(std::time::Duration::from_secs(10))?;
         conn.execute_batch("PRAGMA journal_mode = WAL;")?;
-        let version: i32 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if version < 2 {
+        let version: usize = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+        if version < MIGRACIONES.len() {
             // Otro proceso puede haber migrado entre la lectura y el bloqueo: se relee la version.
             let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-            let version: i32 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-            if version < 1 {
-                tx.execute_batch(MIGRATION_V1)?;
+            let version: usize = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+            for sql in MIGRACIONES.iter().skip(version) {
+                tx.execute_batch(sql)?;
             }
-            if version < 2 {
-                tx.execute_batch(MIGRATION_V2)?;
+            if version < 3 {
+                recalcular_group_keys(&tx)?;
             }
             tx.commit()?;
         }
@@ -218,8 +242,10 @@ impl Db {
                 description = excluded.description,
                 requirements = excluded.requirements,
                 matched_keywords = excluded.matched_keywords,
-                filtered = excluded.filtered,
-                filter_reason = excluded.filter_reason,
+                filtered = CASE WHEN listings.status = 'nueva'
+                    THEN excluded.filtered ELSE listings.filtered END,
+                filter_reason = CASE WHEN listings.status = 'nueva'
+                    THEN excluded.filter_reason ELSE listings.filter_reason END,
                 group_key = excluded.group_key,
                 last_seen = excluded.last_seen,
                 raw_json = excluded.raw_json",
@@ -446,19 +472,169 @@ impl Db {
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
-    pub fn set_status(&self, id: i64, status: &str, note: Option<&str>) -> Result<()> {
+    /// Cambia el estado de la oferta y propaga al grupo de duplicados en una sola transaccion.
+    /// Otra copia cambia si su estado es de menor rango o igual al previo de la objetivo
+    /// (asi se deshace un clic erroneo en todo el grupo sin bajar estados mas avanzados).
+    pub fn set_status(&self, id: i64, status: &str) -> Result<()> {
         if !VALID_STATUSES.contains(&status) {
             return Err(anyhow!("estado invalido: {status}"));
         }
-        let applied_at = (status == "postulada").then(|| Utc::now().to_rfc3339());
-        self.conn.execute(
-            "UPDATE listings
-             SET status = ?1,
-                 notes = COALESCE(?2, notes),
-                 applied_at = COALESCE(?3, applied_at)
-             WHERE id = ?4",
-            params![status, note, applied_at, id],
+        let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        let (group_key, previo): (String, String) = tx
+            .query_row(
+                "SELECT group_key, status FROM listings WHERE id = ?1",
+                params![id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?
+            .ok_or_else(|| anyhow!("oferta no encontrada: {id}"))?;
+
+        let mut afectadas = vec![(id, previo.clone())];
+        if !group_key.starts_with(SIN_EMPRESA) {
+            let mut stmt =
+                tx.prepare("SELECT id, status FROM listings WHERE group_key = ?1 AND id != ?2")?;
+            let otras = stmt.query_map(params![group_key, id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            for fila in otras {
+                let (otra, actual): (i64, String) = fila?;
+                if rango_estado(&actual) < rango_estado(status) || actual == previo {
+                    afectadas.push((otra, actual));
+                }
+            }
+        }
+
+        let now = Utc::now().to_rfc3339();
+        for (fila, actual) in afectadas.iter().filter(|(_, actual)| actual != status) {
+            tx.execute(
+                "INSERT INTO status_history (listing_id, de, a, at) VALUES (?1, ?2, ?3, ?4)",
+                params![fila, actual, status, now],
+            )?;
+            tx.execute(
+                "UPDATE listings
+                 SET status = ?1,
+                     applied_at = CASE
+                         WHEN ?1 = 'postulada' THEN COALESCE(applied_at, ?2)
+                         WHEN ?1 IN ('nueva', 'vista') THEN NULL
+                         ELSE applied_at
+                     END
+                 WHERE id = ?3",
+                params![status, now, fila],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    pub fn set_nota(&self, id: i64, nota: &str) -> Result<()> {
+        let nota = nota.trim();
+        if nota.chars().count() > MAX_NOTA_CHARS {
+            return Err(anyhow!("nota demasiado larga (maximo {MAX_NOTA_CHARS} caracteres)"));
+        }
+        let nota = (!nota.is_empty()).then_some(nota);
+        let cambiadas = self.conn.execute(
+            "UPDATE listings SET notes = ?1 WHERE id = ?2",
+            params![nota, id],
         )?;
+        if cambiadas == 0 {
+            return Err(anyhow!("oferta no encontrada: {id}"));
+        }
+        Ok(())
+    }
+
+    pub fn historial(&self, id: i64) -> Result<Vec<CambioEstado>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT de, a, at FROM status_history WHERE listing_id = ?1 ORDER BY id ASC",
+        )?;
+        let rows = stmt.query_map(params![id], |r| {
+            Ok(CambioEstado {
+                de: r.get(0)?,
+                a: r.get(1)?,
+                at: r.get(2)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    }
+
+    /// Marca como vistas hoy las ofertas que la fuente volvio a listar sin bajar su detalle.
+    pub fn tocar_vistas(&self, source_prefix: &str, urls: &[String]) -> Result<usize> {
+        if urls.is_empty() {
+            return Ok(0);
+        }
+        let now = Utc::now().to_rfc3339();
+        let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        let mut total = 0;
+        {
+            let mut stmt = tx.prepare(
+                "UPDATE listings SET last_seen = ?1 WHERE url = ?2 AND source LIKE (?3 || '%')",
+            )?;
+            for url in urls {
+                total += stmt.execute(params![now, url, source_prefix])?;
+            }
+        }
+        tx.commit()?;
+        Ok(total)
+    }
+
+    pub fn grupo_existe(&self, group_key: &str) -> Result<bool> {
+        if group_key.starts_with(SIN_EMPRESA) {
+            return Ok(false);
+        }
+        let existe = self.conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM listings
+             WHERE group_key = ?1 AND (filtered = 0 OR status != 'nueva'))",
+            params![group_key],
+            |r| r.get::<_, i64>(0),
+        )?;
+        Ok(existe != 0)
+    }
+
+    /// Estado de mayor rango entre las copias del grupo; `None` si no hay copias.
+    pub fn estado_grupo(&self, group_key: &str) -> Result<Option<String>> {
+        if group_key.starts_with(SIN_EMPRESA) {
+            return Ok(None);
+        }
+        let mut stmt = self
+            .conn
+            .prepare("SELECT DISTINCT status FROM listings WHERE group_key = ?1")?;
+        let estados = stmt.query_map(params![group_key], |r| r.get::<_, String>(0))?;
+        let estados = estados.collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok(estados.into_iter().max_by_key(|e| rango_estado(e)))
+    }
+
+    pub fn todas(&self) -> Result<Vec<Listing>> {
+        let mut stmt = self.conn.prepare(SELECT_LISTING)?;
+        let rows = stmt.query_map([], row_to_listing)?;
+        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    }
+
+    /// Guarda el resultado de volver a filtrar. `group_key` se actualiza siempre;
+    /// el veredicto del filtro solo en ofertas aun en estado `nueva`.
+    pub fn guardar_refiltro(&self, listings: &[Listing]) -> Result<()> {
+        let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        {
+            let mut stmt = tx.prepare(
+                "UPDATE listings SET
+                    group_key = ?1,
+                    filtered = CASE WHEN status = 'nueva' THEN ?2 ELSE filtered END,
+                    filter_reason = CASE WHEN status = 'nueva' THEN ?3 ELSE filter_reason END,
+                    matched_keywords = ?4,
+                    requirements = ?5,
+                    shift = ?6
+                 WHERE id = ?7",
+            )?;
+            for l in listings {
+                let Some(id) = l.id else { continue };
+                stmt.execute(params![
+                    l.group_key,
+                    i64::from(l.filtered),
+                    l.filter_reason,
+                    serde_json::to_string(&l.matched_keywords)?,
+                    serde_json::to_string(&l.requirements)?,
+                    l.shift,
+                    id,
+                ])?;
+            }
+        }
+        tx.commit()?;
         Ok(())
     }
 
@@ -576,10 +752,10 @@ impl Db {
             (otra, actual)
         };
 
-        let status = if rango_status(&nueva.status) > rango_status(&vieja.status) {
+        let status = if rango_estado(&nueva.status) > rango_estado(&vieja.status) {
             nueva.status
         } else {
-            vieja.status
+            vieja.status.clone()
         };
         let url = if vieja.source_job_id == nuevo_id {
             vieja.url.as_str()
@@ -601,7 +777,17 @@ impl Db {
             vieja.last_seen
         };
 
+        tx.execute(
+            "UPDATE status_history SET listing_id = ?1 WHERE listing_id = ?2",
+            params![vieja.id, nueva.id],
+        )?;
         tx.execute("DELETE FROM listings WHERE id = ?1", params![nueva.id])?;
+        if status != vieja.status {
+            tx.execute(
+                "INSERT INTO status_history (listing_id, de, a, at) VALUES (?1, ?2, ?3, ?4)",
+                params![vieja.id, vieja.status, status, Utc::now().to_rfc3339()],
+            )?;
+        }
         tx.execute(
             "UPDATE listings
              SET source_job_id = ?1,
@@ -626,7 +812,8 @@ impl Db {
     }
 }
 
-fn rango_status(status: &str) -> u8 {
+// La fase 6 sumara estados: cada uno nuevo necesita su rango aqui.
+fn rango_estado(status: &str) -> u8 {
     match status {
         "nueva" => 0,
         "vista" => 1,
@@ -635,6 +822,31 @@ fn rango_status(status: &str) -> u8 {
         "entrevista" => 4,
         _ => 0,
     }
+}
+
+fn recalcular_group_keys(tx: &rusqlite::Transaction<'_>) -> Result<()> {
+    let filas: Vec<Listing> = {
+        let mut stmt = tx
+            .prepare("SELECT id, source, source_job_id, company, title, city, region FROM listings")?;
+        let rows = stmt.query_map([], |r| {
+            Ok(Listing {
+                id: r.get(0)?,
+                source: r.get(1)?,
+                source_job_id: r.get(2)?,
+                company: r.get(3)?,
+                title: r.get(4)?,
+                city: r.get(5)?,
+                region: r.get(6)?,
+                ..Listing::default()
+            })
+        })?;
+        rows.collect::<rusqlite::Result<_>>()?
+    };
+    let mut stmt = tx.prepare("UPDATE listings SET group_key = ?1 WHERE id = ?2")?;
+    for l in &filas {
+        stmt.execute(params![filter::group_key(l), l.id])?;
+    }
+    Ok(())
 }
 
 fn row_to_listing(row: &Row<'_>) -> rusqlite::Result<Listing> {

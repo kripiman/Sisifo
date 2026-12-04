@@ -68,24 +68,25 @@ El repositorio organiza el código en un workspace Cargo de cuatro crates y un f
 
 Biblioteca de dominio compartida por el CLI, el servidor HTTP y la versión de escritorio de `radar-app`.
 
-- `config.rs`: lee `.env` mediante `dotenvy::dotenv()`, arma `Config` y los perfiles (`PROFILES`, `PROFILE_<NOMBRE>_QUERIES`, `PROFILE_<NOMBRE>_LOCATIONS`), hosts extra permitidos (`ALLOWED_HOSTS`), palabras clave, fuentes activas, límites y rutas de binarios externos.
-- `model.rs`: define `Listing` y `Requirements` con sus valores por defecto (`status: "nueva"`, `salary_kind: "no_informado"`, `origin: "timer"`).
-- `db.rs`: encapsula `rusqlite::Connection` en `Db`, configura `PRAGMA journal_mode = WAL` y `busy_timeout` de 10 s, ejecuta `MIGRATION_V1` y `MIGRATION_V2` (quita `ai_score` y `cost_usd`) y expone consultas y mutaciones (`upsert_listing`, `insert_run`, `search`, `get_listing`, `group_members`, `stats`, `sources`, `set_status`, `known_urls`). Tests en `db/tests.rs`.
-- `filter.rs`: normaliza texto sin tildes ni mayúsculas (`normalize`), genera `group_key`, detecta requisitos (`detect_requirements`) y turnos (`detect_shift`), realiza coincidencia por palabra completa (`contains_word`), valida ubicación (`outside_locations`) y aplica las reglas de descarte (`apply`).
-- `pipeline.rs`: coordina `run` (iteración sobre `cfg.sources`, captura de errores por fuente) e `ingest` (filtrado, upsert y registro en la tabla `runs`).
-- `notify.rs`: envía avisos al escritorio con `notify-rust` (hasta 5 líneas) y a Telegram vía `sendMessage` con HTML escapado (hasta 15 líneas y tope de 4000 caracteres). Oculta el token del bot en los mensajes de error.
+- `config.rs`: lee `.env` mediante `dotenvy::dotenv()`, arma `Config` y los perfiles (`PROFILES`, `PROFILE_<NOMBRE>_QUERIES`, `PROFILE_<NOMBRE>_LOCATIONS`), hosts extra permitidos (`ALLOWED_HOSTS`), palabras clave, fuentes activas, límites y rutas de binarios externos. `ubicaciones_filtro` devuelve la unión sin repetidos de las ubicaciones de todos los perfiles; es la lista que usa el filtro de zona.
+- `model.rs`: define `Listing` y `Requirements` con sus valores por defecto (`status: "nueva"`, `salary_kind: "no_informado"`, `origin: "manual"`).
+- `db.rs`: encapsula `rusqlite::Connection` en `Db`, configura `PRAGMA journal_mode = WAL` y `busy_timeout` de 10 s, aplica en orden las migraciones de `MIGRACIONES` que falten (`MIGRATION_V1`; `MIGRATION_V2`, que quita `ai_score` y `cost_usd`; `MIGRATION_V3`, que crea `status_history`) y expone consultas y mutaciones (`upsert_listing`, `insert_run`, `search`, `get_listing`, `group_members`, `grupo_existe`, `estado_grupo`, `stats`, `sources`, `set_status`, `set_nota`, `historial`, `known_urls`, `tocar_vistas`, `todas`, `guardar_refiltro`). Tests en `db/tests.rs`.
+- `filter.rs`: normaliza texto sin tildes ni mayúsculas (`normalize`), normaliza la empresa (`normalizar_empresa`), genera `group_key` (`group_key`), detecta requisitos (`detect_requirements`) y turnos (`detect_shift`), realiza coincidencia por palabra completa (`contains_word`), valida ubicación (`outside_locations`) y aplica las reglas de descarte (`apply`).
+- `pipeline.rs`: coordina `run` (iteración sobre `cfg.sources`, captura de errores por fuente y `refiltrar` al final), `ingest` (filtrado, upsert y registro en la tabla `runs`) y `refiltrar` (reaplica el filtro vigente a toda la base).
+- `bloqueo.rs`: `tomar` abre `<DB_PATH>.lock` y toma un bloqueo exclusivo del sistema operativo (`File::try_lock`). Devuelve el error `ya hay una busqueda corriendo` si otra corrida lo tiene (lo toman `radar run`, `radar refiltrar`, `radar canonicalizar`, `POST /api/run` y `ejecutar_busqueda`); el bloqueo se suelta al destruir el guardián (`BloqueoCorrida`). Con `DB_PATH=:memory:` no bloquea.
+- `notify.rs`: `agrupar` deja un aviso por `group_key` (si el grupo trae otras fuentes, el título agrega `(también en <fuentes>)`). Envía los avisos al escritorio con `notify-rust` (hasta 5 líneas) y a Telegram vía `sendMessage` con HTML escapado (hasta 15 líneas y tope de 4000 caracteres). Ambos canales cuentan grupos y cierran con `…y N más` cuando recortan. Oculta el token del bot en los mensajes de error.
 - `agents.rs`: invoca `claude` y `agy` en modo búsqueda (`buscar`) y desarrollo en worktree (`desarrollar`), define `TAREAS`, genera el esquema JSON de ofertas (`esquema_ofertas`), parsea la salida (`parsear_salida`), normaliza a `Listing` (`a_listing`), aísla los procesos hijos (`aislar`) y garantiza la terminación del grupo de procesos (`GrupoGuard`).
 - `urls.rs`: URL canónica, ID por portal (`url_canonica`, `id_portal`, `source_job_id`, `destino_canonico`) y portal por host o alias (`portal_desde`, tabla `PORTALES`).
-- `red.rs`: filtro de hosts no públicos (`url_publica`, `host_resuelve_publico`) y verificación HTTP (`cliente_verificacion`, `verificar_urls`, `resolver_url`).
-- `sources/mod.rs`: construye `SearchQuery::from_profiles` sin consultas ni ubicaciones repetidas, despacha `sources::fetch` por nombre de fuente y expone helpers comunes (`MAX_TITLE_CHARS`, `MAX_DESC_CHARS`, `truncate_chars`, `BROWSER_UA`).
+- `red.rs`: filtro de hosts no públicos (`url_publica`, `host_resuelve_publico`), verificación HTTP (`cliente_verificacion`, `verificar_urls`, `resolver_url`) y detección de avisos cerrados en respuestas 200 (`FRASES_CIERRE`, `texto_indica_cierre`, `aviso_cerrado`).
+- `sources/mod.rs`: construye `SearchQuery::from_profiles` sin consultas ni ubicaciones repetidas, despacha `sources::fetch` por nombre de fuente (devuelve una `Cosecha`: `ofertas` nuevas más `conocidas`, las URLs ya guardadas que la fuente volvió a listar sin bajar su detalle) y expone helpers comunes (`MAX_TITLE_CHARS`, `MAX_DESC_CHARS`, `truncate_chars`, `BROWSER_UA`).
 - `sources/obscura.rs`: helpers compartidos sobre `obscura` (`run_obscura`, `clean_description`, `extract_title_from_text`).
 - `sources/getonboard.rs`: consulta la API pública v0 de Get on Board (`categories/technical-support/jobs`, `categories/sysadmin-devops-qa/jobs` y `search/jobs` con `country_code=cl`, hasta 5 páginas de 100 resultados), limpia HTML (`strip_html`) y mapea modalidad, ciudad y sueldo en USD bruto.
 - `sources/career.rs`: recorre `CAREER_PAGES` usando `obscura --stealth fetch` (`--dump links` con timeout de 90 s y `--dump text` con timeout de 60 s), filtra enlaces candidatos por palabras clave, omite URLs ya presentes en la base (`known_urls`), acepta PDFs usando el texto del enlace y limita la captura a 15 avisos nuevos por página (`MAX_NEW_PER_PAGE`).
 - `sources/chiletrabajos.rs`: consulta `encuentra-un-empleo?2=<consulta>` (1ª página por consulta) con `reqwest` + `scraper`, extrae empresa y ciudad del listado y descarga el detalle solo de URLs nuevas (tope 30 nuevos por corrida).
 - `sources/computrabajo.rs`: consulta `cl.computrabajo.com/trabajo-de-<consulta>` con `reqwest` + `scraper` usando `BROWSER_UA`, y descarga el detalle por aviso nuevo (tope 30).
-- `sources/trabajandocl.rs`: consulta `trabajando.cl/trabajo-empleo/<consulta>` con `obscura` (`--dump links` para listado y `--dump text` para detalle), extrae empresa, región y ciudad del texto (tope 20).
+- `sources/trabajando.rs`: consulta `trabajando.cl/trabajo-empleo/<consulta>` con `obscura` (`--dump links` para listado y `--dump text` para detalle), extrae empresa, región y ciudad del texto (tope 20).
 - `sources/empleospublicos.rs`: obtiene convocatorias de la portada (~12 únicas) con `obscura`, filtra con `filter.rs` y extrae institución, región, ciudad y tipo de vacante del detalle con `reqwest` + `scraper` y `BROWSER_UA` (tope 30).
-- `sources/laborum.rs`: consulta el actor Apify `jobsapi/laborum-jobs-search-scraper` (Laborum bloquea acceso directo con Cloudflare/API 403); requiere `APIFY_TOKEN` (sin token se omite), usa `APIFY_MAX_ITEMS` avisos por consulta y no salta avisos ya vistos.
+- `sources/laborum.rs`: consulta el actor Apify `jobsapi/laborum-jobs-search-scraper`; requiere `APIFY_TOKEN` (sin token se omite), usa `APIFY_MAX_ITEMS` avisos por consulta y no salta avisos ya vistos.
 - `sources/bne.rs`: consulta la API JSON pública de BNE (`bne.gob.cl/api/ofertas/busqueda` y detalle `publica/{id}`, hasta 3 páginas de 100 resultados por consulta y tope 40 avisos nuevos), omite `empresario.logotipo` en `raw_json` y agrega licencia y experiencia del detalle a la descripción.
 
 ### `crates/server` (`radar-server`)
@@ -94,7 +95,7 @@ Biblioteca de dominio compartida por el CLI, el servidor HTTP y la versión de e
 
 ### `crates/radar` (binario `radar`)
 
-- `main.rs`: interfaz CLI con `clap` y cuatro subcomandos: `run [--profile <nombre>] [--notify]`, `serve`, `mcp` y `notify-test`.
+- `main.rs`: interfaz CLI con `clap` y subcomandos `run [--profile <nombre>] [--notify] [--origin manual|timer]`, `serve`, `mcp`, `notify-test`, `canonicalizar` y `refiltrar`. `run`, `refiltrar` y `canonicalizar` toman el bloqueo antes de abrir la base.
 - `mcp.rs`: implementa `RadarMcp` con `rmcp` sobre transporte `stdio`, exponiendo cinco herramientas: `buscar_ofertas`, `ver_oferta`, `ejecutar_busqueda`, `marcar_estado` y `resumen`.
 
 ### `crates/radar-app` (Tauri 2)
@@ -124,26 +125,29 @@ Aplicación estática construida con Svelte 5, TypeScript y `@sveltejs/adapter-s
 
 ## Flujo de una ejecución (`radar run` / timer systemd)
 
-1. El usuario ejecuta `radar run [--profile <nombre>] [--notify]` o `radar.timer` activa `radar.service` a las 08:00 (con retardo aleatorio de hasta 10 min) dentro de `~/.config/radar-empleo`.
+1. El usuario ejecuta `radar run [--profile <nombre>] [--notify] [--origin manual|timer]` o `radar.timer` activa `radar.service` (`radar run --notify --origin timer`) a las 08:00 (con retardo aleatorio de hasta 10 min) dentro de `~/.config/radar-empleo`.
 2. `Config::from_env()` lee `.env` en el directorio de trabajo actual y valida tipos numéricos y booleanos.
-3. `Db::open(&cfg.db_path)` crea el directorio padre si falta, abre SQLite con WAL y `busy_timeout(10s)` y aplica `MIGRATION_V1` y `MIGRATION_V2` que falten dentro de una transacción `BEGIN IMMEDIATE`, releyendo `user_version` tras tomar el bloqueo para que dos procesos no migren a la vez.
-4. `SearchQuery::from_profiles` arma las listas sin duplicados de consultas y ubicaciones a partir del perfil pedido o de todos los perfiles configurados.
-5. `pipeline::run` crea un cliente `reqwest` (timeout de 30 s) e itera sobre cada entrada de `cfg.sources`:
+3. `bloqueo::tomar(&cfg.db_path)` toma `<DB_PATH>.lock` (igual que `refiltrar` y `canonicalizar`). Si otra corrida lo tiene, el comando falla con `ya hay una busqueda corriendo`.
+4. `Db::open(&cfg.db_path)` crea el directorio padre si falta, abre SQLite con WAL y `busy_timeout(10s)` y aplica las migraciones de `MIGRACIONES` que falten dentro de una transacción `BEGIN IMMEDIATE`, releyendo `user_version` tras tomar el bloqueo para que dos procesos no migren a la vez.
+5. `SearchQuery::from_profiles` arma las listas sin duplicados de consultas y ubicaciones de búsqueda a partir del perfil pedido o de todos los perfiles configurados. El filtro de zona no usa esa lista: recibe `cfg.ubicaciones_filtro()`, la unión de las ubicaciones de todos los perfiles, así que `--profile` solo elige consultas.
+6. `pipeline::run` crea un cliente `reqwest` (timeout de 30 s) e itera sobre cada entrada de `cfg.sources`:
    - Carga las URLs ya guardadas con `db.known_urls` para toda fuente (`"career:"` para `career` y el identificador de la fuente en las demás) para no volver a bajar el detalle de URLs ya guardadas (salvo `laborum` vía Apify).
-   - Llama a `sources::fetch(source, cfg, q, &http, &known)`.
+   - Llama a `sources::fetch(source, cfg, q, &http, &known)`, que devuelve una `Cosecha` con las `ofertas` nuevas y las `conocidas`.
    - Si obtiene resultados, llama a `pipeline::ingest`:
-     - Ejecuta `filter::apply` sobre cada oferta.
-     - Asigna `origin` (`"manual"` desde CLI, API `/api/run` o MCP; `"agente-claude"` o `"agente-agy"` desde `/api/agentes/buscar`).
-     - Ejecuta `db.upsert_listing(listing)`. Si la oferta no existía y `filtered == false`, la agrega a `new_unfiltered`.
+     - Ejecuta `filter::apply` sobre cada oferta, con la unión de ubicaciones.
+     - Asigna `origin` (`"manual"` o `"timer"` desde `radar run --origin`; `"manual"` desde API `/api/run` o MCP; `"agente-claude"` o `"agente-agy"` desde `/api/agentes/buscar`).
+     - Consulta `db.grupo_existe(group_key)` (hay filas no filtradas o ya trabajadas) y `db.estado_grupo(group_key)` (estado de mayor rango del grupo) antes del upsert y ejecuta `db.upsert_listing(listing)`. Una copia nueva de un grupo existente entra con el estado más avanzado del grupo, no como `nueva`. Si la oferta no existía, `filtered == false` y su grupo no tenía filas visibles (no filtradas o ya trabajadas), la agrega a `new_unfiltered`: un duplicado de otra fuente no vuelve a avisar.
      - Inserta un registro en `runs` con inicio, fin, fuente, total de ofertas y cantidad de nuevas.
+   - Llama a `db.tocar_vistas(prefix, &cosecha.conocidas)` para actualizar `last_seen` de las URLs conocidas que la fuente volvió a listar sin bajar su detalle.
    - Si la fuente devuelve error, inserta el fallo en `runs` y continúa con la fuente siguiente.
-6. El CLI imprime por consola el conteo por fuente y el total de ofertas nuevas que pasaron el filtro.
-7. Si `--notify` está activo y `new_unfiltered` no está vacío, `notify::notify` despacha la notificación de escritorio (si `DESKTOP_NOTIFY=true`) y el mensaje a Telegram (si `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` están configurados).
-8. El proceso sale con error solo si fallaron todas las fuentes configuradas; en caso contrario termina con estado exitoso.
+7. Al terminar todas las fuentes, `pipeline::run` llama a `pipeline::refiltrar` con las mismas ubicaciones de la corrida (la herramienta MCP `ejecutar_busqueda` con `locations` explícitas las respeta); si falla, la corrida no se aborta. `refiltrar` reaplica `filter::apply` a toda la base (`db.todas`) y guarda solo las filas que cambian (`db.guardar_refiltro`). El veredicto (`filtered`, `filter_reason`) solo cambia en ofertas en estado `nueva`; `group_key`, `matched_keywords`, `requirements` y `shift` se actualizan siempre. `radar refiltrar` ejecuta el mismo paso sin buscar.
+8. El CLI imprime por consola el conteo por fuente y el total de ofertas nuevas que pasaron el filtro.
+9. Si `--notify` está activo y `new_unfiltered` no está vacío, `notify::notify` agrupa por `group_key` y despacha la notificación de escritorio (si `DESKTOP_NOTIFY=true`) y el mensaje a Telegram (si `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` están configurados).
+10. El proceso sale con error solo si fallaron todas las fuentes configuradas; en caso contrario termina con estado exitoso.
 
 ## Modelo de datos
 
-Definido en `crates/core/src/db.rs` (`MIGRATION_V1` y `MIGRATION_V2`, `PRAGMA user_version = 2`).
+Definido en `crates/core/src/db.rs`. `MIGRACIONES` lista `MIGRATION_V1`, `MIGRATION_V2` y `MIGRATION_V3`; cada una termina con su `PRAGMA user_version` y la última deja `user_version = 3`. La migración V3 también recalcula el `group_key` de todas las filas existentes.
 
 ### Tabla `listings`
 
@@ -164,7 +168,7 @@ Definido en `crates/core/src/db.rs` (`MIGRATION_V1` y `MIGRATION_V2`, `PRAGMA us
 | `filtered`, `filter_reason` | `INTEGER NOT NULL` / `TEXT` | Indica si fue descartada por el filtro y el primer motivo que aplicó. |
 | `status`, `notes`, `applied_at` | `TEXT` | Seguimiento manual del usuario y fecha RFC 3339 de postulación. |
 | `origin` | `TEXT NOT NULL` | Origen de la ingesta (`manual`, `timer`, `agente-claude`, `agente-agy`). |
-| `group_key` | `TEXT NOT NULL` | Clave de agrupación de duplicados entre fuentes. |
+| `group_key` | `TEXT NOT NULL` | Clave de agrupación de duplicados entre fuentes (`sin-empresa:{source}:{source_job_id}` si no hay empresa). |
 | `first_seen`, `last_seen` | `TEXT NOT NULL` | Fechas RFC 3339 de primera y última detección. |
 | `raw_json` | `TEXT NOT NULL` | Payload crudo de la fuente (excluido de las respuestas HTTP y MCP). |
 
@@ -180,22 +184,40 @@ Definido en `crates/core/src/db.rs` (`MIGRATION_V1` y `MIGRATION_V2`, `PRAGMA us
 | `items`, `new_items` | `INTEGER NOT NULL` | Cantidad de ofertas recibidas y cantidad de ofertas nuevas insertadas. |
 | `error` | `TEXT` | Mensaje de error si la fuente falló. |
 
+### Tabla `status_history`
+
+Creada por `MIGRATION_V3`. Una fila por oferta y por cambio de estado.
+
+| Campo | Tipo SQLite | Descripción |
+| --- | --- | --- |
+| `id` | `INTEGER PRIMARY KEY AUTOINCREMENT` | Identificador del cambio. |
+| `listing_id` | `INTEGER NOT NULL` | Oferta afectada (`REFERENCES listings(id)`). |
+| `de`, `a` | `TEXT NOT NULL` | Estado anterior y nuevo. |
+| `at` | `TEXT NOT NULL` | Fecha RFC 3339 del cambio. |
+
+Índice: `idx_status_history_listing`. `reasignar_id` mueve el historial a la fila que conserva al fusionar duplicados.
+
 ### Identidad, duplicados y estados
 
-- **Clave única `(source, source_job_id)`**: `upsert_listing` verifica primero con `EXISTS` si la fila existe para devolver `true` solo en inserciones nuevas. En `ON CONFLICT(source, source_job_id) DO UPDATE` actualiza los campos de la oferta, el resultado del filtro y `last_seen`, pero conserva `status`, `notes`, `applied_at`, `origin` y `first_seen`.
-- **Agrupación de duplicados (`group_key`)**: se calcula como `normalize(company)|normalize(title)|normalize(region_or_city)`, priorizando `region` sobre `city`. Las ofertas repetidas en distintas fuentes se mantienen en filas separadas y se enlazan en `GET /api/listings/{id}` y `ver_oferta` mediante `db.group_members`.
-- **Estados de una oferta**: `nueva`, `vista`, `postulada`, `descartada` y `entrevista`. `db.set_status` rechaza cualquier otro valor y fija `applied_at` con la fecha actual la primera vez que pasa a `postulada`.
+- **Clave única `(source, source_job_id)`**: `upsert_listing` verifica primero con `EXISTS` si la fila existe para devolver `true` solo en inserciones nuevas. En `ON CONFLICT(source, source_job_id) DO UPDATE` actualiza los campos de la oferta y `last_seen`, pero conserva `status`, `notes`, `applied_at`, `origin` y `first_seen`. El veredicto del filtro (`filtered`, `filter_reason`) solo se actualiza si la fila sigue en `nueva`; en cualquier otro estado el upsert no lo cambia.
+- **Agrupación de duplicados (`group_key`)**: se calcula como `normalize(company)|normalize(title)|normalize(region_or_city)`, priorizando `region` sobre `city`. Si la oferta no tiene empresa (vacía o `Confidencial`, que `normalizar_empresa` guarda como `None`), la clave es `sin-empresa:{source}:{source_job_id}`: sin empresa no hay forma de saber si dos avisos son el mismo, así que cada uno queda en su propio grupo. Las ofertas repetidas en distintas fuentes se mantienen en filas separadas y se enlazan en `GET /api/listings/{id}` y `ver_oferta` mediante `db.group_members`.
+- **Estados de una oferta**: `nueva`, `vista`, `postulada`, `descartada` y `entrevista`. `db.set_status(id, estado)` rechaza cualquier otro valor y corre en una sola transacción:
+  - Cambia el estado de la oferta marcada y propaga al resto de las filas con su mismo `group_key` (salvo claves `sin-empresa:`, donde solo cambia la oferta). Una copia cambia solo si su estado es menos avanzado (orden `nueva` < `vista` < `descartada` < `postulada` < `entrevista`) o si tenía el mismo estado previo que la marcada, lo que permite deshacer. Nunca baja un estado más avanzado.
+  - Una copia nueva de un grupo existente entra (`upsert_listing`) con el estado más avanzado del grupo.
+  - Inserta una fila en `status_history` por cada oferta cuyo estado cambia.
+  - `applied_at` guarda la primera postulación: pasa a la fecha actual solo si estaba vacío al pasar a `postulada` y no se pisa en postulaciones posteriores. Volver a `nueva` o `vista` lo borra.
+- **Notas**: `db.set_nota(id, nota)` recorta espacios, rechaza más de 4000 caracteres, guarda `NULL` si queda vacía y falla si la oferta no existe. `set_status` ya no recibe nota.
 
 ## Filtro (`crates/core/src/filter.rs`)
 
-`filter::apply` concatena `title` y `description`, normaliza el texto (minúsculas, sin diacríticos, `ñ` → `n`, espacios colapsados) y compara palabras clave por palabra completa (`contains_word`), nunca por subcadena. Además extrae `matched_keywords`, `requirements` (`driver_license`, `years_experience`, `english`, `degree_required`, `high_altitude`), `shift` (patrones `NxM` entre 1 y 14 si no venía informado) y `group_key`.
+`filter::apply` concatena `title` y `description`, normaliza el texto (minúsculas, sin diacríticos, `ñ` → `n`, espacios colapsados) y compara palabras clave por palabra completa (`contains_word`), nunca por subcadena. Además extrae `matched_keywords`, `requirements` (`driver_license`, `years_experience`, `english` por palabra completa, `degree_required`, `high_altitude`), `shift` (patrones `NxM` con N y M entre 1 y 14 si no venía informado) y `group_key`.
 
 Las ofertas descartadas no se borran; quedan con `filtered = true` y el primer motivo que aplique en este orden exacto:
 
 1. `excluye: <palabra>`: el texto contiene una entrada de `EXCLUDE_KEYWORDS` como palabra completa.
 2. `licencia de conducir excluyente`: `EXCLUDE_DRIVER_LICENSE=true` y se detecta licencia clase B o de conducir acompañada de `excluyente` o `requisito` dentro de 80 caracteres. Si figura como deseable o solo mencionada, no descarta.
 3. `experiencia: <N> anos`: `MAX_YEARS_EXPERIENCE` está configurado y el mínimo de años detectado supera ese umbral (ignorando requisitos de edad como "mayor de 18 años").
-4. `fuera de zona: <ubicacion>`: el perfil define ubicaciones, la oferta informa ciudad o región, no califica como `remoto` (modalidad `"remoto"` con `"remoto"` en las ubicaciones permitidas) y ninguna ubicación permitida coincide con ciudad/región. Las ofertas sin ciudad ni región no se descartan por zona.
+4. `fuera de zona: <ubicacion>`: hay ubicaciones configuradas (la unión de las de todos los perfiles), la oferta informa ciudad o región, no califica como `remoto` (modalidad `"remoto"` con `"remoto"` en las ubicaciones permitidas) y ninguna ubicación permitida coincide por palabra completa y sin acentos con ciudad o región. Las ofertas sin ciudad ni región no se descartan por zona.
 5. `sin palabras clave`: `INCLUDE_KEYWORDS` no está vacía y ninguna palabra clave apareció en título o descripción.
 
 ## Agentes IA (`crates/core/src/agents.rs`)
@@ -221,8 +243,19 @@ El servidor permite lanzar las CLIs externas `claude` (`CLAUDE_BIN`) o `agy` (`A
   | `computrabajo` | Parte de 32 caracteres hexadecimales en mayúsculas (`0-9A-F`) tras `-` en el path |
   | `bne` | ID numérico en `/ofertas/{id}` sobre `bne.gob.cl` |
 
-- **Verificación de URLs (`cliente_verificacion`, `verificar_urls`, `destino_canonico`)**: `url_publica` rechaza esquemas distintos de `http`/`https`, IPs privadas, loopback, link-local, no especificadas, rango CGNAT (`100.64.0.0/10`), ULA IPv6 y hosts `localhost`, `*.localhost`, `*.local` y `*.ts.net`. `cliente_verificacion` configura una política de redirección que corta cualquier cadena sobre 10 saltos o ante un salto hacia un host no público. `verificar_urls` ejecuta `GET` concurrentes (timeout 10 s), descarta `404`, `410` o errores de conexión/construcción de URL, y con la URL final redefine `url` y `source_job_id` mediante `destino_canonico` (para `indeed`, si extrae `jk`, guarda `https://cl.indeed.com/viewjob?jk=<jk>` e ID `<jk>`).
-- **Ingesta y mantenimiento (`radar canonicalizar`)**: las ofertas válidas entran a `pipeline::ingest` con `origin = "agente-claude"` o `"agente-agy"`, `source_label = "agente"` y timeout global de 15 minutos. La agrupación entre portales mediante `group_key` no cambia. Para filas previas de agentes (`origin LIKE 'agente-%'`), `radar canonicalizar` resuelve URLs con `resolver_url`, recalcula `destino_canonico` y llama a `db.reasignar_id`: si el nuevo `(source, source_job_id)` colisiona con otra fila, conserva la de menor `(first_seen, id)`, mantiene `status` (salvo que la antigua esté en `"nueva"` y la otra tenga estado distinto), concatena `notes` distintas con `\n`, conserva `applied_at` si existe y toma el mayor `last_seen`.
+- **Verificación de URLs (`cliente_verificacion`, `verificar_urls`, `destino_canonico`)**: `url_publica` rechaza esquemas distintos de `http`/`https`, IPs privadas, loopback, link-local, no especificadas, rango CGNAT (`100.64.0.0/10`), ULA IPv6 y hosts `localhost`, `*.localhost`, `*.local` y `*.ts.net`. `cliente_verificacion` configura una política de redirección que corta cualquier cadena sobre 10 saltos o ante un salto hacia un host no público. `verificar_urls` ejecuta `GET` concurrentes (timeout 10 s) y decide por respuesta:
+
+  | Respuesta | Decisión |
+  | --- | --- |
+  | 3xx (la política de redirección se detuvo en un host no público) | Descarta |
+  | `404`, `410` | Descarta |
+  | Error de conexión o de construcción de URL | Descarta |
+  | 2xx cuyos primeros 64 KB contienen una frase de cierre (`FRASES_CIERRE`, por ejemplo "ya no está disponible", "oferta finalizada", "no longer accepting applications", "this job has expired") | Descarta |
+  | `403`, `429` | Conserva: LinkedIn y otros bloquean bots aunque el aviso exista |
+  | Otros códigos o errores (timeout) | Conserva |
+
+  La frase se busca sobre el texto normalizado (`filter::normalize`: minúsculas, sin acentos). Con la URL final de las ofertas que quedan, redefine `url` y `source_job_id` mediante `destino_canonico` (para `indeed`, si extrae `jk`, guarda `https://cl.indeed.com/viewjob?jk=<jk>` e ID `<jk>`).
+- **Ingesta y mantenimiento (`radar canonicalizar`)**: las ofertas válidas entran a `pipeline::ingest` con `origin = "agente-claude"` o `"agente-agy"`, `source_label = "agente"`, la unión de ubicaciones de todos los perfiles como filtro de zona y timeout global de 15 minutos. La agrupación entre portales mediante `group_key` no cambia. Para filas previas de agentes (`origin LIKE 'agente-%'`), `radar canonicalizar` resuelve URLs con `resolver_url`, recalcula `destino_canonico` y llama a `db.reasignar_id`: si el nuevo `(source, source_job_id)` colisiona con otra fila, conserva la de menor `(first_seen, id)`, mantiene `status` (salvo que la antigua esté en `"nueva"` y la otra tenga estado distinto), concatena `notes` distintas con `\n`, conserva `applied_at` si existe y toma el mayor `last_seen`.
 
 ### Modo desarrollo (`agents::desarrollar`)
 
@@ -236,6 +269,7 @@ El servidor permite lanzar las CLIs externas `claude` (`CLAUDE_BIN`) o `agy` (`A
 ### Concurrencia, cancelación y entorno
 
 - **Un trabajo a la vez**: `AppState` guarda una sola ranura `trabajo`; cualquier intento de iniciar búsqueda o desarrollo mientras `estado == "corriendo"` responde HTTP `409 Conflict`.
+- **Una corrida a la vez por base**: `radar run`, `POST /api/run` y la herramienta MCP `ejecutar_busqueda` toman `bloqueo::tomar` sobre `<DB_PATH>.lock`. Si otra corrida lo tiene, `radar run` y `ejecutar_busqueda` devuelven `ya hay una busqueda corriendo` y `POST /api/run` responde `409 Conflict`. El sistema operativo libera el bloqueo si el proceso muere. La ranura `trabajo` de agentes no usa este bloqueo.
 - **Cancelación por grupo de procesos**: en Unix cada subproceso corre con `process_group(0)` y `kill_on_drop(true)`. Al cancelar por `POST /api/agentes/cancelar` (canal `oneshot` en `tokio::select!`) o vencer el timeout, `GrupoGuard::drop` ejecuta `kill -KILL -<pid>` para detener al agente y a cualquier subproceso derivado.
 - **Variables filtradas**: todos los subprocesos de agentes y `cargo test` eliminan `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` y `APIFY_TOKEN` mediante `env_remove` en `aislar`.
 
@@ -247,10 +281,11 @@ Implementada en `crates/server/src/lib.rs`. Todas las rutas `/api/*` devuelven J
 | --- | --- | --- |
 | `GET` | `/api/listings` | Busca ofertas con filtros opcionales (`text`, `source`, `status`, `filtered`, `location`, `modality`, `with_salary`, `since`, `sort`, `limit` hasta 500, `offset`). Omite `raw_json`. |
 | `GET` | `/api/listings/{id}` | Devuelve el detalle de una oferta (`oferta`, sin `raw_json`) y sus duplicados con igual `group_key` (`otras_fuentes`). |
-| `POST` | `/api/listings/{id}/estado` | Cambia el `estado` (`nueva`, `vista`, `postulada`, `descartada`, `entrevista`) y guarda `nota` opcional. |
+| `POST` | `/api/listings/{id}/estado` | Cambia el `estado` (`nueva`, `vista`, `postulada`, `descartada`, `entrevista`) de la oferta y de su grupo de duplicados. El cuerpo solo admite `estado`: un campo desconocido (como `nota`) responde `400`. |
+| `POST` | `/api/listings/{id}/nota` | Guarda la `nota` de la oferta (hasta 4000 caracteres; vacía la borra). `404` si la oferta no existe, `400` si excede el tope o el cuerpo trae campos desconocidos. |
 | `GET` | `/api/stats` | Entrega totales (`total`, `nuevas`, `filtradas`, `postuladas`, `vistas`, `entrevistas`), conteo por fuente y `ultima_ejecucion`. |
 | `GET` | `/api/sources` | Lista las fuentes distintas almacenadas en `listings`, ordenadas alfabéticamente. |
-| `POST` | `/api/run` | Ejecuta `pipeline::run` con origen `"manual"` (opcionalmente filtrado a un `profile` en el cuerpo JSON) y retorna conteos por fuente y nuevas sin filtrar. |
+| `POST` | `/api/run` | Ejecuta `pipeline::run` con origen `"manual"` (opcionalmente filtrado a un `profile` en el cuerpo JSON, que solo elige consultas) y retorna conteos por fuente y nuevas sin filtrar. `409` si ya hay una corrida. |
 | `GET` | `/api/agentes` | Informa si existen los binarios `claude` y `agy`, si el modo `dev` (`REPO_DIR`) está habilitado, las `tareas` disponibles y el último `trabajo`. |
 | `POST` | `/api/agentes/buscar` | Inicia `agents::buscar` e ingesta en segundo plano (`202 Accepted`; `409` si ya hay trabajo en curso). |
 | `POST` | `/api/agentes/desarrollar` | Inicia `agents::desarrollar` para una `tarea` en worktree separado (`202 Accepted`; `404` sin `REPO_DIR`, `400` tarea inválida, `409` si ocupado). |
@@ -263,7 +298,7 @@ Implementada en `crates/server/src/lib.rs`. Todas las rutas `/api/*` devuelven J
 - **Configuración**: archivo `~/.config/radar-empleo/.env` para la app de escritorio y las unidades `systemd`. Las rutas relativas como `DB_PATH=./data/radar.db` se resuelven dentro de `~/.config/radar-empleo`. En `systemd`, debido al `PATH` mínimo, conviene configurar rutas absolutas en `CLAUDE_BIN` y `AGY_BIN`.
 - **Unidades systemd de usuario** (`contrib/systemd/`):
   - `radar.timer`: programa `radar.service` todos los días a las 08:00 (`OnCalendar=*-*-* 08:00`), con `Persistent=true` y `RandomizedDelaySec=10min`.
-  - `radar.service`: unidad `oneshot` que espera `network-online.target` y ejecuta `%h/.cargo/bin/radar run --notify`.
+  - `radar.service`: unidad `oneshot` que espera `network-online.target` y ejecuta `%h/.cargo/bin/radar run --notify --origin timer`.
   - `radar-serve.service`: unidad `simple` que mantiene activo `%h/.cargo/bin/radar serve` con `Restart=on-failure` y `RestartSec=5`.
 - **Acceso remoto por Tailscale**: `sudo tailscale serve --bg 8787` publica el puerto local por HTTPS únicamente dentro de la tailnet bajo `https://<pc>.<tailnet>.ts.net`.
 - **App de escritorio (Tauri 2)**: compilada desde `crates/radar-app` con `cargo tauri build --no-bundle` (requiere `webkit2gtk-4.1`), instalada en `~/.local/bin/radar-app` junto al lanzador `contrib/radar-empleo.desktop`.

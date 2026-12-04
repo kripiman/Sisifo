@@ -37,9 +37,14 @@ pub fn ingest(
             cfg.exclude_driver_license,
         );
         listing.origin = origin.to_string();
+        let grupo_nuevo = !db.grupo_existe(&listing.group_key)?;
+        // Una copia nueva hereda el estado del grupo; en una fila existente el upsert no pisa status.
+        if let Some(estado) = db.estado_grupo(&listing.group_key)? {
+            listing.status = estado;
+        }
         if db.upsert_listing(listing)? {
             nuevas += 1;
-            if !listing.filtered {
+            if grupo_nuevo && !listing.filtered {
                 new_unfiltered.push(listing.clone());
             }
         }
@@ -56,7 +61,13 @@ pub fn ingest(
     Ok((total, nuevas, new_unfiltered))
 }
 
-pub async fn run(cfg: &Config, db: &Db, origin: &str, q: &SearchQuery) -> Result<RunSummary> {
+pub async fn run(
+    cfg: &Config,
+    db: &Db,
+    origin: &str,
+    q: &SearchQuery,
+    ubicaciones: &[String],
+) -> Result<RunSummary> {
     let http = reqwest::Client::builder()
         .timeout(Duration::from_secs(30))
         .user_agent("radar-empleo-cl/0.1")
@@ -74,9 +85,10 @@ pub async fn run(cfg: &Config, db: &Db, origin: &str, q: &SearchQuery) -> Result
         };
         let known = db.known_urls(prefix)?;
         match sources::fetch(source, cfg, q, &http, &known).await {
-            Ok(listings) => {
+            Ok(cosecha) => {
                 let (total, new_count, new_unf) =
-                    ingest(cfg, db, origin, source, &q.locations, &started_at, listings)?;
+                    ingest(cfg, db, origin, source, ubicaciones, &started_at, cosecha.ofertas)?;
+                db.tocar_vistas(prefix, &cosecha.conocidas)?;
                 new_unfiltered.extend(new_unf);
                 per_source.push((source.clone(), total, new_count, None));
             }
@@ -88,9 +100,146 @@ pub async fn run(cfg: &Config, db: &Db, origin: &str, q: &SearchQuery) -> Result
             }
         }
     }
+    // Las ofertas ya guardadas deben notificarse aunque falle el refiltro.
+    if let Err(err) = refiltrar(cfg, db, ubicaciones) {
+        per_source.push(("refiltrar".to_string(), 0, 0, Some(err.to_string())));
+    }
 
     Ok(RunSummary {
         per_source,
         new_unfiltered,
     })
+}
+
+/// Aplica el filtro vigente a toda la base. Devuelve cuantas filas cambiaron.
+pub fn refiltrar(cfg: &Config, db: &Db, ubicaciones: &[String]) -> Result<usize> {
+    let mut cambiadas = Vec::new();
+    for original in db.todas()? {
+        let mut l = original.clone();
+        filter::apply(
+            &mut l,
+            &cfg.include_keywords,
+            &cfg.exclude_keywords,
+            cfg.max_years_experience,
+            ubicaciones,
+            cfg.exclude_driver_license,
+        );
+        // guardar_refiltro no toca el veredicto fuera de `nueva`: compararlo daria falsos cambios.
+        let veredicto_cambia = original.status == "nueva"
+            && (l.filtered != original.filtered || l.filter_reason != original.filter_reason);
+        if veredicto_cambia
+            || l.group_key != original.group_key
+            || l.matched_keywords != original.matched_keywords
+            || l.requirements != original.requirements
+            || l.shift != original.shift
+        {
+            cambiadas.push(l);
+        }
+    }
+    db.guardar_refiltro(&cambiadas)?;
+    Ok(cambiadas.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn config(include: &[&str]) -> Config {
+        Config {
+            db_path: ":memory:".to_string(),
+            http_bind: String::new(),
+            allowed_hosts: Vec::new(),
+            profiles: Vec::new(),
+            include_keywords: include.iter().map(|s| s.to_string()).collect(),
+            exclude_keywords: Vec::new(),
+            exclude_driver_license: true,
+            max_years_experience: None,
+            sources: Vec::new(),
+            apify_token: None,
+            telegram_bot_token: None,
+            telegram_chat_id: None,
+            desktop_notify: false,
+            apify_max_items: 0,
+            career_pages: Vec::new(),
+            obscura_bin: String::new(),
+            claude_bin: String::new(),
+            agy_bin: String::new(),
+            repo_dir: None,
+        }
+    }
+
+    fn oferta(source: &str, job_id: &str, company: &str) -> Listing {
+        Listing {
+            source: source.to_string(),
+            source_job_id: job_id.to_string(),
+            url: format!("https://example.com/{source}/{job_id}"),
+            title: "Soporte TI".to_string(),
+            company: Some(company.to_string()),
+            city: Some("Antofagasta".to_string()),
+            description: "Mesa de ayuda".to_string(),
+            raw_json: "{}".to_string(),
+            ..Listing::default()
+        }
+    }
+
+    #[test]
+    fn ingest_no_avisa_duplicado_de_otra_fuente() {
+        let cfg = config(&["soporte"]);
+        let db = Db::open(":memory:").unwrap();
+        let (_, nuevas, avisar) = ingest(
+            &cfg,
+            &db,
+            "manual",
+            "x",
+            &[],
+            "2026-01-01T00:00:00Z",
+            vec![oferta("bne", "1", "Acme"), oferta("laborum", "9", "Acme")],
+        )
+        .unwrap();
+        assert_eq!(nuevas, 2);
+        assert_eq!(avisar.len(), 1);
+        assert_eq!(avisar[0].source, "bne");
+    }
+
+    #[test]
+    fn ingest_copia_nueva_hereda_estado_del_grupo() {
+        let cfg = config(&["soporte"]);
+        let db = Db::open(":memory:").unwrap();
+        ingest(&cfg, &db, "manual", "x", &[], "t", vec![oferta("bne", "1", "Acme")]).unwrap();
+        let id_a = db.todas().unwrap()[0].id.unwrap();
+        db.set_status(id_a, "postulada").unwrap();
+
+        let (_, nuevas, avisar) =
+            ingest(&cfg, &db, "manual", "x", &[], "t", vec![oferta("laborum", "9", "Acme")])
+                .unwrap();
+        assert_eq!((nuevas, avisar.len()), (1, 0));
+        let copia = db.todas().unwrap().into_iter().find(|l| l.source == "laborum").unwrap();
+        assert_eq!(copia.status, "postulada");
+    }
+
+    #[test]
+    fn refiltrar_respeta_estado_y_es_idempotente() {
+        let db = Db::open(":memory:").unwrap();
+        for l in [oferta("bne", "1", "Acme"), oferta("bne", "2", "Beta")] {
+            db.upsert_listing(&l).unwrap();
+        }
+        let cfg = config(&["soporte"]);
+        refiltrar(&cfg, &db, &[]).unwrap();
+        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 0);
+
+        let filas = db.todas().unwrap();
+        let id = |job: &str| filas.iter().find(|l| l.source_job_id == job).unwrap().id.unwrap();
+        let (id_nueva, id_post) = (id("1"), id("2"));
+        db.set_status(id_post, "postulada").unwrap();
+
+        let cfg = config(&["redes"]);
+        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 2);
+        let nueva = db.get_listing(id_nueva).unwrap().unwrap();
+        assert!(nueva.filtered);
+        assert_eq!(nueva.filter_reason.as_deref(), Some("sin palabras clave"));
+        let post = db.get_listing(id_post).unwrap().unwrap();
+        assert!(!post.filtered);
+        assert!(post.matched_keywords.is_empty());
+        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 0);
+    }
 }

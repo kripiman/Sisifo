@@ -371,6 +371,13 @@
 		target?.scrollIntoView({ block: 'nearest' });
 	}
 
+	// El servidor propaga el estado a las copias del grupo; si hay alguna en la lista se recarga.
+	function tieneCopias(listing: Listing): boolean {
+		return listings.some(
+			(item) => item.id !== listing.id && item.group_key === listing.group_key
+		);
+	}
+
 	function applyLocalStatus(id: number, status: ListingStatus, notes?: string): void {
 		const idx = listings.findIndex((item) => item.id === id);
 		if (idx === -1) return;
@@ -396,7 +403,9 @@
 		errorMessage = null;
 		try {
 			await updateListingStatus(listing.id, nextStatus);
+			const recargar = tieneCopias(listing);
 			applyLocalStatus(listing.id, nextStatus);
+			if (recargar) void loadListings();
 			void fetchStats().then((s) => {
 				stats = s;
 			});
@@ -410,7 +419,10 @@
 	}
 
 	function handleDrawerStatusUpdated(id: number, nextStatus: ListingStatus, notes: string): void {
+		const previa = listings.find((item) => item.id === id);
+		const recargar = previa !== undefined && previa.status !== nextStatus && tieneCopias(previa);
 		applyLocalStatus(id, nextStatus, notes);
+		if (recargar) void loadListings();
 		if (openPreview && openPreview.id === id) {
 			openPreview = { ...openPreview, status: nextStatus, notes };
 		}

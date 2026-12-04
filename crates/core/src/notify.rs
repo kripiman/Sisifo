@@ -12,17 +12,11 @@ pub async fn notify(cfg: &Config, new: &[Listing]) -> Vec<String> {
         return Vec::new();
     }
 
+    let grupos = agrupar(new);
     let mut errors = Vec::new();
 
     if cfg.desktop_notify {
-        let summary = format!("radar-empleo: {} ofertas nuevas", new.len());
-        let body = new
-            .iter()
-            .take(DESKTOP_MAX_LINES)
-            .map(format_desktop_line)
-            .collect::<Vec<_>>()
-            .join("\n");
-
+        let (summary, body) = desktop_text(&grupos);
         let res = tokio::task::spawn_blocking(move || {
             notify_rust::Notification::new()
                 .summary(&summary)
@@ -41,12 +35,52 @@ pub async fn notify(cfg: &Config, new: &[Listing]) -> Vec<String> {
     }
 
     if let (Some(token), Some(chat_id)) = (&cfg.telegram_bot_token, &cfg.telegram_chat_id) {
-        if let Err(err) = send_telegram(token, chat_id, new).await {
+        if let Err(err) = send_telegram(token, chat_id, &grupos).await {
             errors.push(err);
         }
     }
 
     errors
+}
+
+/// Un aviso por grupo de duplicados; el titulo nombra las otras fuentes del grupo.
+fn agrupar(new: &[Listing]) -> Vec<Listing> {
+    let mut grupos: Vec<(Listing, Vec<String>)> = Vec::new();
+    for l in new {
+        let existente = grupos
+            .iter_mut()
+            .find(|(g, _)| !l.group_key.is_empty() && g.group_key == l.group_key);
+        match existente {
+            Some((primero, otras)) => {
+                if l.source != primero.source && !otras.contains(&l.source) {
+                    otras.push(l.source.clone());
+                }
+            }
+            None => grupos.push((l.clone(), Vec::new())),
+        }
+    }
+    grupos
+        .into_iter()
+        .map(|(mut l, otras)| {
+            if !otras.is_empty() {
+                l.title = format!("{} (también en {})", l.title, otras.join(", "));
+            }
+            l
+        })
+        .collect()
+}
+
+fn desktop_text(grupos: &[Listing]) -> (String, String) {
+    let summary = format!("radar-empleo: {} ofertas nuevas", grupos.len());
+    let mut lines: Vec<String> = grupos
+        .iter()
+        .take(DESKTOP_MAX_LINES)
+        .map(format_desktop_line)
+        .collect();
+    if grupos.len() > DESKTOP_MAX_LINES {
+        lines.push(format!("…y {} más", grupos.len() - DESKTOP_MAX_LINES));
+    }
+    (summary, lines.join("\n"))
 }
 
 async fn send_telegram(token: &str, chat_id: &str, new: &[Listing]) -> Result<(), String> {
@@ -229,6 +263,60 @@ mod tests {
             text,
             "<b>1 ofertas nuevas</b>\n• <a href=\"https://example.com/job?a=1&amp;b=2\">Soporte &lt;N1&gt;</a> — Acme &amp; Co · Antofagasta · USD 1100-1300"
         );
+    }
+
+    fn con_grupo(title: &str, source: &str, group_key: &str) -> Listing {
+        Listing {
+            source: source.to_string(),
+            group_key: group_key.to_string(),
+            ..sample(title)
+        }
+    }
+
+    #[test]
+    fn agrupar_deja_un_aviso_por_grupo() {
+        let grupos = agrupar(&[
+            con_grupo("Soporte", "getonboard", "acme|soporte|antofagasta"),
+            con_grupo("Otra", "bne", "acme|otra|antofagasta"),
+            con_grupo("Soporte", "laborum", "acme|soporte|antofagasta"),
+            con_grupo("Soporte", "bne", "acme|soporte|antofagasta"),
+            con_grupo("Soporte", "laborum", "acme|soporte|antofagasta"),
+            con_grupo("Soporte", "getonboard", "acme|soporte|antofagasta"),
+        ]);
+        let titulos: Vec<&str> = grupos.iter().map(|l| l.title.as_str()).collect();
+        assert_eq!(titulos, vec!["Soporte (también en laborum, bne)", "Otra"]);
+        assert_eq!(grupos[0].source, "getonboard");
+
+        let sin_key = agrupar(&[sample("A"), sample("B")]);
+        assert_eq!(sin_key.len(), 2);
+    }
+
+    #[test]
+    fn desktop_text_cuenta_grupos_y_resume_el_resto() {
+        let mut new: Vec<Listing> = (0..7)
+            .map(|i| con_grupo(&format!("Oferta {i}"), "bne", &format!("g{i}")))
+            .collect();
+        new.push(con_grupo("Oferta 0", "laborum", "g0"));
+        let (summary, body) = desktop_text(&agrupar(&new));
+        assert_eq!(summary, "radar-empleo: 7 ofertas nuevas");
+        let lines: Vec<&str> = body.lines().collect();
+        assert_eq!(lines.len(), DESKTOP_MAX_LINES + 1);
+        assert_eq!(lines[0], "Oferta 0 (también en laborum) — Acme & Co (Antofagasta)");
+        assert_eq!(lines[DESKTOP_MAX_LINES], "…y 2 más");
+
+        let (_, corto) = desktop_text(&agrupar(&new[..2]));
+        assert_eq!(corto.lines().count(), 2);
+    }
+
+    #[test]
+    fn telegram_text_cuenta_grupos() {
+        let mut new: Vec<Listing> = (0..17)
+            .map(|i| con_grupo(&format!("Oferta {i}"), "bne", &format!("g{i}")))
+            .collect();
+        new.push(con_grupo("Oferta 0", "laborum", "g0"));
+        let text = telegram_text(&agrupar(&new));
+        assert!(text.starts_with("<b>17 ofertas nuevas</b>"));
+        assert!(text.ends_with("\n…y 2 más"));
     }
 
     #[test]

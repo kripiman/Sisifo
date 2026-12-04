@@ -73,12 +73,12 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 | `TELEGRAM_BOT_TOKEN` | Token del bot de Telegram para avisos (opcional). |
 | `TELEGRAM_CHAT_ID` | ID del chat de Telegram que recibe los avisos (opcional). |
 | `DESKTOP_NOTIFY` | Activa notificaciones de escritorio (`true` por defecto). |
-| `DB_PATH` | Ruta al archivo SQLite (`./data/radar.db` por defecto). |
+| `DB_PATH` | Ruta al archivo SQLite (`./data/radar.db` por defecto). Junto a él se crea `<DB_PATH>.lock`, el bloqueo de corridas. |
 | `HTTP_BIND` | Dirección y puerto de `radar serve` (`127.0.0.1:8787` por defecto). |
 | `ALLOWED_HOSTS` | Hosts adicionales aceptados por `radar serve`, separados por coma (por ejemplo, `<pc>.<tailnet>.ts.net` para `tailscale serve`). |
 | `PROFILES` | Lista de nombres de perfiles separados por coma. |
 | `PROFILE_<NOMBRE>_QUERIES` | Términos de búsqueda del perfil `<NOMBRE>`, separados por coma. |
-| `PROFILE_<NOMBRE>_LOCATIONS` | Ciudades, regiones o `remoto` aceptadas por el perfil `<NOMBRE>`. |
+| `PROFILE_<NOMBRE>_LOCATIONS` | Ciudades, regiones o `remoto` del perfil `<NOMBRE>`. El filtro de zona usa la unión de las ubicaciones de todos los perfiles. |
 | `INCLUDE_KEYWORDS` | Palabras clave requeridas; si está definida, la oferta debe incluir al menos una. |
 | `EXCLUDE_KEYWORDS` | Palabras o frases que descartan la oferta si aparecen en título o descripción. |
 | `EXCLUDE_DRIVER_LICENSE` | Descarta ofertas con licencia de conducir excluyente (`true` por defecto); si es deseable o solo mencionada queda visible. |
@@ -93,7 +93,7 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 
 ### Perfiles y ubicaciones
 
-Define los perfiles en `PROFILES` (por ejemplo, `PROFILES=soporte,noc`) y luego sus variables en mayúsculas: `PROFILE_SOPORTE_QUERIES`, `PROFILE_SOPORTE_LOCATIONS`, `PROFILE_NOC_QUERIES`, `PROFILE_NOC_LOCATIONS`. Sin `--profile`, `radar run` combina las consultas y ubicaciones de todos los perfiles.
+Define los perfiles en `PROFILES` (por ejemplo, `PROFILES=soporte,noc`) y luego sus variables en mayúsculas: `PROFILE_SOPORTE_QUERIES`, `PROFILE_SOPORTE_LOCATIONS`, `PROFILE_NOC_QUERIES`, `PROFILE_NOC_LOCATIONS`. Sin `--profile`, `radar run` combina las consultas y ubicaciones de todos los perfiles. Con `--profile`, solo se eligen las consultas de búsqueda: el filtro de zona sigue usando la unión de las ubicaciones de todos los perfiles.
 
 En ubicaciones, incluir `remoto` acepta cualquier oferta con modalidad remota sin importar la ciudad. Si una oferta no indica ciudad ni región, no se descarta por zona.
 
@@ -104,7 +104,7 @@ El filtro evalúa las reglas en este orden y guarda el primer motivo que aplica:
 - `excluye: <palabra>`: el título o la descripción contiene una entrada de `EXCLUDE_KEYWORDS`.
 - `licencia de conducir excluyente`: se detectó licencia clase B como requisito excluyente y `EXCLUDE_DRIVER_LICENSE=true`.
 - `experiencia: <N> anos`: los años mínimos de experiencia detectados superan `MAX_YEARS_EXPERIENCE`.
-- `fuera de zona: <ubicacion>`: la ciudad o región informada no coincide con las ubicaciones del perfil ni aplica `remoto`.
+- `fuera de zona: <ubicacion>`: la ciudad o región informada no coincide con ninguna ubicación de los perfiles ni aplica `remoto`.
 - `sin palabras clave`: `INCLUDE_KEYWORDS` tiene valores y ninguno aparece como palabra completa en título o descripción.
 
 ## Uso
@@ -115,7 +115,20 @@ Ejecutar búsqueda y guardar ofertas en la base local:
 radar run
 radar run --profile soporte
 radar run --notify
+radar run --notify --origin timer
 ```
+
+`--origin` acepta `manual` (por defecto) o `timer` y se guarda en `origin` de las ofertas nuevas. La unidad `radar.service` usa `timer`.
+
+Solo corre una búsqueda a la vez sobre la misma base. `radar run`, `radar refiltrar`, `radar canonicalizar`, `POST /api/run` y la herramienta MCP `ejecutar_busqueda` toman el bloqueo `<DB_PATH>.lock`; si otra corrida lo tiene, el comando falla con `ya hay una busqueda corriendo` y la API responde HTTP `409`.
+
+Cada `radar run` termina reaplicando el filtro a toda la base, con las mismas ubicaciones de la corrida (si el MCP recibe `locations` explícitas, las respeta). Si ese paso falla, la corrida no se aborta. Tras cambiar `INCLUDE_KEYWORDS`, `EXCLUDE_KEYWORDS`, `MAX_YEARS_EXPERIENCE` o las ubicaciones, puedes hacerlo sin buscar:
+
+```bash
+radar refiltrar
+```
+
+Imprime cuántas ofertas cambiaron. El veredicto del filtro (`filtered` y `filter_reason`) solo se actualiza en ofertas en estado `nueva`; las que ya marcaste conservan el suyo.
 
 Levantar la interfaz web local:
 
@@ -132,11 +145,26 @@ Abre `http://127.0.0.1:8787` en el navegador (o la dirección definida en `HTTP_
 - `v`: marcar como vista.
 - `/`: enfocar el buscador.
 
+### Estados y notas
+
+Una oferta pasa por `nueva`, `vista`, `postulada`, `descartada` y `entrevista`. Cambiar el estado:
+
+- Se propaga a los duplicados del grupo (`group_key`). La oferta marcada siempre cambia. Las otras copias cambian solo si su estado es menos avanzado (orden `nueva` < `vista` < `descartada` < `postulada` < `entrevista`) o si tenían el mismo estado previo que la marcada, lo que permite deshacer. Nunca baja un estado más avanzado. Las ofertas sin empresa o con empresa `Confidencial` no se agrupan y cambian solas.
+- Una copia nueva de un grupo existente entra con el estado más avanzado del grupo, no como `nueva`.
+- Deja una fila por oferta en la tabla `status_history` (`de`, `a`, `at`).
+- Fija `applied_at` la primera vez que la oferta pasa a `postulada`. Volver a `nueva` o `vista` lo borra.
+
+`POST /api/listings/{id}/estado` recibe solo `{"estado": "..."}`. La nota tiene su endpoint, `POST /api/listings/{id}/nota` con `{"nota": "..."}` (hasta 4000 caracteres; vacía borra la nota).
+
+### Notificaciones
+
 Probar notificaciones configuradas (escritorio y Telegram):
 
 ```bash
 radar notify-test
 ```
+
+`radar run --notify` avisa una vez por grupo de duplicados, y solo si el grupo no tenía filas visibles (no filtradas o ya trabajadas). El escritorio muestra hasta 5 grupos y Telegram hasta 15; el resto se resume como `…y N más`.
 
 ### Servidor MCP
 
@@ -150,15 +178,15 @@ Herramientas disponibles:
 
 - `buscar_ofertas`: busca ofertas guardadas por texto, fuente, estado, filtro, ubicación, modalidad, sueldo, fecha y orden.
 - `ver_oferta`: devuelve el detalle completo de una oferta por ID y sus duplicados en otras fuentes.
-- `ejecutar_busqueda`: ejecuta una búsqueda en vivo con perfil, consultas, ubicaciones o fuentes opcionales y guarda las nuevas.
-- `marcar_estado`: cambia el estado de una oferta (`nueva`, `vista`, `postulada`, `descartada`, `entrevista`) y guarda una nota opcional.
+- `ejecutar_busqueda`: ejecuta una búsqueda en vivo con perfil, consultas, ubicaciones o fuentes opcionales y guarda las nuevas. Falla si ya hay otra búsqueda corriendo.
+- `marcar_estado`: cambia el estado de una oferta (`nueva`, `vista`, `postulada`, `descartada`, `entrevista`) y guarda una nota opcional (una nota vacía la borra).
 - `resumen`: entrega totales por estado y fuente y fecha de la última ejecución.
 
 ## Agentes IA
 
 Desde la interfaz web (`radar serve`) se pueden lanzar las CLIs externas `claude` o `agy` en dos modos (un solo trabajo a la vez, cancelable):
 
-- **Buscar**: consulta los 8 portales configurados en el prompt del agente (Indeed Chile, LinkedIn Jobs, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos, BNE y Empleos Públicos), verifica las URLs devueltas (descarta 404, 410 y errores de conexión o DNS) y pasa las ofertas por el mismo filtro e ingesta SQLite.
+- **Buscar**: consulta los 8 portales configurados en el prompt del agente (Indeed Chile, LinkedIn Jobs, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos, BNE y Empleos Públicos), verifica las URLs devueltas (descarta redirecciones a hosts no públicos, 404, 410, errores de conexión o DNS y respuestas 200 que dicen que el aviso cerró, por ejemplo "ya no está disponible" o "no longer accepting applications", leyendo los primeros 64 KB; conserva 403 y 429 porque LinkedIn bloquea bots aunque el aviso exista) y pasa las ofertas por el mismo filtro e ingesta SQLite.
 - **Desarrollar** (requiere `REPO_DIR`): crea un `git worktree` aparte (`radar-agente-<tarea>-<timestamp>` en la rama `agente/<tarea>-<timestamp>`), encarga al agente implementar una fuente pendiente con sus tests, ejecuta `cargo test --workspace --exclude radar-app` y muestra el `git diff --stat`.
 
 La búsqueda es incremental: antes de lanzar el agente se envían en el prompt hasta 150 ofertas de agentes vistas en los últimos 30 días y la fecha de la última búsqueda sin error para evitar duplicados. Si ya tienes ofertas antiguas cargadas por agentes, ejecuta `radar canonicalizar` una vez desde `~/.config/radar-empleo` tras respaldar la base (`cp data/radar.db data/radar.db.bak`) para recalcular URLs e IDs por portal y fusionar repetidas sin perder estado ni notas.
@@ -241,7 +269,7 @@ Nota de seguridad: la API no tiene autenticación; cualquiera en tu tailnet pued
 
 ## Ejecución diaria con systemd
 
-Los archivos en `contrib/systemd/` ejecutan `radar run --notify` todos los días a las 08:00 con un retardo aleatorio de hasta 10 minutos.
+Los archivos en `contrib/systemd/` ejecutan `radar run --notify --origin timer` todos los días a las 08:00 con un retardo aleatorio de hasta 10 minutos.
 
 ```bash
 cargo install --path crates/radar

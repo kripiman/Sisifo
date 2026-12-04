@@ -5,12 +5,12 @@ use chrono::{DateTime, Utc};
 use serde_json::Value;
 
 use crate::model::Listing;
-use crate::sources::SearchQuery;
+use crate::sources::{Cosecha, SearchQuery};
 
 const BASE_URL: &str = "https://www.getonbrd.com/api/v0";
 const MAX_PAGES: u64 = 5;
 
-pub async fn fetch(q: &SearchQuery, http: &reqwest::Client) -> Result<Vec<Listing>> {
+pub async fn fetch(q: &SearchQuery, http: &reqwest::Client) -> Result<Cosecha> {
     let mut seen = HashSet::new();
     let mut all = Vec::new();
 
@@ -30,7 +30,10 @@ pub async fn fetch(q: &SearchQuery, http: &reqwest::Client) -> Result<Vec<Listin
         push_unique(&mut all, &mut seen, items);
     }
 
-    Ok(all)
+    Ok(Cosecha {
+        ofertas: all,
+        conocidas: Vec::new(),
+    })
 }
 
 fn push_unique(all: &mut Vec<Listing>, seen: &mut HashSet<String>, items: Vec<Listing>) {

@@ -7,7 +7,7 @@ use scraper::{ElementRef, Html, Selector};
 use crate::config::Config;
 use crate::model::Listing;
 use crate::sources::obscura::run_obscura;
-use crate::sources::{BROWSER_UA, MAX_DESC_CHARS, MAX_TITLE_CHARS, truncate_chars};
+use crate::sources::{BROWSER_UA, Cosecha, MAX_DESC_CHARS, MAX_TITLE_CHARS, truncate_chars};
 use crate::urls;
 
 const HOME_URL: &str = "https://www.empleospublicos.cl/";
@@ -29,10 +29,11 @@ pub async fn fetch(
     cfg: &Config,
     http: &reqwest::Client,
     known: &HashSet<String>,
-) -> Result<Vec<Listing>> {
+) -> Result<Cosecha> {
     let raw_links = run_obscura(&cfg.obscura_bin, HOME_URL, "links", LINKS_TIMEOUT_SECS).await?;
 
     let mut listings = Vec::new();
+    let mut conocidas = Vec::new();
     let mut seen_new = HashSet::new();
 
     for (raw_url, link_text) in parse_links(&raw_links) {
@@ -40,7 +41,11 @@ pub async fn fetch(
             break;
         }
         let url = urls::url_canonica(&raw_url);
-        if known.contains(&url) || !seen_new.insert(url.clone()) {
+        if !seen_new.insert(url.clone()) {
+            continue;
+        }
+        if known.contains(&url) {
+            conocidas.push(url);
             continue;
         }
 
@@ -76,7 +81,10 @@ pub async fn fetch(
         });
     }
 
-    Ok(listings)
+    Ok(Cosecha {
+        ofertas: listings,
+        conocidas,
+    })
 }
 
 async fn fetch_detail(http: &reqwest::Client, url: &str) -> Result<String> {

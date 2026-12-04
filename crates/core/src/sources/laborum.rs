@@ -5,9 +5,9 @@ use anyhow::{Result, anyhow, bail};
 use serde_json::Value;
 
 use crate::config::Config;
-use crate::filter;
+use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
-use crate::sources::{MAX_DESC_CHARS, SearchQuery, truncate_chars};
+use crate::sources::{Cosecha, MAX_DESC_CHARS, SearchQuery, truncate_chars};
 use crate::urls;
 
 const APIFY_ENDPOINT: &str = "https://api.apify.com/v2/acts/jobsapi~laborum-jobs-search-scraper/run-sync-get-dataset-items?timeout=240";
@@ -15,7 +15,7 @@ const DEFAULT_QUERY: &str = "soporte ti";
 const REQUEST_TIMEOUT_SECS: u64 = 300;
 const MAX_ERR_BODY_CHARS: usize = 300;
 
-pub async fn fetch(cfg: &Config, q: &SearchQuery, http: &reqwest::Client) -> Result<Vec<Listing>> {
+pub async fn fetch(cfg: &Config, q: &SearchQuery, http: &reqwest::Client) -> Result<Cosecha> {
     let Some(token) = cfg
         .apify_token
         .as_deref()
@@ -23,7 +23,7 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, http: &reqwest::Client) -> Res
         .filter(|s| !s.is_empty())
     else {
         eprintln!("laborum: APIFY_TOKEN vacío, se omite");
-        return Ok(Vec::new());
+        return Ok(Cosecha::default());
     };
 
     let queries: Vec<&str> = q
@@ -71,7 +71,10 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, http: &reqwest::Client) -> Res
         }
     }
 
-    Ok(listings)
+    Ok(Cosecha {
+        ofertas: listings,
+        conocidas: Vec::new(),
+    })
 }
 
 pub fn parse_dataset(json: &str) -> Result<Vec<Listing>> {
@@ -94,8 +97,7 @@ pub fn parse_dataset(json: &str) -> Result<Vec<Listing>> {
             continue;
         }
 
-        let company =
-            str_field(item, "company").filter(|c| !c.eq_ignore_ascii_case("confidencial"));
+        let company = normalizar_empresa(str_field(item, "company"));
         let city = str_field(item, "city");
         let region = str_field(item, "region");
         let modality = str_field(item, "workModality").and_then(|m| parse_modality(&m));

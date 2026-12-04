@@ -20,6 +20,13 @@ pub(crate) const MAX_DESC_CHARS: usize = 6000;
 /// Computrabajo y Empleos Públicos responden 403 al user-agent del cliente.
 pub(crate) const BROWSER_UA: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 
+/// `conocidas`: URLs ya guardadas que la fuente volvio a listar sin bajar su detalle.
+#[derive(Debug, Default)]
+pub struct Cosecha {
+    pub ofertas: Vec<Listing>,
+    pub conocidas: Vec<String>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct SearchQuery {
     pub queries: Vec<String>,
@@ -52,7 +59,7 @@ pub async fn fetch(
     q: &SearchQuery,
     http: &reqwest::Client,
     known_urls: &HashSet<String>,
-) -> Result<Vec<Listing>> {
+) -> Result<Cosecha> {
     match source {
         "getonboard" => getonboard::fetch(q, http).await,
         "career" => career::fetch(cfg, known_urls).await,

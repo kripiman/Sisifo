@@ -3,8 +3,9 @@ use std::collections::HashSet;
 use anyhow::{Result, anyhow, bail};
 use serde_json::{Value, json};
 
+use crate::filter::normalizar_empresa;
 use crate::model::Listing;
-use crate::sources::{MAX_DESC_CHARS, SearchQuery, truncate_chars};
+use crate::sources::{Cosecha, MAX_DESC_CHARS, SearchQuery, truncate_chars};
 use crate::urls;
 
 const SEARCH_URL: &str = "https://bne.gob.cl/api/ofertas/busqueda";
@@ -20,7 +21,7 @@ pub async fn fetch(
     q: &SearchQuery,
     http: &reqwest::Client,
     known: &HashSet<String>,
-) -> Result<Vec<Listing>> {
+) -> Result<Cosecha> {
     let queries: Vec<&str> = q
         .queries
         .iter()
@@ -35,6 +36,7 @@ pub async fn fetch(
 
     let mut seen = HashSet::new();
     let mut listings = Vec::new();
+    let mut conocidas = Vec::new();
 
     'queries: for query in queries {
         for p in 0..MAX_PAGES {
@@ -56,7 +58,11 @@ pub async fn fetch(
 
             let (items, last) = parse_busqueda(&body)?;
             for mut listing in items {
-                if known.contains(&listing.url) || !seen.insert(listing.url.clone()) {
+                if !seen.insert(listing.url.clone()) {
+                    continue;
+                }
+                if known.contains(&listing.url) {
+                    conocidas.push(listing.url);
                     continue;
                 }
 
@@ -76,7 +82,10 @@ pub async fn fetch(
         }
     }
 
-    Ok(listings)
+    Ok(Cosecha {
+        ofertas: listings,
+        conocidas,
+    })
 }
 
 async fn fetch_detalle(http: &reqwest::Client, id: &str) -> Result<Value> {
@@ -108,10 +117,10 @@ pub fn parse_busqueda(json: &str) -> Result<(Vec<Listing>, bool)> {
         };
 
         let url = format!("{OFERTA_URL}/{id}");
-        let company = item
-            .get("empresario")
-            .and_then(|e| str_field(e, "nombreComercial"))
-            .filter(|c| !c.eq_ignore_ascii_case("confidencial"));
+        let company = normalizar_empresa(
+            item.get("empresario")
+                .and_then(|e| str_field(e, "nombreComercial")),
+        );
         let city = nested_nombre(item, "comuna");
         let region = nested_nombre(item, "region");
         let shift = nested_nombre(item, "jornadaLaboral");
