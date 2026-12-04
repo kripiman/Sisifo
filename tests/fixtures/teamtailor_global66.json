@@ -1,0 +1,147 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "Global66",
+  "home_page_url": "https://global66.teamtailor.com/jobs",
+  "feed_url": "https://global66.teamtailor.com/jobs.json",
+  "items": [
+    {
+      "id": "dc144c9d-5856-4b60-b9bd-b27805c17d1b",
+      "title": "Production Management Engineer",
+      "url": "https://global66.teamtailor.com/jobs/8388836-production-management-engineer",
+      "date_published": "2026-09-16T09:06:15-03:00",
+      "content_html": "<p><strong>Sé el/la próxim@ Production Management Engineer que transformará las finanzas entre países. </strong>Te invitamos a construir, junto a nosotros, el core bancario que mueve miles de de dólares cada segundo por todo el mundo. En Global66, tu trabajo tiene un impacto directo: mejorar la calidad de vida de las personas y empresas a través de productos y servicios financieros tecnológicos de vanguardia.</p><h3>Nuestra Tribu y nuestra Cultura</h3><p>La Tribu Global66: Somos una Tribu diversa de mas de 350 socios en Chile, Perú, Colombia y Argentina. Nos une el servicio que no cree en las fronteras y una pasión innegable por lo que hacemos. Aquí, tenemos conciencia de grupo y celebramos cada logro con la misma intensidad de la de un triunfo deportivo.</p>",
+      "_jobposting": {
+        "@context": "http://schema.org/",
+        "@type": "JobPosting",
+        "title": "Production Management Engineer",
+        "description": "<p><strong>Sé el/la próxim@ Production Management Engineer que transformará las finanzas entre países. </strong>Te invitamos a construir, junto a nosotros, el core bancario que mueve miles de de dólares cada segundo por todo el mundo. En Global66, tu trabajo tiene un impacto directo: mejorar la calidad de vida de las personas y empresas a través de productos y servicios financieros tecnológicos de vanguardia.</p><h3>Nuestra Tribu y nuestra Cultura</h3><p>La Tribu Global66: Somos una Tribu diversa de mas de 350 socios en Chile, Perú, Colombia y Argentina. Nos une el servicio que no cree en las fronteras y una pasión innegable por lo que hacemos. Aquí, tenemos conciencia de grupo y celebramos cada logro con la misma intensidad de la de un triunfo deportivo.</p>",
+        "identifier": {
+          "@type": "PropertyValue",
+          "name": "Global66",
+          "value": "8388836"
+        },
+        "datePosted": "2026-09-16T09:06:15-03:00",
+        "employmentType": "FULL_TIME",
+        "directApply": true,
+        "hiringOrganization": {
+          "@type": "Organization",
+          "name": "Global66",
+          "sameAs": "https://global66.teamtailor.com"
+        },
+        "jobLocation": [
+          {
+            "@type": "Place",
+            "address": {
+              "streetAddress": "Rosario Nte 555",
+              "addressLocality": "Las Condes",
+              "postalCode": "7561211",
+              "addressCountry": "CL",
+              "addressRegion": null,
+              "@type": "PostalAddress"
+            }
+          },
+          {
+            "@type": "Place",
+            "address": {
+              "streetAddress": "Ac 100 #9A-45",
+              "addressLocality": "Bogotá",
+              "postalCode": "110111",
+              "addressCountry": "CO",
+              "addressRegion": null,
+              "@type": "PostalAddress"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "d25bb00a-3d8f-4b47-9d8f-ef98e86ac9a2",
+      "title": "Backend Developer",
+      "url": "https://global66.teamtailor.com/jobs/8361385-backend-developer",
+      "date_published": "2026-09-10T12:25:38-03:00",
+      "content_html": "<p><strong>Sé el/la próxim@ Backend Developer que transformará las finanzas entre países. </strong>Te invitamos a construir, junto a nosotros, el core bancario que mueve miles de de dólares cada segundo por todo el mundo. En Global66, tu trabajo tiene un impacto directo: mejorar la calidad de vida de las personas y empresas a través de productos y servicios financieros tecnológicos de vanguardia.</p><h3>Nuestra Tribu y nuestra Cultura</h3><p>La Tribu Global66: Somos una Tribu diversa de mas de 350 socios en Chile, Perú, Colombia y Argentina. Nos une el servicio que no cree en las fronteras y una pasión innegable por lo que hacemos. Aquí, tenemos conciencia de grupo y celebramos cada logro con la misma intensidad de la de un triunfo deportivo.</p>",
+      "_jobposting": {
+        "@context": "http://schema.org/",
+        "@type": "JobPosting",
+        "title": "Backend Developer",
+        "description": "<p><strong>Sé el/la próxim@ Backend Developer que transformará las finanzas entre países. </strong>Te invitamos a construir, junto a nosotros, el core bancario que mueve miles de de dólares cada segundo por todo el mundo. En Global66, tu trabajo tiene un impacto directo: mejorar la calidad de vida de las personas y empresas a través de productos y servicios financieros tecnológicos de vanguardia.</p><h3>Nuestra Tribu y nuestra Cultura</h3><p>La Tribu Global66: Somos una Tribu diversa de mas de 350 socios en Chile, Perú, Colombia y Argentina. Nos une el servicio que no cree en las fronteras y una pasión innegable por lo que hacemos. Aquí, tenemos conciencia de grupo y celebramos cada logro con la misma intensidad de la de un triunfo deportivo.</p>",
+        "identifier": {
+          "@type": "PropertyValue",
+          "name": "Global66",
+          "value": "8361385"
+        },
+        "datePosted": "2026-09-10T12:25:38-03:00",
+        "employmentType": "FULL_TIME",
+        "directApply": true,
+        "hiringOrganization": {
+          "@type": "Organization",
+          "name": "Global66",
+          "sameAs": "https://global66.teamtailor.com"
+        },
+        "jobLocation": [
+          {
+            "@type": "Place",
+            "address": {
+              "streetAddress": "Ac 100 #9A-45",
+              "addressLocality": "Bogotá",
+              "postalCode": "110111",
+              "addressCountry": "CO",
+              "addressRegion": null,
+              "@type": "PostalAddress"
+            }
+          },
+          {
+            "@type": "Place",
+            "address": {
+              "streetAddress": "Rosario Nte 555",
+              "addressLocality": "Las Condes",
+              "postalCode": "7561211",
+              "addressCountry": "CL",
+              "addressRegion": null,
+              "@type": "PostalAddress"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "7ab1dc92-371a-4358-81f1-9447f75c4067",
+      "title": "Business Analyst -Panamá",
+      "url": "https://global66.teamtailor.com/jobs/8838712-business-analyst-panama",
+      "date_published": "2026-12-03T12:32:22-03:00",
+      "content_html": "<p>Sé el/la<strong> </strong>próxim@<strong> </strong><strong id=\"docs-internal-guid-8280cccb-7fff-9b2e-f7ca-0fbd75e2db56\">Business Analyst  </strong>Te invitamos a construir, junto a nosotros, el core bancario que mueve miles de dólares cada segundo por todo el mundo. En Global66, tu trabajo tiene un impacto directo: mejorar la calidad de vida de personas y empresas a través de productos y servicios financieros tecnológicos de vanguardia.</p><h3>Nuestra Tribu y nuestra Cultura</h3><p>La Tribu Global66: somos una tribu diversa de más de 350 socios en Chile, Perú, Colombia, Argentina y, ahora, Panamá. Nos une un servicio que no cree en las fronteras y una pasión innegable por lo que hacemos. Aquí tenemos conciencia de grupo y celebramos cada logro con la intensidad de un triunfo deportivo.</p>",
+      "_jobposting": {
+        "@context": "http://schema.org/",
+        "@type": "JobPosting",
+        "title": "Business Analyst -Panamá",
+        "description": "<p>Sé el/la<strong> </strong>próxim@<strong> </strong><strong id=\"docs-internal-guid-8280cccb-7fff-9b2e-f7ca-0fbd75e2db56\">Business Analyst  </strong>Te invitamos a construir, junto a nosotros, el core bancario que mueve miles de dólares cada segundo por todo el mundo. En Global66, tu trabajo tiene un impacto directo: mejorar la calidad de vida de personas y empresas a través de productos y servicios financieros tecnológicos de vanguardia.</p><h3>Nuestra Tribu y nuestra Cultura</h3><p>La Tribu Global66: somos una tribu diversa de más de 350 socios en Chile, Perú, Colombia, Argentina y, ahora, Panamá. Nos une un servicio que no cree en las fronteras y una pasión innegable por lo que hacemos. Aquí tenemos conciencia de grupo y celebramos cada logro con la intensidad de un triunfo deportivo.</p>",
+        "identifier": {
+          "@type": "PropertyValue",
+          "name": "Global66",
+          "value": "8838712"
+        },
+        "datePosted": "2026-12-03T12:32:22-03:00",
+        "employmentType": "FULL_TIME",
+        "directApply": true,
+        "hiringOrganization": {
+          "@type": "Organization",
+          "name": "Global66",
+          "sameAs": "https://global66.teamtailor.com"
+        },
+        "jobLocation": [
+          {
+            "@type": "Place",
+            "address": {
+              "streetAddress": null,
+              "addressLocality": "Panama City",
+              "postalCode": null,
+              "addressCountry": "PA",
+              "addressRegion": null,
+              "@type": "PostalAddress"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -26,6 +26,13 @@ pub fn ingest(
     mut listings: Vec<Listing>,
 ) -> Result<(usize, usize, Vec<Listing>)> {
     let total = listings.len();
+    listings.retain(|l| {
+        let valida = reqwest::Url::parse(&l.url).is_ok_and(|u| matches!(u.scheme(), "http" | "https"));
+        if !valida {
+            eprintln!("ingest: {}: oferta descartada, url invalida: {:?}", l.source, l.url);
+        }
+        valida
+    });
     let mut nuevas = 0usize;
     let mut new_unfiltered = Vec::new();
     let listas = db.listas_empresas()?;
@@ -93,10 +100,10 @@ pub async fn run(
 
     for source in &cfg.sources {
         let started_at = Utc::now().to_rfc3339();
-        let prefix = if source == "career" {
-            "career:"
-        } else {
-            source.as_str()
+        let prefix = match source.as_str() {
+            "career" => "career:",
+            "ats" => "ats:",
+            otra => otra,
         };
         let known = db.known_urls(prefix)?;
         match sources::fetch(source, cfg, q, &http, &known).await {
@@ -186,6 +193,7 @@ mod tests {
             desktop_notify: false,
             apify_max_items: 0,
             career_pages: Vec::new(),
+            ats_pages: Vec::new(),
             obscura_bin: String::new(),
             claude_bin: String::new(),
             agy_bin: String::new(),
@@ -230,6 +238,27 @@ mod tests {
         assert_eq!(nuevas, 2);
         assert_eq!(avisar.len(), 1);
         assert_eq!(avisar[0].source, "bne");
+    }
+
+    #[test]
+    fn ingest_descarta_urls_que_no_son_http() {
+        let cfg = config(&["soporte"]);
+        let db = Db::open(":memory:").unwrap();
+        let mut ofertas: Vec<Listing> = ["javascript:alert(1)", "ftp://example.com/1", "/relativa", ""]
+            .iter()
+            .enumerate()
+            .map(|(i, url)| Listing {
+                url: url.to_string(),
+                ..oferta("bne", &format!("mala{i}"), "Acme")
+            })
+            .collect();
+        ofertas.push(oferta("bne", "buena", "Acme"));
+
+        let (total, nuevas, _) = ingest(&cfg, &db, "manual", "x", &[], "t", ofertas).unwrap();
+        assert_eq!((total, nuevas), (5, 1));
+        let guardadas = db.todas().unwrap();
+        assert_eq!(guardadas.len(), 1);
+        assert_eq!(guardadas[0].source_job_id, "buena");
     }
 
     #[test]

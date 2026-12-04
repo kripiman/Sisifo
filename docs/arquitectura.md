@@ -17,6 +17,8 @@ flowchart LR
         EP["Empleos Públicos: obscura + HTML (empleospublicos)"]
         LAB["Laborum vía Apify (laborum)"]
         BNE["BNE API JSON (bne)"]
+        UCN["Egresados UCN API JSON (ucn)"]
+        ATS["ATS: Teamtailor, Workday, HiringRoom (ats)"]
         AG["Agentes IA: claude / agy (agents::buscar)"]
     end
 
@@ -47,6 +49,8 @@ flowchart LR
     EP --> FETCH
     LAB --> FETCH
     BNE --> FETCH
+    UCN --> FETCH
+    ATS --> FETCH
     FETCH --> FILT
     AG --> FILT
     FILT --> ING
@@ -68,11 +72,11 @@ El repositorio organiza el código en un workspace Cargo de cuatro crates y un f
 
 Biblioteca de dominio compartida por el CLI, el servidor HTTP y la versión de escritorio de `radar-app`.
 
-- `config.rs`: lee `.env` mediante `dotenvy::dotenv()`, arma `Config` y los perfiles (`PROFILES`, `PROFILE_<NOMBRE>_QUERIES`, `PROFILE_<NOMBRE>_LOCATIONS`), hosts extra permitidos (`ALLOWED_HOSTS`), palabras clave, fuentes activas, límites y rutas de binarios externos. `ubicaciones_filtro` devuelve la unión sin repetidos de las ubicaciones de todos los perfiles; es la lista que usa el filtro de zona.
+- `config.rs`: lee `.env` mediante `dotenvy::dotenv()`, arma `Config` y los perfiles (`PROFILES`, `PROFILE_<NOMBRE>_QUERIES`, `PROFILE_<NOMBRE>_LOCATIONS`), hosts extra permitidos (`ALLOWED_HOSTS`), palabras clave, fuentes activas, límites y rutas de binarios externos. `ATS_PAGES` se valida al cargar: cada entrada debe ser una URL `http`/`https` cuyo host sea de un proveedor soportado (`validar_portal_ats`). `ubicaciones_filtro` devuelve la unión sin repetidos de las ubicaciones de todos los perfiles; es la lista que usa el filtro de zona.
 - `model.rs`: define `Listing` y `Requirements` con sus valores por defecto (`status: "nueva"`, `salary_kind: "no_informado"`, `origin: "manual"`).
 - `db.rs`: encapsula `rusqlite::Connection` en `Db`, configura `PRAGMA journal_mode = WAL` y `busy_timeout` de 10 s, aplica en orden las migraciones de `MIGRACIONES` que falten (`MIGRATION_V1`; `MIGRATION_V2`, que quita `ai_score` y `cost_usd`; `MIGRATION_V3`, que crea `status_history`; `MIGRATION_V4`, que agrega `salary_ref_clp` y `score`; `MIGRATION_V5`, que agrega los cuatro campos de postulación y crea `empresas`; `MIGRATION_V6`, que borra `applied_at` en filas `nueva`/`vista`) y expone consultas y mutaciones (`upsert_listing`, `insert_run`, `search`, `get_listing`, `group_members`, `grupo_existe`, `estado_grupo`, `stats` (incluye `alertas_fuentes`), `alertas_fuentes`, `sources`, `set_status`, `set_nota`, `set_postulacion`, `postulaciones_empresa`, `empresas`, `listas_empresas`, `guardar_empresa`, `borrar_empresa`, `historial`, `known_urls`, `tocar_vistas`, `pendientes`, `cerrar_vencidas`, `reabrir_si_extendida`, `todas`, `guardar_refiltro`) y `respaldar`, que copia la base con `VACUUM INTO` a un `.tmp` y lo renombra a `respaldos/radar-AAAAMMDD.db`, y rota los más antiguos. Tests en `db/tests.rs`.
 - `exportar.rs`: `csv` escribe todas las ofertas por `id` como CSV UTF-8 con BOM, escape RFC 4180 manual y prefijo `'` en celdas de texto que empiezan con `=`, `+`, `-`, `@`, tab o CR. Sin `description` ni `raw_json`.
-- `filter.rs`: normaliza texto sin tildes ni mayúsculas (`normalize`), normaliza la empresa (`normalizar_empresa`, `empresa_norm`, `en_lista`), genera `group_key` (`group_key`), detecta requisitos (`detect_requirements`) y turnos (`detect_shift`), realiza coincidencia por palabra completa (`contains_word`), valida ubicación (`outside_locations`) y aplica las reglas de descarte (`apply`).
+- `filter.rs`: normaliza texto sin tildes ni mayúsculas (`normalize`), normaliza la empresa (`normalizar_empresa`, `empresa_norm`, `en_lista`; vacío, `Confidencial` y `Empresa confidencial` no cuentan como empresa), genera `group_key` (`group_key`), detecta requisitos (`detect_requirements`) y turnos (`detect_shift`), realiza coincidencia por palabra completa (`contains_word`), valida ubicación (`outside_locations`) y aplica las reglas de descarte (`apply`).
 - `postulacion.rs`: `validar` normaliza y valida la ficha de postulación (textos con trim y tope de 200 caracteres, fecha de entrevista a RFC 3339 con offset local); la comparten el servidor y el MCP.
 - `pipeline.rs`: coordina `run` (iteración sobre `cfg.sources`, captura de errores por fuente y, al final, `refiltrar` y `db.cerrar_vencidas` con la fecha local), `ingest` (filtrado, `reabrir_si_extendida` antes del upsert, upsert y registro en la tabla `runs`; carga las listas de empresas una vez por llamada) y `refiltrar` (reaplica el filtro vigente a toda la base y recalcula `salary_ref_clp` y `score`).
 - `notify.rs` (recordatorios): `recordatorio_texto(pendientes, seguimiento_dias, cierre_aviso_dias)` arma el HTML escapado de `radar recordar` con entrevistas, avisos por cerrar y postulaciones sin respuesta (hasta 4000 caracteres); de `sin_respuesta` solo incluye las que cruzan `SEGUIMIENTO_DIAS` ese día o cada 7 días después (`toca_recordar`), y de `por_cerrar` solo las que tienen `dias == cierre_aviso_dias` o `dias == 0`. `enviar_telegram` reutiliza el envío de Telegram y devuelve `false` sin configuración.
@@ -82,9 +86,9 @@ Biblioteca de dominio compartida por el CLI, el servidor HTTP y la versión de e
 - `agents.rs`: invoca `claude` y `agy` en modo búsqueda (`buscar`) y desarrollo en worktree (`desarrollar`), define `TAREAS`, genera el esquema JSON de ofertas (`esquema_ofertas`), parsea la salida (`parsear_salida`), normaliza a `Listing` (`a_listing`), aísla los procesos hijos (`aislar`) y garantiza la terminación del grupo de procesos (`GrupoGuard`).
 - `urls.rs`: URL canónica, ID por portal (`url_canonica`, `id_portal`, `source_job_id`, `destino_canonico`) y portal por host o alias (`portal_desde`, tabla `PORTALES`).
 - `red.rs`: filtro de hosts no públicos (`url_publica`, `host_resuelve_publico`), verificación HTTP (`cliente_verificacion`, `verificar_urls`, `resolver_url`) y detección de avisos cerrados en respuestas 200 (`FRASES_CIERRE`, `texto_indica_cierre`, `aviso_cerrado`).
-- `sources/mod.rs`: construye `SearchQuery::from_profiles` sin consultas ni ubicaciones repetidas, despacha `sources::fetch` por nombre de fuente (devuelve una `Cosecha`: `ofertas` nuevas más `conocidas`, las URLs ya guardadas que la fuente volvió a listar sin bajar su detalle) y expone helpers comunes (`MAX_TITLE_CHARS`, `MAX_DESC_CHARS`, `truncate_chars`, `BROWSER_UA`).
+- `sources/mod.rs`: construye `SearchQuery::from_profiles` sin consultas ni ubicaciones repetidas, despacha `sources::fetch` por nombre de fuente (devuelve una `Cosecha`: `ofertas` nuevas más `conocidas`, las URLs ya guardadas que la fuente volvió a listar sin bajar su detalle) y expone helpers comunes (`MAX_TITLE_CHARS`, `MAX_DESC_CHARS`, `truncate_chars`, `BROWSER_UA` y `html_a_texto`, el único conversor de HTML a texto plano: salta de línea tras bloques y `<br>`, decodifica entidades y colapsa líneas en blanco; lo usan `getonboard`, `ucn`, `teamtailor` y `workday`).
 - `sources/obscura.rs`: helpers compartidos sobre `obscura` (`run_obscura`, `clean_description`, `extract_title_from_text`).
-- `sources/getonboard.rs`: consulta la API pública v0 de Get on Board (`categories/technical-support/jobs`, `categories/sysadmin-devops-qa/jobs` y `search/jobs` con `country_code=cl`, hasta 5 páginas de 100 resultados), limpia HTML (`strip_html`) y mapea modalidad, ciudad y sueldo en USD bruto.
+- `sources/getonboard.rs`: consulta la API pública v0 de Get on Board (`categories/technical-support/jobs`, `categories/sysadmin-devops-qa/jobs` y `search/jobs` con `country_code=cl`, hasta 5 páginas de 100 resultados), limpia HTML (`html_a_texto`) y mapea modalidad, ciudad y sueldo en USD bruto.
 - `sources/career.rs`: recorre `CAREER_PAGES` usando `obscura --stealth fetch` (`--dump links` con timeout de 90 s y `--dump text` con timeout de 60 s), filtra enlaces candidatos por palabras clave, omite URLs ya presentes en la base (`known_urls`), acepta PDFs usando el texto del enlace y limita la captura a 15 avisos nuevos por página (`MAX_NEW_PER_PAGE`).
 - `sources/chiletrabajos.rs`: consulta `encuentra-un-empleo?2=<consulta>` (1ª página por consulta) con `reqwest` + `scraper`, extrae empresa y ciudad del listado y descarga el detalle solo de URLs nuevas (tope 30 nuevos por corrida).
 - `sources/computrabajo.rs`: consulta `cl.computrabajo.com/trabajo-de-<consulta>` con `reqwest` + `scraper` usando `BROWSER_UA`, y descarga el detalle por aviso nuevo (tope 30).
@@ -137,6 +141,11 @@ Aplicación estática construida con Svelte 5, TypeScript y `@sveltejs/adapter-s
 - `src/lib/FichaPostulacion.svelte`: formulario de la ficha de postulación (versión de CV, contacto, entrevista con `datetime-local` y carta enviada); guarda con `POST /api/listings/{id}/postulacion`.
 - `src/lib/ListaEmpresa.svelte`: muestra si la empresa está en la lista blanca o negra y permite cambiarla o quitarla (`/api/empresas`); el detalle no la dibuja si la empresa es vacía o `Confidencial`. Tras un cambio la página recarga el listado y las estadísticas, porque el servidor re-filtra la base.
 - `src/lib/AgentPanel.svelte`: controles para elegir agente (`Claude` / `agy`), lanzar búsqueda o desarrollo de fuentes faltantes, consultar `/api/agentes/trabajo` cada 3 s, mostrar el log en vivo, cancelar trabajos y desplegar rama, ruta, resultado de tests y `diff --stat`.
+- `sources/ucn.rs`: consulta la API JSON de `egresadosucn.trabajando.cl` (`api/searchjob` y detalle `api/ofertas`, hasta 3 páginas por consulta y tope 40 avisos nuevos) sin sesión. Los avisos exclusivos para egresados, que el detalle no entrega sin sesión, se guardan con el resumen del listado y la marca de oferta exclusiva; "Empresa Confidencial" queda sin empresa.
+- `sources/ats/mod.rs`: despachador de la fuente `ats`. Recorre `cfg.ats_pages`, elige el proveedor por host (`es_teamtailor`, `es_workday`, `es_hiringroom`) y concatena las cosechas; el error de un portal se imprime por `stderr` y no detiene a los demás, y la fuente falla solo si fallan todos. Cada oferta queda con `source = ats:<host>`.
+- `sources/ats/teamtailor.rs`: lee el JSON Feed `https://<host>/jobs.json` del subdominio `*.teamtailor.com`, prefiere la sede chilena cuando el aviso lista varias y arma la descripción desde el HTML del feed.
+- `sources/ats/workday.rs`: usa la API `wday/cxs/<tenant>/<sitio>` de `*.myworkdayjobs.com`: descubre el facet de país y filtra Chile, busca por consulta (hasta 3 páginas de 20) y baja el detalle de los avisos nuevos; convierte `Posted N Days Ago` en fecha y quita el código de sociedad del nombre de la empresa.
+- `sources/ats/hiringroom.rs`: lista con `POST /jobs/getVacanciesForPortal/<página>` en `*.hiringroom.com` (hasta 3 páginas de 20) y extrae la descripción del HTML del detalle `/jobs/get_vacancy/<id>`.
 
 ## Flujo de una ejecución (`radar run` / timer systemd)
 
@@ -146,7 +155,7 @@ Aplicación estática construida con Svelte 5, TypeScript y `@sveltejs/adapter-s
 4. `Db::open(&cfg.db_path)` crea el directorio padre si falta, abre SQLite con WAL y `busy_timeout(10s)` y aplica las migraciones de `MIGRACIONES` que falten dentro de una transacción `BEGIN IMMEDIATE`, releyendo `user_version` tras tomar el bloqueo para que dos procesos no migren a la vez.
 5. `SearchQuery::from_profiles` arma las listas sin duplicados de consultas y ubicaciones de búsqueda a partir del perfil pedido o de todos los perfiles configurados. El filtro de zona no usa esa lista: recibe `cfg.ubicaciones_filtro()`, la unión de las ubicaciones de todos los perfiles, así que `--profile` solo elige consultas.
 6. `pipeline::run` crea un cliente `reqwest` (timeout de 30 s) e itera sobre cada entrada de `cfg.sources`:
-   - Carga las URLs ya guardadas con `db.known_urls` para toda fuente (`"career:"` para `career` y el identificador de la fuente en las demás) para no volver a bajar el detalle de URLs ya guardadas (salvo `laborum` vía Apify).
+   - Carga las URLs ya guardadas con `db.known_urls` para toda fuente (`"career:"` para `career`, `"ats:"` para `ats` —cuyas filas guardan `ats:<host>`— y el identificador de la fuente en las demás) para no volver a bajar el detalle de URLs ya guardadas (salvo `laborum` vía Apify).
    - Llama a `sources::fetch(source, cfg, q, &http, &known)`, que devuelve una `Cosecha` con las `ofertas` nuevas y las `conocidas`.
    - Si obtiene resultados, llama a `pipeline::ingest`:
      - Ejecuta `filter::apply` sobre cada oferta, con la unión de ubicaciones.
@@ -169,7 +178,7 @@ Definido en `crates/core/src/db.rs`. `MIGRACIONES` lista `MIGRATION_V1` a `MIGRA
 | Campo | Tipo SQLite | Descripción |
 | --- | --- | --- |
 | `id` | `INTEGER PRIMARY KEY AUTOINCREMENT` | Identificador interno. |
-| `source` | `TEXT NOT NULL` | Identificador de la fuente (`getonboard`, `career:<host>`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `empleospublicos`, `laborum`, `bne`, o portal normalizado de agente). |
+| `source` | `TEXT NOT NULL` | Identificador de la fuente (`getonboard`, `career:<host>`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `empleospublicos`, `laborum`, `bne`, `ucn`, `ats:<host>`, o portal normalizado de agente). |
 | `source_job_id` | `TEXT NOT NULL` | ID en la fuente (slug en Get on Board, URL en `career`, o `urls::source_job_id`: ID del portal o hash FNV-1a hex de la URL canónica). |
 | `url` | `TEXT NOT NULL` | Enlace al aviso. |
 | `is_original` | `INTEGER NOT NULL` | Booleano (0/1) que marca publicación directa. |
@@ -287,6 +296,7 @@ El servidor permite lanzar las CLIs externas `claude` (`CLAUDE_BIN`) o `agy` (`A
   | `trabajandocl` | Prefijo numérico entre `/trabajo/` y el primer `-` |
   | `computrabajo` | Parte de 32 caracteres hexadecimales en mayúsculas (`0-9A-F`) tras `-` en el path |
   | `bne` | ID numérico en `/ofertas/{id}` sobre `bne.gob.cl` |
+  | `ucn` | Prefijo numérico entre `/trabajo/` y el primer `-` en `egresadosucn.trabajando.cl` |
 
 - **Verificación de URLs (`cliente_verificacion`, `verificar_urls`, `destino_canonico`)**: `url_publica` rechaza esquemas distintos de `http`/`https`, IPs privadas, loopback, link-local, no especificadas, rango CGNAT (`100.64.0.0/10`), ULA IPv6 y hosts `localhost`, `*.localhost`, `*.local` y `*.ts.net`. `cliente_verificacion` configura una política de redirección que corta cualquier cadena sobre 10 saltos o ante un salto hacia un host no público. `verificar_urls` ejecuta `GET` concurrentes (timeout 10 s) y decide por respuesta:
 

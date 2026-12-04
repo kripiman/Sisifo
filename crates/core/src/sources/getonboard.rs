@@ -5,7 +5,7 @@ use chrono::{DateTime, Utc};
 use serde_json::Value;
 
 use crate::model::Listing;
-use crate::sources::{Cosecha, SearchQuery};
+use crate::sources::{Cosecha, SearchQuery, html_a_texto};
 
 const BASE_URL: &str = "https://www.getonbrd.com/api/v0";
 const MAX_PAGES: u64 = 5;
@@ -171,7 +171,7 @@ pub fn parse(json: &Value) -> Vec<Listing> {
         let description = ["description", "functions", "desirable", "benefits"]
             .into_iter()
             .filter_map(|field| attrs.and_then(|a| a.get(field)).and_then(Value::as_str))
-            .map(strip_html)
+            .map(html_a_texto)
             .filter(|s| !s.is_empty())
             .collect::<Vec<_>>()
             .join("\n");
@@ -203,70 +203,6 @@ pub fn parse(json: &Value) -> Vec<Listing> {
 
 fn json_to_i64(v: &Value) -> Option<i64> {
     v.as_i64().or_else(|| v.as_f64().map(|f| f as i64))
-}
-
-fn strip_html(input: &str) -> String {
-    let mut raw = String::with_capacity(input.len());
-    let mut in_tag = false;
-    let mut tag_buf = String::new();
-
-    for ch in input.chars() {
-        if in_tag {
-            if ch == '>' {
-                in_tag = false;
-                let tag = tag_buf.trim().to_ascii_lowercase();
-                let name = tag
-                    .split_whitespace()
-                    .next()
-                    .unwrap_or("")
-                    .trim_end_matches('/');
-                if matches!(
-                    name,
-                    "br" | "/p" | "/li" | "/div" | "/ul" | "/ol" | "/tr"
-                        | "/h1" | "/h2" | "/h3" | "/h4" | "/h5" | "/h6"
-                ) {
-                    raw.push('\n');
-                }
-                tag_buf.clear();
-            } else {
-                tag_buf.push(ch);
-            }
-        } else if ch == '<' {
-            in_tag = true;
-            tag_buf.clear();
-        } else {
-            raw.push(ch);
-        }
-    }
-
-    // Decode &amp; last to avoid double-decoding sequences like &amp;lt;.
-    let decoded = raw
-        .replace("&nbsp;", " ")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&#39;", "'")
-        .replace("&apos;", "'")
-        .replace("&amp;", "&");
-
-    let mut lines = Vec::new();
-    let mut prev_blank = true;
-    for line in decoded.lines() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            if !prev_blank {
-                lines.push("");
-                prev_blank = true;
-            }
-        } else {
-            lines.push(trimmed);
-            prev_blank = false;
-        }
-    }
-    while lines.last() == Some(&"") {
-        lines.pop();
-    }
-    lines.join("\n")
 }
 
 #[cfg(test)]

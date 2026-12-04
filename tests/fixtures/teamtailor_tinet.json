@@ -1,0 +1,130 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "TINET",
+  "home_page_url": "https://tinet.teamtailor.com/jobs",
+  "feed_url": "https://tinet.teamtailor.com/jobs.json",
+  "items": [
+    {
+      "id": "00df50b8-d606-46f8-ba0a-db09e9634945",
+      "title": "Analista QA Sr",
+      "url": "https://tinet.teamtailor.com/jobs/8777470-analista-qa-sr",
+      "date_published": "2026-11-20T15:07:47-03:00",
+      "content_html": "<p>En Tinet buscamos un <strong>Analista QA Engineer (Semi Senior / Senior)</strong> para sumarse a nuestro equipo de ingeniería y liderar la estrategia de aseguramiento de calidad en soluciones web y mobile de alto impacto. Si te mueve construir calidad desde el código, automatizar procesos críticos y trabajar codo a codo con equipos ágiles, este desafío es para ti.</p><h4>Requisitos:</h4><ul><li><p style=\"text-align:left;\">Título profesional en Ingeniería en Informática, Analista de Sistemas o carrera afín del área TI.</p></li><li><p style=\"text-align:left;\">Al menos 4 años de experiencia en aseguramiento de calidad (QA) y/o desarrollo de software mobile y web.</p></li><li><p style=\"text-align:left;\">Experiencia comprobable en diseño, gestión e implementación de planes de prueba.</p></li>",
+      "_jobposting": {
+        "@context": "http://schema.org/",
+        "@type": "JobPosting",
+        "title": "Analista QA Sr",
+        "description": "<p>En Tinet buscamos un <strong>Analista QA Engineer (Semi Senior / Senior)</strong> para sumarse a nuestro equipo de ingeniería y liderar la estrategia de aseguramiento de calidad en soluciones web y mobile de alto impacto. Si te mueve construir calidad desde el código, automatizar procesos críticos y trabajar codo a codo con equipos ágiles, este desafío es para ti.</p><h4>Requisitos:</h4><ul><li><p style=\"text-align:left;\">Título profesional en Ingeniería en Informática, Analista de Sistemas o carrera afín del área TI.</p></li><li><p style=\"text-align:left;\">Al menos 4 años de experiencia en aseguramiento de calidad (QA) y/o desarrollo de software mobile y web.</p></li><li><p style=\"text-align:left;\">Experiencia comprobable en diseño, gestión e implementación de planes de prueba.</p></li>",
+        "identifier": {
+          "@type": "PropertyValue",
+          "name": "TINET",
+          "value": "8777470"
+        },
+        "datePosted": "2026-11-20T15:07:47-03:00",
+        "employmentType": "FULL_TIME",
+        "directApply": true,
+        "hiringOrganization": {
+          "@type": "Organization",
+          "name": "TINET",
+          "sameAs": "https://tinet.teamtailor.com"
+        },
+        "jobLocation": [
+          {
+            "@type": "Place",
+            "address": {
+              "streetAddress": "Evaristo Lillo 48",
+              "addressLocality": "Las Condes",
+              "postalCode": "7580110",
+              "addressCountry": "CL",
+              "addressRegion": "Región Metropolitana",
+              "@type": "PostalAddress"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "b22245c5-3bf2-43e6-89f5-ae150ad0ace9",
+      "title": "Líder Técnico Senior",
+      "url": "https://tinet.teamtailor.com/jobs/8468358-lider-tecnico-senior",
+      "date_published": "2026-09-28T14:58:09-03:00",
+      "content_html": "<p>En TINET estamos buscando un Líder Técnico Senior para integrarse a un importante cliente.</p><p>¿Te gusta liderar equipos técnicos y, al mismo tiempo, seguir cerca del código? Buscamos a alguien que combine una base sólida de desarrollo full stack con capacidad de liderazgo, para guiar a un equipo en la construcción y evolución de soluciones de alto impacto.</p><p><strong>¿Qué harás?</strong></p><ul><li><p>Liderar y acompañar a un equipo de desarrollo, asegurando la calidad técnica y el cumplimiento de objetivos.</p></li><li><p>Participar en el diseño y desarrollo de soluciones frontend (Angular) y backend (Node.js/NestJS y Java/Spring Boot).</p></li><li><p>Impulsar prácticas DevOps y de CI/CD en el ciclo de desarrollo.</p></li><li><p>Definir y promover la estrategia de testing del equipo.</p></li><li><p>Gestionar el ciclo de vida de las aplicaciones en los entornos DEV, QA y PROD.</p>",
+      "_jobposting": {
+        "@context": "http://schema.org/",
+        "@type": "JobPosting",
+        "title": "Líder Técnico Senior",
+        "description": "<p>En TINET estamos buscando un Líder Técnico Senior para integrarse a un importante cliente.</p><p>¿Te gusta liderar equipos técnicos y, al mismo tiempo, seguir cerca del código? Buscamos a alguien que combine una base sólida de desarrollo full stack con capacidad de liderazgo, para guiar a un equipo en la construcción y evolución de soluciones de alto impacto.</p><p><strong>¿Qué harás?</strong></p><ul><li><p>Liderar y acompañar a un equipo de desarrollo, asegurando la calidad técnica y el cumplimiento de objetivos.</p></li><li><p>Participar en el diseño y desarrollo de soluciones frontend (Angular) y backend (Node.js/NestJS y Java/Spring Boot).</p></li><li><p>Impulsar prácticas DevOps y de CI/CD en el ciclo de desarrollo.</p></li><li><p>Definir y promover la estrategia de testing del equipo.</p></li><li><p>Gestionar el ciclo de vida de las aplicaciones en los entornos DEV, QA y PROD.</p>",
+        "identifier": {
+          "@type": "PropertyValue",
+          "name": "TINET",
+          "value": "8468358"
+        },
+        "datePosted": "2026-09-28T14:58:09-03:00",
+        "employmentType": "FULL_TIME",
+        "directApply": true,
+        "hiringOrganization": {
+          "@type": "Organization",
+          "name": "TINET",
+          "sameAs": "https://tinet.teamtailor.com"
+        },
+        "jobLocation": [
+          {
+            "@type": "Place",
+            "address": {
+              "streetAddress": "Evaristo Lillo 48",
+              "addressLocality": "Las Condes",
+              "postalCode": "7580110",
+              "addressCountry": "CL",
+              "addressRegion": "Región Metropolitana",
+              "@type": "PostalAddress"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "947b1577-1aea-439d-86df-f2936cc1f044",
+      "title": "Desarrollador Mobile Android",
+      "url": "https://tinet.teamtailor.com/jobs/8055856-desarrollador-mobile-android",
+      "date_published": "2026-07-10T19:22:08-04:00",
+      "content_html": "<p>En <strong>TINET</strong> seguimos creciendo y buscamos un/a desarrollador/a Mobile Android que quiera integrarse a nuestro equipo de staffing y participar en el desarrollo de aplicaciones móviles de alto impacto, escalables y orientadas a la experiencia del usuario.</p><h5>Lo que buscamos</h5><ul><li><p>3+ años de experiencia desarrollando aplicaciones móviles Android en entornos productivos.</p></li><li><p>Experiencia demostrable con <strong>Kotlin</strong> y/o <strong>Java</strong> en desarrollo nativo Android.</p></li><li><p>Conocimientos sólidos en arquitectura de aplicaciones móviles (MVVM, Clean Architecture) y patrones de diseño.</p></li><li><p>Experiencia en consumo y diseño de <strong>APIs REST</strong> y/o <strong>GraphQL</strong>, manejo de serialización y parsing (Retrofit, Moshi, Gson).</p></li><li><p>Familiaridad con componentes de Android modernos: <strong>Jetpack</strong>",
+      "_jobposting": {
+        "@context": "http://schema.org/",
+        "@type": "JobPosting",
+        "title": "Desarrollador Mobile Android",
+        "description": "<p>En <strong>TINET</strong> seguimos creciendo y buscamos un/a desarrollador/a Mobile Android que quiera integrarse a nuestro equipo de staffing y participar en el desarrollo de aplicaciones móviles de alto impacto, escalables y orientadas a la experiencia del usuario.</p><h5>Lo que buscamos</h5><ul><li><p>3+ años de experiencia desarrollando aplicaciones móviles Android en entornos productivos.</p></li><li><p>Experiencia demostrable con <strong>Kotlin</strong> y/o <strong>Java</strong> en desarrollo nativo Android.</p></li><li><p>Conocimientos sólidos en arquitectura de aplicaciones móviles (MVVM, Clean Architecture) y patrones de diseño.</p></li><li><p>Experiencia en consumo y diseño de <strong>APIs REST</strong> y/o <strong>GraphQL</strong>, manejo de serialización y parsing (Retrofit, Moshi, Gson).</p></li><li><p>Familiaridad con componentes de Android modernos: <strong>Jetpack</strong>",
+        "identifier": {
+          "@type": "PropertyValue",
+          "name": "TINET",
+          "value": "8055856"
+        },
+        "datePosted": "2026-07-10T19:22:08-04:00",
+        "employmentType": "FULL_TIME",
+        "directApply": true,
+        "hiringOrganization": {
+          "@type": "Organization",
+          "name": "TINET",
+          "sameAs": "https://tinet.teamtailor.com"
+        },
+        "jobLocationType": "TELECOMMUTE",
+        "applicantLocationRequirements": {
+          "@type": "Country",
+          "name": "Chile"
+        },
+        "jobLocation": [
+          {
+            "@type": "Place",
+            "address": {
+              "streetAddress": "Evaristo Lillo 48",
+              "addressLocality": "Las Condes",
+              "postalCode": "7580110",
+              "addressCountry": "CL",
+              "addressRegion": "Región Metropolitana",
+              "@type": "PostalAddress"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
