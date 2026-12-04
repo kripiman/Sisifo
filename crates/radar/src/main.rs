@@ -1,5 +1,6 @@
 mod mcp;
 
+use std::io::Write;
 use std::process::ExitCode;
 
 use anyhow::{Result, bail};
@@ -7,7 +8,8 @@ use clap::{Parser, Subcommand, ValueEnum};
 use mcp::RadarMcp;
 use radar_core::bloqueo;
 use radar_core::config::Config;
-use radar_core::db::{Db, Reasignacion};
+use radar_core::db::{Db, Reasignacion, respaldar};
+use radar_core::exportar;
 use radar_core::model::Listing;
 use radar_core::notify;
 use radar_core::pipeline;
@@ -55,6 +57,10 @@ enum Command {
     Canonicalizar,
     /// Reaplica el filtro actual a todas las ofertas guardadas
     Refiltrar,
+    /// Copia la base en respaldos/radar-AAAAMMDD.db (una por dia) y rota las viejas
+    Respaldar,
+    /// Escribe todas las ofertas como CSV en <ruta> (`-` = stdout)
+    Exportar { ruta: String },
 }
 
 #[tokio::main]
@@ -119,6 +125,10 @@ async fn run() -> Result<ExitCode> {
                 for err in notify::notify(&cfg, &summary.new_unfiltered).await {
                     eprintln!("aviso: {err}");
                 }
+                let alertas = db.alertas_fuentes(&cfg.sources, cfg.fuente_alerta_corridas)?;
+                for err in notify::avisar_fuentes(&cfg, &alertas).await {
+                    eprintln!("aviso: {err}");
+                }
             }
 
             let all_failed = !summary.per_source.is_empty()
@@ -165,6 +175,29 @@ async fn run() -> Result<ExitCode> {
             let db = Db::open(&cfg.db_path)?;
             let n = pipeline::refiltrar(&cfg, &db, &cfg.ubicaciones_filtro())?;
             println!("{n} ofertas actualizadas");
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Respaldar => {
+            let cfg = Config::from_env()?;
+            let (ruta, creado) = respaldar(&cfg.db_path, cfg.respaldos_max)?;
+            if creado {
+                println!("respaldo creado: {}", ruta.display());
+            } else {
+                println!("respaldo de hoy ya existe: {}", ruta.display());
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Exportar { ruta } => {
+            let cfg = Config::from_env()?;
+            let db = Db::open(&cfg.db_path)?;
+            if ruta == "-" {
+                exportar::csv(&db, &mut std::io::stdout().lock())?;
+            } else {
+                let mut archivo = std::io::BufWriter::new(std::fs::File::create(&ruta)?);
+                let n = exportar::csv(&db, &mut archivo)?;
+                archivo.flush()?;
+                println!("{n} ofertas exportadas a {ruta}");
+            }
             Ok(ExitCode::SUCCESS)
         }
         Command::Canonicalizar => {

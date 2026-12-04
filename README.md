@@ -87,6 +87,8 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 | `APIFY_MAX_ITEMS` | Avisos por consulta en `laborum` vía Apify (≈US$0,003 c/u; `5` en `.env.example`, `50` por defecto). |
 | `CAREER_PAGES` | URLs de páginas de empleo de empresas separadas por coma para la fuente `career`. |
 | `OBSCURA_BIN` | Binario o ruta a `obscura` (`obscura` por defecto). |
+| `FUENTE_ALERTA_CORRIDAS` | Corridas seguidas con 0 ofertas o error tras las cuales una fuente de `SOURCES` queda en alerta (`3` por defecto, mínimo `1`). |
+| `RESPALDOS_MAX` | Respaldos diarios que conserva `radar respaldar` (`7` por defecto, mínimo `1`). |
 | `CLAUDE_BIN` | Binario o ruta a la CLI `claude` (`claude` por defecto). |
 | `AGY_BIN` | Binario o ruta a la CLI `agy` (`agy` por defecto). |
 | `REPO_DIR` | Ruta local al clon git del repositorio para habilitar desarrollo con agentes en worktrees (opcional). |
@@ -129,6 +131,22 @@ radar refiltrar
 ```
 
 Imprime cuántas ofertas cambiaron. El veredicto del filtro (`filtered` y `filter_reason`) solo se actualiza en ofertas en estado `nueva`; las que ya marcaste conservan el suyo.
+
+### Salud de las fuentes
+
+Una fuente de `SOURCES` queda en alerta cuando sus últimas `FUENTE_ALERTA_CORRIDAS` corridas, seguidas, trajeron 0 ofertas o terminaron con error. `GET /api/stats` y la herramienta MCP `resumen` la listan en `alertas_fuentes` (`fuente`, `corridas`, `ultimo_error`). `radar run --notify` avisa por Telegram solo cuando la fuente cruza el umbral, no en cada corrida siguiente; sin Telegram configurado no avisa.
+
+### Respaldo y exportación
+
+```bash
+radar respaldar
+radar exportar ofertas.csv
+radar exportar - > ofertas.csv
+```
+
+`radar respaldar` copia la base (`VACUUM INTO`) a `<directorio de DB_PATH>/respaldos/radar-AAAAMMDD.db` con la fecha local. Si el de hoy ya existe no hace nada. Conserva los `RESPALDOS_MAX` más recientes y borra el resto. No admite `DB_PATH=:memory:`.
+
+`radar exportar <ruta>` escribe todas las ofertas como CSV UTF-8 con BOM y separador `,` (`-` escribe a la salida estándar). Sin descripción ni JSON crudo. Las celdas de texto que empiezan con `=`, `+`, `-`, `@`, tabulador o retorno de carro se prefijan con `'` para que la planilla no las evalúe como fórmula. El mismo CSV se descarga con `GET /api/exportar.csv`.
 
 Levantar la interfaz web local:
 
@@ -269,7 +287,7 @@ Nota de seguridad: la API no tiene autenticación; cualquiera en tu tailnet pued
 
 ## Ejecución diaria con systemd
 
-Los archivos en `contrib/systemd/` ejecutan `radar run --notify --origin timer` todos los días a las 08:00 con un retardo aleatorio de hasta 10 minutos.
+Los archivos en `contrib/systemd/` ejecutan `radar run --notify --origin timer` todos los días a las 08:00 con un retardo aleatorio de hasta 10 minutos. Antes de cada corrida, `radar.service` ejecuta `radar respaldar` (`ExecStartPre` con prefijo `-`); si el respaldo falla, la corrida se ejecuta igual.
 
 ```bash
 cargo install --path crates/radar

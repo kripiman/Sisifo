@@ -1,8 +1,8 @@
 use std::collections::HashSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use anyhow::{Result, anyhow};
-use chrono::Utc;
+use anyhow::{Result, anyhow, bail};
+use chrono::{Local, Utc};
 use rusqlite::types::Value;
 use rusqlite::{
     Connection, OptionalExtension, Row, TransactionBehavior, params, params_from_iter,
@@ -47,6 +47,14 @@ pub struct Stats {
     pub entrevistas: i64,
     pub por_fuente: Vec<(String, i64)>,
     pub ultima_ejecucion: Option<String>,
+    pub alertas_fuentes: Vec<AlertaFuente>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AlertaFuente {
+    pub fuente: String,
+    pub corridas: u32,
+    pub ultimo_error: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -411,7 +419,7 @@ impl Db {
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
-    pub fn stats(&self) -> Result<Stats> {
+    pub fn stats(&self, fuentes: &[String], alerta_corridas: u32) -> Result<Stats> {
         let (total, nuevas, filtradas, postuladas, vistas, entrevistas): (
             i64,
             i64,
@@ -461,7 +469,40 @@ impl Db {
             entrevistas,
             por_fuente,
             ultima_ejecucion,
+            alertas_fuentes: self.alertas_fuentes(fuentes, alerta_corridas)?,
         })
+    }
+
+    /// Fuentes cuyas corridas mas recientes, seguidas, trajeron 0 ofertas o error.
+    pub fn alertas_fuentes(&self, fuentes: &[String], n: u32) -> Result<Vec<AlertaFuente>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT items, error FROM runs WHERE source = ?1 ORDER BY id DESC",
+        )?;
+        let mut alertas = Vec::new();
+        for fuente in fuentes {
+            let mut rows = stmt.query(params![fuente])?;
+            let mut corridas = 0u32;
+            let mut ultimo_error: Option<String> = None;
+            while let Some(row) = rows.next()? {
+                let items: i64 = row.get(0)?;
+                let error: Option<String> = row.get(1)?;
+                if items != 0 && error.is_none() {
+                    break;
+                }
+                if corridas == 0 {
+                    ultimo_error = error;
+                }
+                corridas += 1;
+            }
+            if corridas >= n {
+                alertas.push(AlertaFuente {
+                    fuente: fuente.clone(),
+                    corridas,
+                    ultimo_error,
+                });
+            }
+        }
+        Ok(alertas)
     }
 
     pub fn sources(&self) -> Result<Vec<String>> {
@@ -847,6 +888,54 @@ fn recalcular_group_keys(tx: &rusqlite::Transaction<'_>) -> Result<()> {
         stmt.execute(params![filter::group_key(l), l.id])?;
     }
     Ok(())
+}
+
+/// Copia consistente de la base en `<dir>/respaldos/radar-AAAAMMDD.db` (fecha local).
+/// Devuelve la ruta y si se creo ahora; si el de hoy ya existe no toca nada.
+pub fn respaldar(db_path: &str, max: usize) -> Result<(PathBuf, bool)> {
+    if db_path == ":memory:" {
+        bail!("no se puede respaldar una base en memoria");
+    }
+    let dir = match Path::new(db_path).parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => Path::new("."),
+    }
+    .join("respaldos");
+    let destino = dir.join(format!("radar-{}.db", Local::now().format("%Y%m%d")));
+    if destino.exists() {
+        return Ok((destino, false));
+    }
+
+    let db = Db::open(db_path)?;
+    std::fs::create_dir_all(&dir)?;
+    // Se escribe a un temporal y se renombra: un corte no deja un respaldo a medias.
+    let tmp = destino.with_extension("db.tmp");
+    match std::fs::remove_file(&tmp) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+        _ => {}
+    }
+    let tmp_str = tmp
+        .to_str()
+        .ok_or_else(|| anyhow!("ruta de respaldo no es UTF-8"))?;
+    db.conn.execute("VACUUM INTO ?1", params![tmp_str])?;
+    std::fs::rename(&tmp, &destino)?;
+
+    let mut previos: Vec<PathBuf> = std::fs::read_dir(&dir)?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| es_respaldo(p))
+        .collect();
+    previos.sort();
+    for viejo in previos.iter().take(previos.len().saturating_sub(max)) {
+        std::fs::remove_file(viejo)?;
+    }
+    Ok((destino, true))
+}
+
+fn es_respaldo(p: &Path) -> bool {
+    p.file_name()
+        .and_then(|n| n.to_str())
+        .and_then(|n| n.strip_prefix("radar-")?.strip_suffix(".db"))
+        .is_some_and(|f| f.len() == 8 && f.bytes().all(|b| b.is_ascii_digit()))
 }
 
 fn row_to_listing(row: &Row<'_>) -> rusqlite::Result<Listing> {

@@ -13,4 +13,5 @@ After=network-online.target
 [Service]
 Type=oneshot
 WorkingDirectory=%h/.config/radar-empleo
+ExecStartPre=-%h/.cargo/bin/radar respaldar
 ExecStart=%h/.cargo/bin/radar run --notify --origin timer

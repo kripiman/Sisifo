@@ -276,7 +276,7 @@ fn stats_and_sources() {
     let path = temp_db_path("stats");
     let db = Db::open(&path).unwrap();
 
-    let empty = db.stats().unwrap();
+    let empty = db.stats(&[], 3).unwrap();
     assert_eq!(empty.total, 0);
     assert_eq!(empty.nuevas, 0);
     assert_eq!(empty.filtradas, 0);
@@ -318,7 +318,7 @@ fn stats_and_sources() {
     db.insert_run(&now, "2026-01-02T12:00:00Z", "bne", 5, 2, None)
         .unwrap();
 
-    let st = db.stats().unwrap();
+    let st = db.stats(&[], 3).unwrap();
     assert_eq!(st.total, 4);
     assert_eq!(st.nuevas, 1);
     assert_eq!(st.filtradas, 1);
@@ -766,7 +766,7 @@ fn migracion_v2_quita_columnas_y_conserva_filas() {
     let filas = db.search(&ListingQuery::default()).unwrap();
     assert_eq!(filas.len(), 1);
     assert_eq!(filas[0].status, "postulada");
-    assert_eq!(db.stats().unwrap().ultima_ejecucion.as_deref(), Some("2026-01-01"));
+    assert_eq!(db.stats(&[], 3).unwrap().ultima_ejecucion.as_deref(), Some("2026-01-01"));
 
     drop(db);
     cleanup_db(&path);
@@ -1165,4 +1165,123 @@ fn reasignar_id_registra_cambio_de_estado_en_historial() {
 
     drop(db);
     cleanup_db(&path);
+}
+
+fn insert_corridas(db: &Db, fuente: &str, corridas: &[(usize, Option<&str>)]) {
+    for (i, (items, error)) in corridas.iter().enumerate() {
+        let t = format!("2026-01-01T10:{i:02}:00Z");
+        db.insert_run(&t, &t, fuente, *items, 0, *error).unwrap();
+    }
+}
+
+#[test]
+fn alertas_racha_de_n_corridas_vacias_o_con_error() {
+    let db = Db::open(":memory:").unwrap();
+    insert_corridas(&db, "bne", &[(5, None), (0, None), (0, Some("HTTP 500")), (0, None)]);
+    let fuentes = vec!["bne".to_string()];
+
+    let alertas = db.alertas_fuentes(&fuentes, 3).unwrap();
+    assert_eq!(
+        alertas,
+        vec![AlertaFuente { fuente: "bne".to_string(), corridas: 3, ultimo_error: None }]
+    );
+}
+
+#[test]
+fn alertas_ultimo_error_es_el_de_la_corrida_mas_reciente() {
+    let db = Db::open(":memory:").unwrap();
+    insert_corridas(&db, "bne", &[(0, Some("viejo")), (0, None), (0, Some("timeout"))]);
+    let alertas = db.alertas_fuentes(&["bne".to_string()], 3).unwrap();
+    assert_eq!(alertas[0].ultimo_error.as_deref(), Some("timeout"));
+    assert_eq!(alertas[0].corridas, 3);
+}
+
+#[test]
+fn alertas_racha_cortada_por_corrida_con_ofertas_no_alerta() {
+    let db = Db::open(":memory:").unwrap();
+    insert_corridas(&db, "bne", &[(0, None), (0, None), (4, None), (0, None), (0, None)]);
+    let fuentes = vec!["bne".to_string()];
+    assert!(db.alertas_fuentes(&fuentes, 3).unwrap().is_empty());
+    assert_eq!(db.alertas_fuentes(&fuentes, 2).unwrap()[0].corridas, 2);
+}
+
+#[test]
+fn alertas_ignora_fuentes_fuera_de_la_lista_y_sin_corridas() {
+    let db = Db::open(":memory:").unwrap();
+    insert_corridas(&db, "refiltrar", &[(0, None), (0, None), (0, None)]);
+    insert_corridas(&db, "bne", &[(0, None), (0, None), (0, None)]);
+    let fuentes = vec!["getonboard".to_string()];
+    assert!(db.alertas_fuentes(&fuentes, 3).unwrap().is_empty());
+    let st = db.stats(&["bne".to_string()], 3).unwrap();
+    assert_eq!(st.alertas_fuentes.len(), 1);
+    assert_eq!(st.alertas_fuentes[0].fuente, "bne");
+}
+
+fn dir_respaldo(label: &str) -> (PathBuf, String) {
+    let dir = temp_db_path(label).with_extension("");
+    let db_path = dir.join("radar.db").to_string_lossy().into_owned();
+    (dir, db_path)
+}
+
+#[test]
+fn respaldar_es_idempotente_el_mismo_dia() {
+    let (dir, db_path) = dir_respaldo("resp_idem");
+    let db = Db::open(&db_path).unwrap();
+    db.upsert_listing(&sample_listing("r1", false)).unwrap();
+    drop(db);
+
+    let (ruta, creado) = respaldar(&db_path, 7).unwrap();
+    assert!(creado);
+    let (ruta2, creado2) = respaldar(&db_path, 7).unwrap();
+    assert!(!creado2);
+    assert_eq!(ruta, ruta2);
+
+    let archivos: Vec<_> = std::fs::read_dir(dir.join("respaldos")).unwrap().collect();
+    assert_eq!(archivos.len(), 1);
+    let copia = Db::open(&ruta).unwrap();
+    assert_eq!(copia.search(&ListingQuery::default()).unwrap().len(), 1);
+
+    drop(copia);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn respaldar_rota_y_conserva_max() {
+    let (dir, db_path) = dir_respaldo("resp_rota");
+    Db::open(&db_path).unwrap();
+    let resp = dir.join("respaldos");
+    std::fs::create_dir_all(&resp).unwrap();
+    for nombre in [
+        "radar-20200101.db",
+        "radar-20200102.db",
+        "radar-20200103.db",
+        "radar-x.db",
+        "otro.db",
+    ] {
+        std::fs::write(resp.join(nombre), b"").unwrap();
+    }
+
+    let (hoy, _) = respaldar(&db_path, 2).unwrap();
+    let mut nombres: Vec<String> = std::fs::read_dir(&resp)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    nombres.sort();
+    let hoy = hoy.file_name().unwrap().to_string_lossy().into_owned();
+    let mut esperado = vec![
+        "otro.db".to_string(),
+        "radar-20200103.db".to_string(),
+        "radar-x.db".to_string(),
+        hoy,
+    ];
+    esperado.sort();
+    assert_eq!(nombres, esperado);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn respaldar_rechaza_base_en_memoria() {
+    let err = respaldar(":memory:", 7).unwrap_err();
+    assert_eq!(err.to_string(), "no se puede respaldar una base en memoria");
 }

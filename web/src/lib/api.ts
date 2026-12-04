@@ -63,6 +63,12 @@ export interface ListingDetail {
 	otras_fuentes: OtherSource[];
 }
 
+export interface AlertaFuente {
+	fuente: string;
+	corridas: number;
+	ultimo_error: string | null;
+}
+
 export interface Stats {
 	total: number;
 	nuevas: number;
@@ -72,6 +78,7 @@ export interface Stats {
 	entrevistas: number;
 	por_fuente: [string, number][];
 	ultima_ejecucion: string | null;
+	alertas_fuentes: AlertaFuente[];
 }
 
 export interface SourceRunResult {

@@ -322,7 +322,7 @@ impl RadarMcp {
             Ok(db) => db,
             Err(err) => return format!("error: {err}"),
         };
-        match db.stats() {
+        match db.stats(&self.cfg.sources, self.cfg.fuente_alerta_corridas) {
             Ok(stats) => to_json(&stats),
             Err(err) => format!("error: {err}"),
         }
