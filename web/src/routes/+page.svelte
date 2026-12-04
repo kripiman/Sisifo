@@ -7,6 +7,7 @@
 	import { page } from '$app/state';
 	import {
 		fetchListings,
+		fetchPendientes,
 		fetchSources,
 		fetchStats,
 		triggerRun,
@@ -15,11 +16,14 @@
 		type Listing,
 		type ListingQuery,
 		type ListingStatus,
+		type Pendientes,
 		type SortOption,
 		type Stats
 	} from '#lib/api.ts';
+	import { STATUS_LABELS } from '#lib/format.ts';
 	import StatsBar from '#lib/StatsBar.svelte';
 	import AlertaFuentes from '#lib/AlertaFuentes.svelte';
+	import PanelPendientes from '#lib/PanelPendientes.svelte';
 	import Filters from '#lib/Filters.svelte';
 	import JobCard from '#lib/JobCard.svelte';
 	import DetailDrawer from '#lib/DetailDrawer.svelte';
@@ -27,7 +31,15 @@
 	import VentanaControles from '#lib/VentanaControles.svelte';
 	import SubirArriba from '#lib/SubirArriba.svelte';
 
-	type TabId = 'nuevas' | 'vistas' | 'postuladas' | 'entrevistas' | 'todas' | 'descartadas';
+	type TabId =
+		| 'nuevas'
+		| 'vistas'
+		| 'postuladas'
+		| 'entrevistas'
+		| 'ofertas'
+		| 'cerradas'
+		| 'todas'
+		| 'descartadas';
 	type ColorScheme = 'light' | 'dark';
 
 	const PAGE = 50;
@@ -37,6 +49,8 @@
 		{ id: 'vistas', label: 'Vistas', code: 'V' },
 		{ id: 'postuladas', label: 'Postuladas', code: 'P' },
 		{ id: 'entrevistas', label: 'Entrevistas', code: 'E' },
+		{ id: 'ofertas', label: 'Ofertas', code: 'O' },
+		{ id: 'cerradas', label: 'Cerradas', code: 'C' },
 		{ id: 'todas', label: 'Todas', code: 'T' },
 		{ id: 'descartadas', label: 'Descartadas por filtro', code: 'D' }
 	];
@@ -82,6 +96,7 @@
 
 	let listings = $state<Listing[]>([]);
 	let stats = $state<Stats | null>(null);
+	let pendientes = $state<Pendientes | null>(null);
 	let sources = $state<string[]>([]);
 	let loadingList = $state(true);
 	let loadingMore = $state(false);
@@ -130,6 +145,10 @@
 			q.status = 'postulada';
 		} else if (tab === 'entrevistas') {
 			q.status = 'entrevista';
+		} else if (tab === 'ofertas') {
+			q.estados = ['oferta', 'aceptada'];
+		} else if (tab === 'cerradas') {
+			q.estados = ['rechazada', 'cerrada', 'descartada'];
 		} else if (tab === 'descartadas') {
 			q.filtered = true;
 		}
@@ -221,12 +240,28 @@
 
 	async function loadMeta(): Promise<void> {
 		try {
-			const [s, src] = await Promise.all([fetchStats(), fetchSources()]);
+			const [s, src, pend] = await Promise.all([
+				fetchStats(),
+				fetchSources(),
+				fetchPendientes()
+			]);
 			stats = s;
 			sources = src;
+			pendientes = pend;
 		} catch (err: unknown) {
 			errorMessage = err instanceof Error ? err.message : 'Error al cargar estadísticas';
 		}
+	}
+
+	function refreshStats(): void {
+		void Promise.all([fetchStats(), fetchPendientes()])
+			.then(([s, pend]) => {
+				stats = s;
+				pendientes = pend;
+			})
+			.catch((err: unknown) => {
+				errorMessage = err instanceof Error ? err.message : 'Error al cargar estadísticas';
+			});
 	}
 
 	function getSystemScheme(): ColorScheme {
@@ -362,9 +397,7 @@
 
 	function handleEmpresaChanged(): void {
 		void loadListings();
-		void fetchStats().then((s) => {
-			stats = s;
-		});
+		refreshStats();
 	}
 
 	function closeDrawer(): void {
@@ -377,6 +410,10 @@
 		if (activeTab === 'vistas') return status === 'vista';
 		if (activeTab === 'postuladas') return status === 'postulada';
 		if (activeTab === 'entrevistas') return status === 'entrevista';
+		if (activeTab === 'ofertas') return status === 'oferta' || status === 'aceptada';
+		if (activeTab === 'cerradas') {
+			return status === 'rechazada' || status === 'cerrada' || status === 'descartada';
+		}
 		return true;
 	}
 
@@ -428,9 +465,7 @@
 			const recargar = tieneCopias(listing);
 			applyLocalStatus(listing.id, nextStatus);
 			if (recargar) void loadListings();
-			void fetchStats().then((s) => {
-				stats = s;
-			});
+			refreshStats();
 		} catch (err: unknown) {
 			errorMessage = err instanceof Error ? err.message : 'No se pudo actualizar el estado';
 		} finally {
@@ -448,9 +483,7 @@
 		if (openPreview && openPreview.id === id) {
 			openPreview = { ...openPreview, status: nextStatus, notes };
 		}
-		void fetchStats().then((s) => {
-			stats = s;
-		});
+		refreshStats();
 	}
 
 	async function handleRunNow(): Promise<void> {
@@ -475,6 +508,22 @@
 		} finally {
 			running = false;
 		}
+	}
+
+	// Rango >= 3 de `rango_estado` (db.rs): `p` y `v` harían retroceder una postulación.
+	const AVANZADOS: readonly ListingStatus[] = [
+		'postulada',
+		'entrevista',
+		'oferta',
+		'aceptada',
+		'rechazada'
+	];
+
+	function avisar(texto: string): void {
+		runMessage = texto;
+		setTimeout(() => {
+			if (runMessage === texto) runMessage = '';
+		}, 4000);
 	}
 
 	function isEditableTarget(target: EventTarget | null): boolean {
@@ -518,6 +567,12 @@
 		if (focusedIndex < 0 || focusedIndex >= listings.length) return;
 		const current = listings[focusedIndex];
 
+		if ((event.key === 'p' || event.key === 'v') && AVANZADOS.includes(current.status)) {
+			event.preventDefault();
+			avisar(`Ya está en ${STATUS_LABELS[current.status]}: cámbiala desde la línea de estaciones`);
+			return;
+		}
+
 		if (event.key === 'p') {
 			event.preventDefault();
 			void handleStatusChange(current, 'postulada');
@@ -541,6 +596,10 @@
 				return stats.postuladas;
 			case 'entrevistas':
 				return stats.entrevistas;
+			case 'ofertas':
+				return stats.ofertas;
+			case 'cerradas':
+				return stats.cerradas;
 			case 'todas':
 				return Math.max(0, stats.total - stats.filtradas);
 			case 'descartadas':
@@ -636,6 +695,7 @@
 			</div>
 
 			<AlertaFuentes alertas={stats?.alertas_fuentes ?? []} />
+			<PanelPendientes {pendientes} onOpen={openDrawerById} />
 
 			<p
 				class="live-status"
@@ -809,6 +869,7 @@
 	onStatusUpdated={handleDrawerStatusUpdated}
 	onOpenOther={openDrawerById}
 	onEmpresaChanged={handleEmpresaChanged}
+	onPostulacionSaved={refreshStats}
 />
 
 <style>
@@ -1112,6 +1173,14 @@
 		--active-line: var(--line-entrevista);
 	}
 
+	.tablist[data-active='ofertas'] {
+		--active-line: var(--line-oferta);
+	}
+
+	.tablist[data-active='cerradas'] {
+		--active-line: var(--line-cerrada);
+	}
+
 	.tablist[data-active='todas'] {
 		--active-line: var(--text-muted);
 	}
@@ -1175,6 +1244,14 @@
 
 	.tab[data-tab='entrevistas'] {
 		--tab-line: var(--line-entrevista);
+	}
+
+	.tab[data-tab='ofertas'] {
+		--tab-line: var(--line-oferta);
+	}
+
+	.tab[data-tab='cerradas'] {
+		--tab-line: var(--line-cerrada);
 	}
 
 	.tab[data-tab='todas'] {

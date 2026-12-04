@@ -26,6 +26,14 @@ colors:
   amber-line-light: "oklch(58% 0.14 68)"
   steel-line: "oklch(50% 0.035 264)"
   steel-line-light: "oklch(62% 0.02 262)"
+  violet-line: "oklch(72% 0.15 305)"
+  violet-line-light: "oklch(48% 0.19 305)"
+  teal-line: "oklch(75% 0.12 190)"
+  teal-line-light: "oklch(48% 0.1 190)"
+  rose-line: "oklch(72% 0.09 355)"
+  rose-line-light: "oklch(52% 0.1 355)"
+  taupe-line: "oklch(60% 0.03 75)"
+  taupe-line-light: "oklch(54% 0.03 75)"
   signal-scarlet: "oklch(63% 0.2 27)"
   signal-scarlet-light: "oklch(52% 0.2 27)"
 typography:
@@ -124,12 +132,12 @@ components:
 
 **Creative North Star: "Línea de metro nocturna"**
 
-Cada oferta es un viaje por una línea con cuatro estaciones: Nueva, Vista, Postulada, Entrevista. Decidir es avanzar de estación; descartar saca la línea de servicio. La interfaz se lee como un tablero de servicio: esmalte azul medianoche de fondo, texto porcelana, tintas de línea saturadas que identifican estado, y una sola franja escarlata como firma de la red.
+Cada oferta es un viaje por una línea con seis estaciones: Nueva, Vista, Postulada, Entrevista, Oferta, Aceptada. Decidir es avanzar de estación; descartar, ser rechazado o que la convocatoria cierre saca la oferta de la línea (fin del recorrido). La interfaz se lee como un tablero de servicio: esmalte azul medianoche de fondo, texto porcelana, tintas de línea saturadas que identifican estado, y una sola franja escarlata como firma de la red.
 
 Densidad de herramienta de trabajo: columna de filtros de 248px, cola de tarjetas a la derecha, cifras tabulares en todas partes. La decoración es el propio diagrama (tramos, anillos, puntos de línea); no hay ilustración ni gradientes. El tema claro es azulejo porcelana con las mismas tintas oscurecidas; la barra superior sigue siendo esmalte oscuro en ambos temas.
 
 **Key Characteristics:**
-- Estado = tinta de línea. Cobalto nueva, porcelana vista, verde postulada, ámbar entrevista, gris acero descartada.
+- Estado = tinta de línea. Cobalto nueva, porcelana vista, verde postulada, ámbar entrevista, violeta oferta, turquesa aceptada, gris acero descartada, rosa polvo rechazada, beige gris cerrada.
 - Línea de estaciones como control de estado, no como decoración.
 - Barra superior de esmalte fija con franja escarlata de 4px debajo.
 - Una sola familia, Overpass, con cifras tabulares.
@@ -138,7 +146,7 @@ Densidad de herramienta de trabajo: columna de filtros de 248px, cola de tarjeta
 
 ## Colors
 
-Esmalte nocturno con cinco tintas de línea y un escarlata de señal. Cada tinta tiene par claro/oscuro resuelto con `light-dark()`.
+Esmalte nocturno con nueve tintas de línea (una por estado) y un escarlata de señal. Cada tinta tiene par claro/oscuro resuelto con `light-dark()`.
 
 ### Primary
 - **Cobalto de línea** (`cobalt-line` / `cobalt-line-light`): estado Nueva, acento de interfaz (`--accent`), enlaces, foco, cursor, contador de filtros activos. Es la tinta por defecto de una línea.
@@ -147,7 +155,11 @@ Esmalte nocturno con cinco tintas de línea y un escarlata de señal. Cada tinta
 - **Verde de línea** (`green-line`): estado Postulada. Punto de contador, insignia de pestaña, tramo y anillo.
 - **Ámbar de línea** (`amber-line`): estado Entrevista y chips de advertencia (licencia deseable, requisito dudoso).
 - **Porcelana de línea** (`porcelain-line`): estado Vista y contador Total.
-- **Acero de línea** (`steel-line`): Descartada / fuera de servicio. El tramo pasa a discontinuo.
+- **Violeta de línea** (`violet-line`): estado Oferta.
+- **Turquesa de línea** (`teal-line`): estado Aceptada, fin feliz de la línea.
+- **Acero de línea** (`steel-line`): Descartada (la descarté yo). El tramo pasa a discontinuo.
+- **Rosa polvo** (`rose-line`): Rechazada (me rechazaron). Croma bajo a propósito: no es escarlata.
+- **Beige gris** (`taupe-line`): Cerrada (convocatoria vencida).
 
 ### Tertiary
 - **Escarlata de señal** (`signal-scarlet`): solo la franja de 4px bajo la barra superior (y su animación de búsqueda en curso) y alertas de riesgo (licencia excluyente, errores) vía la familia `--risk-*`.
@@ -160,10 +172,10 @@ Esmalte nocturno con cinco tintas de línea y un escarlata de señal. Cada tinta
 - **Porcelana** (`porcelain-text`) y **acero tenue** (`steel-muted`): texto principal y secundario en oscuro.
 - **Azulejo porcelana** (`porcelain-tile`, `porcelain-white`, `tile-subtle`, `tile-border*`) con **tinta marina** (`ink-navy`, `ink-muted`): equivalentes del tema claro.
 
-Cada estado además tiene trío `bg / border / fg` suave (`--nueva-*`, `--postulada-*`, `--entrevista-*`, `--descartada-*`, `--risk-*`) para chips, avisos y estado pulsado.
+Cada estado además tiene trío `bg / border / fg` suave (`--nueva-*`, `--postulada-*`, `--entrevista-*`, `--oferta-*`, `--aceptada-*`, `--descartada-*`, `--rechazada-*`, `--cerrada-*`, `--risk-*`) para chips, avisos y estado pulsado.
 
 ### Named Rules
-**The Una Tinta, Un Estado Rule.** Las tintas de línea solo significan estado. No se usa verde, ámbar o acero como decoración ni como color de marca.
+**The Una Tinta, Un Estado Rule.** Las tintas de línea solo significan estado. No se usa verde, ámbar, violeta, turquesa, rosa, beige o acero como decoración ni como color de marca. Los tríos nuevos tienen texto sobre fondo de 7:1 o más en ambos temas.
 
 **The Franja Única Rule.** El escarlata aparece en la franja bajo la barra y en riesgo/error. Nunca en botones, títulos ni estados.
 
@@ -239,10 +251,14 @@ Tres radios: 6px para inputs, kbd y avisos internos; 10px para tarjetas, caja de
 
 ### Navigation
 - **Pestañas:** píldoras `text-sm` 600 con insignia circular de 20px en la tinta de su línea (letra N/T/P/D) y cifra. Activa: fondo `surface`. Indicador de 3px en la tinta de la pestaña activa que se desliza por anchor positioning; fallback subrayado fijo.
-- **Contadores de barra:** punto de 0.5rem en la tinta de línea, cifra 700 y etiqueta `text-xs`.
+- **Contadores de barra:** punto de 0.5rem en la tinta de línea, cifra 700 y etiqueta `text-xs`. "Respuesta" (porcentaje entero de postuladas que obtuvieron respuesta) va sin punto porque no es un estado.
+- **Pestañas Ofertas y Cerradas:** insignias O (violeta) y C (beige gris). Ofertas agrupa oferta y aceptada; Cerradas agrupa rechazada, cerrada y descartada.
+
+### Panel de pendientes
+Resumen compacto en la barra superior, junto al aviso de fuentes: "3 sin respuesta · 1 entrevista mañana · 2 por cerrar", desplegable con `details`. Fondo `surface-subtle` con borde, sin tinta de estado. Dentro, listas por urgencia (sin respuesta, entrevistas, por cerrar, sin ver en el portal); cada ítem es un botón que abre la oferta en el drawer. Sin pendientes no se renderiza.
 
 ### Línea de estaciones (firma)
-Control de estado de cada oferta. Cuatro anillos de 0.875rem (1.125rem en el drawer) con borde de 3px sobre una vía de 5px. La vía apagada es `--line-off`; la tinta (`--tinta`) del estado actual pinta los tramos recorridos con `scaleX` 320ms y retardo de 70ms por tramo. Anillo pasado: borde en tinta. Anillo actual: relleno `text`, halo `surface`, `scale: 1.25`. Anillo siguiente: borde con 55% de tinta, y en hover el tramo se previsualiza al 40%. Descartada: tinta acero y vía discontinua (6px / 4px). Botón "Descartar" en píldora a la derecha; bajo 480px baja a su propia fila.
+Control de estado de cada oferta. Seis anillos de 0.875rem (1.125rem en el drawer) con borde de 3px sobre una vía de 5px. La vía apagada es `--line-off`; la tinta (`--tinta`) del estado actual pinta los tramos recorridos con `scaleX` 320ms y retardo de 70ms por tramo. Anillo pasado: borde en tinta. Anillo actual: relleno `text`, halo `surface`, `scale: 1.25`. Anillo siguiente: borde con 55% de tinta, y en hover el tramo se previsualiza al 40%. Fuera de línea (descartada, rechazada, cerrada): tinta propia, vía discontinua (6px / 4px), anillos apagados y una marca de texto "Fin del recorrido: <estado>" con un tope de 4px en la tinta. Los botones de salida son píldoras a la derecha: en la tarjeta solo "Descartar"; en el drawer "Descartar", "Rechazada" y "Cerrada" en su propia fila bajo la línea. Bajo 480px los botones bajan a su propia fila. Cuando la línea mide menos de 28rem (contenedor, no viewport) los nombres se abrevian (Postul., Entrev., Acept.) y el nombre completo queda en `aria-label` y `title`.
 
 ### Transbordos
 Otras fuentes de la misma oferta en el drawer: nodos de 14px con borde de 3px en `text` sobre una vía vertical de 3px `border-strong`.

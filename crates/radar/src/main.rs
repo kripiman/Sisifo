@@ -61,6 +61,8 @@ enum Command {
     Respaldar,
     /// Escribe todas las ofertas como CSV en <ruta> (`-` = stdout)
     Exportar { ruta: String },
+    /// Avisa por Telegram de entrevistas, avisos por cerrar y postulaciones sin respuesta
+    Recordar,
 }
 
 #[tokio::main]
@@ -199,6 +201,25 @@ async fn run() -> Result<ExitCode> {
                 println!("{n} ofertas exportadas a {ruta}");
             }
             Ok(ExitCode::SUCCESS)
+        }
+        Command::Recordar => {
+            let cfg = Config::from_env()?;
+            let db = Db::open(&cfg.db_path)?;
+            let pendientes = db.pendientes(cfg.seguimiento_dias, cfg.cierre_aviso_dias)?;
+            let Some(texto) =
+                notify::recordatorio_texto(&pendientes, cfg.seguimiento_dias, cfg.cierre_aviso_dias)
+            else {
+                println!("sin recordatorios");
+                return Ok(ExitCode::SUCCESS);
+            };
+            println!("{texto}");
+            match notify::enviar_telegram(&cfg, &texto).await {
+                Ok(_) => Ok(ExitCode::SUCCESS),
+                Err(err) => {
+                    eprintln!("aviso: {err}");
+                    Ok(ExitCode::FAILURE)
+                }
+            }
         }
         Command::Canonicalizar => {
             let cfg = Config::from_env()?;

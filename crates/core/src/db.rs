@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Result, anyhow, bail};
-use chrono::{Local, Utc};
+use chrono::{DateTime, Local, NaiveDate, NaiveTime, Utc};
 use rusqlite::types::Value;
 use rusqlite::{
     Connection, OptionalExtension, Row, TransactionBehavior, params, params_from_iter,
@@ -16,7 +16,22 @@ pub const MAX_NOTA_CHARS: usize = 4000;
 
 pub const LISTAS_EMPRESA: &[&str] = &["negra", "blanca"];
 
-pub const VALID_STATUSES: &[&str] = &["nueva", "vista", "postulada", "descartada", "entrevista"];
+pub const VALID_STATUSES: &[&str] = &[
+    "nueva",
+    "vista",
+    "postulada",
+    "entrevista",
+    "oferta",
+    "aceptada",
+    "descartada",
+    "rechazada",
+    "cerrada",
+];
+
+/// Dias sin que la fuente vuelva a listar una postulacion para avisar que quizas ya no esta publicada.
+pub const SIN_VER_DIAS: i64 = 14;
+
+const ENTREVISTA_AVISO_DIAS: i64 = 2;
 
 const SELECT_LISTING: &str = "SELECT id, source, source_job_id, url, is_original, title, company, city, region, \
      modality, shift, contract_type, salary_min, salary_max, salary_currency, salary_kind, \
@@ -29,6 +44,8 @@ pub struct ListingQuery {
     pub text: Option<String>,
     pub source: Option<String>,
     pub status: Option<String>,
+    /// Lista separada por coma; excluyente con `status`.
+    pub estados: Option<String>,
     pub filtered: Option<bool>,
     pub location: Option<String>,
     pub modality: Option<String>,
@@ -40,6 +57,32 @@ pub struct ListingQuery {
     pub offset: Option<u32>,
 }
 
+impl ListingQuery {
+    /// Estados de `estados` (vacio o solo espacios cuenta como ausente); falla si alguno no
+    /// existe o si tambien viene `status`.
+    pub fn lista_estados(&self) -> Result<Vec<&str>> {
+        let estados = self
+            .estados
+            .as_deref()
+            .unwrap_or("")
+            .split(',')
+            .map(str::trim)
+            .filter(|e| !e.is_empty())
+            .map(|e| {
+                if VALID_STATUSES.contains(&e) {
+                    Ok(e)
+                } else {
+                    Err(anyhow!("estado invalido: {e}"))
+                }
+            })
+            .collect::<Result<Vec<_>>>()?;
+        if !estados.is_empty() && self.status.as_deref().is_some_and(|s| !s.is_empty()) {
+            bail!("usa status o estados, no ambos");
+        }
+        Ok(estados)
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Stats {
     pub total: i64,
@@ -48,6 +91,12 @@ pub struct Stats {
     pub postuladas: i64,
     pub vistas: i64,
     pub entrevistas: i64,
+    /// Filas en `oferta` o `aceptada`.
+    pub ofertas: i64,
+    /// Filas en `rechazada`, `cerrada` o `descartada`.
+    pub cerradas: i64,
+    /// Grupos postulados alguna vez que recibieron respuesta, sobre los postulados; `None` sin postulados.
+    pub tasa_respuesta: Option<f64>,
     pub por_fuente: Vec<(String, i64)>,
     pub ultima_ejecucion: Option<String>,
     pub alertas_fuentes: Vec<AlertaFuente>,
@@ -58,6 +107,25 @@ pub struct AlertaFuente {
     pub fuente: String,
     pub corridas: u32,
     pub ultimo_error: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Pendiente {
+    pub id: i64,
+    pub title: String,
+    pub company: Option<String>,
+    pub source: String,
+    pub status: String,
+    pub fecha: String,
+    pub dias: i64,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Pendientes {
+    pub sin_respuesta: Vec<Pendiente>,
+    pub entrevistas: Vec<Pendiente>,
+    pub por_cerrar: Vec<Pendiente>,
+    pub sin_ver: Vec<Pendiente>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -245,12 +313,19 @@ CREATE TABLE IF NOT EXISTS empresas (
 PRAGMA user_version = 5;
 ";
 
+/// Repara filas guardadas antes de que `nueva`/`vista` limpiaran `applied_at`.
+const MIGRATION_V6: &str = "
+UPDATE listings SET applied_at = NULL WHERE status IN ('nueva', 'vista') AND applied_at IS NOT NULL;
+PRAGMA user_version = 6;
+";
+
 const MIGRACIONES: &[&str] = &[
     MIGRATION_V1,
     MIGRATION_V2,
     MIGRATION_V3,
     MIGRATION_V4,
     MIGRATION_V5,
+    MIGRATION_V6,
 ];
 
 /// Pasar a WAL necesita un bloqueo exclusivo y SQLite responde BUSY sin llamar a
@@ -420,6 +495,8 @@ impl Db {
 
     pub fn search(&self, q: &ListingQuery) -> Result<Vec<Listing>> {
         let mut sql = String::from(SELECT_LISTING);
+        let estados = q.lista_estados()?;
+        let cond_estados = format!("status IN ({})", vec!["?"; estados.len()].join(", "));
         let mut conds: Vec<&str> = Vec::new();
         let mut values: Vec<Value> = Vec::new();
 
@@ -446,6 +523,10 @@ impl Db {
                 conds.push("status = ?");
                 values.push(Value::Text(status.to_string()));
             }
+        }
+        if !estados.is_empty() {
+            conds.push(&cond_estados);
+            values.extend(estados.iter().map(|e| Value::Text(e.to_string())));
         }
         if let Some(filtered) = q.filtered {
             conds.push("filtered = ?");
@@ -608,7 +689,9 @@ impl Db {
     }
 
     pub fn stats(&self, fuentes: &[String], alerta_corridas: u32) -> Result<Stats> {
-        let (total, nuevas, filtradas, postuladas, vistas, entrevistas): (
+        let (total, nuevas, filtradas, postuladas, vistas, entrevistas, ofertas, cerradas): (
+            i64,
+            i64,
             i64,
             i64,
             i64,
@@ -622,7 +705,10 @@ impl Db {
                 COALESCE(SUM(CASE WHEN filtered != 0 THEN 1 ELSE 0 END), 0),
                 COALESCE(SUM(CASE WHEN status = 'postulada' THEN 1 ELSE 0 END), 0),
                 COALESCE(SUM(CASE WHEN status = 'vista' THEN 1 ELSE 0 END), 0),
-                COALESCE(SUM(CASE WHEN status = 'entrevista' THEN 1 ELSE 0 END), 0)
+                COALESCE(SUM(CASE WHEN status = 'entrevista' THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN status IN ('oferta', 'aceptada') THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN status IN ('rechazada', 'cerrada', 'descartada')
+                    THEN 1 ELSE 0 END), 0)
              FROM listings",
             [],
             |r| {
@@ -633,9 +719,27 @@ impl Db {
                     r.get(3)?,
                     r.get(4)?,
                     r.get(5)?,
+                    r.get(6)?,
+                    r.get(7)?,
                 ))
             },
         )?;
+
+        // Por grupo y no por fila: una postulacion repetida en tres portales es una sola. Un
+        // grupo respondido lo sigue siendo aunque despues se descarte (p. ej. oferta declinada).
+        let (postulados, respondidos): (i64, i64) = self.conn.query_row(
+            "SELECT COUNT(*), COALESCE(SUM(respondido), 0) FROM (
+                SELECT MAX(l.status IN ('entrevista', 'oferta', 'aceptada', 'rechazada')
+                    OR EXISTS (SELECT 1 FROM status_history h WHERE h.listing_id = l.id
+                        AND h.a IN ('entrevista', 'oferta', 'aceptada', 'rechazada'))) AS respondido
+                FROM listings l
+                GROUP BY l.group_key
+                HAVING MAX(l.applied_at IS NOT NULL) = 1
+            )",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        let tasa_respuesta = (postulados > 0).then(|| respondidos as f64 / postulados as f64);
 
         let mut stmt = self.conn.prepare(
             "SELECT source, COUNT(*) FROM listings GROUP BY source ORDER BY COUNT(*) DESC, source ASC",
@@ -655,6 +759,9 @@ impl Db {
             postuladas,
             vistas,
             entrevistas,
+            ofertas,
+            cerradas,
+            tasa_respuesta,
             por_fuente,
             ultima_ejecucion,
             alertas_fuentes: self.alertas_fuentes(fuentes, alerta_corridas)?,
@@ -704,6 +811,8 @@ impl Db {
     /// Cambia el estado de la oferta y propaga al grupo de duplicados en una sola transaccion.
     /// Otra copia cambia si su estado es de menor rango o igual al previo de la objetivo
     /// (asi se deshace un clic erroneo en todo el grupo sin bajar estados mas avanzados).
+    /// Una copia `cerrada` es un aviso vencido de otra fuente: solo cambia si la objetivo
+    /// tambien estaba `cerrada`.
     pub fn set_status(&self, id: i64, status: &str) -> Result<()> {
         if !VALID_STATUSES.contains(&status) {
             return Err(anyhow!("estado invalido: {status}"));
@@ -725,7 +834,8 @@ impl Db {
             let otras = stmt.query_map(params![group_key, id], |r| Ok((r.get(0)?, r.get(1)?)))?;
             for fila in otras {
                 let (otra, actual): (i64, String) = fila?;
-                if rango_estado(&actual) < rango_estado(status) || actual == previo {
+                let propaga = rango_estado(&actual) < rango_estado(status) || actual == previo;
+                if propaga && (actual != "cerrada" || previo == "cerrada") {
                     afectadas.push((otra, actual));
                 }
             }
@@ -741,7 +851,8 @@ impl Db {
                 "UPDATE listings
                  SET status = ?1,
                      applied_at = CASE
-                         WHEN ?1 = 'postulada' THEN COALESCE(applied_at, ?2)
+                         WHEN ?1 IN ('postulada', 'entrevista', 'oferta', 'aceptada', 'rechazada')
+                             THEN COALESCE(applied_at, ?2)
                          WHEN ?1 IN ('nueva', 'vista') THEN NULL
                          ELSE applied_at
                      END
@@ -836,17 +947,215 @@ impl Db {
         Ok(existe != 0)
     }
 
-    /// Estado de mayor rango entre las copias del grupo; `None` si no hay copias.
+    /// Estado de mayor rango entre las copias del grupo; `None` si no hay copias. En el empate
+    /// de rango 5 gana `oferta` sobre `rechazada`.
     pub fn estado_grupo(&self, group_key: &str) -> Result<Option<String>> {
         if group_key.starts_with(SIN_EMPRESA) {
             return Ok(None);
         }
-        let mut stmt = self
-            .conn
-            .prepare("SELECT DISTINCT status FROM listings WHERE group_key = ?1")?;
+        // `cerrada` venia del aviso vencido de otra fuente: la copia nueva sigue abierta.
+        let mut stmt = self.conn.prepare(
+            "SELECT DISTINCT status FROM listings WHERE group_key = ?1 AND status != 'cerrada'",
+        )?;
         let estados = stmt.query_map(params![group_key], |r| r.get::<_, String>(0))?;
         let estados = estados.collect::<rusqlite::Result<Vec<_>>>()?;
-        Ok(estados.into_iter().max_by_key(|e| rango_estado(e)))
+        Ok(estados.into_iter().max_by_key(|e| (rango_estado(e), e == "oferta")))
+    }
+
+    pub fn pendientes(&self, seguimiento_dias: i64, cierre_aviso_dias: i64) -> Result<Pendientes> {
+        self.pendientes_en(Local::now(), seguimiento_dias, cierre_aviso_dias)
+    }
+
+    /// Los dias son de calendario local. Una entrevista de hoy cuya hora ya paso sale de la lista,
+    /// salvo a las 00:00 exactas: eso es una fecha sin hora y vale todo el dia.
+    fn pendientes_en(
+        &self,
+        ahora: DateTime<Local>,
+        seguimiento_dias: i64,
+        cierre_aviso_dias: i64,
+    ) -> Result<Pendientes> {
+        let hoy = ahora.date_naive();
+        let desde = |dia: NaiveDate| (hoy - dia).num_days();
+
+        let mut sin_respuesta: Vec<_> = self
+            .candidatas_pendiente(
+                "COALESCE((SELECT MAX(h.at) FROM status_history h WHERE h.listing_id = l.id), l.applied_at)",
+                "l.status = 'postulada'",
+            )?
+            .into_iter()
+            .filter_map(|(g, p)| {
+                let dias = desde(dia_local(&p.fecha)?);
+                (dias > seguimiento_dias).then_some((g, Pendiente { dias, ..p }))
+            })
+            .collect();
+        sin_respuesta.sort_by(|a, b| b.1.dias.cmp(&a.1.dias).then(a.1.id.cmp(&b.1.id)));
+
+        let mut entrevistas: Vec<_> = self
+            .candidatas_pendiente(
+                "l.entrevista_at",
+                "l.status NOT IN ('cerrada', 'descartada', 'rechazada')",
+            )?
+            .into_iter()
+            .filter_map(|(g, p)| {
+                let instante = DateTime::parse_from_rfc3339(&p.fecha).ok()?.with_timezone(&Local);
+                let dias = (instante.date_naive() - hoy).num_days();
+                let paso = instante < ahora && instante.time() != NaiveTime::MIN;
+                ((0..=ENTREVISTA_AVISO_DIAS).contains(&dias) && !paso)
+                    .then_some((g, Pendiente { dias, ..p }))
+            })
+            .collect();
+        entrevistas.sort_by(|a, b| {
+            let instante = |p: &Pendiente| DateTime::parse_from_rfc3339(&p.fecha).ok();
+            instante(&a.1)
+                .cmp(&instante(&b.1))
+                .then(a.1.id.cmp(&b.1.id))
+        });
+
+        let mut por_cerrar: Vec<_> = self
+            .candidatas_pendiente(
+                "l.expires_at",
+                "l.status IN ('nueva', 'vista') AND l.filtered = 0",
+            )?
+            .into_iter()
+            .filter_map(|(g, p)| {
+                let dias = -desde(dia_cierre(&p.fecha)?);
+                (0..=cierre_aviso_dias)
+                    .contains(&dias)
+                    .then_some((g, Pendiente { dias, ..p }))
+            })
+            .collect();
+        por_cerrar.sort_by(|a, b| a.1.dias.cmp(&b.1.dias).then(a.1.id.cmp(&b.1.id)));
+
+        let mut sin_ver: Vec<_> = self
+            .candidatas_pendiente(
+                // Basta que una copia del grupo siga listada; un grupo `sin-empresa:` es la fila sola.
+                "(SELECT MAX(o.last_seen) FROM listings o WHERE o.group_key = l.group_key)",
+                // El agente no vuelve a listar lo que encontro: su `last_seen` no dice nada.
+                "l.status IN ('postulada', 'entrevista') AND l.origin NOT LIKE 'agente-%'",
+            )?
+            .into_iter()
+            .filter_map(|(g, p)| {
+                let dias = desde(dia_local(&p.fecha)?);
+                (dias > SIN_VER_DIAS).then_some((g, Pendiente { dias, ..p }))
+            })
+            .collect();
+        sin_ver.sort_by(|a, b| b.1.dias.cmp(&a.1.dias).then(a.1.id.cmp(&b.1.id)));
+
+        Ok(Pendientes {
+            sin_respuesta: un_grupo_por_lista(sin_respuesta),
+            entrevistas: un_grupo_por_lista(entrevistas),
+            por_cerrar: un_grupo_por_lista(por_cerrar),
+            sin_ver: un_grupo_por_lista(sin_ver),
+        })
+    }
+
+    /// Filas que cumplen `condicion` con `fecha` no nula, junto a su `group_key`; `dias` queda en 0.
+    fn candidatas_pendiente(&self, fecha: &str, condicion: &str) -> Result<Vec<(String, Pendiente)>> {
+        let sql = format!(
+            "SELECT * FROM (SELECT l.group_key, l.id, l.title, l.company, l.source, l.status, \
+             {fecha} AS fecha FROM listings l WHERE {condicion}) WHERE fecha IS NOT NULL"
+        );
+        let mut stmt = self.conn.prepare(&sql)?;
+        let rows = stmt.query_map([], |r| {
+            Ok((
+                r.get(0)?,
+                Pendiente {
+                    id: r.get(1)?,
+                    title: r.get(2)?,
+                    company: r.get(3)?,
+                    source: r.get(4)?,
+                    status: r.get(5)?,
+                    fecha: r.get(6)?,
+                    dias: 0,
+                },
+            ))
+        })?;
+        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    }
+
+    /// Pasa a `cerrada` los avisos `nueva`/`vista` que pasan el filtro y cuyo `expires_at` es
+    /// anterior a `hoy`. No propaga al grupo: vence el aviso, no el empleo. Devuelve cuantas cerro.
+    /// Respeta el aviso que la fuente siguio listando despues de vencer y el que se reabrio
+    /// despues de vencer; la reapertura por plazo extendido ocurre antes del nuevo vencimiento.
+    pub fn cerrar_vencidas(&self, hoy: NaiveDate) -> Result<usize> {
+        let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        let vencidas: Vec<(i64, String)> = {
+            let mut stmt = tx.prepare(
+                "SELECT l.id, l.status, l.expires_at, l.last_seen,
+                    (SELECT MAX(h.at) FROM status_history h
+                     WHERE h.listing_id = l.id AND h.de = 'cerrada')
+                 FROM listings l
+                 WHERE l.status IN ('nueva', 'vista') AND l.filtered = 0
+                    AND l.expires_at IS NOT NULL",
+            )?;
+            let rows = stmt.query_map([], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, String>(3)?,
+                    r.get::<_, Option<String>>(4)?,
+                ))
+            })?;
+            let mut out = Vec::new();
+            for fila in rows {
+                let (id, status, expires_at, last_seen, reabierta_at) = fila?;
+                let Some(vence) = dia_cierre(&expires_at).filter(|d| *d < hoy) else {
+                    continue;
+                };
+                let despues = |at: &str| dia_local(at).is_some_and(|d| d > vence);
+                if !despues(&last_seen) && !reabierta_at.as_deref().is_some_and(despues) {
+                    out.push((id, status));
+                }
+            }
+            out
+        };
+        let now = Utc::now().to_rfc3339();
+        for (id, previo) in &vencidas {
+            tx.execute(
+                "INSERT INTO status_history (listing_id, de, a, at) VALUES (?1, ?2, 'cerrada', ?3)",
+                params![id, previo, now],
+            )?;
+            tx.execute(
+                "UPDATE listings SET status = 'cerrada' WHERE id = ?1",
+                params![id],
+            )?;
+        }
+        tx.commit()?;
+        Ok(vencidas.len())
+    }
+
+    /// Devuelve a `nueva` la oferta guardada en `cerrada` si `l` trae un `expires_at` posterior
+    /// al guardado y no vencido. Va antes del upsert, que pisa `expires_at`. `true` si la reabrio.
+    pub fn reabrir_si_extendida(&self, l: &Listing, hoy: NaiveDate) -> Result<bool> {
+        let Some(nuevo) = l.expires_at.as_deref().and_then(dia_cierre).filter(|d| *d >= hoy) else {
+            return Ok(false);
+        };
+        let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        let guardada: Option<(i64, Option<String>)> = tx
+            .query_row(
+                "SELECT id, expires_at FROM listings
+                 WHERE source = ?1 AND source_job_id = ?2 AND status = 'cerrada'",
+                params![l.source, l.source_job_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        let Some((id, Some(previo))) = guardada else {
+            return Ok(false);
+        };
+        if dia_cierre(&previo).is_none_or(|d| nuevo <= d) {
+            return Ok(false);
+        }
+        tx.execute(
+            "INSERT INTO status_history (listing_id, de, a, at) VALUES (?1, 'cerrada', 'nueva', ?2)",
+            params![id, Utc::now().to_rfc3339()],
+        )?;
+        tx.execute(
+            "UPDATE listings SET status = 'nueva', applied_at = NULL WHERE id = ?1",
+            params![id],
+        )?;
+        tx.commit()?;
+        Ok(true)
     }
 
     pub fn todas(&self) -> Result<Vec<Listing>> {
@@ -1092,16 +1401,45 @@ fn otras_postuladas(
         .unwrap_or_default()
 }
 
-// La fase 6 sumara estados: cada uno nuevo necesita su rango aqui.
+/// Orden para propagar al grupo. `oferta` y `rechazada` comparten rango para no pisarse.
 fn rango_estado(status: &str) -> u8 {
     match status {
         "nueva" => 0,
         "vista" => 1,
-        "descartada" => 2,
+        "cerrada" | "descartada" => 2,
         "postulada" => 3,
         "entrevista" => 4,
-        _ => 0,
+        "rechazada" | "oferta" => 5,
+        "aceptada" => 6,
+        // Inalcanzable: toda escritura de `status` pasa por VALID_STATUSES. El rango minimo
+        // hace que un valor ajeno nunca bloquee una propagacion.
+        otro => {
+            debug_assert!(false, "estado fuera de VALID_STATUSES: {otro}");
+            0
+        }
     }
+}
+
+/// Fecha local de un instante RFC 3339.
+fn dia_local(s: &str) -> Option<NaiveDate> {
+    DateTime::parse_from_rfc3339(s)
+        .ok()
+        .map(|d| d.with_timezone(&Local).date_naive())
+}
+
+/// `expires_at` llega como `YYYY-MM-DD` o RFC 3339: basta la fecha de los primeros 10 caracteres.
+fn dia_cierre(expires_at: &str) -> Option<NaiveDate> {
+    NaiveDate::parse_from_str(expires_at.get(..10)?, "%Y-%m-%d").ok()
+}
+
+/// Conserva la primera fila de cada grupo; la lista ya viene ordenada por urgencia.
+fn un_grupo_por_lista(filas: Vec<(String, Pendiente)>) -> Vec<Pendiente> {
+    let mut vistos = HashSet::new();
+    filas
+        .into_iter()
+        .filter(|(grupo, _)| vistos.insert(grupo.clone()))
+        .map(|(_, p)| p)
+        .collect()
 }
 
 fn recalcular_group_keys(tx: &rusqlite::Transaction<'_>) -> Result<()> {

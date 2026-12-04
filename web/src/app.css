@@ -27,6 +27,14 @@
 	--line-entrevista-dark: oklch(83% 0.15 82);
 	--line-descartada-light: oklch(62% 0.02 262);
 	--line-descartada-dark: oklch(50% 0.035 264);
+	--line-oferta-light: oklch(48% 0.19 305);
+	--line-oferta-dark: oklch(72% 0.15 305);
+	--line-aceptada-light: oklch(48% 0.1 190);
+	--line-aceptada-dark: oklch(75% 0.12 190);
+	--line-rechazada-light: oklch(52% 0.1 355);
+	--line-rechazada-dark: oklch(72% 0.09 355);
+	--line-cerrada-light: oklch(54% 0.03 75);
+	--line-cerrada-dark: oklch(60% 0.03 75);
 	--scarlet-light: oklch(52% 0.2 27);
 	--scarlet-dark: oklch(63% 0.2 27);
 
@@ -35,6 +43,10 @@
 	--line-postulada: light-dark(var(--line-postulada-light), var(--line-postulada-dark));
 	--line-entrevista: light-dark(var(--line-entrevista-light), var(--line-entrevista-dark));
 	--line-descartada: light-dark(var(--line-descartada-light), var(--line-descartada-dark));
+	--line-oferta: light-dark(var(--line-oferta-light), var(--line-oferta-dark));
+	--line-aceptada: light-dark(var(--line-aceptada-light), var(--line-aceptada-dark));
+	--line-rechazada: light-dark(var(--line-rechazada-light), var(--line-rechazada-dark));
+	--line-cerrada: light-dark(var(--line-cerrada-light), var(--line-cerrada-dark));
 	--scarlet: light-dark(var(--scarlet-light), var(--scarlet-dark));
 	--line-off: var(--border-strong);
 
@@ -75,6 +87,34 @@
 	--entrevista-fg-light: oklch(43% 0.11 62);
 	--entrevista-fg-dark: var(--line-entrevista-dark);
 
+	--oferta-bg-light: oklch(94.5% 0.035 305);
+	--oferta-bg-dark: oklch(29% 0.07 305);
+	--oferta-border-light: oklch(78% 0.09 305);
+	--oferta-border-dark: oklch(48% 0.12 305);
+	--oferta-fg-light: oklch(40% 0.15 305);
+	--oferta-fg-dark: oklch(84% 0.09 305);
+
+	--aceptada-bg-light: oklch(94.5% 0.035 190);
+	--aceptada-bg-dark: oklch(28% 0.055 200);
+	--aceptada-border-light: oklch(78% 0.08 190);
+	--aceptada-border-dark: oklch(46% 0.09 190);
+	--aceptada-fg-light: oklch(38% 0.09 190);
+	--aceptada-fg-dark: oklch(84% 0.1 190);
+
+	--rechazada-bg-light: oklch(94.5% 0.02 355);
+	--rechazada-bg-dark: oklch(27% 0.05 350);
+	--rechazada-border-light: oklch(80% 0.05 355);
+	--rechazada-border-dark: oklch(42% 0.07 350);
+	--rechazada-fg-light: oklch(44% 0.1 355);
+	--rechazada-fg-dark: oklch(80% 0.07 355);
+
+	--cerrada-bg-light: oklch(94.5% 0.01 80);
+	--cerrada-bg-dark: oklch(26% 0.025 80);
+	--cerrada-border-light: oklch(82% 0.02 80);
+	--cerrada-border-dark: oklch(38% 0.03 80);
+	--cerrada-fg-light: oklch(44% 0.03 80);
+	--cerrada-fg-dark: oklch(76% 0.03 80);
+
 	--risk-bg-light: oklch(95% 0.03 27);
 	--risk-bg-dark: oklch(28% 0.07 27);
 	--risk-border-light: oklch(78% 0.1 27);
@@ -111,6 +151,18 @@
 	--entrevista-bg: var(--entrevista-bg-light);
 	--entrevista-border: var(--entrevista-border-light);
 	--entrevista-fg: var(--entrevista-fg-light);
+	--oferta-bg: var(--oferta-bg-light);
+	--oferta-border: var(--oferta-border-light);
+	--oferta-fg: var(--oferta-fg-light);
+	--aceptada-bg: var(--aceptada-bg-light);
+	--aceptada-border: var(--aceptada-border-light);
+	--aceptada-fg: var(--aceptada-fg-light);
+	--rechazada-bg: var(--rechazada-bg-light);
+	--rechazada-border: var(--rechazada-border-light);
+	--rechazada-fg: var(--rechazada-fg-light);
+	--cerrada-bg: var(--cerrada-bg-light);
+	--cerrada-border: var(--cerrada-border-light);
+	--cerrada-fg: var(--cerrada-fg-light);
 	--risk-bg: var(--risk-bg-light);
 	--risk-border: var(--risk-border-light);
 	--risk-fg: var(--risk-fg-light);
@@ -178,6 +230,18 @@
 		--entrevista-bg: var(--entrevista-bg-dark);
 		--entrevista-border: var(--entrevista-border-dark);
 		--entrevista-fg: var(--entrevista-fg-dark);
+		--oferta-bg: var(--oferta-bg-dark);
+		--oferta-border: var(--oferta-border-dark);
+		--oferta-fg: var(--oferta-fg-dark);
+		--aceptada-bg: var(--aceptada-bg-dark);
+		--aceptada-border: var(--aceptada-border-dark);
+		--aceptada-fg: var(--aceptada-fg-dark);
+		--rechazada-bg: var(--rechazada-bg-dark);
+		--rechazada-border: var(--rechazada-border-dark);
+		--rechazada-fg: var(--rechazada-fg-dark);
+		--cerrada-bg: var(--cerrada-bg-dark);
+		--cerrada-border: var(--cerrada-border-dark);
+		--cerrada-fg: var(--cerrada-fg-dark);
 		--risk-bg: var(--risk-bg-dark);
 		--risk-border: var(--risk-border-dark);
 		--risk-fg: var(--risk-fg-dark);
@@ -212,6 +276,18 @@
 		--entrevista-bg: light-dark(var(--entrevista-bg-light), var(--entrevista-bg-dark));
 		--entrevista-border: light-dark(var(--entrevista-border-light), var(--entrevista-border-dark));
 		--entrevista-fg: light-dark(var(--entrevista-fg-light), var(--entrevista-fg-dark));
+		--oferta-bg: light-dark(var(--oferta-bg-light), var(--oferta-bg-dark));
+		--oferta-border: light-dark(var(--oferta-border-light), var(--oferta-border-dark));
+		--oferta-fg: light-dark(var(--oferta-fg-light), var(--oferta-fg-dark));
+		--aceptada-bg: light-dark(var(--aceptada-bg-light), var(--aceptada-bg-dark));
+		--aceptada-border: light-dark(var(--aceptada-border-light), var(--aceptada-border-dark));
+		--aceptada-fg: light-dark(var(--aceptada-fg-light), var(--aceptada-fg-dark));
+		--rechazada-bg: light-dark(var(--rechazada-bg-light), var(--rechazada-bg-dark));
+		--rechazada-border: light-dark(var(--rechazada-border-light), var(--rechazada-border-dark));
+		--rechazada-fg: light-dark(var(--rechazada-fg-light), var(--rechazada-fg-dark));
+		--cerrada-bg: light-dark(var(--cerrada-bg-light), var(--cerrada-bg-dark));
+		--cerrada-border: light-dark(var(--cerrada-border-light), var(--cerrada-border-dark));
+		--cerrada-fg: light-dark(var(--cerrada-fg-light), var(--cerrada-fg-dark));
 		--risk-bg: light-dark(var(--risk-bg-light), var(--risk-bg-dark));
 		--risk-border: light-dark(var(--risk-border-light), var(--risk-border-dark));
 		--risk-fg: light-dark(var(--risk-fg-light), var(--risk-fg-dark));

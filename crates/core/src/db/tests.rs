@@ -751,7 +751,7 @@ fn migracion_v2_quita_columnas_y_conserva_filas() {
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 5);
+    assert_eq!(version, 6);
     let columnas = |tabla: &str| -> Vec<String> {
         let mut stmt = db
             .conn
@@ -792,7 +792,7 @@ fn apertura_concurrente_de_base_nueva_migra_una_vez() {
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 5);
+    assert_eq!(version, 6);
 
     drop(db);
     cleanup_db(&path);
@@ -809,14 +809,14 @@ fn id_de(db: &Db, job_id: &str) -> i64 {
 }
 
 #[test]
-fn base_nueva_queda_en_v5_con_historial() {
+fn base_nueva_queda_en_v6_con_historial() {
     let path = temp_db_path("migracion_v3");
     let db = Db::open(&path).unwrap();
     let version: i32 = db
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 5);
+    assert_eq!(version, 6);
     let existe: i64 = db
         .conn
         .query_row(
@@ -1529,4 +1529,540 @@ fn reasignar_fusion_conserva_datos_de_postulacion() {
     assert_eq!(db.reasignar_id(id_vieja, "https://x/2", "2").unwrap(), Reasignacion::Fusionada);
     let l = db.get_listing(id_vieja).unwrap().unwrap();
     assert_eq!((l.cv_version.as_deref(), l.carta), (Some("v2"), true));
+}
+
+#[test]
+fn rango_estado_cubre_todos_los_estados() {
+    for estado in VALID_STATUSES {
+        rango_estado(estado);
+    }
+}
+
+fn grupo_de_tres(db: &Db) -> (i64, i64, i64) {
+    let (id_a, id_b) = par_en_grupo(db);
+    let mut c = sample_listing("c", false);
+    c.source = "laborum".to_string();
+    c.group_key = "acme|soporte|antofagasta".to_string();
+    db.upsert_listing(&c).unwrap();
+    (id_a, id_b, id_de(db, "c"))
+}
+
+fn forzar_estado(db: &Db, id: i64, estado: &str) {
+    db.conn
+        .execute("UPDATE listings SET status = ?1 WHERE id = ?2", params![estado, id])
+        .unwrap();
+}
+
+fn estado_de(db: &Db, id: i64) -> String {
+    db.get_listing(id).unwrap().unwrap().status
+}
+
+#[test]
+fn rechazada_sube_postulada_y_entrevista_del_grupo() {
+    let db = Db::open(":memory:").unwrap();
+    let (id_a, id_b, id_c) = grupo_de_tres(&db);
+    db.set_status(id_a, "postulada").unwrap();
+    forzar_estado(&db, id_b, "entrevista");
+
+    db.set_status(id_a, "rechazada").unwrap();
+    for id in [id_a, id_b, id_c] {
+        assert_eq!(estado_de(&db, id), "rechazada");
+    }
+    assert!(db.get_listing(id_b).unwrap().unwrap().applied_at.is_some());
+}
+
+#[test]
+fn oferta_y_rechazada_no_se_pisan() {
+    let db = Db::open(":memory:").unwrap();
+    let (id_a, id_b) = par_en_grupo(&db);
+    forzar_estado(&db, id_a, "oferta");
+    db.set_status(id_b, "rechazada").unwrap();
+    assert_eq!((estado_de(&db, id_a), estado_de(&db, id_b)), ("oferta".into(), "rechazada".into()));
+
+    db.set_status(id_b, "oferta").unwrap();
+    forzar_estado(&db, id_a, "rechazada");
+    db.set_status(id_b, "oferta").unwrap();
+    assert_eq!(estado_de(&db, id_a), "rechazada");
+    assert!(db.historial(id_a).unwrap().is_empty());
+}
+
+#[test]
+fn aceptada_sube_todo_lo_menor() {
+    let db = Db::open(":memory:").unwrap();
+    let (id_a, id_b, id_c) = grupo_de_tres(&db);
+    forzar_estado(&db, id_b, "rechazada");
+    forzar_estado(&db, id_c, "oferta");
+
+    db.set_status(id_c, "aceptada").unwrap();
+    for id in [id_a, id_b, id_c] {
+        assert_eq!(estado_de(&db, id), "aceptada");
+    }
+}
+
+#[test]
+fn search_filtra_por_lista_de_estados() {
+    let db = Db::open(":memory:").unwrap();
+    for (job, estado) in [("a", "nueva"), ("b", "postulada"), ("c", "entrevista"), ("d", "rechazada")] {
+        db.upsert_listing(&sample_listing(job, false)).unwrap();
+        forzar_estado(&db, id_de(&db, job), estado);
+    }
+    let jobs = |estados: &str| {
+        let mut v: Vec<String> = db
+            .search(&ListingQuery {
+                estados: Some(estados.to_string()),
+                ..ListingQuery::default()
+            })
+            .unwrap()
+            .into_iter()
+            .map(|l| l.source_job_id)
+            .collect();
+        v.sort();
+        v
+    };
+    assert_eq!(jobs("postulada, entrevista"), vec!["b", "c"]);
+    assert_eq!(jobs("rechazada"), vec!["d"]);
+    assert_eq!(jobs("").len(), 4);
+
+    let err = |q: ListingQuery| db.search(&q).unwrap_err().to_string();
+    assert_eq!(
+        err(ListingQuery { estados: Some("postulada,foo".into()), ..ListingQuery::default() }),
+        "estado invalido: foo"
+    );
+    assert_eq!(
+        err(ListingQuery {
+            status: Some("nueva".into()),
+            estados: Some("vista".into()),
+            ..ListingQuery::default()
+        }),
+        "usa status o estados, no ambos"
+    );
+}
+
+#[test]
+fn stats_cuenta_filas_en_ofertas_y_cerradas_y_grupos_en_tasa() {
+    let db = Db::open(":memory:").unwrap();
+    assert_eq!(db.stats(&[], 3).unwrap().tasa_respuesta, None);
+
+    let grupos: [(&str, &[&str], &[&str]); 6] = [
+        ("g1", &["a", "b"], &["postulada", "entrevista"]),
+        ("g2", &["c"], &["postulada"]),
+        ("g3", &["d", "e"], &["postulada", "oferta"]),
+        ("g4", &["f"], &["postulada", "rechazada"]),
+        ("g5", &["g", "h"], &["descartada"]),
+        ("g6", &["i"], &["cerrada"]),
+    ];
+    for (grupo, jobs, estados) in grupos {
+        for (n, job) in jobs.iter().enumerate() {
+            let mut l = sample_listing(job, false);
+            l.source = format!("fuente{n}");
+            l.group_key = format!("acme|{grupo}|antofagasta");
+            db.upsert_listing(&l).unwrap();
+        }
+        for estado in estados {
+            db.set_status(id_de(&db, jobs[0]), estado).unwrap();
+        }
+    }
+
+    let st = db.stats(&[], 3).unwrap();
+    assert_eq!(st.total, 9);
+    assert_eq!(st.ofertas, 2);
+    assert_eq!(st.cerradas, 4);
+    assert_eq!(st.tasa_respuesta, Some(0.75));
+}
+
+fn local(y: i32, m: u32, d: u32, h: u32, min: u32) -> DateTime<Local> {
+    use chrono::TimeZone;
+    Local.with_ymd_and_hms(y, m, d, h, min, 0).single().unwrap()
+}
+
+/// Inserta una oferta con grupo propio salvo que se indique otro.
+fn oferta_pendiente(db: &Db, job: &str, estado: &str, grupo: Option<&str>) -> i64 {
+    let mut l = sample_listing(job, false);
+    if let Some(g) = grupo {
+        l.source = format!("bne{job}");
+        l.group_key = g.to_string();
+    }
+    db.upsert_listing(&l).unwrap();
+    let id = id_de(db, job);
+    forzar_estado(db, id, estado);
+    id
+}
+
+fn fijar(db: &Db, id: i64, columna: &str, valor: &str) {
+    db.conn
+        .execute(&format!("UPDATE listings SET {columna} = ?1 WHERE id = ?2"), params![valor, id])
+        .unwrap();
+}
+
+fn ids(lista: &[Pendiente]) -> Vec<i64> {
+    lista.iter().map(|p| p.id).collect()
+}
+
+#[test]
+fn pendientes_sin_respuesta_borde_del_dia_y_un_grupo() {
+    let db = Db::open(":memory:").unwrap();
+    let ahora = local(2026, 12, 3, 0, 5);
+    let cambio = |id: i64, at: DateTime<Local>| {
+        db.conn
+            .execute(
+                "INSERT INTO status_history (listing_id, de, a, at) VALUES (?1, 'vista', 'postulada', ?2)",
+                params![id, at.with_timezone(&Utc).to_rfc3339()],
+            )
+            .unwrap();
+    };
+
+    let a = oferta_pendiente(&db, "a", "postulada", None);
+    cambio(a, local(2026, 11, 1, 9, 0));
+    cambio(a, local(2026, 11, 22, 23, 55));
+    let b = oferta_pendiente(&db, "b", "postulada", None);
+    cambio(b, local(2026, 11, 23, 0, 1));
+    let c = oferta_pendiente(&db, "c", "postulada", None);
+    fijar(&db, c, "applied_at", &local(2026, 11, 1, 12, 0).to_rfc3339());
+    let d = oferta_pendiente(&db, "d", "entrevista", None);
+    cambio(d, local(2026, 10, 1, 9, 0));
+    let e = oferta_pendiente(&db, "e", "postulada", Some("acme|dup|x"));
+    cambio(e, local(2026, 11, 10, 9, 0));
+    let f = oferta_pendiente(&db, "f", "postulada", Some("acme|dup|x"));
+    cambio(f, local(2026, 11, 12, 9, 0));
+    oferta_pendiente(&db, "g", "postulada", None);
+
+    let p = db.pendientes_en(ahora, 10, 3).unwrap();
+    assert_eq!(ids(&p.sin_respuesta), vec![c, e, a]);
+    assert_eq!(
+        p.sin_respuesta.iter().map(|x| x.dias).collect::<Vec<_>>(),
+        vec![32, 23, 11]
+    );
+    assert_eq!(p.sin_respuesta[2].status, "postulada");
+    assert!(p.sin_respuesta[2].fecha.starts_with("2026-11-2"));
+    assert!(p.entrevistas.is_empty() && p.por_cerrar.is_empty());
+}
+
+#[test]
+fn pendientes_entrevistas_proximos_dos_dias() {
+    let db = Db::open(":memory:").unwrap();
+    let ahora = local(2026, 12, 3, 10, 0);
+    let con_entrevista = |job: &str, estado: &str, grupo: Option<&str>, at: DateTime<Local>| {
+        let id = oferta_pendiente(&db, job, estado, grupo);
+        fijar(&db, id, "entrevista_at", &at.to_rfc3339());
+        id
+    };
+
+    let a = con_entrevista("a", "entrevista", None, local(2026, 12, 3, 0, 0));
+    let b = con_entrevista("b", "postulada", None, local(2026, 12, 5, 23, 0));
+    con_entrevista("c", "entrevista", None, local(2026, 12, 6, 0, 30));
+    con_entrevista("d", "entrevista", None, local(2026, 12, 2, 23, 59));
+    con_entrevista("e", "descartada", None, local(2026, 12, 4, 9, 0));
+    con_entrevista("f", "entrevista", Some("acme|dup|x"), local(2026, 12, 4, 10, 0));
+    let g = con_entrevista("g", "entrevista", Some("acme|dup|x"), local(2026, 12, 4, 9, 0));
+
+    let p = db.pendientes_en(ahora, 10, 3).unwrap();
+    assert_eq!(ids(&p.entrevistas), vec![a, g, b]);
+    assert_eq!(p.entrevistas.iter().map(|x| x.dias).collect::<Vec<_>>(), vec![0, 1, 2]);
+}
+
+#[test]
+fn pendientes_por_cerrar_dentro_del_aviso() {
+    let db = Db::open(":memory:").unwrap();
+    let ahora = local(2026, 12, 3, 23, 50);
+    let con_cierre = |job: &str, estado: &str, expires: &str| {
+        let id = oferta_pendiente(&db, job, estado, None);
+        fijar(&db, id, "expires_at", expires);
+        id
+    };
+
+    let a = con_cierre("a", "nueva", "2026-12-03");
+    let b = con_cierre("b", "vista", "2026-12-06T23:59:00-03:00");
+    con_cierre("c", "nueva", "2026-12-07");
+    con_cierre("d", "nueva", "2026-12-02");
+    con_cierre("e", "postulada", "2026-12-04");
+    con_cierre("g", "nueva", "basura");
+    let f = con_cierre("f", "nueva", "2026-12-04");
+    db.conn.execute("UPDATE listings SET filtered = 1 WHERE id = ?1", params![f]).unwrap();
+
+    let p = db.pendientes_en(ahora, 10, 3).unwrap();
+    assert_eq!(ids(&p.por_cerrar), vec![a, b]);
+    assert_eq!(p.por_cerrar.iter().map(|x| x.dias).collect::<Vec<_>>(), vec![0, 3]);
+    assert!(db.pendientes_en(ahora, 10, 0).unwrap().por_cerrar.len() == 1);
+}
+
+#[test]
+fn pendientes_sin_ver_postuladas_no_relistadas() {
+    let db = Db::open(":memory:").unwrap();
+    let ahora = local(2026, 12, 3, 12, 0);
+    let visto = |job: &str, estado: &str, at: DateTime<Local>| {
+        let id = oferta_pendiente(&db, job, estado, None);
+        fijar(&db, id, "last_seen", &at.with_timezone(&Utc).to_rfc3339());
+        id
+    };
+
+    let a = visto("a", "postulada", local(2026, 11, 18, 12, 0));
+    visto("b", "entrevista", local(2026, 11, 19, 0, 1));
+    visto("c", "nueva", local(2026, 10, 1, 0, 0));
+    let d = visto("d", "entrevista", local(2026, 10, 1, 0, 0));
+
+    let p = db.pendientes_en(ahora, 10, 3).unwrap();
+    assert_eq!(ids(&p.sin_ver), vec![d, a]);
+    assert_eq!(p.sin_ver[1].dias, 15);
+}
+
+#[test]
+fn cerrar_vencidas_por_aviso_idempotente_y_con_historial() {
+    let db = Db::open(":memory:").unwrap();
+    let hoy = NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
+    let grupo = Some("acme|cierre|x");
+    let a = oferta_pendiente(&db, "a", "nueva", grupo);
+    fijar(&db, a, "expires_at", "2026-12-02");
+    fijar(&db, a, "last_seen", "2026-11-20T12:00:00+00:00");
+    let b = oferta_pendiente(&db, "b", "vista", None);
+    fijar(&db, b, "expires_at", "2026-12-01T10:00:00Z");
+    fijar(&db, b, "last_seen", "2026-12-01T12:00:00+00:00");
+    let c = oferta_pendiente(&db, "c", "nueva", None);
+    fijar(&db, c, "expires_at", "2026-12-03");
+    let d = oferta_pendiente(&db, "d", "postulada", None);
+    fijar(&db, d, "expires_at", "2026-11-01");
+    let e = oferta_pendiente(&db, "e", "nueva", None);
+    fijar(&db, e, "last_seen", "2020-01-01T00:00:00+00:00");
+    let f = oferta_pendiente(&db, "f", "nueva", grupo);
+    let g = oferta_pendiente(&db, "g", "nueva", None);
+    fijar(&db, g, "expires_at", "2026-11-01");
+    db.conn.execute("UPDATE listings SET filtered = 1 WHERE id = ?1", params![g]).unwrap();
+
+    assert_eq!(db.cerrar_vencidas(hoy).unwrap(), 2);
+    assert_eq!(db.cerrar_vencidas(hoy).unwrap(), 0);
+
+    assert_eq!((estado_de(&db, a), estado_de(&db, b)), ("cerrada".into(), "cerrada".into()));
+    for id in [c, e, f, g] {
+        assert_eq!(estado_de(&db, id), "nueva");
+    }
+    assert_eq!(estado_de(&db, d), "postulada");
+    let h = db.historial(b).unwrap();
+    assert_eq!(h.len(), 1);
+    assert_eq!((h[0].de.as_str(), h[0].a.as_str()), ("vista", "cerrada"));
+    assert!(db.historial(f).unwrap().is_empty());
+
+    assert_eq!(db.estado_grupo("acme|cierre|x").unwrap().as_deref(), Some("nueva"));
+    assert_eq!(db.estado_grupo(&sample_listing("b", false).group_key).unwrap(), None);
+}
+
+#[test]
+fn set_status_fija_applied_at_al_saltar_a_estados_de_postulacion() {
+    let db = Db::open(":memory:").unwrap();
+    for (job, estado) in [("a", "entrevista"), ("b", "oferta"), ("c", "aceptada"), ("d", "rechazada")]
+    {
+        db.upsert_listing(&sample_listing(job, false)).unwrap();
+        let id = id_de(&db, job);
+        db.set_status(id, estado).unwrap();
+        assert!(db.get_listing(id).unwrap().unwrap().applied_at.is_some(), "{estado}");
+    }
+    db.upsert_listing(&sample_listing("e", false)).unwrap();
+    let e = id_de(&db, "e");
+    let applied_at = || db.get_listing(e).unwrap().unwrap().applied_at;
+    db.set_status(e, "descartada").unwrap();
+    db.set_status(e, "cerrada").unwrap();
+    assert_eq!(applied_at(), None);
+    db.set_status(e, "entrevista").unwrap();
+    let fecha = applied_at().unwrap();
+    db.set_status(e, "descartada").unwrap();
+    db.set_status(e, "oferta").unwrap();
+    assert_eq!(applied_at(), Some(fecha));
+    db.set_status(e, "nueva").unwrap();
+    assert_eq!(applied_at(), None);
+    assert_eq!(db.stats(&[], 3).unwrap().tasa_respuesta, Some(1.0));
+}
+
+#[test]
+fn tasa_respuesta_conserva_grupo_respondido_aunque_se_descarte() {
+    let db = Db::open(":memory:").unwrap();
+    let a = oferta_pendiente(&db, "a", "nueva", None);
+    for estado in ["postulada", "entrevista", "oferta", "descartada"] {
+        db.set_status(a, estado).unwrap();
+    }
+    assert_eq!(db.stats(&[], 3).unwrap().tasa_respuesta, Some(1.0));
+
+    let b = oferta_pendiente(&db, "b", "nueva", None);
+    db.set_status(b, "postulada").unwrap();
+    assert_eq!(db.stats(&[], 3).unwrap().tasa_respuesta, Some(0.5));
+
+    let c = oferta_pendiente(&db, "c", "nueva", None);
+    db.set_status(c, "entrevista").unwrap();
+    db.set_status(c, "nueva").unwrap();
+    assert_eq!(db.stats(&[], 3).unwrap().tasa_respuesta, Some(0.5));
+}
+
+#[test]
+fn cerrar_vencidas_respeta_reapertura_manual_y_fuente_que_la_sigue_listando() {
+    let db = Db::open(":memory:").unwrap();
+    let hoy = NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
+    let vencida = |job: &str, expires: &str, last_seen: &str| {
+        let id = oferta_pendiente(&db, job, "nueva", None);
+        fijar(&db, id, "expires_at", expires);
+        fijar(&db, id, "last_seen", last_seen);
+        id
+    };
+    let a = vencida("a", "2026-11-01", "2026-10-01T12:00:00+00:00");
+    let b = vencida("b", "2026-12-01", "2026-12-02T15:00:00+00:00");
+    let c = vencida("c", "2026-12-01", "2026-12-01T12:00:00+00:00");
+
+    assert_eq!(db.cerrar_vencidas(hoy).unwrap(), 2);
+    assert_eq!(
+        (estado_de(&db, a), estado_de(&db, b), estado_de(&db, c)),
+        ("cerrada".into(), "nueva".into(), "cerrada".into())
+    );
+
+    db.set_status(a, "vista").unwrap();
+    assert_eq!(db.cerrar_vencidas(hoy).unwrap(), 0);
+    assert_eq!(estado_de(&db, a), "vista");
+}
+
+#[test]
+fn reabrir_si_extendida_vuelve_a_nueva_una_vez_y_luego_vence_de_nuevo() {
+    let db = Db::open(":memory:").unwrap();
+    let hoy = NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
+    let mut l = sample_listing("x", false);
+    l.expires_at = Some("2026-11-01".to_string());
+    db.upsert_listing(&l).unwrap();
+    let id = id_de(&db, "x");
+    fijar(&db, id, "last_seen", "2026-10-01T12:00:00+00:00");
+    assert_eq!(db.cerrar_vencidas(hoy).unwrap(), 1);
+
+    for expires in [None, Some("2026-11-01"), Some("2026-10-15"), Some("2026-12-02")] {
+        l.expires_at = expires.map(str::to_string);
+        assert!(!db.reabrir_si_extendida(&l, hoy).unwrap(), "{expires:?}");
+    }
+    assert_eq!(estado_de(&db, id), "cerrada");
+
+    l.expires_at = Some("2099-01-31".to_string());
+    assert!(db.reabrir_si_extendida(&l, hoy).unwrap());
+    db.upsert_listing(&l).unwrap();
+    assert!(!db.reabrir_si_extendida(&l, hoy).unwrap());
+    assert_eq!(estado_de(&db, id), "nueva");
+    let h = db.historial(id).unwrap();
+    assert_eq!(h.len(), 2);
+    assert_eq!((h[1].de.as_str(), h[1].a.as_str()), ("cerrada", "nueva"));
+
+    assert_eq!(db.cerrar_vencidas(hoy).unwrap(), 0);
+    assert_eq!(db.cerrar_vencidas(NaiveDate::from_ymd_opt(2099, 2, 1).unwrap()).unwrap(), 1);
+}
+
+#[test]
+fn reabrir_si_extendida_ignora_ofertas_no_cerradas_o_inexistentes() {
+    let db = Db::open(":memory:").unwrap();
+    let hoy = NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
+    let mut l = sample_listing("x", false);
+    l.expires_at = Some("2026-12-01".to_string());
+    assert!(!db.reabrir_si_extendida(&l, hoy).unwrap());
+    db.upsert_listing(&l).unwrap();
+    l.expires_at = Some("2099-01-31".to_string());
+    assert!(!db.reabrir_si_extendida(&l, hoy).unwrap());
+    assert!(db.historial(id_de(&db, "x")).unwrap().is_empty());
+}
+
+#[test]
+fn pendientes_sin_ver_usa_la_copia_mas_fresca_del_grupo_y_omite_agente() {
+    let db = Db::open(":memory:").unwrap();
+    let ahora = local(2026, 12, 3, 12, 0);
+    let visto = |job: &str, estado: &str, grupo: Option<&str>, dias: i64| {
+        let id = oferta_pendiente(&db, job, estado, grupo);
+        let at = (ahora - chrono::Duration::days(dias)).with_timezone(&Utc).to_rfc3339();
+        fijar(&db, id, "last_seen", &at);
+        id
+    };
+    visto("a", "postulada", Some("acme|fresca|x"), 30);
+    visto("b", "nueva", Some("acme|fresca|x"), 1);
+    let c = visto("c", "entrevista", Some("acme|vieja|x"), 30);
+    visto("d", "nueva", Some("acme|vieja|x"), 20);
+    let e = visto("e", "postulada", None, 30);
+    fijar(&db, e, "origin", "agente-claude");
+
+    let p = db.pendientes_en(ahora, 10, 3).unwrap();
+    assert_eq!(ids(&p.sin_ver), vec![c]);
+    assert_eq!(p.sin_ver[0].dias, 20);
+}
+
+#[test]
+fn pendientes_entrevistas_omite_las_de_hoy_ya_pasadas_salvo_sin_hora() {
+    let db = Db::open(":memory:").unwrap();
+    let ahora = local(2026, 12, 3, 10, 0);
+    let con_entrevista = |job: &str, at: DateTime<Local>| {
+        let id = oferta_pendiente(&db, job, "entrevista", None);
+        fijar(&db, id, "entrevista_at", &at.to_rfc3339());
+        id
+    };
+    let a = con_entrevista("a", local(2026, 12, 3, 0, 0));
+    con_entrevista("b", local(2026, 12, 3, 9, 59));
+    let c = con_entrevista("c", local(2026, 12, 3, 10, 30));
+
+    let p = db.pendientes_en(ahora, 10, 3).unwrap();
+    assert_eq!(ids(&p.entrevistas), vec![a, c]);
+}
+
+#[test]
+fn set_status_no_saca_de_cerrada_a_copias_salvo_desde_cerrada() {
+    let db = Db::open(":memory:").unwrap();
+    let (id_a, id_b, id_c) = grupo_de_tres(&db);
+    forzar_estado(&db, id_a, "cerrada");
+
+    db.set_status(id_b, "postulada").unwrap();
+    db.set_status(id_b, "vista").unwrap();
+    assert_eq!(estado_de(&db, id_a), "cerrada");
+    assert!(db.historial(id_a).unwrap().is_empty());
+    assert_eq!(estado_de(&db, id_c), "vista");
+
+    forzar_estado(&db, id_c, "cerrada");
+    db.set_status(id_a, "nueva").unwrap();
+    assert_eq!((estado_de(&db, id_a), estado_de(&db, id_c)), ("nueva".into(), "nueva".into()));
+}
+
+#[test]
+fn estado_grupo_prefiere_oferta_sobre_rechazada() {
+    let db = Db::open(":memory:").unwrap();
+    for (orden, grupo) in [(["oferta", "rechazada"], "acme|g1|x"), (["rechazada", "oferta"], "acme|g2|x")] {
+        for (n, estado) in orden.iter().enumerate() {
+            oferta_pendiente(&db, &format!("{grupo}{n}"), estado, Some(grupo));
+        }
+        assert_eq!(db.estado_grupo(grupo).unwrap().as_deref(), Some("oferta"));
+    }
+}
+
+#[test]
+fn migracion_v6_limpia_applied_at_en_nueva_y_vista() {
+    let path = temp_db_path("v6");
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(&format!(
+            "{MIGRATION_V1}{MIGRATION_V2}{MIGRATION_V3}{MIGRATION_V4}{MIGRATION_V5}"
+        ))
+        .unwrap();
+        for (job, estado) in [("1", "nueva"), ("2", "vista"), ("3", "postulada")] {
+            conn.execute(
+                "INSERT INTO listings (source, source_job_id, url, is_original, title, description,
+                    requirements, matched_keywords, filtered, status, origin, group_key,
+                    salary_kind, first_seen, last_seen, raw_json, applied_at)
+                 VALUES ('s', ?1, 'u', 1, 't', 'd', '{}', '[]', 0, ?2, 'manual', ?1,
+                    'no_informado', '2026-01-01', '2026-01-01', '{}', '2026-01-02')",
+                params![job, estado],
+            )
+            .unwrap();
+        }
+    }
+    let db = Db::open(&path).unwrap();
+    let version: i32 = db.conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+    assert_eq!(version, 6);
+    let mut filas: Vec<_> = db
+        .todas()
+        .unwrap()
+        .into_iter()
+        .map(|l| (l.source_job_id, l.applied_at))
+        .collect();
+    filas.sort();
+    assert_eq!(
+        filas,
+        vec![
+            ("1".to_string(), None),
+            ("2".to_string(), None),
+            ("3".to_string(), Some("2026-01-02".to_string())),
+        ]
+    );
+    drop(db);
+    cleanup_db(&path);
 }

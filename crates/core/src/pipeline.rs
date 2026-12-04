@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 use anyhow::Result;
-use chrono::Utc;
+use chrono::{Local, Utc};
 
 use crate::config::Config;
 use crate::db::Db;
@@ -46,6 +46,7 @@ pub fn ingest(
         if let Some(estado) = db.estado_grupo(&listing.group_key)? {
             listing.status = estado;
         }
+        db.reabrir_si_extendida(listing, Local::now().date_naive())?;
         if db.upsert_listing(listing)? {
             nuevas += 1;
             if grupo_nuevo && !listing.filtered {
@@ -117,6 +118,9 @@ pub async fn run(
     // Las ofertas ya guardadas deben notificarse aunque falle el refiltro.
     if let Err(err) = refiltrar(cfg, db, ubicaciones) {
         per_source.push(("refiltrar".to_string(), 0, 0, Some(err.to_string())));
+    }
+    if let Err(err) = db.cerrar_vencidas(Local::now().date_naive()) {
+        per_source.push(("cerrar_vencidas".to_string(), 0, 0, Some(err.to_string())));
     }
 
     Ok(RunSummary {
@@ -190,6 +194,8 @@ mod tests {
             respaldos_max: 7,
             usd_clp: 950.0,
             salary_min_clp: None,
+            seguimiento_dias: 10,
+            cierre_aviso_dias: 3,
         }
     }
 
@@ -347,5 +353,54 @@ mod tests {
         ingest(&cfg, &db, "manual", "x", &[], "t", vec![oferta("laborum", "9", "ACME")]).unwrap();
         let copia = db.todas().unwrap().into_iter().find(|l| l.source == "laborum").unwrap();
         assert_eq!(copia.score, base + 20);
+    }
+
+    #[test]
+    fn ingest_reabre_cerrada_con_plazo_extendido_una_vez() {
+        let cfg = config(&["soporte"]);
+        let db = Db::open(":memory:").unwrap();
+        let vencida = Listing { expires_at: Some("2020-01-01".to_string()), ..oferta("bne", "1", "Acme") };
+        db.upsert_listing(&vencida).unwrap();
+        let id = db.todas().unwrap()[0].id.unwrap();
+        db.set_status(id, "cerrada").unwrap();
+
+        ingest(&cfg, &db, "manual", "x", &[], "t", vec![vencida.clone()]).unwrap();
+        assert_eq!(db.get_listing(id).unwrap().unwrap().status, "cerrada");
+
+        let extendida = Listing { expires_at: Some("2099-01-31".to_string()), ..vencida };
+        for _ in 0..2 {
+            ingest(&cfg, &db, "manual", "x", &[], "t", vec![extendida.clone()]).unwrap();
+        }
+        let l = db.get_listing(id).unwrap().unwrap();
+        assert_eq!((l.status.as_str(), l.expires_at.as_deref()), ("nueva", Some("2099-01-31")));
+        let h = db.historial(id).unwrap();
+        assert_eq!(h.len(), 2);
+        assert_eq!((h[1].de.as_str(), h[1].a.as_str()), ("cerrada", "nueva"));
+    }
+
+    #[tokio::test]
+    async fn run_cierra_avisos_vencidos_al_final() {
+        let path = std::env::temp_dir().join(format!("radar_pipeline_cierre_{}.db", std::process::id()));
+        let db = Db::open(&path).unwrap();
+        db.upsert_listing(&Listing {
+            expires_at: Some("2020-01-01".to_string()),
+            ..oferta("bne", "1", "Acme")
+        })
+        .unwrap();
+        // Visto por ultima vez antes del vencimiento: la fuente ya no la lista.
+        rusqlite::Connection::open(&path)
+            .unwrap()
+            .execute("UPDATE listings SET last_seen = '2019-12-01T12:00:00+00:00'", [])
+            .unwrap();
+        let cfg = config(&["soporte"]);
+        let resumen = run(&cfg, &db, "manual", &SearchQuery::from_profiles(&[]), &[])
+            .await
+            .unwrap();
+        assert!(resumen.per_source.is_empty());
+        assert_eq!(db.todas().unwrap()[0].status, "cerrada");
+        drop(db);
+        for sufijo in ["", "-wal", "-shm"] {
+            let _ = std::fs::remove_file(format!("{}{sufijo}", path.display()));
+        }
     }
 }

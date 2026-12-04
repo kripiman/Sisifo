@@ -1,6 +1,6 @@
 use radar_core::bloqueo;
 use radar_core::config::Config;
-use radar_core::db::{Db, ListingQuery, MAX_NOTA_CHARS, PostulacionEmpresa};
+use radar_core::db::{Db, ListingQuery, MAX_NOTA_CHARS, Pendiente, PostulacionEmpresa, Stats};
 use radar_core::model::Listing;
 use radar_core::pipeline;
 use radar_core::postulacion;
@@ -11,6 +11,7 @@ use rmcp::{ServerHandler, schemars, tool, tool_handler, tool_router};
 use serde::{Deserialize, Serialize};
 
 const DEFAULT_SEARCH_LIMIT: u32 = 30;
+const RESUMEN_PENDIENTES_MAX: usize = 5;
 const SERVER_INSTRUCTIONS: &str = "Ofertas de soporte TI y mesa de ayuda en Chile guardadas por radar; busca, revisa, marca su estado y registra postulaciones.";
 
 #[derive(Clone)]
@@ -24,8 +25,10 @@ struct SearchParams {
     text: Option<String>,
     /// Nombre de la fuente (ej: getonboard)
     source: Option<String>,
-    /// Estado: nueva, vista, postulada, descartada, entrevista
+    /// Estado: nueva, vista, postulada, entrevista, oferta, aceptada, descartada (la descarte yo), rechazada (me rechazaron), cerrada (convocatoria vencida)
     status: Option<String>,
+    /// Varios estados separados por coma (ej: postulada,entrevista); no combinar con status
+    estados: Option<String>,
     /// true para solo filtradas, false para solo las que pasan el filtro
     filtered: Option<bool>,
     /// Ciudad o region
@@ -66,7 +69,7 @@ struct RunSearchParams {
 struct SetStatusParams {
     /// Identificador numerico de la oferta
     id: i64,
-    /// Nuevo estado: nueva, vista, postulada, descartada, entrevista
+    /// Nuevo estado: nueva, vista, postulada, entrevista, oferta, aceptada, descartada (la descarte yo), rechazada (me rechazaron), cerrada (convocatoria vencida)
     estado: String,
     /// Nota opcional sobre la oferta
     nota: Option<String>,
@@ -161,6 +164,38 @@ struct RunSearchOutput {
     nuevas_que_pasan: Vec<CompactListing>,
 }
 
+#[derive(Serialize)]
+struct ListaResumida {
+    total: usize,
+    primeras: Vec<Pendiente>,
+}
+
+impl ListaResumida {
+    fn de(mut lista: Vec<Pendiente>) -> Self {
+        let total = lista.len();
+        lista.truncate(RESUMEN_PENDIENTES_MAX);
+        Self {
+            total,
+            primeras: lista,
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct PendientesResumen {
+    sin_respuesta: ListaResumida,
+    entrevistas: ListaResumida,
+    por_cerrar: ListaResumida,
+    sin_ver: ListaResumida,
+}
+
+#[derive(Serialize)]
+struct Resumen {
+    #[serde(flatten)]
+    stats: Stats,
+    pendientes: PendientesResumen,
+}
+
 #[tool_router]
 impl RadarMcp {
     #[tool(description = "Busca ofertas guardadas aplicando filtros opcionales")]
@@ -168,14 +203,11 @@ impl RadarMcp {
         if params.min_salary_clp.is_some_and(|m| m < 0) {
             return "error: min_salary_clp invalido: minimo 0".to_string();
         }
-        let db = match Db::open(&self.cfg.db_path) {
-            Ok(db) => db,
-            Err(err) => return format!("error: {err}"),
-        };
         let query = ListingQuery {
             text: params.text,
             source: params.source,
             status: params.status,
+            estados: params.estados,
             filtered: params.filtered,
             location: params.location,
             modality: params.modality,
@@ -185,6 +217,13 @@ impl RadarMcp {
             sort: params.sort,
             limit: Some(params.limit.unwrap_or(DEFAULT_SEARCH_LIMIT)),
             offset: None,
+        };
+        if let Err(err) = query.lista_estados() {
+            return format!("error: {err}");
+        }
+        let db = match Db::open(&self.cfg.db_path) {
+            Ok(db) => db,
+            Err(err) => return format!("error: {err}"),
         };
         match db.search(&query) {
             Ok(listings) => {
@@ -376,16 +415,31 @@ impl RadarMcp {
         }
     }
 
-    #[tool(description = "Resumen estadistico de las ofertas guardadas y ultima ejecucion")]
+    #[tool(
+        description = "Resumen estadistico de las ofertas guardadas, ultima ejecucion, tasa de respuesta y pendientes (postulaciones sin respuesta, entrevistas proximas, avisos por cerrar y postulaciones que la fuente dejo de listar) con los 5 primeros de cada lista"
+    )]
     async fn resumen(&self) -> String {
         let db = match Db::open(&self.cfg.db_path) {
             Ok(db) => db,
             Err(err) => return format!("error: {err}"),
         };
-        match db.stats(&self.cfg.sources, self.cfg.fuente_alerta_corridas) {
-            Ok(stats) => to_json(&stats),
-            Err(err) => format!("error: {err}"),
-        }
+        let stats = match db.stats(&self.cfg.sources, self.cfg.fuente_alerta_corridas) {
+            Ok(stats) => stats,
+            Err(err) => return format!("error: {err}"),
+        };
+        let p = match db.pendientes(self.cfg.seguimiento_dias, self.cfg.cierre_aviso_dias) {
+            Ok(p) => p,
+            Err(err) => return format!("error: {err}"),
+        };
+        to_json(&Resumen {
+            stats,
+            pendientes: PendientesResumen {
+                sin_respuesta: ListaResumida::de(p.sin_respuesta),
+                entrevistas: ListaResumida::de(p.entrevistas),
+                por_cerrar: ListaResumida::de(p.por_cerrar),
+                sin_ver: ListaResumida::de(p.sin_ver),
+            },
+        })
     }
 }
 

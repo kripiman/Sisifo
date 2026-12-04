@@ -6,15 +6,42 @@
 		status: ListingStatus;
 		busy?: boolean;
 		size?: 'sm' | 'lg';
+		terminales?: readonly ListingStatus[];
 		onChange: (status: ListingStatus) => void;
 	}
 
-	let { status, busy = false, size = 'sm', onChange }: Props = $props();
+	let {
+		status,
+		busy = false,
+		size = 'sm',
+		terminales = ['descartada'],
+		onChange
+	}: Props = $props();
 
-	const STATIONS: readonly ListingStatus[] = ['nueva', 'vista', 'postulada', 'entrevista'];
+	const STATIONS: readonly ListingStatus[] = [
+		'nueva',
+		'vista',
+		'postulada',
+		'entrevista',
+		'oferta',
+		'aceptada'
+	];
+	const FUERA_DE_LINEA: readonly ListingStatus[] = ['descartada', 'rechazada', 'cerrada'];
+
+	const ABREVIADO: Partial<Record<ListingStatus, string>> = {
+		postulada: 'Postul.',
+		entrevista: 'Entrev.',
+		aceptada: 'Acept.'
+	};
+
+	const ACCION: Partial<Record<ListingStatus, string>> = {
+		descartada: 'Descartar',
+		rechazada: 'Rechazada',
+		cerrada: 'Cerrada'
+	};
 
 	const current = $derived(STATIONS.indexOf(status));
-	const fuera = $derived(status === 'descartada');
+	const fuera = $derived(FUERA_DE_LINEA.includes(status));
 </script>
 
 <div
@@ -40,24 +67,40 @@
 					type="button"
 					class="estacion"
 					aria-pressed={status === station}
+					aria-label={STATUS_LABELS[station]}
+					title={STATUS_LABELS[station]}
 					disabled={busy}
 					onclick={() => onChange(station)}
 				>
 					<span class="anillo" aria-hidden="true"></span>
-					<span class="nombre">{STATUS_LABELS[station]}</span>
+					<span class="nombre" aria-hidden="true">
+						<span class="completo">{STATUS_LABELS[station]}</span>
+						<span class="corto">{ABREVIADO[station] ?? STATUS_LABELS[station]}</span>
+					</span>
 				</button>
 			</li>
 		{/each}
 	</ol>
-	<button
-		type="button"
-		class="descartar"
-		aria-pressed={fuera}
-		disabled={busy}
-		onclick={() => onChange('descartada')}
-	>
-		Descartar
-	</button>
+	<div class="salida">
+		{#if fuera}
+			<span class="fin">
+				<span class="tope" aria-hidden="true"></span>
+				Fin del recorrido: {STATUS_LABELS[status]}
+			</span>
+		{/if}
+		{#each terminales as terminal (terminal)}
+			<button
+				type="button"
+				class="terminal"
+				data-terminal={terminal}
+				aria-pressed={status === terminal}
+				disabled={busy}
+				onclick={() => onChange(terminal)}
+			>
+				{ACCION[terminal] ?? STATUS_LABELS[terminal]}
+			</button>
+		{/each}
+	</div>
 </div>
 
 <style>
@@ -80,23 +123,45 @@
 	.linea[data-status='entrevista'] {
 		--tinta: var(--line-entrevista);
 	}
-	.linea.fuera {
+	.linea[data-status='oferta'] {
+		--tinta: var(--line-oferta);
+	}
+	.linea[data-status='aceptada'] {
+		--tinta: var(--line-aceptada);
+	}
+	.linea[data-status='descartada'] {
 		--tinta: var(--line-descartada);
+		--fin-fg: var(--descartada-fg);
+	}
+	.linea[data-status='rechazada'] {
+		--tinta: var(--line-rechazada);
+		--fin-fg: var(--rechazada-fg);
+	}
+	.linea[data-status='cerrada'] {
+		--tinta: var(--line-cerrada);
+		--fin-fg: var(--cerrada-fg);
 	}
 
 	.lg {
 		--anillo: 1.125rem;
 		--grosor: 6px;
+		flex-wrap: wrap;
+		row-gap: 0.75rem;
 	}
 
 	.estaciones {
 		flex: 1 1 auto;
 		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-columns: repeat(6, minmax(0, 1fr));
 		margin: 0;
 		padding: 0;
 		list-style: none;
 		min-width: 0;
+		container-type: inline-size;
+	}
+
+	.lg .estaciones {
+		flex-basis: 100%;
 	}
 
 	.parada {
@@ -132,7 +197,7 @@
 	.fuera .tramo {
 		background: repeating-linear-gradient(
 			90deg,
-			var(--line-descartada) 0 6px,
+			var(--tinta) 0 6px,
 			transparent 6px 10px
 		);
 	}
@@ -237,12 +302,57 @@
 	}
 
 	.fuera .estacion {
-		color: var(--descartada-fg);
+		color: var(--fin-fg);
 	}
 
-	.descartar {
+	.corto {
+		display: none;
+	}
+
+	@container (max-width: 28rem) {
+		.completo {
+			display: none;
+		}
+
+		.corto {
+			display: inline;
+		}
+	}
+
+	.salida {
 		flex: none;
 		align-self: center;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 0.4rem 0.5rem;
+		min-width: 0;
+	}
+
+	.lg .salida {
+		justify-content: flex-start;
+	}
+
+	.fin {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		margin-inline-end: 0.25rem;
+		color: var(--fin-fg);
+		font-size: var(--text-xs);
+		font-weight: 600;
+	}
+
+	.tope {
+		flex: none;
+		inline-size: 4px;
+		block-size: 1rem;
+		background: var(--tinta);
+	}
+
+	.terminal {
+		flex: none;
 		padding: 0.4rem 0.85rem;
 		background: transparent;
 		border: 1px solid var(--border);
@@ -257,18 +367,34 @@
 			background-color var(--dur-1) ease;
 	}
 
-	.descartar:hover:not(:disabled) {
+	.terminal:hover:not(:disabled) {
 		border-color: var(--border-strong);
 		color: var(--text);
 	}
 
-	.descartar[aria-pressed='true'] {
-		background: var(--descartada-bg);
-		border-color: var(--descartada-border);
-		color: var(--descartada-fg);
+	.terminal[aria-pressed='true'] {
+		border-color: var(--t-border);
+		background: var(--t-bg);
+		color: var(--t-fg);
 	}
 
-	.descartar:disabled {
+	.terminal[data-terminal='descartada'] {
+		--t-bg: var(--descartada-bg);
+		--t-border: var(--descartada-border);
+		--t-fg: var(--descartada-fg);
+	}
+	.terminal[data-terminal='rechazada'] {
+		--t-bg: var(--rechazada-bg);
+		--t-border: var(--rechazada-border);
+		--t-fg: var(--rechazada-fg);
+	}
+	.terminal[data-terminal='cerrada'] {
+		--t-bg: var(--cerrada-bg);
+		--t-border: var(--cerrada-border);
+		--t-fg: var(--cerrada-fg);
+	}
+
+	.terminal:disabled {
 		cursor: wait;
 	}
 
@@ -277,7 +403,7 @@
 			min-block-size: 2.75rem;
 		}
 
-		.descartar {
+		.terminal {
 			min-block-size: 2.75rem;
 		}
 	}
@@ -292,12 +418,12 @@
 			flex-basis: 100%;
 		}
 
-		.descartar {
+		.salida {
 			margin-inline-start: auto;
 		}
 
-		.linea:not(.lg) .nombre {
-			font-size: 0.75rem;
+		.lg .salida {
+			margin-inline-start: 0;
 		}
 	}
 </style>

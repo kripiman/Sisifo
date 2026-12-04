@@ -1,4 +1,13 @@
-export type ListingStatus = 'nueva' | 'vista' | 'postulada' | 'descartada' | 'entrevista';
+export type ListingStatus =
+	| 'nueva'
+	| 'vista'
+	| 'postulada'
+	| 'entrevista'
+	| 'oferta'
+	| 'aceptada'
+	| 'descartada'
+	| 'rechazada'
+	| 'cerrada';
 export type SortOption = 'recientes' | 'sueldo' | 'publicacion' | 'prioridad';
 
 export interface FilterState {
@@ -108,9 +117,29 @@ export interface Stats {
 	postuladas: number;
 	vistas: number;
 	entrevistas: number;
+	ofertas: number;
+	cerradas: number;
+	tasa_respuesta: number | null;
 	por_fuente: [string, number][];
 	ultima_ejecucion: string | null;
 	alertas_fuentes: AlertaFuente[];
+}
+
+export interface Pendiente {
+	id: number;
+	title: string;
+	company: string | null;
+	source: string;
+	status: ListingStatus;
+	fecha: string;
+	dias: number;
+}
+
+export interface Pendientes {
+	sin_respuesta: Pendiente[];
+	entrevistas: Pendiente[];
+	por_cerrar: Pendiente[];
+	sin_ver: Pendiente[];
 }
 
 export interface SourceRunResult {
@@ -154,6 +183,7 @@ export interface ListingQuery {
 	text?: string;
 	source?: string;
 	status?: string;
+	estados?: string[];
 	filtered?: boolean;
 	location?: string;
 	modality?: string;
@@ -189,6 +219,7 @@ export function fetchListings(query: ListingQuery, signal?: AbortSignal): Promis
 	if (query.text?.trim()) params.set('text', query.text.trim());
 	if (query.source) params.set('source', query.source);
 	if (query.status) params.set('status', query.status);
+	if (query.estados?.length) params.set('estados', query.estados.join(','));
 	if (query.filtered !== undefined) params.set('filtered', String(query.filtered));
 	if (query.location?.trim()) params.set('location', query.location.trim());
 	if (query.modality) params.set('modality', query.modality);
@@ -249,6 +280,10 @@ export function borrarEmpresa(nombreNorm: string): Promise<void> {
 
 export function fetchStats(signal?: AbortSignal): Promise<Stats> {
 	return request<Stats>('/api/stats', { signal });
+}
+
+export function fetchPendientes(signal?: AbortSignal): Promise<Pendientes> {
+	return request<Pendientes>('/api/pendientes', { signal });
 }
 
 export function fetchSources(signal?: AbortSignal): Promise<string[]> {

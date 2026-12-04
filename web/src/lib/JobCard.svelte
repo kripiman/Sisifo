@@ -275,12 +275,13 @@
 		border-color: var(--accent);
 	}
 
-	.card[data-status='descartada'] .card-title,
-	.card[data-status='descartada'] .salary {
+	.card:is([data-status='descartada'], [data-status='rechazada'], [data-status='cerrada'])
+		:is(.card-title, .salary) {
 		color: var(--text-muted);
 	}
 
-	.card[data-status='descartada'] .card-title:hover {
+	.card:is([data-status='descartada'], [data-status='rechazada'], [data-status='cerrada'])
+		.card-title:hover {
 		color: var(--text);
 	}
 
