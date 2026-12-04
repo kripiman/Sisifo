@@ -1,7 +1,7 @@
 # Especificación de Requisitos de Software — radar-empleo-cl
 
-- Versión: 1.6
-- Fecha: 2026-12-03
+- Versión: 1.7
+- Fecha: 2026-12-04
 
 ## 1. Introducción
 
