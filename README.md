@@ -75,6 +75,7 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 | `DESKTOP_NOTIFY` | Activa notificaciones de escritorio (`true` por defecto). |
 | `DB_PATH` | Ruta al archivo SQLite (`./data/radar.db` por defecto). |
 | `HTTP_BIND` | Dirección y puerto de `radar serve` (`127.0.0.1:8787` por defecto). |
+| `ALLOWED_HOSTS` | Hosts adicionales aceptados por `radar serve`, separados por coma (por ejemplo, `<pc>.<tailnet>.ts.net` para `tailscale serve`). |
 | `PROFILES` | Lista de nombres de perfiles separados por coma. |
 | `PROFILE_<NOMBRE>_QUERIES` | Términos de búsqueda del perfil `<NOMBRE>`, separados por coma. |
 | `PROFILE_<NOMBRE>_LOCATIONS` | Ciudades, regiones o `remoto` aceptadas por el perfil `<NOMBRE>`. |
@@ -207,6 +208,8 @@ systemctl --user daemon-reload && systemctl --user enable --now radar-serve.serv
 ```bash
 sudo tailscale serve --bg 8787
 ```
+
+Agrega el host `<pc>.<tailnet>.ts.net` en `ALLOWED_HOSTS` dentro de `~/.config/radar-empleo/.env` y reinicia `radar-serve.service`; si falta, la API responde `421`.
 
 3. Compila el APK desde `crates/radar-app` con `ANDROID_HOME`, `NDK_HOME` y `JAVA_HOME` configurados:
 
