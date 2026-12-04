@@ -35,9 +35,18 @@
 		onStatusUpdated: (id: number, status: ListingStatus, notes: string) => void;
 		onOpenOther: (id: number) => void;
 		onEmpresaChanged: () => void;
+		onPostulacionSaved: () => void;
 	}
 
-	let { listingId, preview, onClose, onStatusUpdated, onOpenOther, onEmpresaChanged }: Props = $props();
+	let {
+		listingId,
+		preview,
+		onClose,
+		onStatusUpdated,
+		onOpenOther,
+		onEmpresaChanged,
+		onPostulacionSaved
+	}: Props = $props();
 
 	let dialogEl: HTMLDialogElement | null = $state(null);
 	let scrollerEl: HTMLDivElement | null = $state(null);
@@ -297,6 +306,7 @@
 		datos: Pick<Listing, 'cv_version' | 'carta' | 'contacto' | 'entrevista_at'>
 	): void {
 		if (detail) detail = { ...detail, ...datos };
+		onPostulacionSaved();
 	}
 
 	function handleNoteKeydown(event: KeyboardEvent): void {
@@ -417,6 +427,7 @@
 							{status}
 							busy={saving}
 							size="lg"
+							terminales={['descartada', 'rechazada', 'cerrada']}
 							onChange={(next) => void persist(next)}
 						/>
 

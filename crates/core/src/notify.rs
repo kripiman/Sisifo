@@ -1,13 +1,14 @@
 use std::time::Duration;
 
 use crate::config::Config;
-use crate::db::AlertaFuente;
+use crate::db::{AlertaFuente, Pendiente, Pendientes};
 use crate::model::Listing;
 
 const DESKTOP_MAX_LINES: usize = 5;
 const TELEGRAM_MAX_LINES: usize = 15;
 const TELEGRAM_MAX_CHARS: usize = 4000;
 const ALERTA_MAX_ERROR_CHARS: usize = 300;
+const RECORDATORIO_SUFIJO_CHARS: usize = 20;
 
 pub async fn notify(cfg: &Config, new: &[Listing]) -> Vec<String> {
     if new.is_empty() {
@@ -63,6 +64,101 @@ pub async fn avisar_fuentes(cfg: &Config, alertas: &[AlertaFuente]) -> Vec<Strin
         Ok(()) => Vec::new(),
         Err(err) => vec![err],
     }
+}
+
+/// Envia `text` por Telegram. `Ok(false)` si Telegram no esta configurado.
+pub async fn enviar_telegram(cfg: &Config, text: &str) -> Result<bool, String> {
+    let (Some(token), Some(chat_id)) = (&cfg.telegram_bot_token, &cfg.telegram_chat_id) else {
+        return Ok(false);
+    };
+    send_telegram(token, chat_id, text).await.map(|()| true)
+}
+
+/// `sin_respuesta` solo entra el dia en que cruza el umbral y luego cada 7 dias, para no
+/// repetir a diario el mismo recordatorio. `dias` es siempre mayor que `seguimiento_dias`.
+fn toca_recordar(dias: i64, seguimiento_dias: i64) -> bool {
+    (dias - seguimiento_dias - 1).rem_euclid(7) == 0
+}
+
+/// Texto HTML del recordatorio; `None` si no hay nada que avisar. `por_cerrar` solo entra el
+/// dia en que cruza `cierre_aviso_dias` y el dia del cierre.
+pub fn recordatorio_texto(
+    p: &Pendientes,
+    seguimiento_dias: i64,
+    cierre_aviso_dias: i64,
+) -> Option<String> {
+    let sin_respuesta: Vec<&Pendiente> = p
+        .sin_respuesta
+        .iter()
+        .filter(|x| toca_recordar(x.dias, seguimiento_dias))
+        .collect();
+    let por_cerrar: Vec<&Pendiente> = p
+        .por_cerrar
+        .iter()
+        .filter(|x| x.dias == cierre_aviso_dias || x.dias == 0)
+        .collect();
+    let secciones: [(&str, Vec<&Pendiente>, fn(i64) -> String); 3] = [
+        ("Entrevistas", p.entrevistas.iter().collect(), dias_entrevista),
+        ("Por cerrar", por_cerrar, dias_cierre),
+        ("Sin respuesta", sin_respuesta, dias_sin_respuesta),
+    ];
+    if secciones.iter().all(|(_, items, _)| items.is_empty()) {
+        return None;
+    }
+
+    let mut lineas = vec!["<b>Recordatorios de radar</b>".to_string()];
+    for (titulo, items, dias) in &secciones {
+        if items.is_empty() {
+            continue;
+        }
+        lineas.push(String::new());
+        lineas.push(format!("<b>{titulo}</b>"));
+        for x in items {
+            let mut linea = format!("• {}", escape_html(&x.title));
+            if let Some(c) = x.company.as_deref().map(str::trim).filter(|c| !c.is_empty()) {
+                linea.push_str(&format!(" — {}", escape_html(c)));
+            }
+            linea.push_str(&format!(" ({})", dias(x.dias)));
+            lineas.push(linea);
+        }
+    }
+
+    let mut out = String::new();
+    let mut largo = 0usize;
+    for (i, linea) in lineas.iter().enumerate() {
+        let n = 1 + linea.chars().count();
+        if largo + n + RECORDATORIO_SUFIJO_CHARS > TELEGRAM_MAX_CHARS {
+            let omitidas = lineas[i..].iter().filter(|l| l.starts_with('•')).count();
+            out.push_str(&format!("\n…y {omitidas} más"));
+            break;
+        }
+        if i > 0 {
+            out.push('\n');
+        }
+        out.push_str(linea);
+        largo += n;
+    }
+    Some(out)
+}
+
+fn dias_entrevista(d: i64) -> String {
+    match d {
+        0 => "hoy".to_string(),
+        1 => "mañana".to_string(),
+        d => format!("en {d} días"),
+    }
+}
+
+fn dias_cierre(d: i64) -> String {
+    match d {
+        0 => "cierra hoy".to_string(),
+        1 => "cierra mañana".to_string(),
+        d => format!("cierra en {d} días"),
+    }
+}
+
+fn dias_sin_respuesta(d: i64) -> String {
+    format!("{d} días sin respuesta")
 }
 
 /// Solo las que cruzan el umbral en esta corrida: avisar en cada corrida repetiria el mensaje.
@@ -407,5 +503,79 @@ mod tests {
         let text_long = telegram_text(&long_list);
         assert!(text_long.chars().count() <= TELEGRAM_MAX_CHARS);
         assert!(text_long.contains("…y "));
+    }
+
+    fn pendiente(id: i64, title: &str, company: Option<&str>, dias: i64) -> Pendiente {
+        Pendiente {
+            id,
+            title: title.to_string(),
+            company: company.map(str::to_string),
+            source: "bne".to_string(),
+            status: "postulada".to_string(),
+            fecha: "2026-12-01".to_string(),
+            dias,
+        }
+    }
+
+    #[test]
+    fn toca_recordar_el_dia_que_cruza_y_cada_7() {
+        let dias: Vec<i64> = (11..=30).filter(|&d| toca_recordar(d, 10)).collect();
+        assert_eq!(dias, vec![11, 18, 25]);
+        assert!(toca_recordar(2, 1));
+        assert!(!toca_recordar(3, 1));
+    }
+
+    #[test]
+    fn recordatorio_texto_secciones_y_escape() {
+        let p = Pendientes {
+            sin_respuesta: vec![
+                pendiente(1, "Soporte <N1>", Some("Acme & Co"), 11),
+                pendiente(2, "Repetido", None, 12),
+            ],
+            entrevistas: vec![pendiente(3, "Mesa", None, 0), pendiente(4, "NOC", Some(" "), 2)],
+            por_cerrar: vec![pendiente(5, "Help desk", Some("Beta"), 3)],
+            sin_ver: vec![pendiente(6, "No va", None, 20)],
+        };
+        assert_eq!(
+            recordatorio_texto(&p, 10, 3).unwrap(),
+            "<b>Recordatorios de radar</b>\n\n<b>Entrevistas</b>\n• Mesa (hoy)\n• NOC (en 2 días)\n\n<b>Por cerrar</b>\n• Help desk — Beta (cierra en 3 días)\n\n<b>Sin respuesta</b>\n• Soporte &lt;N1&gt; — Acme &amp; Co (11 días sin respuesta)"
+        );
+    }
+
+    #[test]
+    fn recordatorio_texto_none_si_solo_hay_repetidos_o_sin_ver() {
+        let p = Pendientes {
+            sin_respuesta: vec![pendiente(1, "A", None, 12)],
+            sin_ver: vec![pendiente(2, "B", None, 20)],
+            ..Pendientes::default()
+        };
+        assert_eq!(recordatorio_texto(&p, 10, 3), None);
+        assert_eq!(recordatorio_texto(&Pendientes::default(), 10, 3), None);
+    }
+
+    #[test]
+    fn recordatorio_por_cerrar_solo_al_entrar_al_aviso_y_el_dia_del_cierre() {
+        let p = Pendientes {
+            por_cerrar: (0..=3).map(|d| pendiente(d, &format!("C{d}"), None, d)).collect(),
+            ..Pendientes::default()
+        };
+        let texto = recordatorio_texto(&p, 10, 3).unwrap();
+        assert!(texto.contains("• C0 (cierra hoy)") && texto.contains("• C3 (cierra en 3 días)"));
+        assert!(!texto.contains("C1") && !texto.contains("C2"));
+        let p = Pendientes { por_cerrar: vec![pendiente(1, "C1", None, 1)], ..Pendientes::default() };
+        assert_eq!(recordatorio_texto(&p, 10, 3), None);
+    }
+
+    #[test]
+    fn recordatorio_texto_respeta_4000_caracteres() {
+        let p = Pendientes {
+            por_cerrar: (0..50).map(|i| pendiente(i, &"X".repeat(200), None, 0)).collect(),
+            ..Pendientes::default()
+        };
+        let texto = recordatorio_texto(&p, 10, 3).unwrap();
+        assert!(texto.chars().count() <= TELEGRAM_MAX_CHARS);
+        assert!(texto.ends_with(" más"));
+        let mostradas = texto.lines().filter(|l| l.starts_with('•')).count();
+        assert!(texto.ends_with(&format!("…y {} más", 50 - mostradas)));
     }
 }

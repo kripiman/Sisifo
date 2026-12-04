@@ -14,7 +14,9 @@ use radar_core::agents::{self, Agente, TAREAS};
 use radar_core::config::Config;
 use radar_core::bloqueo;
 use radar_core::exportar;
-use radar_core::db::{Db, Empresa, ListingQuery, PostulacionEmpresa, Stats, VALID_STATUSES};
+use radar_core::db::{
+    Db, Empresa, ListingQuery, Pendientes, PostulacionEmpresa, Stats, VALID_STATUSES,
+};
 use radar_core::model::Listing;
 use radar_core::pipeline;
 use radar_core::postulacion;
@@ -337,6 +339,7 @@ pub fn router(cfg: Arc<Config>) -> Router {
         .route("/api/empresas", get(get_empresas).post(post_empresa))
         .route("/api/empresas/{nombre_norm}", delete(delete_empresa))
         .route("/api/stats", get(get_stats))
+        .route("/api/pendientes", get(get_pendientes))
         .route("/api/sources", get(get_sources))
         .route("/api/exportar.csv", get(get_exportar_csv))
         .route("/api/run", post(post_run))
@@ -533,6 +536,8 @@ async fn list_listings(
     if q.min_salary_clp.is_some_and(|m| m < 0) {
         return Err(ApiError::bad_request("min_salary_clp invalido: minimo 0"));
     }
+    q.lista_estados()
+        .map_err(|e| ApiError::bad_request(e.to_string()))?;
     let db = Db::open(&state.cfg.db_path)?;
     let mut listings = db.search(&q)?;
     for listing in &mut listings {
@@ -689,6 +694,14 @@ async fn get_stats(State(state): State<AppState>) -> Result<Json<Stats>, ApiErro
     Ok(Json(db.stats(
         &state.cfg.sources,
         state.cfg.fuente_alerta_corridas,
+    )?))
+}
+
+async fn get_pendientes(State(state): State<AppState>) -> Result<Json<Pendientes>, ApiError> {
+    let db = Db::open(&state.cfg.db_path)?;
+    Ok(Json(db.pendientes(
+        state.cfg.seguimiento_dias,
+        state.cfg.cierre_aviso_dias,
     )?))
 }
 
@@ -1028,6 +1041,8 @@ mod tests {
             respaldos_max: 7,
             usd_clp: 950.0,
             salary_min_clp: None,
+            seguimiento_dias: 10,
+            cierre_aviso_dias: 3,
         }
     }
 
@@ -1616,5 +1631,52 @@ mod tests {
         )
         .await;
         assert_eq!(resp.status(), StatusCode::FORBIDDEN);
+    }
+
+    #[tokio::test]
+    async fn pendientes_devuelve_las_cuatro_listas() {
+        let api = Api::nueva("pendientes");
+        let id = api.oferta("1", "Acme", "Soporte TI");
+        let manana = (chrono::Local::now() + chrono::Duration::days(1)).format("%Y-%m-%d");
+        let ficha = format!(
+            r#"{{"cv_version":null,"carta":false,"contacto":null,"entrevista_at":"{manana}"}}"#
+        );
+        let (st, _) = api.pedir("POST", &format!("/api/listings/{id}/postulacion"), Some(&ficha)).await;
+        assert_eq!(st, StatusCode::NO_CONTENT);
+
+        let (st, body) = api.pedir("GET", "/api/pendientes", None).await;
+        assert_eq!(st, StatusCode::OK);
+        for lista in ["sin_respuesta", "por_cerrar", "sin_ver"] {
+            assert_eq!(body[lista], serde_json::json!([]), "{lista}");
+        }
+        let e = &body["entrevistas"][0];
+        assert_eq!((e["id"].as_i64(), e["dias"].as_i64()), (Some(id), Some(1)));
+        assert_eq!((e["title"].as_str(), e["company"].as_str()), (Some("Soporte TI"), Some("Acme")));
+        assert_eq!((e["source"].as_str(), e["status"].as_str()), (Some("bne"), Some("nueva")));
+        assert!(e["fecha"].as_str().unwrap().starts_with(&manana.to_string()));
+    }
+
+    #[tokio::test]
+    async fn listings_filtra_por_estados_y_valida() {
+        let api = Api::nueva("estados");
+        let a = api.oferta("1", "Acme", "Soporte TI");
+        api.oferta("2", "Beta", "Mesa de ayuda");
+        api.db().set_status(a, "rechazada").unwrap();
+
+        let (st, body) = api.pedir("GET", "/api/listings?estados=rechazada,oferta", None).await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!(body.as_array().unwrap().len(), 1);
+        assert_eq!(body[0]["id"].as_i64(), Some(a));
+
+        for uri in ["/api/listings?estados=rechazada,foo", "/api/listings?status=nueva&estados=vista"] {
+            let (st, _) = api.pedir("GET", uri, None).await;
+            assert_eq!(st, StatusCode::BAD_REQUEST, "{uri}");
+        }
+
+        for uri in ["/api/listings?status=nueva&estados=", "/api/listings?status=nueva&estados=%20,%20"] {
+            let (st, body) = api.pedir("GET", uri, None).await;
+            assert_eq!(st, StatusCode::OK, "{uri}");
+            assert_eq!(body.as_array().unwrap().len(), 1, "{uri}");
+        }
     }
 }

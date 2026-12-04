@@ -34,6 +34,8 @@ pub struct Config {
     pub respaldos_max: usize,
     pub usd_clp: f64,
     pub salary_min_clp: Option<i64>,
+    pub seguimiento_dias: i64,
+    pub cierre_aviso_dias: i64,
 }
 
 impl Config {
@@ -116,6 +118,15 @@ impl Config {
             }
         };
 
+        let seguimiento_dias = env_parse("SEGUIMIENTO_DIAS", 10i64)?;
+        if seguimiento_dias < 1 {
+            bail!("SEGUIMIENTO_DIAS invalido ({seguimiento_dias}): minimo 1");
+        }
+        let cierre_aviso_dias = env_parse("CIERRE_AVISO_DIAS", 3i64)?;
+        if cierre_aviso_dias < 0 {
+            bail!("CIERRE_AVISO_DIAS invalido ({cierre_aviso_dias}): minimo 0");
+        }
+
         Ok(Config {
             db_path: env_opt("DB_PATH").unwrap_or_else(|| "./data/radar.db".to_string()),
             http_bind: env_opt("HTTP_BIND").unwrap_or_else(|| "127.0.0.1:8787".to_string()),
@@ -140,6 +151,8 @@ impl Config {
             respaldos_max,
             usd_clp,
             salary_min_clp,
+            seguimiento_dias,
+            cierre_aviso_dias,
         })
     }
 }

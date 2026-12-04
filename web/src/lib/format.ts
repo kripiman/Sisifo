@@ -11,16 +11,24 @@ export const STATUS_ORDER: readonly ListingStatus[] = [
 	'nueva',
 	'vista',
 	'postulada',
+	'entrevista',
+	'oferta',
+	'aceptada',
 	'descartada',
-	'entrevista'
+	'rechazada',
+	'cerrada'
 ];
 
 export const STATUS_LABELS: Record<ListingStatus, string> = {
 	nueva: 'Nueva',
 	vista: 'Vista',
 	postulada: 'Postulada',
+	entrevista: 'Entrevista',
+	oferta: 'Oferta',
+	aceptada: 'Aceptada',
 	descartada: 'Descartada',
-	entrevista: 'Entrevista'
+	rechazada: 'Rechazada',
+	cerrada: 'Cerrada'
 };
 
 export function formatNumber(value: number): string {

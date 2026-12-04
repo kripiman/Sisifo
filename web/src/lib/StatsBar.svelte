@@ -34,6 +34,15 @@
 		<dt>Postuladas</dt>
 		<dd class="num">{stats ? formatNumber(postuladasTween.current) : '—'}</dd>
 	</div>
+	{#if stats?.tasa_respuesta != null}
+		<div
+			class="stat"
+			title="Postuladas que llegaron a entrevista, oferta o rechazo, sobre todas las postuladas"
+		>
+			<dt>Respuesta</dt>
+			<dd class="num">{formatNumber(stats.tasa_respuesta * 100)}&nbsp;%</dd>
+		</div>
+	{/if}
 	<div class="stat stat-line stat-total">
 		<dt>Total</dt>
 		<dd class="num">{stats ? formatNumber(totalTween.current) : '—'}</dd>
