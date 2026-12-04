@@ -165,6 +165,8 @@ mod tests {
             claude_bin: String::new(),
             agy_bin: String::new(),
             repo_dir: None,
+            fuente_alerta_corridas: 3,
+            respaldos_max: 7,
         }
     }
 

@@ -2,6 +2,7 @@ pub mod agents;
 pub mod bloqueo;
 pub mod config;
 pub mod db;
+pub mod exportar;
 pub mod filter;
 pub mod model;
 pub mod notify;

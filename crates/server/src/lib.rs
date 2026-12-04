@@ -13,6 +13,7 @@ use chrono::Utc;
 use radar_core::agents::{self, Agente, TAREAS};
 use radar_core::config::Config;
 use radar_core::bloqueo;
+use radar_core::exportar;
 use radar_core::db::{Db, ListingQuery, Stats, VALID_STATUSES};
 use radar_core::model::Listing;
 use radar_core::pipeline;
@@ -316,6 +317,7 @@ pub fn router(cfg: Arc<Config>) -> Router {
         .route("/api/listings/{id}/nota", post(set_nota))
         .route("/api/stats", get(get_stats))
         .route("/api/sources", get(get_sources))
+        .route("/api/exportar.csv", get(get_exportar_csv))
         .route("/api/run", post(post_run))
         .route("/api/agentes", get(get_agentes))
         .route("/api/agentes/buscar", post(post_agentes_buscar))
@@ -588,7 +590,28 @@ async fn set_nota(
 
 async fn get_stats(State(state): State<AppState>) -> Result<Json<Stats>, ApiError> {
     let db = Db::open(&state.cfg.db_path)?;
-    Ok(Json(db.stats()?))
+    Ok(Json(db.stats(
+        &state.cfg.sources,
+        state.cfg.fuente_alerta_corridas,
+    )?))
+}
+
+async fn get_exportar_csv(State(state): State<AppState>) -> Result<Response, ApiError> {
+    let db = Db::open(&state.cfg.db_path)?;
+    let mut csv = Vec::new();
+    exportar::csv(&db, &mut csv)?;
+    let disposicion = format!(
+        "attachment; filename=\"radar-{}.csv\"",
+        chrono::Local::now().format("%Y%m%d")
+    );
+    Ok((
+        [
+            (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
+            (header::CONTENT_DISPOSITION, disposicion),
+        ],
+        csv,
+    )
+        .into_response())
 }
 
 async fn get_sources(State(state): State<AppState>) -> Result<Json<Vec<String>>, ApiError> {
@@ -905,18 +928,47 @@ mod tests {
             claude_bin: "claude".to_string(),
             agy_bin: "agy".to_string(),
             repo_dir,
+            fuente_alerta_corridas: 3,
+            respaldos_max: 7,
         }
     }
 
-    async fn enviar(req: Request<Body>) -> (StatusCode, serde_json::Value) {
+    async fn enviar_crudo(req: Request<Body>) -> Response {
         let mut cfg = test_config(None);
         cfg.http_bind = "127.0.0.1:8787".to_string();
         cfg.allowed_hosts = vec!["pc.tailnet.ts.net".to_string()];
-        let resp = router(Arc::new(cfg)).oneshot(req).await.unwrap();
+        router(Arc::new(cfg)).oneshot(req).await.unwrap()
+    }
+
+    async fn enviar(req: Request<Body>) -> (StatusCode, serde_json::Value) {
+        let resp = enviar_crudo(req).await;
         let status = resp.status();
         let bytes = to_bytes(resp.into_body(), 64 * 1024).await.unwrap();
         let json = serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null);
         (status, json)
+    }
+
+    #[tokio::test]
+    async fn exportar_csv_responde_adjunto_utf8() {
+        let resp = enviar_crudo(
+            Request::builder()
+                .method("GET")
+                .uri("/api/exportar.csv")
+                .header(header::HOST, "127.0.0.1:8787")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(resp.status(), StatusCode::OK);
+        assert_eq!(
+            resp.headers()[header::CONTENT_TYPE],
+            "text/csv; charset=utf-8"
+        );
+        let disposicion = resp.headers()[header::CONTENT_DISPOSITION].to_str().unwrap();
+        assert!(disposicion.starts_with("attachment; filename=\"radar-"));
+        assert!(disposicion.ends_with(".csv\""));
+        let bytes = to_bytes(resp.into_body(), 64 * 1024).await.unwrap();
+        assert!(bytes.starts_with("\u{FEFF}id,fuente,titulo".as_bytes()));
     }
 
     #[test]

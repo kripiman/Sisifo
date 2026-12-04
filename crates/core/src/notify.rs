@@ -1,11 +1,13 @@
 use std::time::Duration;
 
 use crate::config::Config;
+use crate::db::AlertaFuente;
 use crate::model::Listing;
 
 const DESKTOP_MAX_LINES: usize = 5;
 const TELEGRAM_MAX_LINES: usize = 15;
 const TELEGRAM_MAX_CHARS: usize = 4000;
+const ALERTA_MAX_ERROR_CHARS: usize = 300;
 
 pub async fn notify(cfg: &Config, new: &[Listing]) -> Vec<String> {
     if new.is_empty() {
@@ -35,12 +37,50 @@ pub async fn notify(cfg: &Config, new: &[Listing]) -> Vec<String> {
     }
 
     if let (Some(token), Some(chat_id)) = (&cfg.telegram_bot_token, &cfg.telegram_chat_id) {
-        if let Err(err) = send_telegram(token, chat_id, &grupos).await {
+        if let Err(err) = send_telegram(token, chat_id, &telegram_text(&grupos)).await {
             errors.push(err);
         }
     }
 
     errors
+}
+
+/// Avisa por Telegram de las fuentes que acaban de cruzar el umbral. Sin Telegram configurado no hace nada.
+pub async fn avisar_fuentes(cfg: &Config, alertas: &[AlertaFuente]) -> Vec<String> {
+    let nuevas = alertas_nuevas(alertas, cfg.fuente_alerta_corridas);
+    let (Some(token), Some(chat_id)) = (&cfg.telegram_bot_token, &cfg.telegram_chat_id) else {
+        return Vec::new();
+    };
+    if nuevas.is_empty() {
+        return Vec::new();
+    }
+    let text = nuevas
+        .iter()
+        .map(|a| alerta_texto(a))
+        .collect::<Vec<_>>()
+        .join("\n\n");
+    match send_telegram(token, chat_id, &text).await {
+        Ok(()) => Vec::new(),
+        Err(err) => vec![err],
+    }
+}
+
+/// Solo las que cruzan el umbral en esta corrida: avisar en cada corrida repetiria el mensaje.
+fn alertas_nuevas(alertas: &[AlertaFuente], n: u32) -> Vec<&AlertaFuente> {
+    alertas.iter().filter(|a| a.corridas == n).collect()
+}
+
+fn alerta_texto(a: &AlertaFuente) -> String {
+    let mut out = format!(
+        "Fuente {} sin ofertas en las últimas {} corridas",
+        escape_html(&a.fuente),
+        a.corridas
+    );
+    if let Some(err) = &a.ultimo_error {
+        let err: String = err.chars().take(ALERTA_MAX_ERROR_CHARS).collect();
+        out.push_str(&format!("\nÚltimo error: {}", escape_html(&err)));
+    }
+    out
 }
 
 /// Un aviso por grupo de duplicados; el titulo nombra las otras fuentes del grupo.
@@ -83,7 +123,7 @@ fn desktop_text(grupos: &[Listing]) -> (String, String) {
     (summary, lines.join("\n"))
 }
 
-async fn send_telegram(token: &str, chat_id: &str, new: &[Listing]) -> Result<(), String> {
+async fn send_telegram(token: &str, chat_id: &str, text: &str) -> Result<(), String> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(20))
         .build()
@@ -92,7 +132,7 @@ async fn send_telegram(token: &str, chat_id: &str, new: &[Listing]) -> Result<()
     let url = format!("https://api.telegram.org/bot{token}/sendMessage");
     let payload = serde_json::json!({
         "chat_id": chat_id,
-        "text": telegram_text(new),
+        "text": text,
         "parse_mode": "HTML",
         "disable_web_page_preview": true,
     });
@@ -306,6 +346,42 @@ mod tests {
 
         let (_, corto) = desktop_text(&agrupar(&new[..2]));
         assert_eq!(corto.lines().count(), 2);
+    }
+
+    fn alerta(fuente: &str, corridas: u32, error: Option<&str>) -> AlertaFuente {
+        AlertaFuente {
+            fuente: fuente.to_string(),
+            corridas,
+            ultimo_error: error.map(str::to_string),
+        }
+    }
+
+    #[test]
+    fn alertas_nuevas_solo_las_que_cruzan_el_umbral() {
+        let alertas = [
+            alerta("bne", 3, None),
+            alerta("laborum", 4, None),
+            alerta("getonboard", 5, Some("x")),
+            alerta("career", 3, Some("timeout")),
+        ];
+        let fuentes: Vec<&str> = alertas_nuevas(&alertas, 3)
+            .iter()
+            .map(|a| a.fuente.as_str())
+            .collect();
+        assert_eq!(fuentes, vec!["bne", "career"]);
+        assert!(alertas_nuevas(&alertas, 2).is_empty());
+    }
+
+    #[test]
+    fn alerta_texto_incluye_error_escapado() {
+        assert_eq!(
+            alerta_texto(&alerta("bne", 3, None)),
+            "Fuente bne sin ofertas en las últimas 3 corridas"
+        );
+        assert_eq!(
+            alerta_texto(&alerta("bne", 3, Some("HTTP <500>"))),
+            "Fuente bne sin ofertas en las últimas 3 corridas\nÚltimo error: HTTP &lt;500&gt;"
+        );
     }
 
     #[test]

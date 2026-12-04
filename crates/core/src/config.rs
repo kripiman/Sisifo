@@ -30,6 +30,8 @@ pub struct Config {
     pub claude_bin: String,
     pub agy_bin: String,
     pub repo_dir: Option<PathBuf>,
+    pub fuente_alerta_corridas: u32,
+    pub respaldos_max: usize,
 }
 
 impl Config {
@@ -86,6 +88,15 @@ impl Config {
             .filter(|h| !h.is_empty())
             .collect();
 
+        let fuente_alerta_corridas = env_parse("FUENTE_ALERTA_CORRIDAS", 3u32)?;
+        if fuente_alerta_corridas == 0 {
+            bail!("FUENTE_ALERTA_CORRIDAS invalido (0): minimo 1");
+        }
+        let respaldos_max = env_parse("RESPALDOS_MAX", 7usize)?;
+        if respaldos_max == 0 {
+            bail!("RESPALDOS_MAX invalido (0): minimo 1");
+        }
+
         Ok(Config {
             db_path: env_opt("DB_PATH").unwrap_or_else(|| "./data/radar.db".to_string()),
             http_bind: env_opt("HTTP_BIND").unwrap_or_else(|| "127.0.0.1:8787".to_string()),
@@ -106,6 +117,8 @@ impl Config {
             claude_bin: env_opt("CLAUDE_BIN").unwrap_or_else(|| "claude".to_string()),
             agy_bin: env_opt("AGY_BIN").unwrap_or_else(|| "agy".to_string()),
             repo_dir: env_opt("REPO_DIR").map(PathBuf::from),
+            fuente_alerta_corridas,
+            respaldos_max,
         })
     }
 }

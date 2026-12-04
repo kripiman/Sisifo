@@ -19,6 +19,7 @@
 		type Stats
 	} from '#lib/api.ts';
 	import StatsBar from '#lib/StatsBar.svelte';
+	import AlertaFuentes from '#lib/AlertaFuentes.svelte';
 	import Filters from '#lib/Filters.svelte';
 	import JobCard from '#lib/JobCard.svelte';
 	import DetailDrawer from '#lib/DetailDrawer.svelte';
@@ -604,6 +605,7 @@
 							<span class="sr-only">Cambiar a tema oscuro</span>
 						</span>
 					</button>
+					<a class="export-btn" href="/api/exportar.csv" download>Exportar CSV</a>
 					<AgentPanel onBusquedaTerminada={() => Promise.all([loadListings(), loadMeta()])} />
 				</div>
 			</div>
@@ -611,6 +613,8 @@
 			<div id="topbar-stats" class="topbar-stats" hidden={barraOculta}>
 				<StatsBar {stats} />
 			</div>
+
+			<AlertaFuentes alertas={stats?.alertas_fuentes ?? []} />
 
 			<p
 				class="live-status"
@@ -963,6 +967,29 @@
 		background: color-mix(in oklch, var(--text) 6%, transparent);
 	}
 
+	.export-btn {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: 2.3rem;
+		padding: 0 0.95rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-pill);
+		color: var(--text-muted);
+		font-size: var(--text-xs);
+		font-weight: 600;
+		text-decoration: none;
+		transition:
+			border-color var(--dur-1) ease,
+			color var(--dur-1) ease,
+			background-color var(--dur-1) ease;
+	}
+
+	.export-btn:hover {
+		border-color: var(--border-strong);
+		color: var(--text);
+		background: color-mix(in oklch, var(--text) 6%, transparent);
+	}
+
 	.theme-option {
 		display: inline-flex;
 		align-items: center;
@@ -1002,6 +1029,7 @@
 		.toggle-bar:active,
 		.run-btn:active:not(:disabled),
 		.theme-btn:active,
+		.export-btn:active,
 		.dismiss-btn:active,
 		.empty-btn:active,
 		.load-more-btn:active:not(:disabled) {
@@ -1416,6 +1444,7 @@
 	@media (pointer: coarse) {
 		.toggle-bar,
 		.run-btn,
+		.export-btn,
 		.tab,
 		.dismiss-btn,
 		.empty-btn,
