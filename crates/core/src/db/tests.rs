@@ -57,7 +57,8 @@ fn upsert_and_status_persistence() {
     assert_eq!(rows.len(), 1);
     let id = rows[0].id.unwrap();
 
-    db.set_status(id, "postulada", Some("cv enviado")).unwrap();
+    db.set_status(id, "postulada").unwrap();
+    db.set_nota(id, "cv enviado").unwrap();
 
     listing.title = "Soporte TI Actualizado".to_string();
     listing.status = "nueva".to_string();
@@ -90,7 +91,7 @@ fn search_filtra_por_estado_y_filtered() {
         .unwrap()
         .id
         .unwrap();
-    db.set_status(target_id, "postulada", None).unwrap();
+    db.set_status(target_id, "postulada").unwrap();
 
     let contar = |filtered, status: Option<&str>, limit| {
         let q = ListingQuery {
@@ -260,10 +261,10 @@ fn set_status_rejects_invalid() {
     db.upsert_listing(&sample_listing("job-1", false)).unwrap();
     let id = db.search(&ListingQuery::default()).unwrap()[0].id.unwrap();
 
-    let err = db.set_status(id, "foo", None).unwrap_err();
+    let err = db.set_status(id, "foo").unwrap_err();
     assert_eq!(err.to_string(), "estado invalido: foo");
 
-    db.set_status(id, "entrevista", None).unwrap();
+    db.set_status(id, "entrevista").unwrap();
     assert_eq!(db.get_listing(id).unwrap().unwrap().status, "entrevista");
 
     drop(db);
@@ -308,8 +309,8 @@ fn stats_and_sources() {
         .unwrap()
         .id
         .unwrap();
-    db.set_status(id_s2, "postulada", None).unwrap();
-    db.set_status(id_s4, "vista", None).unwrap();
+    db.set_status(id_s2, "postulada").unwrap();
+    db.set_status(id_s4, "vista").unwrap();
 
     let now = Utc::now().to_rfc3339();
     db.insert_run(&now, "2026-01-01T10:00:00Z", "getonboard", 10, 2, None)
@@ -573,9 +574,9 @@ fn reasignar_id_fusiona_duplicados() {
     let id_vieja = filas[0].id;
     let id_nueva = filas[1].id;
 
-    db.set_status(id_vieja, "nueva", Some("nota vieja")).unwrap();
-    db.set_status(id_nueva, "postulada", Some("nota nueva"))
-        .unwrap();
+    db.set_nota(id_vieja, "nota vieja").unwrap();
+    db.set_status(id_nueva, "postulada").unwrap();
+    db.set_nota(id_nueva, "nota nueva").unwrap();
     db.conn
         .execute(
             "UPDATE listings SET first_seen = ?1, last_seen = ?2 WHERE id = ?3",
@@ -636,8 +637,8 @@ fn reasignar_id_fusiona_status_por_rango_y_conserva_url_vieja() {
     let filas = db.filas_agente().unwrap();
     let id_v1 = filas[0].id;
     let id_n1 = filas[1].id;
-    db.set_status(id_v1, "descartada", None).unwrap();
-    db.set_status(id_n1, "postulada", None).unwrap();
+    db.set_status(id_v1, "descartada").unwrap();
+    db.set_status(id_n1, "postulada").unwrap();
     db.conn
         .execute(
             "UPDATE listings SET first_seen = '2026-04-01T10:00:00Z' WHERE id = ?1",
@@ -688,8 +689,8 @@ fn reasignar_id_fusiona_status_por_rango_y_conserva_url_vieja() {
         .find(|f| f.url == n2.url)
         .unwrap()
         .id;
-    db.set_status(id_v2, "postulada", None).unwrap();
-    db.set_status(id_n2, "entrevista", None).unwrap();
+    db.set_status(id_v2, "postulada").unwrap();
+    db.set_status(id_n2, "entrevista").unwrap();
     db.conn
         .execute(
             "UPDATE listings SET first_seen = '2026-04-01T10:00:00Z' WHERE id = ?1",
@@ -748,7 +749,7 @@ fn migracion_v2_quita_columnas_y_conserva_filas() {
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 2);
+    assert_eq!(version, 3);
     let columnas = |tabla: &str| -> Vec<String> {
         let mut stmt = db
             .conn
@@ -789,7 +790,378 @@ fn apertura_concurrente_de_base_nueva_migra_una_vez() {
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 2);
+    assert_eq!(version, 3);
+
+    drop(db);
+    cleanup_db(&path);
+}
+
+fn id_de(db: &Db, job_id: &str) -> i64 {
+    db.search(&ListingQuery::default())
+        .unwrap()
+        .into_iter()
+        .find(|l| l.source_job_id == job_id)
+        .unwrap()
+        .id
+        .unwrap()
+}
+
+#[test]
+fn base_nueva_queda_en_v3_con_historial() {
+    let path = temp_db_path("migracion_v3");
+    let db = Db::open(&path).unwrap();
+    let version: i32 = db
+        .conn
+        .query_row("PRAGMA user_version", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(version, 3);
+    let existe: i64 = db
+        .conn
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'status_history'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(existe, 1);
+    drop(db);
+
+    Db::open(&path).unwrap();
+    cleanup_db(&path);
+}
+
+#[test]
+fn upsert_no_cambia_filtro_fuera_de_nueva() {
+    let path = temp_db_path("upsert_filtro");
+    let db = Db::open(&path).unwrap();
+
+    db.upsert_listing(&sample_listing("post", false)).unwrap();
+    db.upsert_listing(&sample_listing("nueva", false)).unwrap();
+    let id_post = id_de(&db, "post");
+    let id_nueva = id_de(&db, "nueva");
+    db.set_status(id_post, "postulada").unwrap();
+
+    db.upsert_listing(&sample_listing("post", true)).unwrap();
+    db.upsert_listing(&sample_listing("nueva", true)).unwrap();
+    assert!(!db.get_listing(id_post).unwrap().unwrap().filtered);
+    assert!(db.get_listing(id_nueva).unwrap().unwrap().filtered);
+
+    drop(db);
+    cleanup_db(&path);
+}
+
+#[test]
+fn tocar_vistas_solo_urls_y_prefijo_dados() {
+    let path = temp_db_path("tocar_vistas");
+    let db = Db::open(&path).unwrap();
+
+    let a = sample_listing("a", false);
+    let b = sample_listing("b", false);
+    let mut c = sample_listing("c", false);
+    c.source = "bne".to_string();
+    c.url = "https://www.bne.cl/oferta/c".to_string();
+    for l in [&a, &b, &c] {
+        db.upsert_listing(l).unwrap();
+    }
+    db.conn
+        .execute("UPDATE listings SET last_seen = '2026-01-01T00:00:00Z'", [])
+        .unwrap();
+
+    assert_eq!(db.tocar_vistas("getonboard", &[]).unwrap(), 0);
+    let tocadas = db
+        .tocar_vistas("getonboard", &[a.url.clone(), c.url.clone()])
+        .unwrap();
+    assert_eq!(tocadas, 1);
+
+    let last_seen = |job| db.get_listing(id_de(&db, job)).unwrap().unwrap().last_seen.unwrap();
+    assert_ne!(last_seen("a"), "2026-01-01T00:00:00Z");
+    assert_eq!(last_seen("b"), "2026-01-01T00:00:00Z");
+    assert_eq!(last_seen("c"), "2026-01-01T00:00:00Z");
+
+    drop(db);
+    cleanup_db(&path);
+}
+
+#[test]
+fn set_status_historial_y_propagacion_al_grupo() {
+    let path = temp_db_path("status_grupo");
+    let db = Db::open(&path).unwrap();
+
+    let mut a = sample_listing("a", false);
+    a.group_key = "acme|soporte|antofagasta".to_string();
+    let mut b = sample_listing("b", false);
+    b.source = "bne".to_string();
+    b.group_key = a.group_key.clone();
+    let c = sample_listing("c", false);
+    let mut d = sample_listing("d", false);
+    d.group_key = format!("{SIN_EMPRESA}x");
+    let mut e = sample_listing("e", false);
+    e.group_key = d.group_key.clone();
+    for l in [&a, &b, &c, &d, &e] {
+        db.upsert_listing(l).unwrap();
+    }
+    let (id_a, id_b, id_c) = (id_de(&db, "a"), id_de(&db, "b"), id_de(&db, "c"));
+
+    db.set_status(id_a, "postulada").unwrap();
+    let estado = |id| db.get_listing(id).unwrap().unwrap().status;
+    assert_eq!(estado(id_b), "postulada");
+    assert_eq!(estado(id_c), "nueva");
+    for id in [id_a, id_b] {
+        let h = db.historial(id).unwrap();
+        assert_eq!(h.len(), 1);
+        assert_eq!((h[0].de.as_str(), h[0].a.as_str()), ("nueva", "postulada"));
+    }
+    assert!(db.historial(id_c).unwrap().is_empty());
+
+    db.set_status(id_de(&db, "d"), "vista").unwrap();
+    assert_eq!(estado(id_de(&db, "d")), "vista");
+    assert_eq!(estado(id_de(&db, "e")), "nueva");
+
+    drop(db);
+    cleanup_db(&path);
+}
+
+#[test]
+fn set_status_applied_at_y_errores() {
+    let path = temp_db_path("status_applied");
+    let db = Db::open(&path).unwrap();
+
+    db.upsert_listing(&sample_listing("a", false)).unwrap();
+    let id = id_de(&db, "a");
+    let applied_at = || db.get_listing(id).unwrap().unwrap().applied_at;
+
+    db.set_status(id, "postulada").unwrap();
+    db.conn
+        .execute(
+            "UPDATE listings SET applied_at = '2026-01-01T00:00:00Z' WHERE id = ?1",
+            params![id],
+        )
+        .unwrap();
+    db.set_status(id, "entrevista").unwrap();
+    db.set_status(id, "postulada").unwrap();
+    assert_eq!(applied_at().as_deref(), Some("2026-01-01T00:00:00Z"));
+    assert_eq!(db.historial(id).unwrap().len(), 3);
+
+    db.set_status(id, "vista").unwrap();
+    assert_eq!(applied_at(), None);
+
+    assert_eq!(
+        db.set_status(id, "foo").unwrap_err().to_string(),
+        "estado invalido: foo"
+    );
+    assert_eq!(
+        db.set_status(999_999, "vista").unwrap_err().to_string(),
+        "oferta no encontrada: 999999"
+    );
+
+    drop(db);
+    cleanup_db(&path);
+}
+
+#[test]
+fn set_nota_limpia_valida_y_exige_oferta() {
+    let path = temp_db_path("set_nota");
+    let db = Db::open(&path).unwrap();
+
+    db.upsert_listing(&sample_listing("a", false)).unwrap();
+    let id = id_de(&db, "a");
+    let nota = || db.get_listing(id).unwrap().unwrap().notes;
+
+    db.set_nota(id, "  llamar el lunes  ").unwrap();
+    assert_eq!(nota().as_deref(), Some("llamar el lunes"));
+    db.set_nota(id, "   ").unwrap();
+    assert_eq!(nota(), None);
+
+    db.set_nota(id, &"ñ".repeat(4000)).unwrap();
+    assert!(db.set_nota(id, &"x".repeat(4001)).is_err());
+    assert_eq!(
+        db.set_nota(999_999, "x").unwrap_err().to_string(),
+        "oferta no encontrada: 999999"
+    );
+
+    drop(db);
+    cleanup_db(&path);
+}
+
+#[test]
+fn grupo_existe_ignora_sin_empresa() {
+    let path = temp_db_path("grupo_existe");
+    let db = Db::open(&path).unwrap();
+
+    let a = sample_listing("a", false);
+    let mut b = sample_listing("b", false);
+    b.group_key = format!("{SIN_EMPRESA}bne:b");
+    db.upsert_listing(&a).unwrap();
+    db.upsert_listing(&b).unwrap();
+
+    assert!(db.grupo_existe(&a.group_key).unwrap());
+    assert!(!db.grupo_existe("otra|cosa|lugar").unwrap());
+    assert!(!db.grupo_existe(&b.group_key).unwrap());
+
+    drop(db);
+    cleanup_db(&path);
+}
+
+fn par_en_grupo(db: &Db) -> (i64, i64) {
+    let mut a = sample_listing("a", false);
+    a.group_key = "acme|soporte|antofagasta".to_string();
+    let mut b = sample_listing("b", false);
+    b.source = "bne".to_string();
+    b.group_key = a.group_key.clone();
+    db.upsert_listing(&a).unwrap();
+    db.upsert_listing(&b).unwrap();
+    (id_de(db, "a"), id_de(db, "b"))
+}
+
+#[test]
+fn set_status_no_baja_estado_mas_avanzado_del_grupo() {
+    let path = temp_db_path("status_rango");
+    let db = Db::open(&path).unwrap();
+    let (id_a, id_b) = par_en_grupo(&db);
+    let estado = |id| db.get_listing(id).unwrap().unwrap().status;
+    let forzar = |id: i64, s: &str| {
+        db.conn
+            .execute("UPDATE listings SET status = ?1 WHERE id = ?2", params![s, id])
+            .unwrap();
+    };
+
+    forzar(id_a, "entrevista");
+    db.set_status(id_b, "descartada").unwrap();
+    assert_eq!(estado(id_b), "descartada");
+    assert_eq!(estado(id_a), "entrevista");
+    assert!(db.historial(id_a).unwrap().is_empty());
+
+    forzar(id_a, "nueva");
+    forzar(id_b, "nueva");
+    db.set_status(id_a, "postulada").unwrap();
+    forzar(id_b, "nueva");
+    db.set_status(id_b, "vista").unwrap();
+    assert_eq!(estado(id_a), "postulada");
+    assert!(db.get_listing(id_a).unwrap().unwrap().applied_at.is_some());
+
+    drop(db);
+    cleanup_db(&path);
+}
+
+#[test]
+fn set_status_deshace_en_todo_el_grupo() {
+    let path = temp_db_path("status_deshacer");
+    let db = Db::open(&path).unwrap();
+    let (id_a, id_b) = par_en_grupo(&db);
+    let estado = |id| db.get_listing(id).unwrap().unwrap().status;
+
+    db.set_status(id_a, "vista").unwrap();
+    assert_eq!(estado(id_b), "vista");
+    db.set_status(id_a, "postulada").unwrap();
+    assert_eq!((estado(id_a), estado(id_b)), ("postulada".into(), "postulada".into()));
+    db.set_status(id_a, "vista").unwrap();
+    assert_eq!((estado(id_a), estado(id_b)), ("vista".into(), "vista".into()));
+    assert_eq!(db.historial(id_b).unwrap().len(), 3);
+
+    drop(db);
+    cleanup_db(&path);
+}
+
+#[test]
+fn set_status_no_duplica_historial_en_copia_igual() {
+    let path = temp_db_path("status_igual");
+    let db = Db::open(&path).unwrap();
+    let (id_a, id_b) = par_en_grupo(&db);
+    db.conn
+        .execute("UPDATE listings SET status = 'postulada' WHERE id = ?1", params![id_a])
+        .unwrap();
+
+    db.set_status(id_b, "postulada").unwrap();
+    assert!(db.historial(id_a).unwrap().is_empty());
+    assert_eq!(db.historial(id_b).unwrap().len(), 1);
+
+    drop(db);
+    cleanup_db(&path);
+}
+
+#[test]
+fn grupo_existe_ignora_filas_filtradas_nuevas() {
+    let path = temp_db_path("grupo_filtrado");
+    let db = Db::open(&path).unwrap();
+    let a = sample_listing("a", true);
+    db.upsert_listing(&a).unwrap();
+    assert!(!db.grupo_existe(&a.group_key).unwrap());
+
+    db.set_status(id_de(&db, "a"), "vista").unwrap();
+    assert!(db.grupo_existe(&a.group_key).unwrap());
+
+    drop(db);
+    cleanup_db(&path);
+}
+
+#[test]
+fn estado_grupo_devuelve_el_de_mayor_rango() {
+    let path = temp_db_path("estado_grupo");
+    let db = Db::open(&path).unwrap();
+    let (id_a, id_b) = par_en_grupo(&db);
+    let clave = db.get_listing(id_a).unwrap().unwrap().group_key;
+    db.conn
+        .execute("UPDATE listings SET status = 'entrevista' WHERE id = ?1", params![id_b])
+        .unwrap();
+
+    assert_eq!(db.estado_grupo(&clave).unwrap().as_deref(), Some("entrevista"));
+    assert_eq!(db.estado_grupo("otra|cosa|lugar").unwrap(), None);
+    assert_eq!(db.estado_grupo(&format!("{SIN_EMPRESA}x")).unwrap(), None);
+
+    drop(db);
+    cleanup_db(&path);
+}
+
+#[test]
+fn migracion_v3_recalcula_group_key() {
+    let path = temp_db_path("migracion_v3_claves");
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(MIGRATION_V1).unwrap();
+        conn.execute_batch(MIGRATION_V2).unwrap();
+        for (id, empresa) in [("1", None), ("2", None), ("3", Some("Confidencial"))] {
+            conn.execute(
+                "INSERT INTO listings (source, source_job_id, url, is_original, title, company,
+                    region, salary_kind, description, requirements, matched_keywords, filtered,
+                    status, origin, group_key, first_seen, last_seen, raw_json)
+                 VALUES ('bne', ?1, 'https://x/' || ?1, 1, 'Soporte', ?2, 'Antofagasta', 'none',
+                    '', '{}', '[]', 0, 'nueva', 'manual', '|soporte|antofagasta',
+                    '2026-01-01', '2026-01-01', '{}')",
+                params![id, empresa],
+            )
+            .unwrap();
+        }
+    }
+
+    let db = Db::open(&path).unwrap();
+    let claves: HashSet<String> = db.todas().unwrap().into_iter().map(|l| l.group_key).collect();
+    assert_eq!(claves.len(), 3);
+    assert!(claves.iter().all(|k| k.starts_with(SIN_EMPRESA)));
+
+    drop(db);
+    cleanup_db(&path);
+}
+
+#[test]
+fn reasignar_id_registra_cambio_de_estado_en_historial() {
+    let path = temp_db_path("reasignar_historial");
+    let mut db = Db::open(&path).unwrap();
+    let mut vieja = sample_listing("vieja", false);
+    vieja.source = "linkedin".to_string();
+    let mut nueva = sample_listing("nueva", false);
+    nueva.source = "linkedin".to_string();
+    db.upsert_listing(&vieja).unwrap();
+    db.upsert_listing(&nueva).unwrap();
+    let (id_vieja, id_nueva) = (id_de(&db, "vieja"), id_de(&db, "nueva"));
+    db.conn
+        .execute("UPDATE listings SET status = 'postulada' WHERE id = ?1", params![id_nueva])
+        .unwrap();
+
+    let r = db.reasignar_id(id_vieja, "https://x/nueva", "nueva").unwrap();
+    assert_eq!(r, Reasignacion::Fusionada);
+    let h = db.historial(id_vieja).unwrap();
+    assert_eq!(h.len(), 1);
+    assert_eq!((h[0].de.as_str(), h[0].a.as_str()), ("nueva", "postulada"));
 
     drop(db);
     cleanup_db(&path);

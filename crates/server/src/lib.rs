@@ -12,7 +12,8 @@ use axum::{Json, Router};
 use chrono::Utc;
 use radar_core::agents::{self, Agente, TAREAS};
 use radar_core::config::Config;
-use radar_core::db::{Db, ListingQuery, Stats};
+use radar_core::bloqueo;
+use radar_core::db::{Db, ListingQuery, Stats, VALID_STATUSES};
 use radar_core::model::Listing;
 use radar_core::pipeline;
 use radar_core::sources::SearchQuery;
@@ -20,7 +21,6 @@ use rust_embed::Embed;
 use serde::{Deserialize, Serialize};
 use tokio::sync::oneshot;
 
-const VALID_STATUSES: &[&str] = &["nueva", "vista", "postulada", "descartada", "entrevista"];
 const MAX_LOG_LINES: usize = 60;
 
 #[derive(Embed)]
@@ -233,9 +233,15 @@ struct ListingDetail {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct EstadoBody {
     estado: String,
-    nota: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NotaBody {
+    nota: String,
 }
 
 #[derive(Serialize)]
@@ -307,6 +313,7 @@ pub fn router(cfg: Arc<Config>) -> Router {
         .route("/api/listings", get(list_listings))
         .route("/api/listings/{id}", get(get_listing))
         .route("/api/listings/{id}/estado", post(set_estado))
+        .route("/api/listings/{id}/nota", post(set_nota))
         .route("/api/stats", get(get_stats))
         .route("/api/sources", get(get_sources))
         .route("/api/run", post(post_run))
@@ -552,7 +559,30 @@ async fn set_estado(
     if db.get_listing(id)?.is_none() {
         return Err(ApiError::not_found("oferta no encontrada"));
     }
-    db.set_status(id, &payload.estado, payload.nota.as_deref())?;
+    db.set_status(id, &payload.estado)?;
+    Ok(Json(OkResponse { ok: true }))
+}
+
+async fn set_nota(
+    State(state): State<AppState>,
+    path: Result<Path<i64>, PathRejection>,
+    body: Bytes,
+) -> Result<Json<OkResponse>, ApiError> {
+    let Path(id) = path.map_err(|e| ApiError::bad_request(e.to_string()))?;
+    let payload: NotaBody = serde_json::from_slice(&body)
+        .map_err(|e| ApiError::bad_request(format!("json invalido: {e}")))?;
+    let db = Db::open(&state.cfg.db_path)?;
+    if db.get_listing(id)?.is_none() {
+        return Err(ApiError::not_found("oferta no encontrada"));
+    }
+    db.set_nota(id, &payload.nota).map_err(|e| {
+        let msg = e.to_string();
+        if msg.starts_with("nota demasiado larga") {
+            ApiError::bad_request(msg)
+        } else {
+            ApiError::from(e)
+        }
+    })?;
     Ok(Json(OkResponse { ok: true }))
 }
 
@@ -579,12 +609,20 @@ async fn post_run(
 
     let query = resolver_query(&state.cfg, payload.profile.as_deref())?;
     let cfg = state.cfg.clone();
+    let bloqueo = bloqueo::tomar(&cfg.db_path).map_err(|e| ApiError::conflict(e.to_string()))?;
 
     // Db wraps rusqlite::Connection (!Sync), so &Db cannot cross .await inside a Send axum future.
     let handle = tokio::runtime::Handle::current();
     let summary = tokio::task::spawn_blocking(move || -> anyhow::Result<pipeline::RunSummary> {
+        let _bloqueo = bloqueo;
         let db = Db::open(&cfg.db_path)?;
-        handle.block_on(pipeline::run(&cfg, &db, "manual", &query))
+        handle.block_on(pipeline::run(
+            &cfg,
+            &db,
+            "manual",
+            &query,
+            &cfg.ubicaciones_filtro(),
+        ))
     })
     .await
     .map_err(|e| anyhow!("error en tarea de ejecucion: {e}"))??;
@@ -661,7 +699,7 @@ async fn post_agentes_buscar(
             let listings =
                 agents::buscar(&cfg, agente, &q, &conocidas, desde.as_deref(), log).await?;
             let origin = format!("agente-{}", agente.nombre());
-            let locations = q.locations.clone();
+            let locations = cfg.ubicaciones_filtro();
             tokio::task::spawn_blocking(move || -> anyhow::Result<(usize, usize)> {
                 let db = Db::open(&cfg.db_path)?;
                 let (total, nuevas, _) =
@@ -1063,6 +1101,51 @@ mod tests {
         )
         .await;
         assert_eq!(st, StatusCode::MISDIRECTED_REQUEST);
+    }
+
+    async fn post_json(uri: &str, payload: &'static str) -> (StatusCode, serde_json::Value) {
+        enviar(
+            Request::builder()
+                .method("POST")
+                .uri(uri)
+                .header(header::HOST, "127.0.0.1:8787")
+                .header(header::CONTENT_TYPE, "application/json")
+                .header(header::CONTENT_LENGTH, payload.len().to_string())
+                .body(Body::from(payload))
+                .unwrap(),
+        )
+        .await
+    }
+
+    #[tokio::test]
+    async fn estado_rechaza_campo_desconocido() {
+        let (st, body) = post_json(
+            "/api/listings/1/estado",
+            r#"{"estado":"vista","nota":"x"}"#,
+        )
+        .await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
+        assert!(body["error"].as_str().unwrap().starts_with("json invalido"));
+    }
+
+    #[tokio::test]
+    async fn estado_invalido_devuelve_400() {
+        let (st, body) = post_json("/api/listings/1/estado", r#"{"estado":"otro"}"#).await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
+        assert_eq!(body["error"], "estado invalido: otro");
+    }
+
+    #[tokio::test]
+    async fn nota_en_oferta_inexistente_devuelve_404() {
+        let (st, body) = post_json("/api/listings/1/nota", r#"{"nota":"hola"}"#).await;
+        assert_eq!(st, StatusCode::NOT_FOUND);
+        assert_eq!(body["error"], "oferta no encontrada");
+    }
+
+    #[tokio::test]
+    async fn nota_rechaza_campo_desconocido() {
+        let (st, _) = post_json("/api/listings/1/nota", r#"{"nota":"x","estado":"vista"}"#).await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
     }
 
     #[tokio::test]

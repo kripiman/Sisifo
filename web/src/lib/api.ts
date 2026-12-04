@@ -165,17 +165,19 @@ export function fetchListingDetail(id: number, signal?: AbortSignal): Promise<Li
 	return request<ListingDetail>(`/api/listings/${id}`, { signal });
 }
 
-export function updateListingStatus(
-	id: number,
-	estado: ListingStatus,
-	nota?: string
-): Promise<{ ok: boolean }> {
-	const body: { estado: ListingStatus; nota?: string } = { estado };
-	if (nota !== undefined) body.nota = nota;
+export function updateListingStatus(id: number, estado: ListingStatus): Promise<{ ok: boolean }> {
 	return request<{ ok: boolean }>(`/api/listings/${id}/estado`, {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify(body)
+		body: JSON.stringify({ estado })
+	});
+}
+
+export function updateListingNote(id: number, nota: string): Promise<{ ok: boolean }> {
+	return request<{ ok: boolean }>(`/api/listings/${id}/nota`, {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ nota })
 	});
 }
 

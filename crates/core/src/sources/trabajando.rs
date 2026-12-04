@@ -4,8 +4,8 @@ use anyhow::Result;
 
 use crate::config::Config;
 use crate::model::Listing;
-use crate::sources::SearchQuery;
 use crate::sources::obscura::{clean_description, run_obscura};
+use crate::sources::{Cosecha, SearchQuery};
 use crate::urls;
 
 const DEFAULT_QUERY: &str = "soporte ti";
@@ -13,7 +13,7 @@ const LINKS_TIMEOUT_SECS: u64 = 90;
 const PAGE_TIMEOUT_SECS: u64 = 60;
 const MAX_NEW: usize = 20;
 
-pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Result<Vec<Listing>> {
+pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Result<Cosecha> {
     let mut queries: Vec<&str> = q
         .queries
         .iter()
@@ -25,6 +25,7 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Re
     }
 
     let mut listings = Vec::new();
+    let mut conocidas = Vec::new();
     let mut seen_new = HashSet::new();
     let mut ok_queries = 0usize;
     let mut last_err = None;
@@ -53,7 +54,11 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Re
                 break;
             }
             let url = urls::url_canonica(&raw_url);
-            if known.contains(&url) || !seen_new.insert(url.clone()) {
+            if !seen_new.insert(url.clone()) {
+                continue;
+            }
+            if known.contains(&url) {
+                conocidas.push(url);
                 continue;
             }
 
@@ -97,7 +102,10 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Re
         return Err(err);
     }
 
-    Ok(listings)
+    Ok(Cosecha {
+        ofertas: listings,
+        conocidas,
+    })
 }
 
 pub fn parse_links(output: &str) -> Vec<(String, String)> {

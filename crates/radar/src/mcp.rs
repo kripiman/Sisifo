@@ -1,5 +1,6 @@
+use radar_core::bloqueo;
 use radar_core::config::Config;
-use radar_core::db::{Db, ListingQuery};
+use radar_core::db::{Db, ListingQuery, MAX_NOTA_CHARS};
 use radar_core::model::Listing;
 use radar_core::pipeline;
 use radar_core::sources::SearchQuery;
@@ -50,7 +51,7 @@ struct ListingIdParams {
 struct RunSearchParams {
     /// Consultas de busqueda; reemplazan las del perfil
     queries: Option<Vec<String>>,
-    /// Ubicaciones permitidas; reemplazan las del perfil
+    /// Ubicaciones de busqueda y de filtro; si se omiten, se busca con las del perfil y se filtra con la union de las ubicaciones de todos los perfiles
     locations: Option<Vec<String>>,
     /// Fuentes a consultar; reemplazan la configuracion
     sources: Option<Vec<String>>,
@@ -213,11 +214,17 @@ impl RadarMcp {
         })
     }
 
-    #[tool(description = "Ejecuta una busqueda en vivo en las fuentes configuradas y guarda nuevas ofertas")]
+    #[tool(
+        description = "Ejecuta una busqueda en vivo en las fuentes configuradas y guarda nuevas ofertas. Falla si ya hay otra busqueda corriendo. Las ofertas fuera de las ubicaciones (las de locations, o las de todos los perfiles) quedan filtradas"
+    )]
     async fn ejecutar_busqueda(
         &self,
         Parameters(params): Parameters<RunSearchParams>,
     ) -> String {
+        let bloqueo = match bloqueo::tomar(&self.cfg.db_path) {
+            Ok(guard) => guard,
+            Err(err) => return err.to_string(),
+        };
         let mut query = match params.profile.as_deref() {
             Some(name) => {
                 let found = self
@@ -237,9 +244,13 @@ impl RadarMcp {
         if let Some(queries) = params.queries {
             query.queries = queries;
         }
-        if let Some(locations) = params.locations {
-            query.locations = locations;
-        }
+        let ubicaciones = match params.locations {
+            Some(locations) => {
+                query.locations = locations.clone();
+                locations
+            }
+            None => self.cfg.ubicaciones_filtro(),
+        };
 
         let mut run_cfg = self.cfg.clone();
         if let Some(sources) = params.sources {
@@ -249,9 +260,10 @@ impl RadarMcp {
         // Db holds rusqlite::Connection (!Sync), so pipeline::run's future is !Send.
         let handle = tokio::runtime::Handle::current();
         let summary = match tokio::task::spawn_blocking(move || {
+            let _bloqueo = bloqueo;
             handle.block_on(async move {
                 let db = Db::open(&run_cfg.db_path)?;
-                pipeline::run(&run_cfg, &db, "manual", &query).await
+                pipeline::run(&run_cfg, &db, "manual", &query, &ubicaciones).await
             })
         })
         .await
@@ -283,13 +295,22 @@ impl RadarMcp {
         })
     }
 
-    #[tool(description = "Cambia el estado de una oferta y opcionalmente guarda una nota")]
+    #[tool(description = "Cambia el estado de una oferta y opcionalmente guarda una nota (vacia la borra)")]
     async fn marcar_estado(&self, Parameters(params): Parameters<SetStatusParams>) -> String {
+        if let Some(nota) = &params.nota {
+            if nota.trim().chars().count() > MAX_NOTA_CHARS {
+                return format!("nota demasiado larga (maximo {MAX_NOTA_CHARS} caracteres)");
+            }
+        }
         let db = match Db::open(&self.cfg.db_path) {
             Ok(db) => db,
             Err(err) => return format!("error: {err}"),
         };
-        match db.set_status(params.id, &params.estado, params.nota.as_deref()) {
+        let res = db.set_status(params.id, &params.estado).and_then(|()| match &params.nota {
+            Some(nota) => db.set_nota(params.id, nota),
+            None => Ok(()),
+        });
+        match res {
             Ok(()) => "ok".to_string(),
             Err(err) => err.to_string(),
         }

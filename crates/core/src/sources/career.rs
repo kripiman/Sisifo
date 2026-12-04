@@ -5,6 +5,7 @@ use anyhow::Result;
 use crate::config::Config;
 use crate::filter;
 use crate::model::Listing;
+use crate::sources::Cosecha;
 use crate::sources::obscura::{clean_description, extract_title_from_text, run_obscura};
 
 const LINKS_TIMEOUT_SECS: u64 = 90;
@@ -24,12 +25,13 @@ const CANDIDATE_KEYWORDS: &[&str] = &[
     "job",
 ];
 
-pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Vec<Listing>> {
+pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Cosecha> {
     if cfg.career_pages.is_empty() {
-        return Ok(Vec::new());
+        return Ok(Cosecha::default());
     }
 
     let mut listings = Vec::new();
+    let mut conocidas = Vec::new();
     let mut seen_new = HashSet::new();
     let mut ok_pages = 0usize;
     let mut last_err = None;
@@ -57,7 +59,11 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Vec<Listing>
             if fetched_for_page >= MAX_NEW_PER_PAGE {
                 break;
             }
-            if known.contains(&cand_url) || !seen_new.insert(cand_url.clone()) {
+            if !seen_new.insert(cand_url.clone()) {
+                continue;
+            }
+            if known.contains(&cand_url) {
+                conocidas.push(cand_url);
                 continue;
             }
 
@@ -109,7 +115,10 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Vec<Listing>
         }
     }
 
-    Ok(listings)
+    Ok(Cosecha {
+        ofertas: listings,
+        conocidas,
+    })
 }
 
 pub fn parse_links(output: &str, page_url: &str) -> Vec<(String, String)> {

@@ -32,12 +32,30 @@ pub fn normalize(s: &str) -> String {
     out
 }
 
-pub fn group_key(company: Option<&str>, title: &str, region_or_city: Option<&str>) -> String {
+pub const SIN_EMPRESA: &str = "sin-empresa:";
+
+/// Vacio o "Confidencial" no identifica a la empresa: se guarda como `None`.
+pub fn normalizar_empresa(empresa: Option<String>) -> Option<String> {
+    let empresa = empresa?.trim().to_string();
+    let norm = normalize(&empresa);
+    (!norm.is_empty() && norm != "confidencial").then_some(empresa)
+}
+
+/// Sin empresa no hay forma de saber si dos avisos son el mismo: cada uno queda en su grupo.
+pub fn group_key(l: &Listing) -> String {
+    let empresa = normalize(l.company.as_deref().unwrap_or(""));
+    if empresa.is_empty() || empresa == "confidencial" {
+        return format!("{SIN_EMPRESA}{}:{}", l.source, l.source_job_id);
+    }
+    let loc = l
+        .region
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+        .or(l.city.as_deref());
     format!(
-        "{}|{}|{}",
-        normalize(company.unwrap_or("")),
-        normalize(title),
-        normalize(region_or_city.unwrap_or(""))
+        "{empresa}|{}|{}",
+        normalize(&l.title),
+        normalize(loc.unwrap_or(""))
     )
 }
 
@@ -50,7 +68,7 @@ fn detect_requirements_norm(norm: &str) -> Requirements {
     Requirements {
         driver_license: detect_driver_license(norm),
         years_experience: detect_years_experience(norm),
-        english: norm.contains("ingles"),
+        english: contains_word(norm, "ingles"),
         degree_required: norm.contains("titulo")
             && (norm.contains("tecnico")
                 || norm.contains("profesional")
@@ -369,12 +387,7 @@ pub fn apply(
         listing.filter_reason = Some("sin palabras clave".to_string());
     }
 
-    let loc = listing
-        .region
-        .as_deref()
-        .filter(|s| !s.trim().is_empty())
-        .or(listing.city.as_deref());
-    listing.group_key = group_key(listing.company.as_deref(), &listing.title, loc);
+    listing.group_key = group_key(listing);
 }
 
 #[cfg(test)]
@@ -586,5 +599,53 @@ mod tests {
         apply(&mut allowed, &inc, &[], None, &[], false);
         assert!(!allowed.filtered);
         assert_eq!(allowed.filter_reason, None);
+    }
+
+    #[test]
+    fn normalizar_empresa_descarta_vacias_y_confidencial() {
+        for vacia in [Some(" Confidencial "), Some("CONFIDENCIAL"), Some(""), None] {
+            assert_eq!(normalizar_empresa(vacia.map(str::to_string)), None);
+        }
+        assert_eq!(
+            normalizar_empresa(Some("Acme".to_string())).as_deref(),
+            Some("Acme")
+        );
+    }
+
+    #[test]
+    fn group_key_sin_empresa_no_agrupa() {
+        let a = Listing {
+            source: "bne".to_string(),
+            source_job_id: "1".to_string(),
+            title: "Soporte TI".to_string(),
+            city: Some("Antofagasta".to_string()),
+            ..Listing::default()
+        };
+        let b = Listing {
+            source_job_id: "2".to_string(),
+            ..a.clone()
+        };
+        let (ka, kb) = (group_key(&a), group_key(&b));
+        assert_ne!(ka, kb);
+        assert!(ka.starts_with(SIN_EMPRESA));
+        assert!(kb.starts_with(SIN_EMPRESA));
+
+        let con_empresa = Listing {
+            company: Some("Minera Ñandú".to_string()),
+            title: "Soporte Técnico".to_string(),
+            region: Some("Antofagasta".to_string()),
+            city: Some("Calama".to_string()),
+            ..a.clone()
+        };
+        assert_eq!(
+            group_key(&con_empresa),
+            "minera nandu|soporte tecnico|antofagasta"
+        );
+    }
+
+    #[test]
+    fn english_por_palabra_completa() {
+        assert!(!detect_requirements("empresa inglesa de servicios").english);
+        assert!(detect_requirements("Inglés intermedio").english);
     }
 }

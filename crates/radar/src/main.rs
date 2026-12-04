@@ -3,8 +3,9 @@ mod mcp;
 use std::process::ExitCode;
 
 use anyhow::{Result, bail};
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 use mcp::RadarMcp;
+use radar_core::bloqueo;
 use radar_core::config::Config;
 use radar_core::db::{Db, Reasignacion};
 use radar_core::model::Listing;
@@ -22,6 +23,21 @@ struct Cli {
     command: Command,
 }
 
+#[derive(Clone, Copy, ValueEnum)]
+enum Origen {
+    Manual,
+    Timer,
+}
+
+impl Origen {
+    fn como_str(self) -> &'static str {
+        match self {
+            Origen::Manual => "manual",
+            Origen::Timer => "timer",
+        }
+    }
+}
+
 #[derive(Subcommand)]
 enum Command {
     Run {
@@ -29,12 +45,16 @@ enum Command {
         profile: Option<String>,
         #[arg(long)]
         notify: bool,
+        #[arg(long, value_enum, default_value = "manual")]
+        origin: Origen,
     },
     NotifyTest,
     Mcp,
     Serve,
     /// Recalcula URL e ID de las ofertas traidas por agentes y fusiona repetidas
     Canonicalizar,
+    /// Reaplica el filtro actual a todas las ofertas guardadas
+    Refiltrar,
 }
 
 #[tokio::main]
@@ -54,8 +74,10 @@ async fn run() -> Result<ExitCode> {
         Command::Run {
             profile,
             notify: send_notify,
+            origin,
         } => {
             let cfg = Config::from_env()?;
+            let _bloqueo = bloqueo::tomar(&cfg.db_path)?;
             let db = Db::open(&cfg.db_path)?;
 
             let query = match profile {
@@ -73,7 +95,14 @@ async fn run() -> Result<ExitCode> {
                 None => SearchQuery::from_profiles(&cfg.profiles),
             };
 
-            let summary = pipeline::run(&cfg, &db, "manual", &query).await?;
+            let summary = pipeline::run(
+                &cfg,
+                &db,
+                origin.como_str(),
+                &query,
+                &cfg.ubicaciones_filtro(),
+            )
+            .await?;
 
             for (source, items, new_items, err) in &summary.per_source {
                 match err {
@@ -130,8 +159,17 @@ async fn run() -> Result<ExitCode> {
             radar_server::run(cfg).await?;
             Ok(ExitCode::SUCCESS)
         }
+        Command::Refiltrar => {
+            let cfg = Config::from_env()?;
+            let _bloqueo = bloqueo::tomar(&cfg.db_path)?;
+            let db = Db::open(&cfg.db_path)?;
+            let n = pipeline::refiltrar(&cfg, &db, &cfg.ubicaciones_filtro())?;
+            println!("{n} ofertas actualizadas");
+            Ok(ExitCode::SUCCESS)
+        }
         Command::Canonicalizar => {
             let cfg = Config::from_env()?;
+            let _bloqueo = bloqueo::tomar(&cfg.db_path)?;
             let filas = Db::open(&cfg.db_path)?.filas_agente()?;
             let http = red::cliente_verificacion()?;
 

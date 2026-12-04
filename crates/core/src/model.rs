@@ -64,7 +64,7 @@ impl Default for Listing {
             status: "nueva".to_string(),
             notes: None,
             applied_at: None,
-            origin: "timer".to_string(),
+            origin: "manual".to_string(),
             group_key: String::new(),
             first_seen: None,
             last_seen: None,

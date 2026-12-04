@@ -33,6 +33,17 @@ pub struct Config {
 }
 
 impl Config {
+    /// El filtro de zona usa siempre todas las ubicaciones; `--profile` solo elige consultas.
+    pub fn ubicaciones_filtro(&self) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for loc in self.profiles.iter().flat_map(|p| &p.locations) {
+            if !out.contains(loc) {
+                out.push(loc.clone());
+            }
+        }
+        out
+    }
+
     pub fn from_env() -> Result<Config> {
         match dotenvy::dotenv() {
             Ok(_) => {}

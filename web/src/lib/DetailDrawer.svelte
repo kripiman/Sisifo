@@ -3,6 +3,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import {
 		fetchListingDetail,
+		updateListingNote,
 		updateListingStatus,
 		type Listing,
 		type ListingStatus,
@@ -235,12 +236,19 @@
 		errorMsg = null;
 		saveFeedback = null;
 		try {
-			await updateListingStatus(oferta.id, nextStatus, noteText);
+			// La nota va primero: si falla, el estado queda sin cambiar.
+			let notes = oferta.notes ?? '';
+			if (noteText.trim() !== notes) {
+				await updateListingNote(oferta.id, noteText);
+				notes = noteText.trim();
+				noteText = notes;
+			}
+			await updateListingStatus(oferta.id, nextStatus);
 			status = nextStatus;
 			if (detail) {
-				detail = { ...detail, status: nextStatus, notes: noteText };
+				detail = { ...detail, status: nextStatus, notes };
 			}
-			onStatusUpdated(oferta.id, nextStatus, noteText);
+			onStatusUpdated(oferta.id, nextStatus, notes);
 			saveFeedback = 'Guardado';
 		} catch (err: unknown) {
 			errorMsg = err instanceof Error ? err.message : 'No se pudo guardar el estado';
@@ -249,10 +257,31 @@
 		}
 	}
 
+	async function persistNote(): Promise<void> {
+		if (!oferta) return;
+		saving = true;
+		errorMsg = null;
+		saveFeedback = null;
+		try {
+			await updateListingNote(oferta.id, noteText);
+			const saved = noteText.trim();
+			noteText = saved;
+			if (detail) {
+				detail = { ...detail, notes: saved };
+			}
+			onStatusUpdated(oferta.id, status, saved);
+			saveFeedback = 'Guardado';
+		} catch (err: unknown) {
+			errorMsg = err instanceof Error ? err.message : 'No se pudo guardar la nota';
+		} finally {
+			saving = false;
+		}
+	}
+
 	function handleNoteKeydown(event: KeyboardEvent): void {
 		if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
 			event.preventDefault();
-			void persist(status);
+			void persistNote();
 		}
 	}
 </script>
@@ -365,7 +394,7 @@
 									type="button"
 									class="save-btn"
 									disabled={saving}
-									onclick={() => persist(status)}
+									onclick={persistNote}
 								>
 									{saving ? 'Guardando...' : 'Guardar nota'}
 								</button>

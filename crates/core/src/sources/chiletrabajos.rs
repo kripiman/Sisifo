@@ -4,7 +4,7 @@ use anyhow::Result;
 use scraper::{ElementRef, Html, Node, Selector};
 
 use crate::model::Listing;
-use crate::sources::{MAX_DESC_CHARS, SearchQuery, truncate_chars};
+use crate::sources::{Cosecha, MAX_DESC_CHARS, SearchQuery, truncate_chars};
 use crate::urls;
 
 const BASE_URL: &str = "https://www.chiletrabajos.cl";
@@ -23,7 +23,7 @@ pub async fn fetch(
     q: &SearchQuery,
     http: &reqwest::Client,
     known: &HashSet<String>,
-) -> Result<Vec<Listing>> {
+) -> Result<Cosecha> {
     let queries: Vec<&str> = q
         .queries
         .iter()
@@ -38,6 +38,7 @@ pub async fn fetch(
 
     let mut seen = HashSet::new();
     let mut listings = Vec::new();
+    let mut conocidas = Vec::new();
 
     'queries: for query in queries {
         let html = http
@@ -54,7 +55,11 @@ pub async fn fetch(
                 break 'queries;
             }
             let url = urls::url_canonica(&aviso.url);
-            if known.contains(&url) || !seen.insert(url.clone()) {
+            if !seen.insert(url.clone()) {
+                continue;
+            }
+            if known.contains(&url) {
+                conocidas.push(url);
                 continue;
             }
 
@@ -84,7 +89,10 @@ pub async fn fetch(
         }
     }
 
-    Ok(listings)
+    Ok(Cosecha {
+        ofertas: listings,
+        conocidas,
+    })
 }
 
 async fn fetch_detail(http: &reqwest::Client, url: &str) -> Result<String> {

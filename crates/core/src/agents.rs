@@ -350,7 +350,7 @@ pub fn a_listing(o: OfertaAgente) -> Listing {
         url: o.url,
         is_original: true,
         title: o.titulo,
-        company: opt_non_empty(o.empresa),
+        company: filter::normalizar_empresa(o.empresa),
         city: opt_non_empty(o.ciudad),
         region: opt_non_empty(o.region),
         modality,
@@ -790,6 +790,29 @@ mod tests {
         assert_eq!(ofertas[0].titulo, "Valida 1");
         assert_eq!(ofertas[1].titulo, "Valida 2");
         assert!(parsear_salida(r#"{"sin_ofertas":true}"#).is_err());
+    }
+
+    #[test]
+    fn a_listing_empresa_confidencial_es_none() {
+        let mk = |empresa: &str| {
+            a_listing(OfertaAgente {
+                fuente: "Indeed".to_string(),
+                titulo: "Soporte".to_string(),
+                url: "https://example.com/1".to_string(),
+                empresa: Some(empresa.to_string()),
+                ciudad: None,
+                region: None,
+                modalidad: None,
+                descripcion: None,
+                publicado: None,
+            })
+        };
+        assert_eq!(mk("Confidencial").company, None);
+        assert_eq!(mk("  ").company, None);
+        assert_eq!(
+            mk(" Empresa Norte ").company.as_deref(),
+            Some("Empresa Norte")
+        );
     }
 
     #[test]

@@ -1,4 +1,5 @@
 pub mod agents;
+pub mod bloqueo;
 pub mod config;
 pub mod db;
 pub mod filter;
