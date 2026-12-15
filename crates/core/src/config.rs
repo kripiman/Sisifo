@@ -32,6 +32,8 @@ pub struct Config {
     pub obscura_bin: String,
     pub claude_bin: String,
     pub agy_bin: String,
+    pub agy_model: String,
+    pub agente_timeout_min: u64,
     pub repo_dir: Option<PathBuf>,
     pub fuente_alerta_corridas: u32,
     pub respaldos_max: usize,
@@ -130,6 +132,11 @@ impl Config {
             bail!("CIERRE_AVISO_DIAS invalido ({cierre_aviso_dias}): minimo 0");
         }
 
+        let agente_timeout_min = env_parse("AGENTE_TIMEOUT_MIN", 15u64)?;
+        if agente_timeout_min == 0 {
+            bail!("AGENTE_TIMEOUT_MIN invalido (0): minimo 1");
+        }
+
         let ats_pages = env_list("ATS_PAGES");
         for portal in &ats_pages {
             validar_portal_ats(portal)?;
@@ -155,6 +162,8 @@ impl Config {
             obscura_bin: env_opt("OBSCURA_BIN").unwrap_or_else(|| "obscura".to_string()),
             claude_bin: env_opt("CLAUDE_BIN").unwrap_or_else(|| "claude".to_string()),
             agy_bin: env_opt("AGY_BIN").unwrap_or_else(|| "agy".to_string()),
+            agy_model: env_opt("AGY_MODEL").unwrap_or_else(|| "gemini-4-neon-medium".to_string()),
+            agente_timeout_min,
             repo_dir: env_opt("REPO_DIR").map(PathBuf::from),
             fuente_alerta_corridas,
             respaldos_max,

@@ -34,14 +34,16 @@ Bajo demanda desde el botón "Buscar con agente" en la interfaz web; la cobertur
 
 | Portal | Con Claude | Con agy |
 | --- | --- | --- |
-| Indeed Chile | Conector MCP de Indeed | Búsqueda web |
-| LinkedIn Jobs | Búsqueda web | Búsqueda web |
-| Laborum | Búsqueda web | Búsqueda web |
-| Computrabajo | Búsqueda web | Búsqueda web |
-| Trabajando.cl | Búsqueda web | Búsqueda web |
-| ChileTrabajos | Búsqueda web | Búsqueda web |
-| BNE | Búsqueda web | Búsqueda web |
-| Empleos Públicos | Búsqueda web | Búsqueda web |
+| Indeed Chile | Conector MCP de Indeed | MCP de Apify (`valig/indeed-jobs-scraper`) |
+| LinkedIn Jobs | Búsqueda web | MCP `obscura` |
+| Laborum | Búsqueda web | — |
+| Computrabajo | Búsqueda web | — |
+| Trabajando.cl | Búsqueda web | — |
+| ChileTrabajos | Búsqueda web | — |
+| BNE | Búsqueda web | — |
+| Empleos Públicos | Búsqueda web | — |
+
+agy no tiene conector de Indeed (el oficial solo acepta a Claude) e Indeed bloquea la lectura directa con Cloudflare, así que agy lo consulta con el MCP de Apify. Configuración única fuera del repo: `agy mcp add --header "Authorization: Bearer <APIFY_TOKEN>" apify "https://mcp.apify.com?tools=valig/indeed-jobs-scraper"`; el MCP `obscura` debe estar registrado en agy. Por ubicación, agy abre una búsqueda de LinkedIn con las consultas unidas por `OR` y corre el actor de Indeed (costo aproximado: US$0,1 por 1.000 avisos).
 
 Las ofertas quedan con `source` igual al nombre del portal normalizado (`indeed`, `linkedinjobs`, `laborum`, ...) y `origin` igual a `agente-claude` o `agente-agy`.
 
@@ -105,6 +107,8 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 | `CIERRE_AVISO_DIAS` | Días antes del cierre (`expires_at`) en que un aviso `nueva` o `vista` aparece en `por_cerrar` (`3` por defecto, mínimo `0`). |
 | `CLAUDE_BIN` | Binario o ruta a la CLI `claude` (`claude` por defecto). |
 | `AGY_BIN` | Binario o ruta a la CLI `agy` (`agy` por defecto). |
+| `AGY_MODEL` | Modelo de agy en la búsqueda por agente (`gemini-4-neon-medium` por defecto; lista en `agy models`). |
+| `AGENTE_TIMEOUT_MIN` | Minutos máximos de la búsqueda por agente antes de cortarla (`15` por defecto, mínimo 1). |
 | `REPO_DIR` | Ruta local al clon git del repositorio para habilitar desarrollo con agentes en worktrees (opcional). |
 
 ### Perfiles y ubicaciones
@@ -306,7 +310,7 @@ Herramientas disponibles:
 
 Desde la interfaz web (`radar serve`) se pueden lanzar las CLIs externas `claude` o `agy` en dos modos (un solo trabajo a la vez, cancelable):
 
-- **Buscar**: consulta los 8 portales configurados en el prompt del agente (Indeed Chile, LinkedIn Jobs, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos, BNE y Empleos Públicos), verifica las URLs devueltas (descarta redirecciones a hosts no públicos, 404, 410, errores de conexión o DNS y respuestas 200 que dicen que el aviso cerró, por ejemplo "ya no está disponible" o "no longer accepting applications", leyendo los primeros 64 KB; conserva 403 y 429 porque LinkedIn bloquea bots aunque el aviso exista) y pasa las ofertas por el mismo filtro e ingesta SQLite.
+- **Buscar**: con Claude consulta 8 portales (Indeed Chile, LinkedIn Jobs, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos, BNE y Empleos Públicos); con agy, LinkedIn Jobs e Indeed Chile por MCP. Verifica las URLs devueltas (descarta redirecciones a hosts no públicos, 404, 410, errores de conexión o DNS y respuestas 200 que dicen que el aviso cerró, por ejemplo "ya no está disponible" o "no longer accepting applications", leyendo los primeros 64 KB; conserva 403 y 429 porque LinkedIn bloquea bots aunque el aviso exista) y pasa las ofertas por el mismo filtro e ingesta SQLite.
 - **Desarrollar** (requiere `REPO_DIR`): crea un `git worktree` aparte (`radar-agente-<tarea>-<timestamp>` en la rama `agente/<tarea>-<timestamp>`), encarga al agente implementar una fuente pendiente con sus tests, ejecuta `cargo test --workspace --exclude radar-app` y muestra el `git diff --stat`.
 
 La búsqueda es incremental: antes de lanzar el agente se envían en el prompt hasta 150 ofertas de agentes vistas en los últimos 30 días y la fecha de la última búsqueda sin error para evitar duplicados. Si ya tienes ofertas antiguas cargadas por agentes, ejecuta `radar canonicalizar` una vez desde `~/.config/radar-empleo` tras respaldar la base (`cp data/radar.db data/radar.db.bak`) para recalcular URLs e IDs por portal y fusionar repetidas sin perder estado ni notas.

@@ -1037,6 +1037,8 @@ mod tests {
             obscura_bin: "obscura".to_string(),
             claude_bin: "claude".to_string(),
             agy_bin: "agy".to_string(),
+            agy_model: "gemini-4-neon-medium".to_string(),
+            agente_timeout_min: 15,
             repo_dir,
             fuente_alerta_corridas: 3,
             respaldos_max: 7,
