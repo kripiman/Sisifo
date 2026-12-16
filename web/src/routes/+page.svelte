@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { flip } from 'svelte/animate';
+	import { expoOut } from 'svelte/easing';
 	import { fade, fly } from 'svelte/transition';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import { Ssgoi } from '@ssgoi/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { resolveSsgoiConfig } from '#lib/ssgoi.ts';
 	import {
 		fetchListings,
 		fetchPendientes,
@@ -146,26 +149,38 @@
 		};
 	}
 
-	let activeTab = $state<TabId>('nuevas');
-	let activeEstacion = $state<EstacionViaje>('');
-	let filters = $state<FilterState>({
-		text: '',
-		source: '',
-		location: '',
-		modality: '',
-		with_salary: false,
-		min_salary_clp: '',
-		sort: 'recientes'
-	});
+	const initialUrl =
+		typeof window !== 'undefined'
+			? readFiltersFromUrl(new URLSearchParams(window.location.search))
+			: null;
+	const ssgoiConfig = resolveSsgoiConfig();
+
+	let activeTab = $state<TabId>(initialUrl?.tab ?? 'nuevas');
+	let activeEstacion = $state<EstacionViaje>(initialUrl?.estacion ?? '');
+	let vistaClave = $state<TabId>(initialUrl?.tab ?? 'nuevas');
+	let filters = $state<FilterState>(
+		initialUrl?.filters ?? {
+			text: '',
+			source: '',
+			location: '',
+			modality: '',
+			with_salary: false,
+			min_salary_clp: '',
+			sort: 'recientes'
+		}
+	);
 
 	let listings = $state<Listing[]>([]);
 	let stats = $state<Stats | null>(null);
 	let pendientes = $state<Pendientes | null>(null);
 	let sources = $state<string[]>([]);
 	let loadingList = $state(true);
+	let hasLoadedOnce = $state(false);
 	let loadingMore = $state(false);
 	let hasMore = $state(false);
 	let batchStart = $state(0);
+	let arrivalMode = $state(false);
+	let arrivalOrder = $state.raw<ReadonlyMap<number, number>>(new Map());
 	let offset = 0;
 	let errorMessage = $state<string | null>(null);
 	let running = $state(false);
@@ -246,17 +261,14 @@
 	async function loadListings(
 		tab = activeTab,
 		estacion = activeEstacion,
-		f = filters
+		f = filters,
+		options?: { highlightNewFrom?: ReadonlySet<number> }
 	): Promise<void> {
 		listController?.abort();
 		const controller = new AbortController();
 		listController = controller;
 		loadingList = true;
 		loadingMore = false;
-		offset = 0;
-		hasMore = false;
-		batchStart = 0;
-		listings = [];
 		try {
 			const data = await fetchListings(
 				{ ...buildQuery(tab, estacion, f), limit: PAGE + 1, offset: 0 },
@@ -264,14 +276,42 @@
 			);
 			if (listController !== controller) return;
 			const more = data.length > PAGE;
-			listings = more ? data.slice(0, PAGE) : data;
+			const nextListings = more ? data.slice(0, PAGE) : data;
+			if (options?.highlightNewFrom) {
+				const nextArrival = new Map<number, number>();
+				let rank = 0;
+				for (const item of nextListings) {
+					if (!options.highlightNewFrom.has(item.id)) {
+						if (rank < 8) nextArrival.set(item.id, rank);
+						rank += 1;
+					}
+				}
+				arrivalMode = true;
+				arrivalOrder = nextArrival;
+				batchStart = nextListings.length;
+			} else {
+				arrivalMode = false;
+				arrivalOrder = new Map();
+				batchStart = 0;
+			}
+			offset = 0;
+			listings = nextListings;
 			hasMore = more;
+			vistaClave = tab;
+			hasLoadedOnce = true;
 			if (focusedIndex >= listings.length) {
 				focusedIndex = listings.length - 1;
 			}
 			errorMessage = null;
 		} catch (err: unknown) {
 			if (err instanceof DOMException && err.name === 'AbortError') return;
+			if (tab !== vistaClave) {
+				listings = [];
+				hasMore = false;
+				offset = 0;
+				vistaClave = tab;
+			}
+			hasLoadedOnce = true;
 			errorMessage = err instanceof Error ? err.message : 'Error al cargar las ofertas';
 		} finally {
 			if (listController === controller) {
@@ -296,6 +336,8 @@
 			const pageItems = more ? data.slice(0, PAGE) : data;
 			const seen = new Set(listings.map((item) => item.id));
 			const fresh = pageItems.filter((item) => !seen.has(item.id));
+			arrivalMode = false;
+			arrivalOrder = new Map();
 			batchStart = listings.length;
 			listings = [...listings, ...fresh];
 			offset = nextOffset;
@@ -383,14 +425,10 @@
 	onMount(() => {
 		escritorio = window.__RADAR_ESCRITORIO__ === true;
 		barraOculta = localStorage.getItem('radar.barraOculta') === '1';
-		const initial = readFiltersFromUrl(new URLSearchParams(page.url.search));
-		activeTab = initial.tab;
-		activeEstacion = initial.estacion;
-		filters = initial.filters;
-		if (initial.rewrite) {
-			syncUrl(initial.tab, initial.estacion, initial.filters);
+		if (initialUrl?.rewrite) {
+			syncUrl(activeTab, activeEstacion, filters);
 		}
-		void loadListings(initial.tab, initial.estacion, initial.filters);
+		void loadListings(activeTab, activeEstacion, filters);
 		void loadMeta();
 		window.addEventListener('storage', handleStorage);
 
@@ -593,6 +631,8 @@
 				const nextList = [...listings];
 				const insertAt = Math.max(0, Math.min(entry.index, nextList.length));
 				nextList.splice(insertAt, 0, restored);
+				arrivalMode = false;
+				arrivalOrder = new Map();
 				listings = nextList;
 				void focusCardAt(insertAt);
 			} else {
@@ -706,7 +746,11 @@
 				parts.length > 0
 					? parts.join('; ')
 					: `Búsqueda completada, ${result.nuevas} nuevas`;
-			await Promise.all([loadListings(), loadMeta()]);
+			const prevIds = new Set(listings.map((item) => item.id));
+			await Promise.all([
+				loadListings(activeTab, activeEstacion, filters, { highlightNewFrom: prevIds }),
+				loadMeta()
+			]);
 		} catch (err: unknown) {
 			errorMessage = err instanceof Error ? err.message : 'Error al ejecutar la búsqueda';
 		} finally {
@@ -852,8 +896,8 @@
 			(filters.min_salary_clp ? 1 : 0)
 	);
 
-	const showQuickStatusShortcuts = $derived(activeTab === 'nuevas');
-	const showDiscardShortcut = $derived(activeTab === 'nuevas' || activeTab === 'en-viaje');
+	const showQuickStatusShortcuts = $derived(vistaClave === 'nuevas');
+	const showDiscardShortcut = $derived(vistaClave === 'nuevas' || vistaClave === 'en-viaje');
 
 	const alertasFuentes = $derived(stats?.alertas_fuentes ?? []);
 	const alertasErrorCount = $derived(
@@ -901,8 +945,34 @@
 	const hasTopbarAlerts = $derived(alertasFuentes.length > 0 || pendientesWitness !== null);
 
 	function registerCardTarget(id: number, el: HTMLButtonElement | null): void {
-		if (el) cardFocusTargets.set(id, el);
-		else cardFocusTargets.delete(id);
+		if (el) {
+			cardFocusTargets.set(id, el);
+		} else {
+			// Al remontar por cambio de vista, no borrar el botón nuevo si un id se repite entre vistas.
+			const current = cardFocusTargets.get(id);
+			if (!current || !current.isConnected) {
+				cardFocusTargets.delete(id);
+			}
+		}
+	}
+
+	function cardFlyParams(
+		id: number,
+		index: number
+	): { y: number; duration: number; delay: number; easing: (t: number) => number } {
+		if (reduced) return { y: 0, duration: 0, delay: 0, easing: expoOut };
+		if (arrivalMode) {
+			const rank = arrivalOrder.get(id);
+			if (rank === undefined) return { y: 0, duration: 0, delay: 0, easing: expoOut };
+			return { y: 8, duration: 180, delay: rank * 40, easing: expoOut };
+		}
+		const inStagger = index >= batchStart && index < batchStart + 8;
+		return {
+			y: inStagger ? 8 : 0,
+			duration: inStagger ? 220 : 0,
+			delay: inStagger ? (index - batchStart) * 30 : 0,
+			easing: expoOut
+		};
 	}
 </script>
 
@@ -1096,7 +1166,12 @@
 				onClear={clearFilters}
 			/>
 
-			<div class="main-col" role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
+			<div
+				class="main-col"
+				role="tabpanel"
+				aria-labelledby={`tab-${activeTab}`}
+				aria-busy={loadingList}
+			>
 				{#if activeTab === 'en-viaje'}
 					<div class="estacion-filter" role="group" aria-label="Filtrar por estación">
 						{#each ESTACIONES_VIAJE as est (est.id)}
@@ -1121,134 +1196,147 @@
 					</div>
 				{/if}
 
-				<div class="list-toolbar">
-					<div class="toolbar-left">
-						<span class="count-label num">
-							{#if loadingList && listings.length === 0}
-								Cargando...
-							{:else if hasMore}
-								{formatNumber(listings.length)}
-								{listings.length === 1 ? 'oferta mostrada' : 'ofertas mostradas'}
-							{:else}
-								{formatNumber(listings.length)} {listings.length === 1 ? 'oferta' : 'ofertas'}
-							{/if}
-						</span>
-						<div class="sort-control">
-							<label for="list-sort">Ordenar por</label>
-							<div class="sort-select-wrap">
-								<select
-									id="list-sort"
-									value={filters.sort}
-									onchange={(e) => handleSortChange(e.currentTarget.value as SortOption)}
-								>
-									<option value="recientes">Recientes</option>
-									<option value="sueldo">Sueldo</option>
-									<option value="publicacion">Publicación</option>
-									<option value="prioridad">Prioridad</option>
-								</select>
-								<svg
-									class="sort-chevron"
-									viewBox="0 0 16 16"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="1.5"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									aria-hidden="true"
-								>
-									<path d="m4 6 4 4 4-4" />
-								</svg>
+				{#snippet listPanel()}
+					<div class="list-toolbar">
+						<div class="toolbar-left">
+							<span class="count-label num">
+								{#if !hasLoadedOnce && loadingList}
+									Cargando...
+								{:else if hasMore}
+									{formatNumber(listings.length)}
+									{listings.length === 1 ? 'oferta mostrada' : 'ofertas mostradas'}
+								{:else}
+									{formatNumber(listings.length)} {listings.length === 1 ? 'oferta' : 'ofertas'}
+								{/if}
+							</span>
+							<div class="sort-control">
+								<label for={`list-sort-${vistaClave}`}>Ordenar por</label>
+								<div class="sort-select-wrap">
+									<select
+										id={`list-sort-${vistaClave}`}
+										value={filters.sort}
+										onchange={(e) => handleSortChange(e.currentTarget.value as SortOption)}
+									>
+										<option value="recientes">Recientes</option>
+										<option value="sueldo">Sueldo</option>
+										<option value="publicacion">Publicación</option>
+										<option value="prioridad">Prioridad</option>
+									</select>
+									<svg
+										class="sort-chevron"
+										viewBox="0 0 16 16"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="1.5"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										aria-hidden="true"
+									>
+										<path d="m4 6 4 4 4-4" />
+									</svg>
+								</div>
 							</div>
+							<a class="export-link" href="/api/exportar.csv" download>Exportar CSV</a>
 						</div>
-						<a class="export-link" href="/api/exportar.csv" download>Exportar CSV</a>
-					</div>
-					{#if listings.length > 0}
-						<ul class="shortcuts-hint" aria-hidden="true">
-							<li><kbd>j</kbd> <kbd>k</kbd> mover</li>
-							<li><kbd>Enter</kbd> detalle</li>
-							{#if showQuickStatusShortcuts}
-								<li><kbd>p</kbd> postulada</li>
-							{/if}
-							{#if showDiscardShortcut}
-								<li><kbd>d</kbd> descartada</li>
-							{/if}
-							{#if showQuickStatusShortcuts}
-								<li><kbd>v</kbd> vista</li>
-							{/if}
-							{#if pendingUndo}
-								<li><kbd>u</kbd> deshacer</li>
-							{/if}
-							<li><kbd>/</kbd> buscar</li>
-						</ul>
-					{/if}
-				</div>
-
-				{#if !loadingList && listings.length === 0}
-					<div class="empty-state">
-						<div class="line-end" aria-hidden="true">
-							<span class="line-end-track"></span>
-							<span class="line-end-stop"></span>
-						</div>
-						{#if activeFilterCount > 0}
-							<p class="empty-title">Sin ofertas para estos filtros</p>
-							<button type="button" class="empty-btn" onclick={clearFilters}>
-								Limpiar filtros
-							</button>
-						{:else if activeTab === 'nuevas'}
-							<p class="empty-title">Fin de línea · Cola de nuevas al día</p>
-							{#if stats?.ultima_ejecucion}
-								<p class="empty-meta num" title={formatAbsoluteDate(stats.ultima_ejecucion)}>
-									Última búsqueda: {formatRelativeDate(stats.ultima_ejecucion)}
-								</p>
-							{/if}
-						{:else if activeTab === 'filtradas'}
-							<p class="empty-title">Sin ofertas filtradas</p>
-						{:else}
-							<p class="empty-title">Sin ofertas en esta estación</p>
+						{#if listings.length > 0}
+							<ul class="shortcuts-hint" aria-hidden="true">
+								<li><kbd>j</kbd> <kbd>k</kbd> mover</li>
+								<li><kbd>Enter</kbd> detalle</li>
+								{#if showQuickStatusShortcuts}
+									<li><kbd>p</kbd> postulada</li>
+								{/if}
+								{#if showDiscardShortcut}
+									<li><kbd>d</kbd> descartada</li>
+								{/if}
+								{#if showQuickStatusShortcuts}
+									<li><kbd>v</kbd> vista</li>
+								{/if}
+								{#if pendingUndo}
+									<li><kbd>u</kbd> deshacer</li>
+								{/if}
+								<li><kbd>/</kbd> buscar</li>
+							</ul>
 						{/if}
 					</div>
-				{:else}
-					<ol class="cards">
-						{#each listings as listing, i (listing.id)}
-							{@const inStagger = !reduced && i >= batchStart && i < batchStart + 8}
-							<li
-								class="card-item"
-								animate:flip={{ duration: reduced ? 0 : 200 }}
-								in:fly={{
-									y: inStagger ? 8 : 0,
-									duration: inStagger ? 220 : 0,
-									delay: inStagger ? (i - batchStart) * 30 : 0
-								}}
-								out:fade={{ duration: reduced ? 0 : 120 }}
-							>
-								<JobCard
-									{listing}
-									showFilterReason={activeTab === 'filtradas'}
-									busy={Boolean(busyIds[listing.id])}
-									onOpen={openDrawerFor}
-									onStatusChange={handleStatusChange}
-									onRescatar={handleRescatar}
-									onFocusCard={() => (focusedIndex = i)}
-									registerFocusTarget={(el) => registerCardTarget(listing.id, el)}
-								/>
-							</li>
-						{/each}
-					</ol>
 
-					{#if hasMore}
-						<div class="load-more-row">
-							<button
-								type="button"
-								class="load-more-btn"
-								aria-busy={loadingMore}
-								disabled={loadingMore}
-								onclick={loadMore}
-							>
-								{loadingMore ? 'Cargando...' : 'Cargar más'}
-							</button>
+					{#if hasLoadedOnce && listings.length === 0}
+						<div class="empty-state">
+							<div class="line-end" aria-hidden="true">
+								<span class="line-end-track"></span>
+								<span class="line-end-stop"></span>
+							</div>
+							{#if activeFilterCount > 0}
+								<p class="empty-title">Sin ofertas para estos filtros</p>
+								<button type="button" class="empty-btn" onclick={clearFilters}>
+									Limpiar filtros
+								</button>
+							{:else if vistaClave === 'nuevas'}
+								<p class="empty-title">Fin de línea · Cola de nuevas al día</p>
+								{#if stats?.ultima_ejecucion}
+									<p class="empty-meta num" title={formatAbsoluteDate(stats.ultima_ejecucion)}>
+										Última búsqueda: {formatRelativeDate(stats.ultima_ejecucion)}
+									</p>
+								{/if}
+							{:else if vistaClave === 'filtradas'}
+								<p class="empty-title">Sin ofertas filtradas</p>
+							{:else}
+								<p class="empty-title">Sin ofertas en esta estación</p>
+							{/if}
 						</div>
+					{:else if listings.length > 0}
+						<ol class="cards">
+							{#each listings as listing, i (listing.id)}
+								<li
+									class="card-item"
+									animate:flip={{ duration: reduced ? 0 : 200 }}
+									in:fly={cardFlyParams(listing.id, i)}
+									out:fade={{ duration: reduced ? 0 : 120 }}
+								>
+									<JobCard
+										{listing}
+										showFilterReason={vistaClave === 'filtradas'}
+										busy={Boolean(busyIds[listing.id])}
+										onOpen={openDrawerFor}
+										onStatusChange={handleStatusChange}
+										onRescatar={handleRescatar}
+										onFocusCard={() => (focusedIndex = i)}
+										registerFocusTarget={(el) => registerCardTarget(listing.id, el)}
+									/>
+								</li>
+							{/each}
+						</ol>
+
+						{#if hasMore}
+							<div class="load-more-row">
+								<button
+									type="button"
+									class="load-more-btn"
+									aria-busy={loadingMore}
+									disabled={loadingMore}
+									onclick={loadMore}
+								>
+									{loadingMore ? 'Cargando...' : 'Cargar más'}
+								</button>
+							</div>
+						{/if}
 					{/if}
-				{/if}
+				{/snippet}
+
+				<div class="list-stage">
+					{#if reduced}
+						<div class="list-view">
+							{@render listPanel()}
+						</div>
+					{:else}
+						<Ssgoi config={ssgoiConfig}>
+							{#key vistaClave}
+								<div class="list-view" data-ssgoi-transition={`/${vistaClave}`}>
+									{@render listPanel()}
+								</div>
+							{/key}
+						</Ssgoi>
+					{/if}
+				</div>
 			</div>
 		</div>
 	</main>
@@ -1290,7 +1378,7 @@
 				<div
 					class="undo-strip"
 					data-status={pendingUndo.nextStatus}
-					in:fly={{ y: reduced ? 0 : 12, duration: reduced ? 0 : 180 }}
+					in:fly={{ y: reduced ? 0 : 12, duration: reduced ? 0 : 180, easing: expoOut }}
 					out:fade={{ duration: reduced ? 0 : 120 }}
 				>
 					<span class="undo-dot" aria-hidden="true"></span>
@@ -1856,6 +1944,20 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.75rem;
+	}
+
+	.list-stage {
+		position: relative;
+		z-index: 0;
+		min-width: 0;
+		overflow-x: clip;
+	}
+
+	.list-view {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		min-width: 0;
 	}
 
 	.estacion-filter {

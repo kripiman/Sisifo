@@ -268,6 +268,8 @@ Estado vacío: tramo de 4.5rem y anillo terminal en `--line-off`.
 ### Movimiento
 `--ease-out` `cubic-bezier(0.16, 1, 0.3, 1)`; duraciones 140 / 220 / 320ms. Carga: la franja escarlata se traza en 700ms. Búsqueda en curso: un tren escarlata recorre la franja (1.25s); con reduced-motion, pulso de opacidad. Lista: entrada de 8px escalonada 30ms en lotes de 8 y reordenamiento FLIP de 200ms. Con `prefers-reduced-motion: reduce` todo es instantáneo.
 
+Cambio de vista troncal con SSGOI (`@ssgoi/svelte`, `web/src/lib/ssgoi.ts`): la columna de avisos es un nodo con `key` y `data-ssgoi-transition` que se monta de nuevo solo cuando llegan los avisos de la vista elegida (filtros y orden no lo montan de nuevo). Orden `nuevas → en-viaje → cerradas → todas → filtradas`: en pantallas táctiles o de 600px o menos, `axis` horizontal (empuje de 8px con fundido); en escritorio, fundido amortiguado de unos 190ms. Tras "Buscar ahora", las ofertas que no estaban "llegan al andén": `fly` y 8px, 180ms, 40ms de desfase, hasta 8 escalonadas. La franja Deshacer entra con `fly` y 12px y sale con fundido. Con `prefers-reduced-motion: reduce` no se monta SSGOI y todo es instantáneo.
+
 ## Do's and Don'ts
 
 ### Do:
