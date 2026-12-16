@@ -12,13 +12,16 @@
 	} from './api.ts';
 	import { abrirExterno } from './externo.ts';
 	import {
+		empresaIdentificable,
 		formatAbsoluteDate,
 		formatDriverLicense,
 		formatLocation,
 		formatModality,
+		formatOrigin,
 		formatRelativeDate,
 		formatSalary,
 		formatSalaryRefClp,
+		formatSource,
 		formatYears,
 		hasSalary,
 		normalizarEmpresa,
@@ -87,17 +90,24 @@
 	const salaryRef = $derived(oferta ? formatSalaryRefClp(oferta) : null);
 	const locationText = $derived(oferta ? formatLocation(oferta.city, oferta.region) : null);
 	const modalityText = $derived(oferta ? formatModality(oferta.modality) : null);
+	const sameLocationModality = $derived(
+		Boolean(
+			locationText &&
+				modalityText &&
+				normalizarEmpresa(locationText) === normalizarEmpresa(modalityText)
+		)
+	);
 	const lugarModalidad = $derived.by(() => {
 		if (locationText && modalityText) {
-			if (locationText.toLowerCase() === modalityText.toLowerCase()) return modalityText;
+			if (sameLocationModality) return modalityText;
 			return `${locationText}, ${modalityText.toLowerCase()}`;
 		}
 		return locationText ?? modalityText;
 	});
 	const lugarModalidadLabel = $derived(
-		locationText && modalityText && locationText.toLowerCase() !== modalityText.toLowerCase()
+		locationText && modalityText && !sameLocationModality
 			? 'Lugar y modalidad'
-			: locationText
+			: locationText && !sameLocationModality
 				? 'Lugar'
 				: 'Modalidad'
 	);
@@ -136,9 +146,7 @@
 				oferta?.carta
 		)
 	);
-	const empresaListable = $derived(
-		oferta?.company ? !['', 'confidencial'].includes(normalizarEmpresa(oferta.company)) : false
-	);
+	const empresaListable = $derived(empresaIdentificable(oferta?.company));
 
 	function finishClose(): void {
 		if (closeTimer) {
@@ -559,7 +567,7 @@
 											{previa.title}
 										</button>
 										<span class="aviso-meta">
-											{STATUS_LABELS[previa.status] ?? previa.status}, {previa.source},
+											{STATUS_LABELS[previa.status] ?? previa.status}, {formatSource(previa.source)},
 											<span class="num">{formatAbsoluteDate(previa.applied_at)}</span>
 										</span>
 									</li>
@@ -591,7 +599,7 @@
 									<li class="transfer-stop">
 										<span class="transfer-node" aria-hidden="true"></span>
 										<div class="transfer-info">
-											<span class="transfer-source">{other.source}</span>
+											<span class="transfer-source">{formatSource(other.source)}</span>
 											<a
 												class="transfer-link"
 												href={other.url}
@@ -670,12 +678,12 @@
 							<div>
 								<dt>Fuente</dt>
 								<dd>
-									{oferta.source}{oferta.is_original ? ' (original)' : ''}
+									{formatSource(oferta.source)}{oferta.is_original ? ' (original)' : ''}
 								</dd>
 							</div>
 							<div>
 								<dt>Origen</dt>
-								<dd>{oferta.origin}</dd>
+								<dd>{formatOrigin(oferta.origin)}</dd>
 							</div>
 							{#if oferta.posted_at}
 								<div>
@@ -860,6 +868,7 @@
 		line-height: 1.2;
 		font-weight: 750;
 		color: var(--text);
+		overflow-wrap: break-word;
 	}
 
 	.sheet-sub {

@@ -147,6 +147,79 @@ export function normalizarEmpresa(nombre: string): string {
 		.replace(/\s+/g, ' ');
 }
 
+const EMPRESAS_NO_IDENTIFICABLES = new Set(['', 'confidencial', 'empresa confidencial']);
+const PREFIJOS_NO_IDENTIFICABLES = [
+	'importante empresa',
+	'empresa del sector',
+	'empresa lider'
+];
+
+export function empresaIdentificable(company: string | null | undefined): boolean {
+	if (!company) return false;
+	const norm = normalizarEmpresa(company);
+	if (EMPRESAS_NO_IDENTIFICABLES.has(norm)) return false;
+	return !PREFIJOS_NO_IDENTIFICABLES.some((prefijo) => norm.startsWith(prefijo));
+}
+
+const PRESENTATION_LABELS: Record<string, string> = {
+	linkedinjobs: 'LinkedIn',
+	getonboard: 'Get on Board',
+	chiletrabajos: 'Chiletrabajos',
+	computrabajo: 'Computrabajo',
+	trabajandocl: 'Trabajando.cl',
+	empleospublicos: 'Empleos Públicos',
+	laborum: 'Laborum',
+	bne: 'BNE',
+	ucn: 'Bolsa UCN',
+	career: 'Página de empresa',
+	indeed: 'Indeed',
+	'agente-claude': 'Agente Claude',
+	'agente-agy': 'Agente agy',
+	manual: 'Manual',
+	timer: 'Automática'
+};
+
+function formatAtsHost(host: string): string | null {
+	const parts = host
+		.trim()
+		.toLowerCase()
+		.split('.')
+		.filter(Boolean);
+	const sub = parts[0] === 'www' ? parts[1] : parts[0];
+	if (!sub) return null;
+
+	let provider: string | null = null;
+	if (host.includes('teamtailor')) provider = 'Teamtailor';
+	else if (host.includes('workday')) provider = 'Workday';
+	else if (host.includes('hiringroom')) provider = 'HiringRoom';
+	if (!provider) return null;
+
+	const company = sub
+		.split(/[-_]+/)
+		.filter(Boolean)
+		.map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+		.join(' ');
+	return company ? `${company} (${provider})` : null;
+}
+
+export function formatSource(raw: string): string {
+	const trimmed = raw.trim();
+	if (!trimmed) return raw;
+	const key = trimmed.toLowerCase();
+	const known = PRESENTATION_LABELS[key];
+	if (known) return known;
+	if (key.startsWith('ats:')) {
+		return formatAtsHost(key.slice(4)) ?? raw;
+	}
+	return raw;
+}
+
+export function formatOrigin(raw: string): string {
+	const trimmed = raw.trim();
+	if (!trimmed) return raw;
+	return PRESENTATION_LABELS[trimmed.toLowerCase()] ?? raw;
+}
+
 export function isoALocalInput(iso: string | null | undefined): string {
 	if (!iso) return '';
 	const ms = Date.parse(iso);

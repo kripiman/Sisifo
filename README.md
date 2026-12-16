@@ -124,7 +124,7 @@ El filtro evalúa las reglas en este orden y guarda el primer motivo que aplica:
 - `empresa en lista negra`: la empresa (comparada sin acentos ni mayúsculas) está en la lista negra.
 - `excluye: <palabra>`: el título o la descripción contiene una entrada de `EXCLUDE_KEYWORDS`.
 - `licencia de conducir excluyente`: se detectó licencia clase B como requisito excluyente y `EXCLUDE_DRIVER_LICENSE=true`.
-- `experiencia: <N> anos`: los años mínimos de experiencia detectados superan `MAX_YEARS_EXPERIENCE`.
+- `experiencia: <N> años`: los años mínimos de experiencia detectados superan `MAX_YEARS_EXPERIENCE`.
 - `fuera de zona: <ubicacion>`: la ciudad o región informada no coincide con ninguna ubicación de los perfiles ni aplica `remoto`.
 - `sin palabras clave`: `INCLUDE_KEYWORDS` tiene valores y ninguno aparece como palabra completa en título o descripción.
 
@@ -236,7 +236,7 @@ Cada oferta guarda cuatro datos tuyos: `cv_version` (versión del CV enviada), `
 
 El cuerpo es completo y reemplaza los cuatro valores (`null` o texto vacío los borra). Los textos se recortan y admiten hasta 200 caracteres. `entrevista_at` acepta RFC 3339, `AAAA-MM-DDTHH:MM` (hora local) o `AAAA-MM-DD` (00:00 local) y se guarda en RFC 3339 con el offset local; una hora que no existe por cambio de horario se rechaza. Responde `204`; `400` si algo no valida y `404` si la oferta no existe. Una búsqueda nueva o `radar refiltrar` no tocan estos datos. El buscador de texto también mira las notas y el contacto.
 
-Cada oferta lleva `postulaste_empresa`: es `true` si otra oferta de la misma empresa (sin acentos ni mayúsculas; vacía o `Confidencial` nunca cuenta) ya tiene `applied_at`. `GET /api/listings/{id}` agrega `postulaciones_empresa` (`id`, `title`, `source`, `status`, `applied_at` de esas otras ofertas).
+Cada oferta lleva `postulaste_empresa`: es `true` si otra oferta de la misma empresa (sin acentos ni mayúsculas; vacía, `Confidencial` o un nombre de relleno como `Importante empresa del sector` nunca cuenta) ya tiene `applied_at`. `GET /api/listings/{id}` agrega `postulaciones_empresa` (`id`, `title`, `source`, `status`, `applied_at` de esas otras ofertas).
 
 ### Pendientes y recordatorios
 
@@ -276,7 +276,7 @@ No se cierra por `last_seen`: varias fuentes solo listan las primeras páginas o
 La lista negra descarta ofertas de una empresa y la blanca les suma 20 puntos. Se administran en la interfaz o por API:
 
 - `GET /api/empresas`: `[{"nombre_norm", "nombre", "lista"}]`.
-- `POST /api/empresas` con `{"nombre": "...", "lista": "negra"|"blanca"}`: crea o cambia de lista (clave: nombre normalizado). `400` si el nombre es vacío o `Confidencial`, o la lista no existe.
+- `POST /api/empresas` con `{"nombre": "...", "lista": "negra"|"blanca"}`: crea o cambia de lista (clave: nombre normalizado). `400` si el nombre es vacío, `Confidencial` o de relleno (`Importante empresa…`, `Empresa del sector…`, `Empresa líder…`), o la lista no existe.
 - `DELETE /api/empresas/{nombre_norm}`: la quita (`nombre_norm` va codificado en la URL); `404` si no existe.
 
 Tras cada alta o baja el servidor re-filtra la base, salvo que haya una búsqueda corriendo (esa búsqueda re-filtra al terminar). La lista negra solo afecta a ofertas en estado `nueva`.

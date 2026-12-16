@@ -40,6 +40,17 @@
 	type EstacionViaje = '' | 'vista' | 'postulada' | 'entrevista' | 'oferta';
 	type ColorScheme = 'light' | 'dark';
 
+	interface PendingUndo {
+		id: number;
+		previousStatus: ListingStatus;
+		nextStatus: ListingStatus;
+		listing: Listing;
+		index: number;
+		tab: TabId;
+		estacion: EstacionViaje;
+		reloaded: boolean;
+	}
+
 	const PAGE = 50;
 
 	const TABS: readonly { id: TabId; label: string; code: string; branch?: boolean }[] = [
@@ -159,6 +170,9 @@
 	let running = $state(false);
 	let runMessage = $state('');
 	let busyIds = $state<Record<number, boolean>>({});
+	let pendingUndo = $state<PendingUndo | null>(null);
+	let undoing = $state(false);
+	let undoTimer: ReturnType<typeof setTimeout> | null = null;
 
 	let openListingId = $state<number | null>(null);
 	let openPreview = $state<Listing | null>(null);
@@ -382,6 +396,7 @@
 			window.removeEventListener('storage', handleStorage);
 			listController?.abort();
 			if (debounceTimer) clearTimeout(debounceTimer);
+			if (undoTimer) clearTimeout(undoTimer);
 		};
 	});
 
@@ -392,6 +407,7 @@
 
 	function selectTab(tab: TabId, idx: number): void {
 		if (activeTab === tab) return;
+		clearUndo();
 		activeTab = tab;
 		activeEstacion = '';
 		focusedIndex = -1;
@@ -403,6 +419,7 @@
 
 	function selectEstacion(estacion: EstacionViaje): void {
 		if (activeEstacion === estacion) return;
+		clearUndo();
 		activeEstacion = estacion;
 		focusedIndex = -1;
 		syncUrl(activeTab, estacion, filters);
@@ -440,6 +457,10 @@
 		}
 	}
 
+	function handleSortChange(sort: SortOption): void {
+		handleFiltersChange({ ...filters, sort }, false);
+	}
+
 	function clearFilters(): void {
 		handleFiltersChange(
 			{
@@ -449,7 +470,7 @@
 				modality: '',
 				with_salary: false,
 				min_salary_clp: '',
-				sort: 'recientes'
+				sort: filters.sort
 			},
 			false
 		);
@@ -529,8 +550,68 @@
 		}
 	}
 
+	function clearUndo(): void {
+		if (undoTimer) {
+			clearTimeout(undoTimer);
+			undoTimer = null;
+		}
+		pendingUndo = null;
+	}
+
+	function scheduleUndo(entry: PendingUndo): void {
+		if (undoTimer) clearTimeout(undoTimer);
+		pendingUndo = entry;
+		undoTimer = setTimeout(() => {
+			undoTimer = null;
+			pendingUndo = null;
+		}, 5000);
+	}
+
+	async function handleUndo(): Promise<void> {
+		const entry = pendingUndo;
+		if (!entry || undoing) return;
+		undoing = true;
+		if (undoTimer) {
+			clearTimeout(undoTimer);
+			undoTimer = null;
+		}
+		errorMessage = null;
+		try {
+			await updateListingStatus(entry.id, entry.previousStatus);
+			pendingUndo = null;
+			if (
+				!entry.reloaded &&
+				entry.tab === activeTab &&
+				entry.estacion === activeEstacion &&
+				matchesCurrentTab(entry.previousStatus) &&
+				!listings.some((item) => item.id === entry.id)
+			) {
+				const restored: Listing = { ...entry.listing, status: entry.previousStatus };
+				const nextList = [...listings];
+				const insertAt = Math.max(0, Math.min(entry.index, nextList.length));
+				nextList.splice(insertAt, 0, restored);
+				listings = nextList;
+				void focusCardAt(insertAt);
+			} else {
+				await loadListings();
+			}
+			refreshStats();
+		} catch (err: unknown) {
+			errorMessage = err instanceof Error ? err.message : 'No se pudo deshacer el cambio';
+			pendingUndo = null;
+		} finally {
+			undoing = false;
+		}
+	}
+
 	async function handleStatusChange(listing: Listing, nextStatus: ListingStatus): Promise<void> {
 		if (listing.status === nextStatus) return;
+		const previousStatus = listing.status;
+		const prevIndex = listings.findIndex((item) => item.id === listing.id);
+		const removesCard = prevIndex !== -1 && !matchesCurrentTab(nextStatus);
+		const snapTab = activeTab;
+		const snapEstacion = activeEstacion;
+
 		busyIds = { ...busyIds, [listing.id]: true };
 		errorMessage = null;
 		try {
@@ -539,6 +620,18 @@
 			applyLocalStatus(listing.id, nextStatus);
 			if (recargar) void loadListings();
 			refreshStats();
+			if (removesCard) {
+				scheduleUndo({
+					id: listing.id,
+					previousStatus,
+					nextStatus,
+					listing,
+					index: prevIndex,
+					tab: snapTab,
+					estacion: snapEstacion,
+					reloaded: recargar
+				});
+			}
 		} catch (err: unknown) {
 			errorMessage = err instanceof Error ? err.message : 'No se pudo actualizar el estado';
 		} finally {
@@ -650,6 +743,12 @@
 		if (openListingId !== null) return;
 		if (isEditableTarget(event.target)) return;
 
+		if (event.key === 'u' && pendingUndo) {
+			event.preventDefault();
+			void handleUndo();
+			return;
+		}
+
 		if (event.key === '/') {
 			event.preventDefault();
 			focusSearchTick += 1;
@@ -730,6 +829,15 @@
 				return stats.ofertas;
 		}
 	}
+
+	const activeFilterCount = $derived(
+		(filters.text.trim() ? 1 : 0) +
+			(filters.source ? 1 : 0) +
+			(filters.location.trim() ? 1 : 0) +
+			(filters.modality ? 1 : 0) +
+			(filters.with_salary ? 1 : 0) +
+			(filters.min_salary_clp ? 1 : 0)
+	);
 
 	const showAdvanceShortcuts = $derived(
 		activeTab !== 'filtradas' &&
@@ -980,6 +1088,33 @@
 								{formatNumber(listings.length)} {listings.length === 1 ? 'oferta' : 'ofertas'}
 							{/if}
 						</span>
+						<div class="sort-control">
+							<label for="list-sort">Ordenar por</label>
+							<div class="sort-select-wrap">
+								<select
+									id="list-sort"
+									value={filters.sort}
+									onchange={(e) => handleSortChange(e.currentTarget.value as SortOption)}
+								>
+									<option value="recientes">Recientes</option>
+									<option value="sueldo">Sueldo</option>
+									<option value="publicacion">Publicación</option>
+									<option value="prioridad">Prioridad</option>
+								</select>
+								<svg
+									class="sort-chevron"
+									viewBox="0 0 16 16"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.5"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+								>
+									<path d="m4 6 4 4 4-4" />
+								</svg>
+							</div>
+						</div>
 						<a class="export-link" href="/api/exportar.csv" download>Exportar CSV</a>
 					</div>
 					{#if listings.length > 0}
@@ -1004,12 +1139,25 @@
 					<div class="empty-state">
 						<div class="line-end" aria-hidden="true">
 							<span class="line-end-track"></span>
-							<span class="line-end-ring"></span>
+							<span class="line-end-stop"></span>
 						</div>
-						<p>No hay ofertas con estos filtros.</p>
-						<button type="button" class="empty-btn" onclick={clearFilters}>
-							Limpiar filtros
-						</button>
+						{#if activeFilterCount > 0}
+							<p class="empty-title">Sin ofertas para estos filtros</p>
+							<button type="button" class="empty-btn" onclick={clearFilters}>
+								Limpiar filtros
+							</button>
+						{:else if activeTab === 'nuevas'}
+							<p class="empty-title">Fin de línea · Cola de nuevas al día</p>
+							{#if stats?.ultima_ejecucion}
+								<p class="empty-meta num" title={formatAbsoluteDate(stats.ultima_ejecucion)}>
+									Última búsqueda: {formatRelativeDate(stats.ultima_ejecucion)}
+								</p>
+							{/if}
+						{:else if activeTab === 'filtradas'}
+							<p class="empty-title">Sin ofertas filtradas</p>
+						{:else}
+							<p class="empty-title">Sin ofertas en esta estación</p>
+						{/if}
 					</div>
 				{:else}
 					<ol class="cards">
@@ -1056,6 +1204,30 @@
 			</div>
 		</div>
 	</main>
+	<div class="undo-region" role="status" aria-live="polite" aria-atomic="true">
+		{#if pendingUndo}
+			<div
+				class="undo-strip"
+				data-status={pendingUndo.nextStatus}
+				in:fly={{ y: reduced ? 0 : 12, duration: reduced ? 0 : 180 }}
+				out:fade={{ duration: reduced ? 0 : 120 }}
+			>
+				<span class="undo-dot" aria-hidden="true"></span>
+				<span class="undo-text">Movida a {STATUS_LABELS[pendingUndo.nextStatus]}</span>
+				<span class="undo-sep" aria-hidden="true">·</span>
+				<button
+					type="button"
+					class="undo-btn"
+					disabled={undoing}
+					aria-busy={undoing}
+					onclick={() => void handleUndo()}
+				>
+					{undoing ? 'Deshaciendo...' : 'Deshacer'}
+				</button>
+				<kbd class="undo-kbd" aria-hidden="true">u</kbd>
+			</div>
+		{/if}
+	</div>
 	<SubirArriba {cima} />
 </div>
 
@@ -1203,7 +1375,7 @@
 
 	.brand {
 		margin: 0;
-		font-size: 1.35rem;
+		font-size: 1.6rem;
 		font-weight: 750;
 		line-height: 1.15;
 		letter-spacing: -0.02em;
@@ -1319,7 +1491,8 @@
 		.estacion-pill:active,
 		.dismiss-btn:active,
 		.empty-btn:active,
-		.load-more-btn:active:not(:disabled) {
+		.load-more-btn:active:not(:disabled),
+		.undo-btn:active:not(:disabled) {
 			scale: 0.97;
 		}
 	}
@@ -1445,23 +1618,32 @@
 
 	.tab[data-tab='nuevas'] {
 		--tab-line: var(--line-nueva);
+		--tab-badge-bg: var(--badge-nueva-bg);
+		--tab-badge-fg: var(--badge-nueva-fg);
 	}
 
 	.tab[data-tab='en-viaje'] {
 		--tab-line: var(--line-postulada);
+		--tab-badge-bg: var(--badge-postulada-bg);
+		--tab-badge-fg: var(--badge-postulada-fg);
 	}
 
 	.tab[data-tab='cerradas'] {
 		--tab-line: var(--line-cerrada);
+		--tab-badge-bg: var(--badge-cerrada-bg);
+		--tab-badge-fg: var(--badge-cerrada-fg);
 	}
 
 	.tab[data-tab='todas'] {
 		--tab-line: var(--text-muted);
+		--tab-badge-bg: var(--badge-todas-bg);
+		--tab-badge-fg: var(--badge-todas-fg);
 	}
 
 	.tab[data-tab='filtradas'] {
 		--tab-line: var(--line-descartada);
-		--tab-badge-fg: var(--text);
+		--tab-badge-bg: var(--badge-descartada-bg);
+		--tab-badge-fg: var(--badge-descartada-fg);
 	}
 
 	.tab:hover {
@@ -1495,8 +1677,8 @@
 		border-radius: 50%;
 		display: inline-grid;
 		place-items: center;
-		background: var(--tab-line);
-		color: var(--tab-badge-fg, var(--bg));
+		background: var(--tab-badge-bg);
+		color: var(--tab-badge-fg);
 		font-size: 0.72rem;
 		font-weight: 800;
 		line-height: 1;
@@ -1668,6 +1850,61 @@
 		color: var(--text-muted);
 	}
 
+	.sort-control {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+	}
+
+	.sort-control label {
+		font-size: var(--text-xs);
+		font-weight: 600;
+		color: var(--text-muted);
+		white-space: nowrap;
+	}
+
+	.sort-select-wrap {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+	}
+
+	.sort-control select {
+		appearance: none;
+		min-block-size: 2rem;
+		padding: 0.25rem 1.85rem 0.25rem 0.65rem;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		font-size: var(--text-xs);
+		font-weight: 600;
+		color: var(--text);
+		cursor: pointer;
+		transition: border-color var(--dur-1) ease;
+	}
+
+	.sort-control select:hover {
+		border-color: var(--border-strong);
+	}
+
+	.sort-control select:focus {
+		border-color: var(--accent);
+	}
+
+	.sort-control select option {
+		background: var(--surface);
+		color: var(--text);
+	}
+
+	.sort-chevron {
+		position: absolute;
+		inset-inline-end: 0.5rem;
+		width: 0.9rem;
+		height: 0.9rem;
+		color: var(--text-muted);
+		pointer-events: none;
+	}
+
 	.export-link {
 		display: inline-flex;
 		align-items: center;
@@ -1753,24 +1990,27 @@
 
 	.line-end-track {
 		inline-size: 4.5rem;
-		block-size: 4px;
+		block-size: 5px;
 		background: var(--line-off);
-		border-radius: var(--radius-pill) 0 0 var(--radius-pill);
 	}
 
-	.line-end-ring {
-		inline-size: 1rem;
-		block-size: 1rem;
-		border-radius: 50%;
-		border: 3px solid var(--line-off);
-		background: var(--surface);
-		margin-inline-start: -2px;
+	.line-end-stop {
+		inline-size: 4px;
+		block-size: 1.125rem;
+		background: var(--line-off);
 	}
 
-	.empty-state p {
+	.empty-title {
 		margin: 0;
-		color: var(--text-muted);
+		color: var(--text);
 		font-size: var(--text-md);
+		font-weight: 600;
+	}
+
+	.empty-meta {
+		margin: -0.5rem 0 0;
+		color: var(--text-muted);
+		font-size: var(--text-xs);
 	}
 
 	.empty-btn {
@@ -1822,13 +2062,117 @@
 		cursor: wait;
 	}
 
+	.undo-region {
+		position: fixed;
+		inset-block-end: max(1.25rem, env(safe-area-inset-bottom, 0px));
+		inset-inline: 1rem;
+		z-index: 8;
+		display: flex;
+		justify-content: center;
+		pointer-events: none;
+	}
+
+	.undo-strip {
+		--undo-line: var(--line-nueva);
+		pointer-events: auto;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.55rem;
+		max-inline-size: min(26rem, 100%);
+		padding: 0.45rem 0.65rem 0.45rem 0.9rem;
+		background: var(--surface);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius);
+		color: var(--text);
+		font-size: var(--text-sm);
+	}
+
+	.undo-strip[data-status='vista'] {
+		--undo-line: var(--line-vista);
+	}
+	.undo-strip[data-status='postulada'] {
+		--undo-line: var(--line-postulada);
+	}
+	.undo-strip[data-status='entrevista'] {
+		--undo-line: var(--line-entrevista);
+	}
+	.undo-strip[data-status='oferta'] {
+		--undo-line: var(--line-oferta);
+	}
+	.undo-strip[data-status='aceptada'] {
+		--undo-line: var(--line-aceptada);
+	}
+	.undo-strip[data-status='descartada'] {
+		--undo-line: var(--line-descartada);
+	}
+	.undo-strip[data-status='rechazada'] {
+		--undo-line: var(--line-rechazada);
+	}
+	.undo-strip[data-status='cerrada'] {
+		--undo-line: var(--line-cerrada);
+	}
+
+	.undo-dot {
+		inline-size: 0.55rem;
+		block-size: 0.55rem;
+		border-radius: 50%;
+		background: var(--undo-line);
+		flex: none;
+	}
+
+	.undo-text {
+		font-weight: 600;
+		white-space: nowrap;
+	}
+
+	.undo-sep {
+		color: var(--text-muted);
+	}
+
+	.undo-btn {
+		padding: 0.3rem 0.85rem;
+		background: var(--surface-subtle);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-pill);
+		color: var(--text);
+		font-size: var(--text-xs);
+		font-weight: 700;
+		cursor: pointer;
+		white-space: nowrap;
+		transition:
+			border-color var(--dur-1) ease,
+			background-color var(--dur-1) ease;
+	}
+
+	.undo-btn:hover:not(:disabled) {
+		border-color: var(--text);
+		background: var(--bg);
+	}
+
+	.undo-btn:disabled {
+		opacity: 0.55;
+		cursor: wait;
+	}
+
+	.undo-kbd {
+		font-family: var(--font-sans);
+		font-size: 0.72rem;
+		line-height: 1;
+		padding: 0.22rem 0.4rem;
+		background: var(--surface-subtle);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		color: var(--text-muted);
+	}
+
 	@media (max-width: 899px) {
 		.columns {
 			grid-template-columns: minmax(0, 1fr);
 			gap: 1.25rem;
 		}
 
-		.shortcuts-hint {
+		.shortcuts-hint,
+		.undo-kbd {
 			display: none;
 		}
 	}
@@ -1882,12 +2226,18 @@
 		.toggle-bar,
 		.run-btn,
 		.export-link,
+		.sort-control select,
 		.estacion-pill,
 		.tab,
 		.dismiss-btn,
 		.empty-btn,
-		.load-more-btn {
+		.load-more-btn,
+		.undo-btn {
 			min-block-size: 2.75rem;
+		}
+
+		.undo-kbd {
+			display: none;
 		}
 
 		.theme-btn {

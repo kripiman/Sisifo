@@ -389,7 +389,7 @@
 				{#if trabajo.tipo === 'desarrollar' && trabajo.estado !== 'corriendo'}
 					{#if trabajo.estado === 'ok' && trabajo.resumen}
 						<p class="result-summary">
-							<span class="status-dot dot-ok" aria-hidden="true"></span>
+							<span class="status-dot dot-neutral" aria-hidden="true"></span>
 							<span>{trabajo.resumen}</span>
 						</p>
 					{/if}
@@ -782,8 +782,12 @@
 		background: var(--line-nueva);
 	}
 
+	.dot-neutral {
+		background: var(--text);
+	}
+
 	.dot-error {
-		background: var(--scarlet);
+		background: var(--risk-fg);
 	}
 
 	.dot-muted {

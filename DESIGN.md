@@ -39,19 +39,19 @@ colors:
 typography:
   headline:
     fontFamily: "Overpass Variable, Overpass, system-ui, sans-serif"
-    fontSize: "1.5rem"
+    fontSize: "1.6875rem"
     fontWeight: 750
     lineHeight: 1.2
   brand:
     fontFamily: "Overpass Variable, Overpass, system-ui, sans-serif"
-    fontSize: "1.35rem"
+    fontSize: "1.6rem"
     fontWeight: 750
     lineHeight: 1.15
     letterSpacing: "-0.02em"
   title:
     fontFamily: "Overpass Variable, Overpass, system-ui, sans-serif"
-    fontSize: "1.1875rem"
-    fontWeight: 700
+    fontSize: "1.3125rem"
+    fontWeight: 750
     lineHeight: 1.25
     fontFeature: "'tnum'"
   body:
@@ -190,9 +190,9 @@ Cada estado además tiene trío `bg / border / fg` suave (`--nueva-*`, `--postul
 **Character:** Sans de señalética vial, legible a tamaño chico, con cifras tabulares globales (`font-variant-numeric: tabular-nums` en `body`).
 
 ### Hierarchy
-- **Headline** (750, 1.5rem, 1.2): título del aviso en el drawer.
+- **Headline** (750, 1.6875rem, 1.2): título del aviso en el drawer (andén).
 - **Brand** (750, 1.35rem, 1.15, -0.02em): marca en la barra.
-- **Title** (700, 1.1875rem, 1.25): título del aviso en tarjeta y sueldo alineado a la derecha.
+- **Title** (750, 1.3125rem, 1.25): título del aviso en tarjeta y sueldo alineado a la derecha. Cada nivel sube al menos 1.25× sobre el anterior (cuerpo 15px → title → marca 1.6rem → headline).
 - **Stat** (700, 1.15rem, 1.2): cifras de contadores por línea.
 - **Body** (400, 15px, 1.5): texto base.
 - **Body-sm** (500–700, 0.875rem): pestañas, inputs, botones, meta de tarjeta.
@@ -250,7 +250,7 @@ Tres radios: 6px para inputs, kbd y avisos internos; 10px para tarjetas, caja de
 - **Disabled:** opacidad 0.55.
 
 ### Navigation
-- **Pestañas:** cuatro vistas troncales y un ramal. Píldoras `text-sm` 600 con insignia circular de 20px en la tinta de su línea (N Nuevas, P En viaje, C Cerradas, T Todas; tras un filete de 1px, D Filtradas) y cifra. Activa: fondo `surface`. Indicador de 3px en la tinta de la pestaña activa que se desliza por anchor positioning; fallback subrayado fijo.
+- **Pestañas:** cuatro vistas troncales y un ramal. Píldoras `text-sm` 600 con insignia circular de 20px con par fondo/letra propio por línea (`--badge-<linea>-bg` / `--badge-<linea>-fg`, ≥4.5:1 en ambos temas) (N Nuevas, P En viaje, C Cerradas, T Todas; tras un filete de 1px, D Filtradas) y cifra. Activa: fondo `surface`. Indicador de 3px en la tinta de la pestaña activa que se desliza por anchor positioning; fallback subrayado fijo.
 - **Contadores de barra:** punto de 0.5rem en la tinta de línea, cifra 700 y etiqueta `text-xs`. "Respuesta" (porcentaje entero de postuladas que obtuvieron respuesta) va sin punto porque no es un estado.
 - **En viaje y Cerradas:** En viaje agrupa vista, postulada, entrevista, oferta y aceptada, con un filtro por estación en píldoras (Todas · Vista · Postulada · Entrevista · Oferta, que incluye aceptada). Cerradas agrupa rechazada, cerrada y descartada.
 - **Apartadero (Filtradas):** la línea de estaciones va discontinua en `--line-descartada`, sin estación encendida, con tope vertical y la leyenda "Apartada por filtro"; la acción es la píldora "Incorporar a Nuevas".
@@ -259,7 +259,7 @@ Tres radios: 6px para inputs, kbd y avisos internos; 10px para tarjetas, caja de
 Resumen compacto en la barra superior, junto al aviso de fuentes: "3 sin respuesta · 1 entrevista mañana · 2 por cerrar", desplegable con `details`. Fondo `surface-subtle` con borde, sin tinta de estado. Dentro, listas por urgencia (sin respuesta, entrevistas, por cerrar, sin ver en el portal); cada ítem es un botón que abre la oferta en el drawer. Sin pendientes no se renderiza.
 
 ### Línea de estaciones (firma)
-Control de estado de cada oferta. Seis anillos de 0.875rem (1.125rem en el drawer) con borde de 3px sobre una vía de 5px. La vía apagada es `--line-off`; la tinta (`--tinta`) del estado actual pinta los tramos recorridos con `scaleX` 320ms y retardo de 70ms por tramo. Anillo pasado: borde en tinta. Anillo actual: relleno `text`, halo `surface`, `scale: 1.25`. Anillo siguiente: borde con 55% de tinta, y en hover el tramo se previsualiza al 40%. Fuera de línea (descartada, rechazada, cerrada): tinta propia, vía discontinua (6px / 4px), anillos apagados y una marca de texto "Fin del recorrido: <estado>" con un tope de 4px en la tinta. Los botones de salida son píldoras a la derecha: en la tarjeta solo "Descartar"; en el drawer "Descartar", "Rechazada" y "Cerrada" en su propia fila bajo la línea. Bajo 480px los botones bajan a su propia fila. Cuando la línea mide menos de 28rem (contenedor, no viewport) los nombres se abrevian (Postul., Entrev., Acept.) y el nombre completo queda en `aria-label` y `title`.
+Control de estado de cada oferta. Seis anillos de 0.875rem (1.125rem en el drawer) con borde de 3px sobre una vía de 5px. La vía apagada es `--line-off`; la tinta (`--tinta`) del estado actual pinta los tramos recorridos con `scaleX` 320ms y retardo de 70ms por tramo. Anillo pasado: borde en tinta. Anillo actual: relleno `text`, halo `surface`, `scale: 1.25`. Anillo siguiente: borde con 55% de tinta, y en hover el tramo se previsualiza al 40%. Fuera de línea (descartada, rechazada, cerrada): tinta propia, vía discontinua (6px / 4px), anillos apagados y una marca de texto "Fin del recorrido: <estado>" con un tope de 4px en la tinta. Los botones de salida son píldoras a la derecha: en la tarjeta solo "Descartar"; en el drawer "Descartar", "Rechazada" y "Cerrada" en su propia fila bajo la línea. Bajo 480px los botones bajan a su propia fila. Cuando la línea mide menos de 28rem (contenedor, no viewport) los nombres se abrevian (Postul., Entrev., Acept.) y el nombre completo queda en `aria-label` y `title`. Bajo 26rem la tarjeta muestra solo el tramo relevante (estación actual, siguiente y Postulada) más "Más", que abre el drawer con la línea completa. Teclado: una sola parada de Tab por línea (roving tabindex) y flechas para moverse entre estaciones. Un cambio que saca la oferta de la vista deja 5s una franja "Movida a <estación> · Deshacer" (tecla `u`).
 
 ### Transbordos
 Otras fuentes de la misma oferta en el drawer: nodos de 14px con borde de 3px en `text` sobre una vía vertical de 3px `border-strong`.
