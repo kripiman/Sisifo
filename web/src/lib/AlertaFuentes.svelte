@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { AlertaFuente } from './api.ts';
+	import { formatSource } from './format.ts';
 
 	interface Props {
 		alertas: AlertaFuente[];
@@ -7,25 +8,37 @@
 
 	let { alertas }: Props = $props();
 
-	const corridas = $derived(Math.min(...alertas.map((a) => a.corridas)));
+	const corridas = $derived(alertas.length > 0 ? Math.min(...alertas.map((a) => a.corridas)) : 0);
+	const tieneError = $derived(alertas.some((a) => Boolean(a.ultimo_error?.trim())));
 </script>
 
 {#if alertas.length > 0}
-	<div class="aviso" role="status">
+	<div class="aviso" class:con-error={tieneError} role="status">
 		<details>
 			<summary>
 				<span class="via" aria-hidden="true"></span>
 				<span class="titulo">
 					Sin ofertas en {corridas}
 					{corridas === 1 ? 'corrida' : 'corridas'}:
-					<strong>{alertas.map((a) => a.fuente).join(', ')}</strong>
+					<strong>{alertas.map((a) => formatSource(a.fuente)).join(', ')}</strong>
 				</span>
-				<span class="ver">Ver detalle</span>
+				<svg
+					class="chevron"
+					viewBox="0 0 16 16"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.5"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="m4 6 4 4 4-4" />
+				</svg>
 			</summary>
 			<ul>
 				{#each alertas as alerta (alerta.fuente)}
 					<li>
-						<span class="fuente">{alerta.fuente}</span>
+						<span class="fuente">{formatSource(alerta.fuente)}</span>
 						<span class="num seguidas">{alerta.corridas} seguidas</span>
 						<span class="motivo">{alerta.ultimo_error ?? 'Sin error, 0 ofertas'}</span>
 					</li>
@@ -37,32 +50,53 @@
 
 <style>
 	.aviso {
-		background: var(--entrevista-bg);
-		border: 1px solid var(--entrevista-border);
+		background: var(--surface-subtle);
+		border: 1px solid var(--border-strong);
 		border-radius: var(--radius);
-		color: var(--entrevista-fg);
+		color: var(--text);
 		font-size: var(--text-sm);
+	}
+
+	.aviso.con-error {
+		background: var(--risk-bg);
+		border-color: var(--risk-border);
+		color: var(--risk-fg);
 	}
 
 	summary {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.25rem 0.75rem;
+		justify-content: space-between;
+		gap: 0.75rem;
 		padding: 0.5rem 0.9rem;
 		border-radius: var(--radius);
 		cursor: pointer;
+		user-select: none;
 		list-style: none;
+		transition: background-color var(--dur-1) ease;
 	}
 
 	summary::-webkit-details-marker {
 		display: none;
 	}
 
+	summary:hover {
+		background: color-mix(in oklch, currentColor 5%, transparent);
+	}
+
+	details[open] summary {
+		border-end-start-radius: 0;
+		border-end-end-radius: 0;
+	}
+
 	.via {
 		flex: none;
 		inline-size: 1.5rem;
-		border-block-start: 3px dashed currentColor;
+		border-block-start: 3px dashed var(--border-strong);
+	}
+
+	.con-error .via {
+		border-block-start-color: currentColor;
 	}
 
 	.titulo {
@@ -71,15 +105,25 @@
 		overflow-wrap: anywhere;
 	}
 
-	.ver {
-		font-size: var(--text-xs);
-		font-weight: 600;
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
+	.chevron {
+		width: 1rem;
+		height: 1rem;
+		flex: none;
+		color: var(--text-muted);
 	}
 
-	details[open] .ver::after {
-		content: ' (ocultar)';
+	.con-error .chevron {
+		color: currentColor;
+	}
+
+	details[open] .chevron {
+		rotate: 180deg;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.chevron {
+			transition: rotate var(--dur-2) var(--ease-out);
+		}
 	}
 
 	ul {
@@ -92,7 +136,7 @@
 
 	li {
 		display: grid;
-		grid-template-columns: 6.5rem 6rem minmax(0, 1fr);
+		grid-template-columns: 7.5rem 6rem minmax(0, 1fr);
 		gap: 0.15rem 0.75rem;
 		align-items: baseline;
 		font-size: var(--text-xs);
@@ -100,6 +144,16 @@
 
 	.fuente {
 		font-weight: 700;
+	}
+
+	.seguidas,
+	.motivo {
+		color: var(--text-muted);
+	}
+
+	.con-error .seguidas,
+	.con-error .motivo {
+		color: currentColor;
 	}
 
 	.motivo {
@@ -113,6 +167,12 @@
 
 		.motivo {
 			grid-column: 1 / -1;
+		}
+	}
+
+	@media (pointer: coarse) {
+		summary {
+			min-block-size: 2.75rem;
 		}
 	}
 </style>

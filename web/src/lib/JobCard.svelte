@@ -311,7 +311,7 @@
 	.card-head {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: baseline;
+		align-items: start;
 		gap: 0.25rem 1.5rem;
 	}
 
@@ -324,6 +324,8 @@
 	}
 
 	.card-title {
+		display: block;
+		max-inline-size: 100%;
 		background: none;
 		border: 0;
 		padding: 0;
@@ -346,6 +348,7 @@
 	.salary {
 		font-size: var(--text-lg);
 		font-weight: 700;
+		line-height: 1.25;
 		color: var(--text);
 		text-align: right;
 		justify-self: end;
@@ -568,9 +571,10 @@
 
 	@media (pointer: coarse) {
 		.card-title {
-			display: inline-block;
-			padding-block: 0.65rem;
-			margin-block: -0.65rem;
+			display: flex;
+			align-items: flex-start;
+			inline-size: 100%;
+			min-block-size: 2.75rem;
 		}
 
 		.ext-link {

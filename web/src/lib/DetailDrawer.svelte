@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import { MediaQuery } from 'svelte/reactivity';
 	import {
 		fetchListingDetail,
 		updateListingNote,
@@ -57,6 +58,7 @@
 	let sheetEl: HTMLElement | null = $state(null);
 	let closeBtnEl: HTMLButtonElement | null = $state(null);
 	const escritorio = typeof window !== 'undefined' && window.__RADAR_ESCRITORIO__ === true;
+	const isMobile = new MediaQuery('(max-width: 600px)', false);
 
 	let detail = $state<Listing | null>(null);
 	let otherSources = $state<OtherSource[]>([]);
@@ -420,41 +422,17 @@
 	<div class="Drawer-scroller" bind:this={scrollerEl}>
 		<section class="Drawer-sheet" bind:this={sheetEl}>
 			<header class="sheet-header">
-				<div class="header-top">
-					<button
-						type="button"
-						class="close-btn"
-						bind:this={closeBtnEl}
-						onclick={requestClose}
-					>
-						<svg
-							width="18"
-							height="18"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.5"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
+				{#if !isMobile.current}
+					<div class="header-top">
+						<button
+							type="button"
+							class="close-btn"
+							bind:this={closeBtnEl}
+							onclick={requestClose}
 						>
-							<path d="M18 6 6 18" />
-							<path d="m6 6 12 12" />
-						</svg>
-						<span class="sr-only">Cerrar</span>
-					</button>
-					{#if oferta}
-						<a
-							class="ext-btn"
-							href={oferta.url}
-							target="_blank"
-							rel="noopener noreferrer"
-							onclick={(e) => abrirExterno(e, oferta.url)}
-						>
-							<span>Ver aviso</span>
 							<svg
-								width="15"
-								height="15"
+								width="18"
+								height="18"
 								viewBox="0 0 24 24"
 								fill="none"
 								stroke="currentColor"
@@ -463,13 +441,39 @@
 								stroke-linejoin="round"
 								aria-hidden="true"
 							>
-								<path d="M15 3h6v6" />
-								<path d="M10 14 21 3" />
-								<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+								<path d="M18 6 6 18" />
+								<path d="m6 6 12 12" />
 							</svg>
-						</a>
-					{/if}
-				</div>
+							<span class="sr-only">Cerrar</span>
+						</button>
+						{#if oferta}
+							<a
+								class="ext-btn"
+								href={oferta.url}
+								target="_blank"
+								rel="noopener noreferrer"
+								onclick={(e) => abrirExterno(e, oferta.url)}
+							>
+								<span>Ver aviso</span>
+								<svg
+									width="15"
+									height="15"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.5"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+								>
+									<path d="M15 3h6v6" />
+									<path d="M10 14 21 3" />
+									<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+								</svg>
+							</a>
+						{/if}
+					</div>
+				{/if}
 				{#if oferta}
 					<h2 id="drawer-title" class="sheet-title">{oferta.title}</h2>
 					{#if oferta.company}
@@ -736,6 +740,59 @@
 					<p class="muted">Cargando oferta...</p>
 				{/if}
 			</div>
+
+			{#if isMobile.current}
+				<div class="sheet-mobile-bar">
+					<button
+						type="button"
+						class="mobile-close-btn"
+						bind:this={closeBtnEl}
+						onclick={requestClose}
+					>
+						<svg
+							width="16"
+							height="16"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.5"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="M18 6 6 18" />
+							<path d="m6 6 12 12" />
+						</svg>
+						<span>Cerrar</span>
+					</button>
+					{#if oferta}
+						<a
+							class="ext-btn"
+							href={oferta.url}
+							target="_blank"
+							rel="noopener noreferrer"
+							onclick={(e) => abrirExterno(e, oferta.url)}
+						>
+							<span>Ver aviso</span>
+							<svg
+								width="15"
+								height="15"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.5"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+							>
+								<path d="M15 3h6v6" />
+								<path d="M10 14 21 3" />
+								<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+							</svg>
+						</a>
+					{/if}
+				</div>
+			{/if}
 		</section>
 	</div>
 	{#if escritorio}
@@ -904,6 +961,7 @@
 		}
 
 		.close-btn:active,
+		.mobile-close-btn:active,
 		.ext-btn:active,
 		.save-btn:active:not(:disabled) {
 			scale: 0.97;
@@ -1362,13 +1420,77 @@
 		color: var(--text-muted);
 	}
 
+	.sheet-mobile-bar {
+		position: sticky;
+		inset-block-end: 0;
+		z-index: 2;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+		background: var(--surface);
+		border-top: 1px solid var(--border);
+	}
+
+	.mobile-close-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		min-block-size: 2.75rem;
+		padding: 0.45rem 1rem;
+		border-radius: var(--radius-pill);
+		background: transparent;
+		border: 1px solid var(--border-strong);
+		color: var(--text);
+		font-size: var(--text-sm);
+		font-weight: 600;
+		line-height: 1.2;
+		cursor: pointer;
+		transition:
+			background-color var(--dur-1) ease,
+			border-color var(--dur-1) ease;
+	}
+
+	.mobile-close-btn:hover {
+		background: var(--surface-subtle);
+	}
+
+	@media (max-width: 600px) {
+		.Drawer-sheet {
+			grid-template-rows: auto 1fr auto;
+		}
+
+		.sheet-header {
+			padding: 0.85rem 1rem;
+		}
+
+		.sheet-title {
+			margin-top: 0;
+		}
+
+		.sheet-body {
+			padding: 1rem 1rem 1.5rem;
+		}
+
+		.sheet-mobile-bar .ext-btn {
+			min-block-size: 2.75rem;
+			margin-inline-start: auto;
+		}
+	}
+
 	@media (max-width: 480px) {
 		.sheet-header {
 			padding: 0.85rem 0.95rem 0.9rem;
 		}
 
 		.sheet-body {
-			padding: 1rem 0.95rem 2rem;
+			padding: 1rem 0.95rem 1.5rem;
+		}
+
+		.sheet-mobile-bar {
+			padding-inline: 0.95rem;
 		}
 	}
 

@@ -29,6 +29,7 @@
 	} from '#lib/format.ts';
 	import AlertaFuentes from '#lib/AlertaFuentes.svelte';
 	import PanelPendientes from '#lib/PanelPendientes.svelte';
+	import StatsBar from '#lib/StatsBar.svelte';
 	import Filters from '#lib/Filters.svelte';
 	import JobCard from '#lib/JobCard.svelte';
 	import DetailDrawer from '#lib/DetailDrawer.svelte';
@@ -173,6 +174,7 @@
 	let pendingUndo = $state<PendingUndo | null>(null);
 	let undoing = $state(false);
 	let undoTimer: ReturnType<typeof setTimeout> | null = null;
+	let statusTimer: ReturnType<typeof setTimeout> | null = null;
 
 	let openListingId = $state<number | null>(null);
 	let openPreview = $state<Listing | null>(null);
@@ -397,6 +399,7 @@
 			listController?.abort();
 			if (debounceTimer) clearTimeout(debounceTimer);
 			if (undoTimer) clearTimeout(undoTimer);
+			if (statusTimer) clearTimeout(statusTimer);
 		};
 	});
 
@@ -691,7 +694,7 @@
 		if (running) return;
 		running = true;
 		errorMessage = null;
-		runMessage = '';
+		clearRunMessage();
 		try {
 			const result = await triggerRun();
 			const parts = result.por_fuente.map((item) =>
@@ -720,9 +723,19 @@
 		'rechazada'
 	];
 
+	function clearRunMessage(): void {
+		if (statusTimer) {
+			clearTimeout(statusTimer);
+			statusTimer = null;
+		}
+		runMessage = '';
+	}
+
 	function avisar(texto: string): void {
+		if (statusTimer) clearTimeout(statusTimer);
 		runMessage = texto;
-		setTimeout(() => {
+		statusTimer = setTimeout(() => {
+			statusTimer = null;
 			if (runMessage === texto) runMessage = '';
 		}, 4000);
 	}
@@ -839,15 +852,53 @@
 			(filters.min_salary_clp ? 1 : 0)
 	);
 
-	const showAdvanceShortcuts = $derived(
-		activeTab !== 'filtradas' &&
-			!(
-				activeTab === 'en-viaje' &&
-				(activeEstacion === 'postulada' ||
-					activeEstacion === 'entrevista' ||
-					activeEstacion === 'oferta')
-			)
+	const showQuickStatusShortcuts = $derived(activeTab === 'nuevas');
+	const showDiscardShortcut = $derived(activeTab === 'nuevas' || activeTab === 'en-viaje');
+
+	const alertasFuentes = $derived(stats?.alertas_fuentes ?? []);
+	const alertasErrorCount = $derived(
+		alertasFuentes.filter((a) => Boolean(a.ultimo_error?.trim())).length
 	);
+	const alertasWitness = $derived.by(() => {
+		if (alertasFuentes.length === 0) return null;
+		if (alertasErrorCount > 0) {
+			return alertasErrorCount === 1
+				? '1 fuente con error'
+				: `${formatNumber(alertasErrorCount)} fuentes con error`;
+		}
+		return alertasFuentes.length === 1
+			? '1 fuente sin ofertas'
+			: `${formatNumber(alertasFuentes.length)} fuentes sin ofertas`;
+	});
+	const pendientesWitness = $derived.by(() => {
+		if (!pendientes) return null;
+		const grupos = [
+			{
+				n: pendientes.entrevistas.length,
+				label:
+					pendientes.entrevistas.length === 1
+						? '1 entrevista'
+						: `${formatNumber(pendientes.entrevistas.length)} entrevistas`
+			},
+			{
+				n: pendientes.por_cerrar.length,
+				label: `${formatNumber(pendientes.por_cerrar.length)} por cerrar`
+			},
+			{
+				n: pendientes.sin_respuesta.length,
+				label: `${formatNumber(pendientes.sin_respuesta.length)} sin respuesta`
+			},
+			{
+				n: pendientes.sin_ver.length,
+				label: `${formatNumber(pendientes.sin_ver.length)} sin ver`
+			}
+		].filter((g) => g.n > 0);
+		if (grupos.length === 0) return null;
+		if (grupos.length === 1) return grupos[0].label;
+		const resto = grupos.slice(1).reduce((acc, g) => acc + g.n, 0);
+		return `${grupos[0].label} · +${formatNumber(resto)}`;
+	});
+	const hasTopbarAlerts = $derived(alertasFuentes.length > 0 || pendientesWitness !== null);
 
 	function registerCardTarget(id: number, el: HTMLButtonElement | null): void {
 		if (el) cardFocusTargets.set(id, el);
@@ -874,38 +925,38 @@
 						type="button"
 						class="toggle-bar"
 						aria-expanded={!barraOculta}
-						aria-controls="topbar-telemetry topbar-actions"
+						aria-controls={hasTopbarAlerts
+							? 'topbar-telemetry topbar-actions topbar-alerts'
+							: 'topbar-telemetry topbar-actions'}
 						onclick={toggleBarra}
 					>
 						{barraOculta ? 'Mostrar' : 'Ocultar'}
 					</button>
 				</div>
 
-				<dl
-					id="topbar-telemetry"
-					class="topbar-telemetry"
-					aria-label="Resumen de actividad"
-					hidden={barraOculta}
-				>
-					{#if stats?.tasa_respuesta != null}
-						<div
-							class="telemetry-item"
-							title="Postuladas que llegaron a entrevista, oferta o rechazo, sobre todas las postuladas"
-						>
-							<dt>Respuesta</dt>
-							<dd class="num">{formatNumber(stats.tasa_respuesta * 100)}&nbsp;%</dd>
-						</div>
-					{/if}
-					<div class="telemetry-item">
-						<dt>Última búsqueda</dt>
-						<dd
-							class="num"
-							title={stats?.ultima_ejecucion ? formatAbsoluteDate(stats.ultima_ejecucion) : undefined}
-						>
-							{stats ? formatRelativeDate(stats.ultima_ejecucion, 'Nunca') : '—'}
-						</dd>
+				{#if barraOculta && hasTopbarAlerts}
+					<div class="topbar-witnesses">
+						{#if alertasWitness}
+							<button
+								type="button"
+								class="witness-pill"
+								class:witness-risk={alertasErrorCount > 0}
+								onclick={toggleBarra}
+							>
+								<span class="witness-dot" aria-hidden="true"></span>
+								<span class="num">{alertasWitness}</span>
+							</button>
+						{/if}
+						{#if pendientesWitness}
+							<button type="button" class="witness-pill" onclick={toggleBarra}>
+								<span class="witness-dot" aria-hidden="true"></span>
+								<span class="num">{pendientesWitness}</span>
+							</button>
+						{/if}
 					</div>
-				</dl>
+				{/if}
+
+				<StatsBar id="topbar-telemetry" {stats} hidden={barraOculta} />
 
 				<div id="topbar-actions" class="brand-actions" hidden={barraOculta}>
 					<button
@@ -958,18 +1009,12 @@
 				</div>
 			</div>
 
-			<AlertaFuentes alertas={stats?.alertas_fuentes ?? []} />
-			<PanelPendientes {pendientes} onOpen={openDrawerById} />
-
-			<p
-				class="live-status"
-				class:sr-only={!runMessage}
-				role="status"
-				aria-live="polite"
-				aria-atomic="true"
-			>
-				{runMessage}
-			</p>
+			{#if hasTopbarAlerts}
+				<div id="topbar-alerts" class="topbar-alerts" hidden={barraOculta}>
+					<AlertaFuentes alertas={alertasFuentes} />
+					<PanelPendientes {pendientes} onOpen={openDrawerById} />
+				</div>
+			{/if}
 		</div>
 		{#if escritorio}
 			<VentanaControles />
@@ -1121,14 +1166,17 @@
 						<ul class="shortcuts-hint" aria-hidden="true">
 							<li><kbd>j</kbd> <kbd>k</kbd> mover</li>
 							<li><kbd>Enter</kbd> detalle</li>
-							{#if showAdvanceShortcuts}
+							{#if showQuickStatusShortcuts}
 								<li><kbd>p</kbd> postulada</li>
 							{/if}
-							{#if activeTab !== 'filtradas'}
+							{#if showDiscardShortcut}
 								<li><kbd>d</kbd> descartada</li>
 							{/if}
-							{#if showAdvanceShortcuts}
+							{#if showQuickStatusShortcuts}
 								<li><kbd>v</kbd> vista</li>
+							{/if}
+							{#if pendingUndo}
+								<li><kbd>u</kbd> deshacer</li>
 							{/if}
 							<li><kbd>/</kbd> buscar</li>
 						</ul>
@@ -1204,31 +1252,65 @@
 			</div>
 		</div>
 	</main>
-	<div class="undo-region" role="status" aria-live="polite" aria-atomic="true">
-		{#if pendingUndo}
-			<div
-				class="undo-strip"
-				data-status={pendingUndo.nextStatus}
-				in:fly={{ y: reduced ? 0 : 12, duration: reduced ? 0 : 180 }}
-				out:fade={{ duration: reduced ? 0 : 120 }}
-			>
-				<span class="undo-dot" aria-hidden="true"></span>
-				<span class="undo-text">Movida a {STATUS_LABELS[pendingUndo.nextStatus]}</span>
-				<span class="undo-sep" aria-hidden="true">·</span>
-				<button
-					type="button"
-					class="undo-btn"
-					disabled={undoing}
-					aria-busy={undoing}
-					onclick={() => void handleUndo()}
+	<div class="bottom-notices">
+		<div class="status-region" role="status" aria-live="polite" aria-atomic="true">
+			{#if runMessage}
+				<div
+					class="live-toast"
+					in:fly={{ y: reduced ? 0 : 10, duration: reduced ? 0 : 160 }}
+					out:fade={{ duration: reduced ? 0 : 120 }}
 				>
-					{undoing ? 'Deshaciendo...' : 'Deshacer'}
-				</button>
-				<kbd class="undo-kbd" aria-hidden="true">u</kbd>
-			</div>
-		{/if}
+					<span class="live-toast-text">{runMessage}</span>
+					<button
+						type="button"
+						class="live-toast-close"
+						aria-label="Cerrar aviso"
+						onclick={clearRunMessage}
+					>
+						<svg
+							width="14"
+							height="14"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.75"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="M18 6 6 18" />
+							<path d="m6 6 12 12" />
+						</svg>
+					</button>
+				</div>
+			{/if}
+		</div>
+		<div class="undo-region" role="status" aria-live="polite" aria-atomic="true">
+			{#if pendingUndo}
+				<div
+					class="undo-strip"
+					data-status={pendingUndo.nextStatus}
+					in:fly={{ y: reduced ? 0 : 12, duration: reduced ? 0 : 180 }}
+					out:fade={{ duration: reduced ? 0 : 120 }}
+				>
+					<span class="undo-dot" aria-hidden="true"></span>
+					<span class="undo-text">Movida a {STATUS_LABELS[pendingUndo.nextStatus]}</span>
+					<span class="undo-sep" aria-hidden="true">·</span>
+					<button
+						type="button"
+						class="undo-btn"
+						disabled={undoing}
+						aria-busy={undoing}
+						onclick={() => void handleUndo()}
+					>
+						{undoing ? 'Deshaciendo...' : 'Deshacer'}
+					</button>
+					<kbd class="undo-kbd" aria-hidden="true">u</kbd>
+				</div>
+			{/if}
+		</div>
 	</div>
-	<SubirArriba {cima} />
+	<SubirArriba {cima} oculto={Boolean(pendingUndo || runMessage)} />
 </div>
 
 <DetailDrawer
@@ -1330,32 +1412,63 @@
 		flex: none;
 	}
 
-	.topbar-telemetry {
+	.topbar-witnesses {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0.35rem 1.15rem;
-		margin: 0;
-		padding: 0;
+		align-items: center;
+		gap: 0.4rem;
 		min-width: 0;
 	}
 
-	.telemetry-item {
+	.witness-pill {
 		display: inline-flex;
-		align-items: baseline;
-		gap: 0.35rem;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.25rem 0.7rem;
+		background: var(--surface-subtle);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-pill);
 		font-size: var(--text-xs);
-		white-space: nowrap;
-	}
-
-	.telemetry-item dt {
-		color: var(--text-muted);
-	}
-
-	.telemetry-item dd {
-		margin: 0;
-		color: var(--text);
 		font-weight: 600;
+		color: var(--text);
+		white-space: nowrap;
+		cursor: pointer;
+		transition:
+			border-color var(--dur-1) ease,
+			background-color var(--dur-1) ease;
+	}
+
+	.witness-pill:hover {
+		border-color: var(--border-strong);
+		background: var(--surface);
+	}
+
+	.witness-pill.witness-risk {
+		background: var(--risk-bg);
+		border-color: var(--risk-border);
+		color: var(--risk-fg);
+	}
+
+	.witness-pill.witness-risk:hover {
+		background: color-mix(in oklch, var(--risk-bg) 85%, var(--risk-fg));
+	}
+
+	.witness-dot {
+		inline-size: 0.45rem;
+		block-size: 0.45rem;
+		border-radius: 50%;
+		background: var(--border-strong);
+		flex: none;
+	}
+
+	.witness-risk .witness-dot {
+		background: var(--risk-fg);
+	}
+
+	.topbar-alerts {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
 	}
 
 	.brand-actions {
@@ -1368,7 +1481,7 @@
 		flex: none;
 	}
 
-	.topbar-telemetry[hidden],
+	.topbar-alerts[hidden],
 	.brand-actions[hidden] {
 		display: none;
 	}
@@ -1485,6 +1598,7 @@
 
 	@media (prefers-reduced-motion: no-preference) {
 		.toggle-bar:active,
+		.witness-pill:active,
 		.run-btn:active:not(:disabled),
 		.theme-btn:active,
 		.export-link:active,
@@ -1492,15 +1606,10 @@
 		.dismiss-btn:active,
 		.empty-btn:active,
 		.load-more-btn:active:not(:disabled),
-		.undo-btn:active:not(:disabled) {
+		.undo-btn:active:not(:disabled),
+		.live-toast-close:active {
 			scale: 0.97;
 		}
-	}
-
-	.live-status {
-		margin: 0;
-		font-size: var(--text-xs);
-		color: var(--text-muted);
 	}
 
 	.workspace {
@@ -2062,14 +2171,68 @@
 		cursor: wait;
 	}
 
-	.undo-region {
+	.bottom-notices {
 		position: fixed;
 		inset-block-end: max(1.25rem, env(safe-area-inset-bottom, 0px));
 		inset-inline: 1rem;
 		z-index: 8;
 		display: flex;
-		justify-content: center;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5rem;
 		pointer-events: none;
+	}
+
+	.status-region,
+	.undo-region {
+		display: flex;
+		justify-content: center;
+		inline-size: 100%;
+		pointer-events: none;
+	}
+
+	.live-toast {
+		pointer-events: auto;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.65rem;
+		max-inline-size: min(34rem, 100%);
+		padding: 0.45rem 0.55rem 0.45rem 0.9rem;
+		background: var(--surface);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius);
+		color: var(--text);
+		font-size: var(--text-xs);
+		font-weight: 500;
+	}
+
+	.live-toast-text {
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.live-toast-close {
+		display: inline-grid;
+		place-items: center;
+		inline-size: 1.75rem;
+		block-size: 1.75rem;
+		padding: 0;
+		flex: none;
+		background: transparent;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-pill);
+		color: var(--text-muted);
+		cursor: pointer;
+		transition:
+			border-color var(--dur-1) ease,
+			color var(--dur-1) ease,
+			background-color var(--dur-1) ease;
+	}
+
+	.live-toast-close:hover {
+		border-color: var(--border-strong);
+		color: var(--text);
+		background: var(--surface-subtle);
 	}
 
 	.undo-strip {
@@ -2186,11 +2349,6 @@
 			padding: 0.65rem 1rem 5rem;
 		}
 
-		.topbar-telemetry {
-			flex: 1 1 100%;
-			gap: 0.25rem 1rem;
-		}
-
 		.brand-actions {
 			flex: 1 1 100%;
 			margin-inline-start: 0;
@@ -2224,6 +2382,7 @@
 
 	@media (pointer: coarse) {
 		.toggle-bar,
+		.witness-pill,
 		.run-btn,
 		.export-link,
 		.sort-control select,
@@ -2240,7 +2399,8 @@
 			display: none;
 		}
 
-		.theme-btn {
+		.theme-btn,
+		.live-toast-close {
 			min-inline-size: 2.75rem;
 			min-block-size: 2.75rem;
 		}

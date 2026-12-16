@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Pendiente, Pendientes } from './api.ts';
-	import { formatAbsoluteDate } from './format.ts';
+	import { formatAbsoluteDate, formatSource } from './format.ts';
 
 	interface Props {
 		pendientes: Pendientes | null;
@@ -65,7 +65,18 @@
 				<span class="via" aria-hidden="true"></span>
 				<!-- Espacios duros: un salto de línea junto al punto se comía el espacio. -->
 				<span class="titulo">{resumen.join('\u00a0·\u00a0')}</span>
-				<span class="ver">Ver detalle</span>
+				<svg
+					class="chevron"
+					viewBox="0 0 16 16"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.5"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="m4 6 4 4 4-4" />
+				</svg>
 			</summary>
 			<div class="grupos">
 				{#each GRUPOS as grupo (grupo.clave)}
@@ -80,7 +91,7 @@
 											<span class="oferta">
 												<span class="nombre">{item.title}</span>
 												<span class="meta">
-													{item.company ? `${item.company}, ` : ''}{item.source}
+													{item.company ? `${item.company}, ` : ''}{formatSource(item.source)}
 												</span>
 											</span>
 											<span class="cuando num">{grupo.detalle(item)}</span>
@@ -107,17 +118,28 @@
 
 	summary {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.25rem 0.75rem;
+		justify-content: space-between;
+		gap: 0.75rem;
 		padding: 0.5rem 0.9rem;
 		border-radius: var(--radius);
 		cursor: pointer;
+		user-select: none;
 		list-style: none;
+		transition: background-color var(--dur-1) ease;
 	}
 
 	summary::-webkit-details-marker {
 		display: none;
+	}
+
+	summary:hover {
+		background: color-mix(in oklch, var(--text) 4%, transparent);
+	}
+
+	details[open] summary {
+		border-end-start-radius: 0;
+		border-end-end-radius: 0;
 	}
 
 	.via {
@@ -133,16 +155,21 @@
 		overflow-wrap: anywhere;
 	}
 
-	.ver {
-		font-size: var(--text-xs);
-		font-weight: 600;
+	.chevron {
+		width: 1rem;
+		height: 1rem;
+		flex: none;
 		color: var(--text-muted);
-		text-decoration: underline;
-		text-underline-offset: 0.2em;
 	}
 
-	details[open] .ver::after {
-		content: ' (ocultar)';
+	details[open] .chevron {
+		rotate: 180deg;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.chevron {
+			transition: rotate var(--dur-2) var(--ease-out);
+		}
 	}
 
 	.grupos {
@@ -213,6 +240,7 @@
 	}
 
 	@media (pointer: coarse) {
+		summary,
 		.item {
 			min-block-size: 2.75rem;
 		}
