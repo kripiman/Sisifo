@@ -54,6 +54,7 @@ export interface Listing {
 	matched_keywords: string[];
 	filtered: boolean;
 	filter_reason: string | null;
+	rescatada: boolean;
 	status: ListingStatus;
 	notes: string | null;
 	applied_at: string | null;
@@ -260,6 +261,10 @@ export function updatePostulacion(id: number, datos: DatosPostulacion): Promise<
 		headers: { 'content-type': 'application/json' },
 		body: JSON.stringify(datos)
 	});
+}
+
+export function rescatarListing(id: number): Promise<void> {
+	return request<void>(`/api/listings/${id}/rescatar`, { method: 'POST' });
 }
 
 export function fetchEmpresas(signal?: AbortSignal): Promise<Empresa[]> {

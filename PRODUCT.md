@@ -22,7 +22,7 @@ El filtro es propio y explica sus decisiones: descarta por palabra excluida, lic
 
 - Escritorio: sesiones con teclado (j/k mover, Enter detalle, p postulada, d descartada, v vista, / buscar).
 - Android: revisión táctil por la misma SPA servida por `radar serve`.
-- Estados de una oferta: nueva, vista, postulada, entrevista, descartada; pestañas Nuevas, Todas, Postuladas y Descartadas por filtro.
+- Estados de una oferta: nueva, vista, postulada, entrevista, oferta, aceptada, descartada, rechazada y cerrada. Vistas troncales: Nuevas, En viaje (vista a aceptada, con filtro por estación), Cerradas y Todas; ramal aparte Filtradas (descartadas por el filtro, con rescate a Nuevas).
 - Búsqueda manual ("Buscar ahora") y búsqueda periódica por timer systemd.
 
 ## Capabilities and Constraints

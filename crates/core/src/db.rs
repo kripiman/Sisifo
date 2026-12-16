@@ -37,7 +37,7 @@ const SELECT_LISTING: &str = "SELECT id, source, source_job_id, url, is_original
      modality, shift, contract_type, salary_min, salary_max, salary_currency, salary_kind, \
      posted_at, expires_at, description, requirements, matched_keywords, filtered, \
      filter_reason, status, notes, applied_at, origin, group_key, first_seen, last_seen, \
-     raw_json, salary_ref_clp, score, cv_version, carta, contacto, entrevista_at FROM listings";
+     raw_json, salary_ref_clp, score, cv_version, carta, contacto, entrevista_at, rescatada FROM listings";
 
 #[derive(Debug, Default, Clone, Deserialize)]
 pub struct ListingQuery {
@@ -143,7 +143,8 @@ pub struct Empresa {
 }
 
 impl Empresa {
-    /// Falla si el nombre no identifica una empresa (vacio, "Confidencial") o la lista no existe.
+    /// Falla si el nombre no identifica una empresa (vacio, "Confidencial" o de relleno como
+    /// "Importante empresa del sector") o la lista no existe.
     pub fn nueva(nombre: &str, lista: &str) -> Result<Empresa> {
         let nombre = nombre.trim();
         let nombre_norm = filter::empresa_norm(Some(nombre))
@@ -204,7 +205,7 @@ pub enum Reasignacion {
 }
 
 const SELECT_REASIGNAR: &str = "SELECT id, source, source_job_id, url, status, notes, applied_at, \
-     first_seen, last_seen, cv_version, carta, contacto, entrevista_at FROM listings";
+     first_seen, last_seen, cv_version, carta, contacto, entrevista_at, rescatada FROM listings";
 
 struct FilaReasignar {
     id: i64,
@@ -220,6 +221,7 @@ struct FilaReasignar {
     carta: bool,
     contacto: Option<String>,
     entrevista_at: Option<String>,
+    rescatada: bool,
 }
 
 const MIGRATION_V1: &str = "
@@ -319,6 +321,13 @@ UPDATE listings SET applied_at = NULL WHERE status IN ('nueva', 'vista') AND app
 PRAGMA user_version = 6;
 ";
 
+const MIGRATION_V7: &str = "
+ALTER TABLE listings ADD COLUMN rescatada INTEGER NOT NULL DEFAULT 0;
+DELETE FROM empresas WHERE nombre_norm LIKE 'importante empresa%'
+    OR nombre_norm LIKE 'empresa del sector%' OR nombre_norm LIKE 'empresa lider%';
+PRAGMA user_version = 7;
+";
+
 const MIGRACIONES: &[&str] = &[
     MIGRATION_V1,
     MIGRATION_V2,
@@ -326,6 +335,7 @@ const MIGRACIONES: &[&str] = &[
     MIGRATION_V4,
     MIGRATION_V5,
     MIGRATION_V6,
+    MIGRATION_V7,
 ];
 
 /// Pasar a WAL necesita un bloqueo exclusivo y SQLite responde BUSY sin llamar a
@@ -368,7 +378,8 @@ impl Db {
             for sql in MIGRACIONES.iter().skip(version) {
                 tx.execute_batch(sql)?;
             }
-            if version < 3 {
+            // V3 cambio la formula de group_key y V7 los nombres de relleno que no agrupan.
+            if version < 7 {
                 recalcular_group_keys(&tx)?;
             }
             tx.commit()?;
@@ -421,9 +432,9 @@ impl Db {
                 description = excluded.description,
                 requirements = excluded.requirements,
                 matched_keywords = excluded.matched_keywords,
-                filtered = CASE WHEN listings.status = 'nueva'
+                filtered = CASE WHEN listings.status = 'nueva' AND listings.rescatada = 0
                     THEN excluded.filtered ELSE listings.filtered END,
-                filter_reason = CASE WHEN listings.status = 'nueva'
+                filter_reason = CASE WHEN listings.status = 'nueva' AND listings.rescatada = 0
                     THEN excluded.filter_reason ELSE listings.filter_reason END,
                 group_key = excluded.group_key,
                 last_seen = excluded.last_seen,
@@ -808,6 +819,19 @@ impl Db {
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
+    /// Saca una oferta de las descartadas por filtro y la marca para que ni el refiltro ni un
+    /// nuevo scrape la vuelvan a descartar. No cambia el estado: una copia que entro filtrada
+    /// con el estado avanzado de su grupo vuelve a su vista. Repetirlo no cambia nada.
+    /// `false` si la oferta no existe o no esta filtrada (ni ya rescatada).
+    pub fn rescatar(&self, id: i64) -> Result<bool> {
+        let n = self.conn.execute(
+            "UPDATE listings SET filtered = 0, filter_reason = NULL, rescatada = 1
+             WHERE id = ?1 AND (filtered = 1 OR rescatada = 1)",
+            params![id],
+        )?;
+        Ok(n == 1)
+    }
+
     /// Cambia el estado de la oferta y propaga al grupo de duplicados en una sola transaccion.
     /// Otra copia cambia si su estado es de menor rango o igual al previo de la objetivo
     /// (asi se deshace un clic erroneo en todo el grupo sin bajar estados mas avanzados).
@@ -1172,8 +1196,9 @@ impl Db {
             let mut stmt = tx.prepare(
                 "UPDATE listings SET
                     group_key = ?1,
-                    filtered = CASE WHEN status = 'nueva' THEN ?2 ELSE filtered END,
-                    filter_reason = CASE WHEN status = 'nueva' THEN ?3 ELSE filter_reason END,
+                    filtered = CASE WHEN status = 'nueva' AND rescatada = 0 THEN ?2 ELSE filtered END,
+                    filter_reason = CASE WHEN status = 'nueva' AND rescatada = 0
+                        THEN ?3 ELSE filter_reason END,
                     matched_keywords = ?4,
                     requirements = ?5,
                     shift = ?6,
@@ -1272,6 +1297,7 @@ impl Db {
                 carta: r.get::<_, i64>(10)? != 0,
                 contacto: r.get(11)?,
                 entrevista_at: r.get(12)?,
+                rescatada: r.get::<_, i64>(13)? != 0,
             })
         };
 
@@ -1347,6 +1373,7 @@ impl Db {
         let carta = vieja.carta || nueva.carta;
         let contacto = vieja.contacto.or(nueva.contacto);
         let entrevista_at = vieja.entrevista_at.or(nueva.entrevista_at);
+        let rescatada = vieja.rescatada || nueva.rescatada;
 
         tx.execute(
             "UPDATE status_history SET listing_id = ?1 WHERE listing_id = ?2",
@@ -1370,7 +1397,10 @@ impl Db {
                  cv_version = ?8,
                  carta = ?9,
                  contacto = ?10,
-                 entrevista_at = ?11
+                 entrevista_at = ?11,
+                 rescatada = ?12,
+                 filtered = CASE WHEN ?12 = 1 THEN 0 ELSE filtered END,
+                 filter_reason = CASE WHEN ?12 = 1 THEN NULL ELSE filter_reason END
              WHERE id = ?7",
             params![
                 nuevo_id,
@@ -1384,6 +1414,7 @@ impl Db {
                 i64::from(carta),
                 contacto,
                 entrevista_at,
+                i64::from(rescatada),
             ],
         )?;
         tx.commit()?;
@@ -1559,6 +1590,7 @@ fn row_to_listing(row: &Row<'_>) -> rusqlite::Result<Listing> {
         carta: row.get::<_, i64>(34)? != 0,
         contacto: row.get(35)?,
         entrevista_at: row.get(36)?,
+        rescatada: row.get::<_, i64>(37)? != 0,
         postulaste_empresa: false,
     })
 }

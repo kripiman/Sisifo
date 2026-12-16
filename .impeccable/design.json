@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-03T16:44:30+00:00",
+  "generatedAt": "2026-12-16T14:30:54+00:00",
   "title": "Design System: radar-empleo",
   "extensions": {
     "colorMeta": {
@@ -364,6 +364,126 @@
           "oklch(95% 0.01 262)"
         ]
       },
+      "violet-line": {
+        "role": "secondary",
+        "displayName": "Violeta de línea",
+        "canonical": "oklch(72% 0.15 305)",
+        "tonalRamp": [
+          "oklch(15% 0.073 305)",
+          "oklch(25% 0.093 305)",
+          "oklch(36% 0.114 305)",
+          "oklch(47% 0.135 305)",
+          "oklch(58% 0.144 305)",
+          "oklch(69% 0.123 305)",
+          "oklch(82% 0.099 305)",
+          "oklch(95% 0.073 305)"
+        ]
+      },
+      "violet-line-light": {
+        "role": "secondary",
+        "displayName": "Violeta de línea (claro)",
+        "canonical": "oklch(48% 0.19 305)",
+        "tonalRamp": [
+          "oklch(15% 0.093 305)",
+          "oklch(25% 0.118 305)",
+          "oklch(36% 0.144 305)",
+          "oklch(47% 0.171 305)",
+          "oklch(58% 0.182 305)",
+          "oklch(69% 0.156 305)",
+          "oklch(82% 0.125 305)",
+          "oklch(95% 0.093 305)"
+        ]
+      },
+      "teal-line": {
+        "role": "secondary",
+        "displayName": "Turquesa de línea",
+        "canonical": "oklch(75% 0.12 190)",
+        "tonalRamp": [
+          "oklch(15% 0.059 190)",
+          "oklch(25% 0.074 190)",
+          "oklch(36% 0.091 190)",
+          "oklch(47% 0.108 190)",
+          "oklch(58% 0.115 190)",
+          "oklch(69% 0.098 190)",
+          "oklch(82% 0.079 190)",
+          "oklch(95% 0.059 190)"
+        ]
+      },
+      "teal-line-light": {
+        "role": "secondary",
+        "displayName": "Turquesa de línea (claro)",
+        "canonical": "oklch(48% 0.1 190)",
+        "tonalRamp": [
+          "oklch(15% 0.049 190)",
+          "oklch(25% 0.062 190)",
+          "oklch(36% 0.076 190)",
+          "oklch(47% 0.09 190)",
+          "oklch(58% 0.096 190)",
+          "oklch(69% 0.082 190)",
+          "oklch(82% 0.066 190)",
+          "oklch(95% 0.049 190)"
+        ]
+      },
+      "rose-line": {
+        "role": "secondary",
+        "displayName": "Rosa polvo",
+        "canonical": "oklch(72% 0.09 355)",
+        "tonalRamp": [
+          "oklch(15% 0.044 355)",
+          "oklch(25% 0.056 355)",
+          "oklch(36% 0.068 355)",
+          "oklch(47% 0.081 355)",
+          "oklch(58% 0.086 355)",
+          "oklch(69% 0.074 355)",
+          "oklch(82% 0.059 355)",
+          "oklch(95% 0.044 355)"
+        ]
+      },
+      "rose-line-light": {
+        "role": "secondary",
+        "displayName": "Rosa polvo (claro)",
+        "canonical": "oklch(52% 0.1 355)",
+        "tonalRamp": [
+          "oklch(15% 0.049 355)",
+          "oklch(25% 0.062 355)",
+          "oklch(36% 0.076 355)",
+          "oklch(47% 0.09 355)",
+          "oklch(58% 0.096 355)",
+          "oklch(69% 0.082 355)",
+          "oklch(82% 0.066 355)",
+          "oklch(95% 0.049 355)"
+        ]
+      },
+      "taupe-line": {
+        "role": "secondary",
+        "displayName": "Beige gris",
+        "canonical": "oklch(60% 0.03 75)",
+        "tonalRamp": [
+          "oklch(15% 0.015 75)",
+          "oklch(25% 0.019 75)",
+          "oklch(36% 0.023 75)",
+          "oklch(47% 0.027 75)",
+          "oklch(58% 0.029 75)",
+          "oklch(69% 0.025 75)",
+          "oklch(82% 0.02 75)",
+          "oklch(95% 0.015 75)"
+        ]
+      },
+      "taupe-line-light": {
+        "role": "secondary",
+        "displayName": "Beige gris (claro)",
+        "canonical": "oklch(54% 0.03 75)",
+        "tonalRamp": [
+          "oklch(15% 0.015 75)",
+          "oklch(25% 0.019 75)",
+          "oklch(36% 0.023 75)",
+          "oklch(47% 0.027 75)",
+          "oklch(58% 0.029 75)",
+          "oklch(69% 0.025 75)",
+          "oklch(82% 0.02 75)",
+          "oklch(95% 0.015 75)"
+        ]
+      },
       "signal-scarlet": {
         "role": "tertiary",
         "displayName": "Escarlata de señal",
@@ -398,11 +518,11 @@
     "typographyMeta": {
       "headline": {
         "displayName": "Headline",
-        "purpose": "Título del aviso en el drawer."
+        "purpose": "Título del aviso en el drawer (andén)."
       },
       "brand": {
         "displayName": "Marca",
-        "purpose": "Nombre radar-empleo en la barra superior."
+        "purpose": "Marca en la barra superior."
       },
       "title": {
         "displayName": "Title",
@@ -418,24 +538,19 @@
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Etiquetas de campo, nombres de estación, chips, fechas."
+        "purpose": "Etiquetas de campo, nombres de estación, chips, fechas, telemetría de barra."
       }
     },
     "shadows": [
       {
         "name": "agente-flotante",
         "value": "0 12px 32px -12px color-mix(in oklch, var(--bg-dark) 55%, transparent)",
-        "purpose": "Estado del agente desplegado sobre la barra."
-      },
-      {
-        "name": "segmento-activo",
-        "value": "0 2px 6px -2px color-mix(in oklch, var(--bg-dark) 45%, transparent)",
-        "purpose": "Opción seleccionada del selector Claude/agy."
+        "purpose": "Popover del agente anclado a su disparador en la barra. Única sombra de elevación del sistema."
       },
       {
         "name": "halo-estacion",
         "value": "0 0 0 3px var(--surface)",
-        "purpose": "Separa el anillo de estación actual de la vía."
+        "purpose": "Separa el anillo de estación actual de la vía. Recorte, no elevación."
       }
     ],
     "motion": [
@@ -452,7 +567,7 @@
       {
         "name": "dur-1",
         "value": "140ms",
-        "purpose": "Hover y color de controles."
+        "purpose": "Hover y color de controles; apertura del popover del agente."
       },
       {
         "name": "dur-2",
@@ -478,12 +593,21 @@
         "name": "lista-flip",
         "value": "200ms",
         "purpose": "Reordenamiento FLIP; entrada 8px escalonada 30ms en lotes de 8."
+      },
+      {
+        "name": "deshacer",
+        "value": "5s",
+        "purpose": "Ventana de la franja 'Movida a <estación> · Deshacer' (tecla u)."
       }
     ],
     "breakpoints": [
       {
         "name": "xs",
         "value": "480px"
+      },
+      {
+        "name": "filtros-2col",
+        "value": "540px"
       },
       {
         "name": "sm",
@@ -494,12 +618,16 @@
         "value": "640px"
       },
       {
-        "name": "stats",
-        "value": "760px"
-      },
-      {
         "name": "columns",
         "value": "900px"
+      },
+      {
+        "name": "linea-abreviada (container estaciones)",
+        "value": "28rem"
+      },
+      {
+        "name": "linea-compacta (container station-line)",
+        "value": "26rem"
       }
     ]
   },
@@ -540,9 +668,9 @@
       "name": "Pestaña de línea",
       "kind": "nav",
       "refersTo": "tab",
-      "description": "Pestaña con insignia en la tinta de su línea.",
-      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab\" aria-selected=\"true\" style=\"--tab-line:var(--line-nueva)\"><span class=\"ds-tab-badge\">N</span>Nuevas <span class=\"ds-tab-count\">43</span></button><button class=\"ds-tab\" style=\"--tab-line:var(--line-postulada)\"><span class=\"ds-tab-badge\">P</span>Postuladas <span class=\"ds-tab-count\">0</span></button></div>",
-      "css": ".ds-tabs{display:flex;gap:.4rem;border-bottom:1px solid var(--border);padding-bottom:.55rem}.ds-tab{position:relative;display:inline-flex;align-items:center;gap:.5rem;padding:.45rem .9rem;background:transparent;border:0;border-radius:999px;color:var(--text-muted);font-family:var(--font-sans);font-size:.875rem;font-weight:600;cursor:pointer;transition:color 140ms ease,background-color 140ms ease}.ds-tab:hover{color:var(--text);background:color-mix(in oklch,var(--surface) 60%,transparent)}.ds-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.ds-tab[aria-selected=true]{color:var(--text);background:var(--surface)}.ds-tab[aria-selected=true]::after{content:'';position:absolute;inset-inline:0;inset-block-end:-.45rem;border-block-end:3px solid var(--tab-line)}.ds-tab-badge{display:inline-grid;place-items:center;inline-size:20px;block-size:20px;border-radius:50%;background:var(--tab-line);color:var(--bg);font-size:.72rem;font-weight:800;line-height:1}.ds-tab-count{font-size:.8125rem;color:var(--text-muted)}"
+      "description": "Cuatro pestañas troncales y el ramal Filtradas tras un filete; insignia de 20px con par --badge-<linea>-bg/fg.",
+      "html": "<div class=\"ds-tabs\" style=\"--active-line:var(--line-nueva)\"><button class=\"ds-tab\" aria-selected=\"true\" style=\"--tab-line:var(--line-nueva);--tab-badge-bg:var(--badge-nueva-bg);--tab-badge-fg:var(--badge-nueva-fg)\"><span class=\"ds-tab-badge\">N</span>Nuevas <span class=\"ds-tab-count\">43</span></button><button class=\"ds-tab\" style=\"--tab-line:var(--line-postulada);--tab-badge-bg:var(--badge-postulada-bg);--tab-badge-fg:var(--badge-postulada-fg)\"><span class=\"ds-tab-badge\">P</span>En viaje <span class=\"ds-tab-count\">6</span></button><button class=\"ds-tab\" style=\"--tab-line:var(--line-cerrada);--tab-badge-bg:var(--badge-cerrada-bg);--tab-badge-fg:var(--badge-cerrada-fg)\"><span class=\"ds-tab-badge\">C</span>Cerradas <span class=\"ds-tab-count\">12</span></button><button class=\"ds-tab\" style=\"--tab-line:var(--text-muted);--tab-badge-bg:var(--badge-todas-bg);--tab-badge-fg:var(--badge-todas-fg)\"><span class=\"ds-tab-badge\">T</span>Todas <span class=\"ds-tab-count\">61</span></button><span class=\"ds-tab-sep\" aria-hidden=\"true\"></span><button class=\"ds-tab\" style=\"--tab-line:var(--line-descartada);--tab-badge-bg:var(--badge-descartada-bg);--tab-badge-fg:var(--badge-descartada-fg)\"><span class=\"ds-tab-badge\">D</span>Filtradas <span class=\"ds-tab-count\">118</span></button></div>",
+      "css": ".ds-tabs{display:flex;align-items:center;gap:.4rem;padding:.25rem 0 .55rem;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}.ds-tab-sep{margin-inline-start:auto;inline-size:1px;block-size:1.4rem;background:var(--border);flex:none}.ds-tab{position:relative;flex:none;display:inline-flex;align-items:center;gap:.5rem;padding:.45rem .9rem;background:transparent;border:0;border-radius:999px;color:var(--text-muted);font-family:var(--font-sans);font-size:.875rem;font-weight:600;white-space:nowrap;cursor:pointer;transition:color 140ms ease,background-color 140ms ease}.ds-tab:hover{color:var(--text);background:color-mix(in oklch,var(--surface) 60%,transparent)}.ds-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.ds-tab[aria-selected=true]{color:var(--text);background:var(--surface)}.ds-tab[aria-selected=true]::after{content:'';position:absolute;inset-inline:0;inset-block-end:-.45rem;border-block-end:3px solid var(--tab-line,var(--accent))}.ds-tab-badge{display:inline-grid;place-items:center;flex:none;inline-size:20px;block-size:20px;border-radius:50%;background:var(--tab-badge-bg);color:var(--tab-badge-fg);font-size:.72rem;font-weight:800;line-height:1}.ds-tab-count{font-size:.8125rem;color:var(--text-muted)}.ds-tab[aria-selected=true] .ds-tab-count{color:var(--text)}"
     },
     {
       "name": "Tarjeta de aviso",
@@ -550,30 +678,46 @@
       "refersTo": "card",
       "description": "Aviso en la cola: título, sueldo tabular, meta.",
       "html": "<article class=\"ds-card\"><div class=\"ds-card-head\"><h3 class=\"ds-card-title\">Analista Mesa de Ayuda TI</h3><span class=\"ds-card-salary\">$900.000</span></div><p class=\"ds-card-meta\"><strong>DATCO CHILE</strong> · Santiago · Remoto</p></article>",
-      "css": ".ds-card{display:flex;flex-direction:column;gap:.5rem;padding:1rem 1.25rem;background:var(--surface);border:1px solid var(--border);border-radius:10px;font-family:var(--font-sans);transition:border-color 140ms ease}.ds-card:hover{border-color:var(--border-strong)}.ds-card:focus-within{border-color:var(--accent)}.ds-card-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:.25rem 1.5rem}.ds-card-title{margin:0;font-size:1.1875rem;font-weight:700;line-height:1.25;color:var(--text)}.ds-card-salary{font-size:1.1875rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text)}.ds-card-meta{margin:0;font-size:.875rem;color:var(--text-muted)}.ds-card-meta strong{font-weight:500;color:var(--text)}"
+      "css": ".ds-card{display:flex;flex-direction:column;gap:.5rem;padding:1rem 1.25rem;background:var(--surface);border:1px solid var(--border);border-radius:10px;font-family:var(--font-sans);transition:border-color 140ms ease}.ds-card:hover{border-color:var(--border-strong)}.ds-card:focus-within{border-color:var(--accent)}.ds-card-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:.25rem 1.5rem}.ds-card-title{margin:0;font-size:1.3125rem;font-weight:750;line-height:1.25;color:var(--text)}.ds-card-salary{font-size:1.3125rem;font-weight:700;line-height:1.25;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text)}.ds-card-meta{margin:0;font-size:.875rem;color:var(--text-muted)}.ds-card-meta strong{font-weight:500;color:var(--text)}.ds-card-title:hover{color:var(--accent);text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1.5px;cursor:pointer}"
     },
     {
       "name": "Línea de estaciones",
       "kind": "custom",
       "refersTo": "station-ring",
-      "description": "Control de estado firma: estaciones sobre una vía en la tinta del estado.",
-      "html": "<ol class=\"ds-line\" style=\"--tinta:var(--line-postulada)\"><li class=\"ds-stop pasada\"><button class=\"ds-station\"><span class=\"ds-ring\"></span>Nueva</button></li><li class=\"ds-stop pasada\"><span class=\"ds-seg lleno\"></span><button class=\"ds-station\"><span class=\"ds-ring\"></span>Vista</button></li><li class=\"ds-stop actual\"><span class=\"ds-seg lleno\"></span><button class=\"ds-station\"><span class=\"ds-ring\"></span>Postulada</button></li><li class=\"ds-stop siguiente\"><span class=\"ds-seg\"></span><button class=\"ds-station\"><span class=\"ds-ring\"></span>Entrevista</button></li></ol>",
-      "css": ".ds-line{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:0;list-style:none;font-family:var(--font-sans)}.ds-stop{position:relative;display:flex;justify-content:center}.ds-seg{position:absolute;inset-block-start:calc(.5rem + .4375rem - 2.5px);inset-inline:-50% 50%;block-size:5px;background:var(--line-off);overflow:hidden}.ds-seg::after{content:'';position:absolute;inset:0;background:var(--tinta);transform:scaleX(0);transform-origin:left;transition:transform 320ms cubic-bezier(.16,1,.3,1)}.ds-seg.lleno::after{transform:scaleX(1)}.ds-station{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:.5rem .25rem .25rem;background:none;border:0;border-radius:6px;color:var(--text-muted);font-size:.8125rem;font-weight:500;cursor:pointer}.ds-station:hover{color:var(--text)}.ds-station:hover .ds-ring{border-color:var(--tinta)}.ds-station:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.ds-ring{inline-size:.875rem;block-size:.875rem;border-radius:50%;border:3px solid var(--line-off);background:var(--surface);transition:border-color 220ms ease,scale 320ms cubic-bezier(.16,1,.3,1)}.pasada .ds-ring{border-color:var(--tinta)}.siguiente .ds-ring{border-color:color-mix(in oklch,var(--tinta) 55%,var(--line-off))}.siguiente .ds-station,.actual .ds-station{color:var(--text)}.actual .ds-station{font-weight:700}.actual .ds-ring{border-color:var(--tinta);background:var(--text);box-shadow:0 0 0 3px var(--surface);scale:1.25}"
+      "description": "Control de estado firma: estaciones sobre una vía en la tinta del estado. Variante apartadero (Filtradas): vía discontinua en --line-descartada, anillos apagados, tope de 4px. Bajo 26rem de contenedor la tarjeta muestra solo el tramo relevante más 'Más'.",
+      "html": "<ol class=\"ds-line\" style=\"--tinta:var(--line-postulada)\"><li class=\"ds-stop pasada\"><button class=\"ds-station\"><span class=\"ds-ring\"></span>Nueva</button></li><li class=\"ds-stop pasada\"><span class=\"ds-seg lleno\"></span><button class=\"ds-station\"><span class=\"ds-ring\"></span>Vista</button></li><li class=\"ds-stop actual\"><span class=\"ds-seg lleno\"></span><button class=\"ds-station\"><span class=\"ds-ring\"></span>Postulada</button></li><li class=\"ds-stop siguiente\"><span class=\"ds-seg\"></span><button class=\"ds-station\"><span class=\"ds-ring\"></span>Entrevista</button></li></ol><div class=\"ds-line-apartada\" style=\"--tinta:var(--line-descartada)\"><span class=\"ds-via-apartada\"></span><span class=\"ds-fin\"><span class=\"ds-tope\"></span>Apartada por filtro</span><button class=\"ds-btn-terminal\">Incorporar a Nuevas</button></div>",
+      "css": ".ds-line{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:0;list-style:none;font-family:var(--font-sans)}.ds-stop{position:relative;display:flex;justify-content:center}.ds-seg{position:absolute;inset-block-start:calc(.5rem + .4375rem - 2.5px);inset-inline:-50% 50%;block-size:5px;background:var(--line-off);overflow:hidden}.ds-seg::after{content:'';position:absolute;inset:0;background:var(--tinta);transform:scaleX(0);transform-origin:left;transition:transform 320ms cubic-bezier(.16,1,.3,1)}.ds-seg.lleno::after{transform:scaleX(1)}.ds-station{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:.5rem .25rem .25rem;background:none;border:0;border-radius:6px;color:var(--text-muted);font-size:.8125rem;font-weight:500;cursor:pointer}.ds-station:hover{color:var(--text)}.ds-station:hover .ds-ring{border-color:var(--tinta)}.ds-station:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.ds-ring{inline-size:.875rem;block-size:.875rem;border-radius:50%;border:3px solid var(--line-off);background:var(--surface);transition:border-color 220ms ease,scale 320ms cubic-bezier(.16,1,.3,1)}.pasada .ds-ring{border-color:var(--tinta)}.siguiente .ds-ring{border-color:color-mix(in oklch,var(--tinta) 55%,var(--line-off))}.siguiente .ds-station,.actual .ds-station{color:var(--text)}.actual .ds-station{font-weight:700}.actual .ds-ring{border-color:var(--tinta);background:var(--text);box-shadow:0 0 0 3px var(--surface);scale:1.25}.ds-line-apartada{display:flex;align-items:center;gap:.75rem;margin-block-start:1rem;font-family:var(--font-sans)}.ds-via-apartada{flex:1;block-size:5px;background:repeating-linear-gradient(90deg,var(--tinta) 0 6px,transparent 6px 10px)}.ds-fin{display:inline-flex;align-items:center;gap:.4rem;color:var(--text-muted);font-size:.8125rem;font-weight:600}.ds-tope{inline-size:4px;block-size:1rem;background:var(--tinta)}.ds-btn-terminal{padding:.4rem .85rem;background:transparent;border:1px solid var(--border);border-radius:999px;color:var(--text-muted);font-family:var(--font-sans);font-size:.8125rem;font-weight:600;cursor:pointer;transition:border-color 140ms ease,color 140ms ease}.ds-btn-terminal:hover{border-color:var(--border-strong);color:var(--text)}.ds-btn-terminal:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
     },
     {
-      "name": "Contador de línea",
+      "name": "Telemetría de barra",
       "kind": "custom",
       "refersTo": "",
-      "description": "Punto de tinta, cifra tabular y etiqueta en la barra.",
-      "html": "<dl class=\"ds-stats\"><div class=\"ds-stat\" style=\"--dot:var(--line-nueva)\"><dd>43</dd><dt>Nuevas</dt></div><div class=\"ds-stat\" style=\"--dot:var(--line-postulada)\"><dd>0</dd><dt>Postuladas</dt></div></dl>",
-      "css": ".ds-stats{display:flex;gap:.45rem 1.5rem;margin:0;font-family:var(--font-sans);font-variant-numeric:tabular-nums}.ds-stat{display:inline-flex;align-items:baseline;gap:.4rem}.ds-stat::before{content:'';inline-size:.5rem;block-size:.5rem;border-radius:50%;background:var(--dot);align-self:center}.ds-stat dd{margin:0;font-size:1.15rem;font-weight:700;line-height:1.2;color:var(--text)}.ds-stat dt{font-size:.8125rem;color:var(--text-muted)}"
+      "description": "Datos globales que las pestañas no repiten: tasa de respuesta y última búsqueda. Sin punto de color.",
+      "html": "<dl class=\"ds-stats\"><div class=\"ds-stat\"><dt>Tasa de respuesta</dt><dd>18%</dd></div><div class=\"ds-stat\"><dt>Última búsqueda</dt><dd>hace 2 h</dd></div></dl>",
+      "css": ".ds-stats{display:flex;flex-wrap:wrap;align-items:baseline;gap:.35rem 1.15rem;margin:0;font-family:var(--font-sans);font-variant-numeric:tabular-nums}.ds-stat{display:inline-flex;align-items:baseline;gap:.35rem;font-size:.8125rem;white-space:nowrap}.ds-stat dt{color:var(--text-muted)}.ds-stat dd{margin:0;color:var(--text);font-weight:600}"
+    },
+    {
+      "name": "Franja deshacer",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Aparece 5s cuando un cambio saca la oferta de la vista: punto en la tinta destino, píldora Deshacer y tecla u.",
+      "html": "<div class=\"ds-undo\" style=\"--undo-line:var(--line-postulada)\"><span class=\"ds-undo-dot\"></span><span class=\"ds-undo-text\">Movida a Postulada</span><span class=\"ds-undo-sep\">·</span><button class=\"ds-undo-btn\">Deshacer</button><kbd class=\"ds-undo-kbd\">u</kbd></div>",
+      "css": ".ds-undo{display:inline-flex;align-items:center;gap:.55rem;max-inline-size:min(26rem,100%);padding:.45rem .65rem .45rem .9rem;background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;color:var(--text);font-family:var(--font-sans);font-size:.875rem}.ds-undo-dot{inline-size:.55rem;block-size:.55rem;border-radius:50%;background:var(--undo-line);flex:none}.ds-undo-text{font-weight:600;white-space:nowrap}.ds-undo-sep{color:var(--text-muted)}.ds-undo-btn{padding:.3rem .85rem;background:var(--surface-subtle);border:1px solid var(--border-strong);border-radius:999px;color:var(--text);font-family:var(--font-sans);font-size:.8125rem;font-weight:700;cursor:pointer;transition:border-color 140ms ease,background-color 140ms ease}.ds-undo-btn:hover{border-color:var(--text);background:var(--bg)}.ds-undo-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.ds-undo-kbd{font-family:var(--font-sans);font-size:.72rem;line-height:1;padding:.22rem .4rem;background:var(--surface-subtle);border:1px solid var(--border);border-radius:6px;color:var(--text-muted)}"
+    },
+    {
+      "name": "Panel de pendientes",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Disclosure neutro en la barra (también el aviso de fuentes): surface-subtle con borde, sin tinta de estado, chevron SVG.",
+      "html": "<details class=\"ds-pend\"><summary><span class=\"ds-pend-via\"></span><span class=\"ds-pend-titulo\">3 sin respuesta · 1 entrevista mañana · 2 por cerrar</span><svg class=\"ds-pend-chev\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6l4 4 4-4\"/></svg></summary><div class=\"ds-pend-grupos\"><h2>Sin respuesta</h2></div></details>",
+      "css": ".ds-pend{background:var(--surface-subtle);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:var(--font-sans);font-size:.875rem}.ds-pend summary{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.5rem .9rem;border-radius:10px;cursor:pointer;list-style:none;transition:background-color 140ms ease}.ds-pend summary::-webkit-details-marker{display:none}.ds-pend summary:hover{background:color-mix(in oklch,var(--text) 4%,transparent)}.ds-pend summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.ds-pend[open] summary{border-end-start-radius:0;border-end-end-radius:0}.ds-pend-via{flex:none;inline-size:1.5rem;border-block-start:3px solid var(--border-strong)}.ds-pend-titulo{flex:1 1 auto;min-inline-size:0;font-weight:600}.ds-pend-chev{inline-size:1rem;block-size:1rem;flex:none;color:var(--text-muted);transition:rotate 220ms cubic-bezier(.16,1,.3,1)}.ds-pend[open] .ds-pend-chev{rotate:180deg}.ds-pend-grupos{padding:.1rem .9rem .75rem}.ds-pend-grupos h2{margin:0 0 .25rem;font-size:.8125rem;font-weight:700;color:var(--text-muted)}"
     }
   ],
   "narrative": {
     "northStar": "Línea de metro nocturna",
-    "overview": "Cada oferta es un viaje por una línea con cuatro estaciones: Nueva, Vista, Postulada, Entrevista. Decidir es avanzar de estación; descartar saca la línea de servicio. La interfaz se lee como un tablero de servicio: esmalte azul medianoche de fondo, texto porcelana, tintas de línea saturadas que identifican estado, y una sola franja escarlata como firma de la red.\n\nDensidad de herramienta de trabajo: columna de filtros de 248px, cola de tarjetas a la derecha, cifras tabulares en todas partes. La decoración es el propio diagrama (tramos, anillos, puntos de línea); no hay ilustración ni gradientes. El tema claro es azulejo porcelana con las mismas tintas oscurecidas; la barra superior sigue siendo esmalte oscuro en ambos temas.",
+    "overview": "Cada oferta es un viaje por una línea con seis estaciones: Nueva, Vista, Postulada, Entrevista, Oferta, Aceptada. Decidir es avanzar de estación; descartar, ser rechazado o que la convocatoria cierre saca la oferta de la línea (fin del recorrido). La interfaz se lee como un tablero de servicio: esmalte azul medianoche de fondo, texto porcelana, tintas de línea saturadas que identifican estado, y una sola franja escarlata como firma de la red.\n\nDensidad de herramienta de trabajo: columna de filtros de 248px, cola de tarjetas a la derecha, cifras tabulares en todas partes. La decoración es el propio diagrama (tramos, anillos, puntos de línea); no hay ilustración ni gradientes. El tema claro es azulejo porcelana con las mismas tintas oscurecidas; la barra superior sigue siendo esmalte oscuro en ambos temas.",
     "keyCharacteristics": [
-      "Estado = tinta de línea. Cobalto nueva, porcelana vista, verde postulada, ámbar entrevista, gris acero descartada.",
+      "Estado = tinta de línea. Cobalto nueva, porcelana vista, verde postulada, ámbar entrevista, violeta oferta, turquesa aceptada, gris acero descartada, rosa polvo rechazada, beige gris cerrada.",
       "Línea de estaciones como control de estado, no como decoración.",
       "Barra superior de esmalte fija con franja escarlata de 4px debajo.",
       "Una sola familia, Overpass, con cifras tabulares.",
@@ -583,7 +727,7 @@
     "rules": [
       {
         "name": "The Una Tinta, Un Estado Rule",
-        "body": "Las tintas de línea solo significan estado. No se usa verde, ámbar o acero como decoración ni como color de marca.",
+        "body": "Las tintas de línea solo significan estado. No se usa verde, ámbar, violeta, turquesa, rosa, beige o acero como decoración ni como color de marca. Los tríos nuevos tienen texto sobre fondo de 7:1 o más en ambos temas.",
         "section": "colors"
       },
       {
@@ -608,7 +752,7 @@
       }
     ],
     "dos": [
-      "**Do** asignar color de estado solo vía `--line-*` y los tríos `--<estado>-bg/border/fg`.",
+      "**Do** asignar color de estado solo vía `--line-*` y los tríos por estado (`--nueva-bg`, `--nueva-border`, `--nueva-fg`, y así con `vista`, `postulada`, `entrevista`, `oferta`, `cerrada` y `descartada`).",
       "**Do** mostrar el estado de una oferta con la línea de estaciones, no con chips ni selects.",
       "**Do** usar cifras tabulares para sueldos, contadores y fechas.",
       "**Do** mantener la barra superior en esmalte oscuro (`color-scheme: dark`) también en tema claro, con la franja escarlata de 4px.",

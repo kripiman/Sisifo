@@ -751,7 +751,7 @@ fn migracion_v2_quita_columnas_y_conserva_filas() {
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 6);
+    assert_eq!(version, 7);
     let columnas = |tabla: &str| -> Vec<String> {
         let mut stmt = db
             .conn
@@ -792,7 +792,7 @@ fn apertura_concurrente_de_base_nueva_migra_una_vez() {
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 6);
+    assert_eq!(version, 7);
 
     drop(db);
     cleanup_db(&path);
@@ -809,14 +809,14 @@ fn id_de(db: &Db, job_id: &str) -> i64 {
 }
 
 #[test]
-fn base_nueva_queda_en_v6_con_historial() {
+fn base_nueva_queda_en_v7_con_historial() {
     let path = temp_db_path("migracion_v3");
     let db = Db::open(&path).unwrap();
     let version: i32 = db
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 6);
+    assert_eq!(version, 7);
     let existe: i64 = db
         .conn
         .query_row(
@@ -2047,7 +2047,7 @@ fn migracion_v6_limpia_applied_at_en_nueva_y_vista() {
     }
     let db = Db::open(&path).unwrap();
     let version: i32 = db.conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-    assert_eq!(version, 6);
+    assert_eq!(version, 7);
     let mut filas: Vec<_> = db
         .todas()
         .unwrap()
@@ -2063,6 +2063,134 @@ fn migracion_v6_limpia_applied_at_en_nueva_y_vista() {
             ("3".to_string(), Some("2026-01-02".to_string())),
         ]
     );
+    drop(db);
+    cleanup_db(&path);
+}
+
+#[test]
+fn rescatar_vuelve_a_nuevas_y_resiste_nuevo_scrape() {
+    let path = temp_db_path("rescatar");
+    let db = Db::open(&path).unwrap();
+    let mut filtrada = sample_listing("job-r", true);
+    filtrada.filter_reason = Some("sin palabras clave".to_string());
+    db.upsert_listing(&filtrada).unwrap();
+    db.upsert_listing(&sample_listing("job-v", false)).unwrap();
+    let filas = db.todas().unwrap();
+    let id = |job: &str| filas.iter().find(|l| l.source_job_id == job).unwrap().id.unwrap();
+    let (id_r, id_v) = (id("job-r"), id("job-v"));
+
+    assert!(db.rescatar(id_r).unwrap());
+    let l = db.get_listing(id_r).unwrap().unwrap();
+    assert!(l.rescatada && !l.filtered);
+    assert_eq!(l.filter_reason, None);
+
+    db.upsert_listing(&filtrada).unwrap();
+    assert!(!db.get_listing(id_r).unwrap().unwrap().filtered);
+    assert!(db.rescatar(id_r).unwrap());
+
+    assert!(!db.rescatar(id_v).unwrap());
+    assert!(!db.rescatar(9999).unwrap());
+
+    let mut copia = sample_listing("job-c", true);
+    copia.status = "vista".to_string();
+    db.upsert_listing(&copia).unwrap();
+    let id_c = db.todas().unwrap().iter().find(|l| l.source_job_id == "job-c").unwrap().id.unwrap();
+    assert!(db.rescatar(id_c).unwrap());
+    let c = db.get_listing(id_c).unwrap().unwrap();
+    assert_eq!((c.status.as_str(), c.filtered), ("vista", false));
+
+    let mut refiltrada = db.get_listing(id_r).unwrap().unwrap();
+    refiltrada.filtered = true;
+    refiltrada.filter_reason = Some("sin palabras clave".to_string());
+    refiltrada.score = 42;
+    db.guardar_refiltro(&[refiltrada]).unwrap();
+    let l = db.get_listing(id_r).unwrap().unwrap();
+    assert_eq!((l.filtered, l.filter_reason.as_deref(), l.score), (false, None, 42));
+    drop(db);
+    cleanup_db(&path);
+}
+
+#[test]
+fn migracion_v7_agrega_rescatada_en_cero() {
+    let path = temp_db_path("v7");
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(&format!(
+            "{MIGRATION_V1}{MIGRATION_V2}{MIGRATION_V3}{MIGRATION_V4}{MIGRATION_V5}{MIGRATION_V6}"
+        ))
+        .unwrap();
+        conn.execute(
+            "INSERT INTO listings (source, source_job_id, url, is_original, title, description,
+                requirements, matched_keywords, filtered, status, origin, group_key, salary_kind,
+                first_seen, last_seen, raw_json)
+             VALUES ('s', '1', 'u', 1, 't', 'd', '{}', '[]', 1, 'nueva', 'manual', 'g', 'no_informado',
+                '2026-01-01', '2026-01-01', '{}')",
+            [],
+        )
+        .unwrap();
+    }
+    {
+        let conn = Connection::open(&path).unwrap();
+        for job in ["2", "3"] {
+            conn.execute(
+                "INSERT INTO listings (source, source_job_id, url, is_original, title, company, description,
+                    requirements, matched_keywords, filtered, status, origin, group_key, salary_kind,
+                    first_seen, last_seen, raw_json)
+                 VALUES ('s', ?1, 'u', 1, 'Soporte', 'Importante empresa del sector', 'd', '{}', '[]', 0,
+                    'nueva', 'manual', 'importante empresa del sector|soporte|', 'no_informado',
+                    '2026-01-01', '2026-01-01', '{}')",
+                params![job],
+            )
+            .unwrap();
+        }
+        conn.execute(
+            "INSERT INTO empresas (nombre_norm, nombre, lista)
+             VALUES ('importante empresa del sector', 'Importante empresa del sector', 'negra'),
+                    ('acme', 'Acme', 'blanca')",
+            [],
+        )
+        .unwrap();
+    }
+    let db = Db::open(&path).unwrap();
+    let todas = db.todas().unwrap();
+    let l = todas.iter().find(|l| l.source_job_id == "1").unwrap();
+    assert!(l.filtered && !l.rescatada);
+    let claves: Vec<&str> = todas
+        .iter()
+        .filter(|l| l.source_job_id != "1")
+        .map(|l| l.group_key.as_str())
+        .collect();
+    assert_eq!(claves, ["sin-empresa:s:2", "sin-empresa:s:3"]);
+    let empresas: Vec<String> = db.empresas().unwrap().into_iter().map(|e| e.nombre_norm).collect();
+    assert_eq!(empresas, ["acme"]);
+    let version: usize = db.conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+    assert_eq!(version, 7);
+    drop(db);
+    cleanup_db(&path);
+}
+
+#[test]
+fn reasignar_id_fusion_conserva_rescate() {
+    let path = temp_db_path("reasignar_rescate");
+    let mut db = Db::open(&path).unwrap();
+    let mut vieja = sample_listing("hash-r", true);
+    vieja.source = "indeed".to_string();
+    vieja.filter_reason = Some("sin palabras clave".to_string());
+    vieja.origin = "agente-claude".to_string();
+    let mut nueva = sample_listing("jk-r", true);
+    nueva.source = "indeed".to_string();
+    nueva.origin = "agente-agy".to_string();
+    db.upsert_listing(&vieja).unwrap();
+    db.upsert_listing(&nueva).unwrap();
+    let filas = db.filas_agente().unwrap();
+    let (id_vieja, id_nueva) = (filas[0].id, filas[1].id);
+    assert!(db.rescatar(id_nueva).unwrap());
+
+    let res = db.reasignar_id(id_vieja, "https://x/jk-r", "jk-r").unwrap();
+    assert_eq!(res, Reasignacion::Fusionada);
+    let kept = db.get_listing(id_vieja).unwrap().unwrap();
+    assert!(kept.rescatada && !kept.filtered);
+    assert_eq!(kept.filter_reason, None);
     drop(db);
     cleanup_db(&path);
 }

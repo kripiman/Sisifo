@@ -40,6 +40,15 @@ fn sin_identidad(norm: &str) -> bool {
     matches!(norm, "" | "confidencial" | "empresa confidencial")
 }
 
+/// Nombres de relleno como "Importante empresa del sector X": se muestran (dicen el rubro),
+/// pero no identifican a la empresa para agrupar, listas ni "ya postulaste".
+fn anonima(norm: &str) -> bool {
+    sin_identidad(norm)
+        || ["importante empresa", "empresa del sector", "empresa lider"]
+            .iter()
+            .any(|p| norm.starts_with(p))
+}
+
 /// Vacio, "Confidencial" o "Empresa confidencial" no identifica a la empresa: se guarda como `None`.
 pub fn normalizar_empresa(empresa: Option<String>) -> Option<String> {
     let empresa = empresa?.trim().to_string();
@@ -51,18 +60,17 @@ pub fn en_lista(l: &Listing, lista: &HashSet<String>) -> bool {
     empresa_norm(l.company.as_deref()).is_some_and(|c| lista.contains(&c))
 }
 
-/// Nombre normalizado para comparar empresas; `None` si vacio o confidencial.
+/// Nombre normalizado para comparar empresas; `None` si vacio, confidencial o de relleno.
 pub fn empresa_norm(empresa: Option<&str>) -> Option<String> {
     let norm = normalize(empresa?);
-    (!sin_identidad(&norm)).then_some(norm)
+    (!anonima(&norm)).then_some(norm)
 }
 
 /// Sin empresa no hay forma de saber si dos avisos son el mismo: cada uno queda en su grupo.
 pub fn group_key(l: &Listing) -> String {
-    let empresa = normalize(l.company.as_deref().unwrap_or(""));
-    if sin_identidad(&empresa) {
+    let Some(empresa) = empresa_norm(l.company.as_deref()) else {
         return format!("{SIN_EMPRESA}{}:{}", l.source, l.source_job_id);
-    }
+    };
     let loc = l
         .region
         .as_deref()
@@ -462,7 +470,7 @@ pub fn apply(
         .and_then(|(max, years)| (years > max).then_some(years))
     {
         listing.filtered = true;
-        listing.filter_reason = Some(format!("experiencia: {years} anos"));
+        listing.filter_reason = Some(format!("experiencia: {years} años"));
     } else if let Some(loc) = outside_locations(listing, locations) {
         listing.filtered = true;
         listing.filter_reason = Some(format!("fuera de zona: {loc}"));
@@ -656,7 +664,7 @@ mod tests {
         assert!(listing.filtered);
         assert_eq!(
             listing.filter_reason.as_deref(),
-            Some("experiencia: 4 anos")
+            Some("experiencia: 4 años")
         );
     }
 
@@ -823,6 +831,23 @@ mod tests {
             normalizar_empresa(Some("Acme".to_string())).as_deref(),
             Some("Acme")
         );
+    }
+
+    #[test]
+    fn empresa_de_relleno_no_identifica_pero_se_conserva() {
+        for relleno in ["Importante empresa del sector", "empresa del sector Transporte", "Empresa líder en retail"] {
+            assert_eq!(empresa_norm(Some(relleno)), None, "{relleno}");
+            assert!(normalizar_empresa(Some(relleno.to_string())).is_some());
+        }
+        assert_eq!(empresa_norm(Some("Empresas Acme")).as_deref(), Some("empresas acme"));
+        let relleno = Listing {
+            source: "bne".to_string(),
+            source_job_id: "7".to_string(),
+            company: Some("Importante empresa del sector".to_string()),
+            title: "Soporte TI".to_string(),
+            ..Listing::default()
+        };
+        assert_eq!(group_key(&relleno), format!("{SIN_EMPRESA}bne:7"));
     }
 
     #[test]

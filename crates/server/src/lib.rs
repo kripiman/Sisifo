@@ -336,6 +336,7 @@ pub fn router(cfg: Arc<Config>) -> Router {
         .route("/api/listings/{id}/estado", post(set_estado))
         .route("/api/listings/{id}/nota", post(set_nota))
         .route("/api/listings/{id}/postulacion", post(set_postulacion))
+        .route("/api/listings/{id}/rescatar", post(rescatar))
         .route("/api/empresas", get(get_empresas).post(post_empresa))
         .route("/api/empresas/{nombre_norm}", delete(delete_empresa))
         .route("/api/stats", get(get_stats))
@@ -595,6 +596,21 @@ async fn set_estado(
     }
     db.set_status(id, &payload.estado)?;
     Ok(Json(OkResponse { ok: true }))
+}
+
+async fn rescatar(
+    State(state): State<AppState>,
+    path: Result<Path<i64>, PathRejection>,
+) -> Result<StatusCode, ApiError> {
+    let Path(id) = path.map_err(|e| ApiError::bad_request(e.to_string()))?;
+    let db = Db::open(&state.cfg.db_path)?;
+    if db.get_listing(id)?.is_none() {
+        return Err(ApiError::not_found("oferta no encontrada"));
+    }
+    if !db.rescatar(id)? {
+        return Err(ApiError::conflict("solo se rescatan ofertas descartadas por filtro"));
+    }
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn set_nota(
@@ -1595,6 +1611,28 @@ mod tests {
             let (st, _) = api.pedir("POST", "/api/empresas", Some(cuerpo)).await;
             assert_eq!(st, StatusCode::BAD_REQUEST, "{cuerpo}");
         }
+    }
+
+    #[tokio::test]
+    async fn rescatar_responde_204_409_y_404() {
+        let api = Api::nueva("rescatar");
+        let id = api.oferta("1", "Acme", "Soporte TI");
+        let (st, _) = api.pedir("POST", &format!("/api/listings/{id}/rescatar"), None).await;
+        assert_eq!(st, StatusCode::CONFLICT);
+
+        let mut l = api.db().get_listing(id).unwrap().unwrap();
+        l.filtered = true;
+        l.filter_reason = Some("sin palabras clave".to_string());
+        api.db().upsert_listing(&l).unwrap();
+        for _ in 0..2 {
+            let (st, _) = api.pedir("POST", &format!("/api/listings/{id}/rescatar"), None).await;
+            assert_eq!(st, StatusCode::NO_CONTENT);
+        }
+        let l = api.db().get_listing(id).unwrap().unwrap();
+        assert!(l.rescatada && !l.filtered);
+
+        let (st, _) = api.pedir("POST", "/api/listings/9999/rescatar", None).await;
+        assert_eq!(st, StatusCode::NOT_FOUND);
     }
 
     #[tokio::test]

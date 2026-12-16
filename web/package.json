@@ -26,6 +26,7 @@
 	},
 	"dependencies": {
 		"@fontsource-variable/overpass": "^5.3.0",
+		"@ssgoi/svelte": "^8.0.0",
 		"@tauri-apps/api": "^2.13.0",
 		"@tauri-apps/plugin-opener": "^2.7.3"
 	}

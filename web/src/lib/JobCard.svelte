@@ -9,8 +9,10 @@
 		formatRelativeDate,
 		formatSalary,
 		formatSalaryRefClp,
+		formatSource,
 		formatYears,
-		hasSalary
+		hasSalary,
+		normalizarEmpresa
 	} from './format.ts';
 	import StationLine from './StationLine.svelte';
 
@@ -20,6 +22,7 @@
 		busy?: boolean;
 		onOpen: (listing: Listing) => void;
 		onStatusChange: (listing: Listing, status: ListingStatus) => void;
+		onRescatar?: (listing: Listing) => void;
 		onFocusCard?: () => void;
 		registerFocusTarget?: (el: HTMLButtonElement | null) => void;
 	}
@@ -30,6 +33,7 @@
 		busy = false,
 		onOpen,
 		onStatusChange,
+		onRescatar,
 		onFocusCard,
 		registerFocusTarget
 	}: Props = $props();
@@ -41,9 +45,28 @@
 		return () => registerFocusTarget?.(null);
 	});
 
-	const locationText = $derived(formatLocation(listing.city, listing.region));
+	const POSTULADA_O_POSTERIOR: readonly ListingStatus[] = [
+		'postulada',
+		'entrevista',
+		'oferta',
+		'aceptada',
+		'rechazada'
+	];
+
+	const rawLocationText = $derived(formatLocation(listing.city, listing.region));
 	const modalityText = $derived(formatModality(listing.modality));
+	const locationText = $derived(
+		rawLocationText &&
+			modalityText &&
+			normalizarEmpresa(rawLocationText) === normalizarEmpresa(modalityText)
+			? null
+			: rawLocationText
+	);
 	const shiftText = $derived(listing.shift ? `Turno ${listing.shift}` : null);
+	const sourceLabel = $derived(formatSource(listing.source));
+	const showYaPostulaste = $derived(
+		listing.postulaste_empresa && !POSTULADA_O_POSTERIOR.includes(listing.status)
+	);
 	const dateIso = $derived(listing.posted_at ?? listing.first_seen);
 	const hasMetaLeft = $derived(
 		Boolean(listing.company || locationText || modalityText || shiftText)
@@ -168,29 +191,28 @@
 		</ul>
 	{/if}
 
-	{#if listing.matched_keywords.length > 0}
-		<p class="keywords">{listing.matched_keywords.join(', ')}</p>
-	{/if}
-
 	<div class="card-foot">
 		<div class="foot-line">
 			<StationLine
 				status={listing.status}
+				filtered={listing.filtered}
 				{busy}
 				size="sm"
 				onChange={(s) => onStatusChange(listing, s)}
+				onRescatar={onRescatar ? () => onRescatar(listing) : undefined}
+				onMore={() => onOpen(listing)}
 			/>
 		</div>
 
 		<div class="foot-right">
 			<span class="source-meta">
-				<span>en {listing.source}</span>
+				<span>en {sourceLabel}</span>
 				{#if listing.is_original}
 					<span class="original-mark">original</span>
 				{/if}
 			</span>
 
-			{#if listing.postulaste_empresa}
+			{#if showYaPostulaste}
 				<span class="empresa-mark">
 					<svg
 						class="icon"
@@ -264,6 +286,7 @@
 		flex-direction: column;
 		gap: 0.5rem;
 		min-width: 0;
+		container-type: inline-size;
 		transition: border-color var(--dur-1) ease;
 	}
 
@@ -288,19 +311,21 @@
 	.card-head {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: baseline;
+		align-items: start;
 		gap: 0.25rem 1.5rem;
 	}
 
 	.title-wrap {
 		margin: 0;
 		font-size: var(--text-lg);
-		font-weight: 700;
+		font-weight: 750;
 		line-height: 1.25;
 		min-width: 0;
 	}
 
 	.card-title {
+		display: block;
+		max-inline-size: 100%;
 		background: none;
 		border: 0;
 		padding: 0;
@@ -323,6 +348,7 @@
 	.salary {
 		font-size: var(--text-lg);
 		font-weight: 700;
+		line-height: 1.25;
 		color: var(--text);
 		text-align: right;
 		justify-self: end;
@@ -436,20 +462,11 @@
 		color: var(--risk-fg);
 	}
 
-	.keywords {
-		margin: 0;
-		font-size: var(--text-xs);
-		color: var(--text-muted);
-		overflow-wrap: break-word;
-	}
-
 	.card-foot {
 		display: flex;
 		flex-direction: column;
 		align-items: stretch;
-		justify-content: space-between;
 		gap: 0.75rem 1.25rem;
-		flex-wrap: wrap;
 		margin-top: 0.15rem;
 		padding-top: 0.65rem;
 		border-top: 1px solid var(--border);
@@ -489,10 +506,10 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;
-		padding: 0.12rem 0.55rem;
+		padding: 0.12rem 0.6rem;
 		font-size: var(--text-xs);
 		font-weight: 600;
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-pill);
 		background: var(--postulada-bg);
 		border: 1px solid var(--postulada-border);
 		color: var(--postulada-fg);
@@ -554,9 +571,10 @@
 
 	@media (pointer: coarse) {
 		.card-title {
-			display: inline-block;
-			padding-block: 0.65rem;
-			margin-block: -0.65rem;
+			display: flex;
+			align-items: flex-start;
+			inline-size: 100%;
+			min-block-size: 2.75rem;
 		}
 
 		.ext-link {

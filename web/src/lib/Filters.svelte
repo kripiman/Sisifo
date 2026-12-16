@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { MediaQuery } from 'svelte/reactivity';
-	import type { FilterState, SortOption } from './api.ts';
+	import type { FilterState } from './api.ts';
 
 	interface Props {
 		filters: FilterState;
@@ -18,7 +18,15 @@
 		onClear
 	}: Props = $props();
 
+	const MODALIDADES: readonly { value: string; label: string }[] = [
+		{ value: '', label: 'Todas' },
+		{ value: 'presencial', label: 'Presencial' },
+		{ value: 'hibrido', label: 'Híbrido' },
+		{ value: 'remoto', label: 'Remoto' }
+	];
+
 	const isWide = new MediaQuery('(min-width: 900px)', true);
+	const isCoarse = new MediaQuery('(pointer: coarse)', false);
 	let detailsOpen = $state(true);
 	let searchInput: HTMLInputElement | null = $state(null);
 	let lastFocusTick = 0;
@@ -38,14 +46,17 @@
 		}
 	});
 
+	const textPlaceholder = $derived(
+		isCoarse.current ? 'Título, empresa o texto' : 'Título, empresa o texto (/)'
+	);
+
 	const activeCount = $derived(
 		(filters.text.trim() ? 1 : 0) +
 			(filters.source ? 1 : 0) +
 			(filters.location.trim() ? 1 : 0) +
 			(filters.modality ? 1 : 0) +
 			(filters.with_salary ? 1 : 0) +
-			(filters.min_salary_clp ? 1 : 0) +
-			(filters.sort !== 'recientes' ? 1 : 0)
+			(filters.min_salary_clp ? 1 : 0)
 	);
 
 	function patch(partial: Partial<FilterState>, debounce = false): void {
@@ -77,135 +88,109 @@
 		</summary>
 
 		<div class="filters-body">
-			<div class="field">
-				<label for="filter-text">Texto</label>
-				<input
-					id="filter-text"
-					type="search"
-					bind:this={searchInput}
-					value={filters.text}
-					placeholder="Título, empresa o texto (/)"
-					oninput={(e) => patch({ text: e.currentTarget.value }, true)}
-				/>
-			</div>
+			<section class="filter-group" aria-labelledby="filters-busqueda">
+				<h2 id="filters-busqueda" class="group-heading">Búsqueda</h2>
+				<div class="group-fields">
+					<div class="field">
+						<label for="filter-text">Texto</label>
+						<input
+							id="filter-text"
+							type="search"
+							bind:this={searchInput}
+							value={filters.text}
+							placeholder={textPlaceholder}
+							oninput={(e) => patch({ text: e.currentTarget.value }, true)}
+						/>
+					</div>
 
-			<div class="field">
-				<label for="filter-source">Fuente</label>
-				<div class="select-wrap">
-					<select
-						id="filter-source"
-						value={filters.source}
-						onchange={(e) => patch({ source: e.currentTarget.value })}
-					>
-						<option value="">Todas</option>
-						{#each sources as src (src)}
-							<option value={src}>{src}</option>
-						{/each}
-					</select>
-					<svg
-						class="select-chevron"
-						viewBox="0 0 16 16"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.5"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path d="m4 6 4 4 4-4" />
-					</svg>
+					<div class="field">
+						<label for="filter-location">Ubicación</label>
+						<input
+							id="filter-location"
+							type="search"
+							value={filters.location}
+							placeholder="Ciudad o región"
+							oninput={(e) => patch({ location: e.currentTarget.value }, true)}
+						/>
+					</div>
 				</div>
-			</div>
+			</section>
 
-			<div class="field">
-				<label for="filter-location">Ubicación</label>
-				<input
-					id="filter-location"
-					type="search"
-					value={filters.location}
-					placeholder="Ciudad o región"
-					oninput={(e) => patch({ location: e.currentTarget.value }, true)}
-				/>
-			</div>
+			<section class="filter-group" aria-labelledby="filters-condiciones">
+				<h2 id="filters-condiciones" class="group-heading">Condiciones</h2>
+				<div class="group-fields">
+					<fieldset class="field modality-field">
+						<legend>Modalidad</legend>
+						<div class="modality-pills">
+							{#each MODALIDADES as opt (opt.value)}
+								<label class="mod-pill" class:selected={filters.modality === opt.value}>
+									<input
+										type="radio"
+										name="filter-modality"
+										value={opt.value}
+										checked={filters.modality === opt.value}
+										onchange={() => patch({ modality: opt.value })}
+									/>
+									<span>{opt.label}</span>
+								</label>
+							{/each}
+						</div>
+					</fieldset>
 
-			<div class="field">
-				<label for="filter-modality">Modalidad</label>
-				<div class="select-wrap">
-					<select
-						id="filter-modality"
-						value={filters.modality}
-						onchange={(e) => patch({ modality: e.currentTarget.value })}
-					>
-						<option value="">Todas</option>
-						<option value="remoto">Remoto</option>
-						<option value="hibrido">Híbrido</option>
-						<option value="presencial">Presencial</option>
-					</select>
-					<svg
-						class="select-chevron"
-						viewBox="0 0 16 16"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.5"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path d="m4 6 4 4 4-4" />
-					</svg>
+					<div class="field">
+						<label for="filter-source">Fuente</label>
+						<div class="select-wrap">
+							<select
+								id="filter-source"
+								value={filters.source}
+								onchange={(e) => patch({ source: e.currentTarget.value })}
+							>
+								<option value="">Todas</option>
+								{#each sources as src (src)}
+									<option value={src}>{src}</option>
+								{/each}
+							</select>
+							<svg
+								class="select-chevron"
+								viewBox="0 0 16 16"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.5"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+							>
+								<path d="m4 6 4 4 4-4" />
+							</svg>
+						</div>
+					</div>
+
+					<div class="salary-group">
+						<div class="field">
+							<label for="filter-min-salary">Sueldo mínimo (CLP)</label>
+							<input
+								id="filter-min-salary"
+								type="number"
+								inputmode="numeric"
+								min="0"
+								step="50000"
+								value={filters.min_salary_clp}
+								placeholder="Ej: 800000"
+								oninput={(e) => patch({ min_salary_clp: e.currentTarget.value.trim() }, true)}
+							/>
+						</div>
+
+						<label class="checkbox-field">
+							<input
+								type="checkbox"
+								checked={filters.with_salary}
+								onchange={(e) => patch({ with_salary: e.currentTarget.checked })}
+							/>
+							<span>Solo con sueldo</span>
+						</label>
+					</div>
 				</div>
-			</div>
-
-			<div class="field">
-				<label for="filter-sort">Ordenar por</label>
-				<div class="select-wrap">
-					<select
-						id="filter-sort"
-						value={filters.sort}
-						onchange={(e) => patch({ sort: e.currentTarget.value as SortOption })}
-					>
-						<option value="recientes">Recientes</option>
-						<option value="sueldo">Sueldo</option>
-						<option value="publicacion">Publicación</option>
-						<option value="prioridad">Prioridad</option>
-					</select>
-					<svg
-						class="select-chevron"
-						viewBox="0 0 16 16"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.5"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path d="m4 6 4 4 4-4" />
-					</svg>
-				</div>
-			</div>
-
-			<div class="field">
-				<label for="filter-min-salary">Sueldo mínimo (CLP)</label>
-				<input
-					id="filter-min-salary"
-					type="number"
-					inputmode="numeric"
-					min="0"
-					step="50000"
-					value={filters.min_salary_clp}
-					placeholder="Ej: 800000"
-					oninput={(e) => patch({ min_salary_clp: e.currentTarget.value.trim() }, true)}
-				/>
-			</div>
-
-			<label class="checkbox-field">
-				<input
-					type="checkbox"
-					checked={filters.with_salary}
-					onchange={(e) => patch({ with_salary: e.currentTarget.checked })}
-				/>
-				<span>Solo con sueldo</span>
-			</label>
+			</section>
 
 			{#if activeCount > 0}
 				<button type="button" class="clear-btn" onclick={onClear}>
@@ -292,24 +277,126 @@
 	}
 
 	.filters-body {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 0.9rem;
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
 		padding: 0.95rem 1rem 1rem;
 		border-top: 1px solid var(--border);
+	}
+
+	.filter-group {
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+		min-width: 0;
+	}
+
+	.filter-group + .filter-group {
+		padding-top: 0.95rem;
+		border-top: 1px solid var(--border);
+	}
+
+	.group-heading {
+		margin: 0;
+		font-size: var(--text-xs);
+		font-weight: 700;
+		line-height: 1.2;
+		color: var(--text);
+	}
+
+	.group-fields {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.7rem;
+		min-width: 0;
+	}
+
+	.salary-group {
+		display: flex;
+		flex-direction: column;
+		gap: 0.45rem;
+		min-width: 0;
 	}
 
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.3rem;
 		min-width: 0;
 	}
 
-	.field label {
+	.field label,
+	.modality-field legend {
 		font-size: var(--text-xs);
 		font-weight: 600;
 		color: var(--text-muted);
+	}
+
+	.modality-field {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-inline-size: 0;
+	}
+
+	.modality-field legend {
+		padding: 0;
+		margin-bottom: 0.35rem;
+	}
+
+	.modality-pills {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.35rem;
+	}
+
+	.mod-pill {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-block-size: 2.15rem;
+		padding: 0.3rem 0.65rem;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-pill);
+		font-size: var(--text-xs);
+		font-weight: 600;
+		color: var(--text-muted);
+		text-align: center;
+		cursor: pointer;
+		user-select: none;
+		transition:
+			background-color var(--dur-1) ease,
+			border-color var(--dur-1) ease,
+			color var(--dur-1) ease;
+	}
+
+	.mod-pill input {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		border: 0;
+	}
+
+	.mod-pill:hover {
+		border-color: var(--border-strong);
+		color: var(--text);
+	}
+
+	.mod-pill.selected {
+		background: var(--accent-soft);
+		border-color: var(--accent);
+		color: var(--text);
+	}
+
+	.mod-pill:has(input:focus-visible) {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
 	}
 
 	.select-wrap {
@@ -339,6 +426,17 @@
 		font-size: var(--text-sm);
 		color: var(--text);
 		transition: border-color var(--dur-1) ease;
+	}
+
+	input[type='number'] {
+		appearance: textfield;
+		-moz-appearance: textfield;
+	}
+
+	input[type='number']::-webkit-inner-spin-button,
+	input[type='number']::-webkit-outer-spin-button {
+		-webkit-appearance: none;
+		margin: 0;
 	}
 
 	select {
@@ -403,7 +501,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 0.5rem;
-		justify-self: start;
+		align-self: flex-start;
 		min-block-size: 2.25rem;
 		padding: 0.4rem 0.9rem;
 		background: transparent;
@@ -435,6 +533,7 @@
 			transition: rotate var(--dur-2) var(--ease-out);
 		}
 
+		.mod-pill,
 		.clear-btn {
 			transition:
 				border-color var(--dur-1) ease,
@@ -443,6 +542,7 @@
 				scale var(--dur-1) var(--ease-out);
 		}
 
+		.mod-pill:active,
 		.clear-btn:active:not(:disabled) {
 			scale: 0.97;
 		}
@@ -452,6 +552,7 @@
 		input[type='search'],
 		input[type='number'],
 		select,
+		.mod-pill,
 		.checkbox-field,
 		.clear-btn {
 			min-block-size: 2.75rem;
@@ -459,18 +560,17 @@
 	}
 
 	@media (min-width: 540px) and (max-width: 899px) {
-		.filters-body {
+		.group-fields {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: 0.85rem 1rem;
+			gap: 0.75rem 1rem;
 		}
 
-		.checkbox-field {
-			align-self: end;
-			min-block-size: 2.5rem;
-		}
-
-		.clear-btn {
+		.modality-field {
 			grid-column: 1 / -1;
+		}
+
+		.modality-pills {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}
 	}
 
@@ -494,7 +594,7 @@
 		.filters-body {
 			padding: 0;
 			border-top: 0;
-			gap: 1rem;
+			gap: 1.05rem;
 		}
 	}
 </style>

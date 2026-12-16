@@ -4,6 +4,16 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="color-scheme" content="light dark" />
+		<script>
+			try {
+				const guardado = window.localStorage.getItem('color-scheme');
+				if (guardado === 'light' || guardado === 'dark') {
+					const meta = document.querySelector('meta[name="color-scheme"]');
+					if (meta) meta.content = guardado;
+					document.documentElement.dataset.theme = guardado;
+				}
+			} catch {}
+		</script>
 		<title>radar-empleo</title>
 		<style>
 			@font-face {
@@ -15,29 +25,157 @@
 			}
 
 			:root {
-				--bg: light-dark(oklch(97.6% 0.005 255), oklch(19% 0.055 264));
-				--surface: light-dark(oklch(100% 0 0), oklch(23.5% 0.06 264));
-				--surface-subtle: light-dark(oklch(94.5% 0.012 260), oklch(27.5% 0.062 264));
-				--border: light-dark(oklch(87% 0.02 262), oklch(33% 0.055 264));
-				--border-strong: light-dark(oklch(72% 0.035 262), oklch(46% 0.06 264));
-				--text: light-dark(oklch(22% 0.06 266), oklch(95.5% 0.008 95));
-				--text-muted: light-dark(oklch(44% 0.055 264), oklch(79% 0.035 262));
-				--line-nueva: light-dark(oklch(48% 0.2 264), oklch(68% 0.16 262));
+				--bg-light: oklch(97.6% 0.005 255);
+				--bg-dark: oklch(19% 0.055 264);
+				--surface-light: oklch(100% 0 0);
+				--surface-dark: oklch(23.5% 0.06 264);
+				--surface-subtle-light: oklch(94.5% 0.012 260);
+				--surface-subtle-dark: oklch(27.5% 0.062 264);
+				--border-light: oklch(87% 0.02 262);
+				--border-dark: oklch(33% 0.055 264);
+				--border-strong-light: oklch(72% 0.035 262);
+				--border-strong-dark: oklch(46% 0.06 264);
+				--text-light: oklch(22% 0.06 266);
+				--text-dark: oklch(95.5% 0.008 95);
+				--text-muted-light: oklch(44% 0.055 264);
+				--text-muted-dark: oklch(79% 0.035 262);
+				--line-nueva-light: oklch(48% 0.2 264);
+				--line-nueva-dark: oklch(68% 0.16 262);
+				--scarlet-light: oklch(52% 0.2 27);
+				--scarlet-dark: oklch(63% 0.2 27);
+				--accent-soft-light: oklch(93% 0.035 262);
+				--accent-soft-dark: oklch(30% 0.08 264);
+				--risk-bg-light: oklch(95% 0.03 27);
+				--risk-bg-dark: oklch(28% 0.07 27);
+				--risk-border-light: oklch(78% 0.1 27);
+				--risk-border-dark: oklch(48% 0.14 27);
+				--risk-fg-light: oklch(44% 0.17 27);
+				--risk-fg-dark: oklch(84% 0.1 27);
+				--scrollbar-track-light: var(--bg-light);
+				--scrollbar-track-dark: var(--bg-dark);
+				--scrollbar-thumb-light: oklch(74% 0.035 262);
+				--scrollbar-thumb-dark: oklch(42% 0.06 264);
+
+				--bg: var(--bg-light);
+				--surface: var(--surface-light);
+				--surface-subtle: var(--surface-subtle-light);
+				--border: var(--border-light);
+				--border-strong: var(--border-strong-light);
+				--text: var(--text-light);
+				--text-muted: var(--text-muted-light);
+				--line-nueva: var(--line-nueva-light);
+				--scarlet: var(--scarlet-light);
+				--accent-soft: var(--accent-soft-light);
+				--risk-bg: var(--risk-bg-light);
+				--risk-border: var(--risk-border-light);
+				--risk-fg: var(--risk-fg-light);
+				--scrollbar-track: var(--scrollbar-track-light);
+				--scrollbar-thumb: var(--scrollbar-thumb-light);
+
 				--line-off: var(--border-strong);
-				--scarlet: light-dark(oklch(52% 0.2 27), oklch(63% 0.2 27));
-				--risk-bg: light-dark(oklch(95% 0.03 27), oklch(28% 0.07 27));
-				--risk-border: light-dark(oklch(78% 0.1 27), oklch(48% 0.14 27));
-				--risk-fg: light-dark(oklch(44% 0.17 27), oklch(84% 0.1 27));
 				--accent: var(--line-nueva);
 				--action-bg: var(--text);
 				--action-fg: var(--bg);
-				--radius: 10px;
+
+				--font-sans: 'Overpass Variable', 'Overpass', system-ui, sans-serif;
+				--text-xs: 0.8125rem;
+				--text-sm: 0.875rem;
 				--radius-sm: 6px;
 				--radius-pill: 999px;
 				--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+				--dur-1: 140ms;
 
 				color-scheme: light dark;
 				accent-color: var(--accent);
+				scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+			}
+
+			:root:has(> head > meta[name='color-scheme'][content='dark']),
+			:root[data-theme='dark'] {
+				color-scheme: dark;
+			}
+
+			:root:has(> head > meta[name='color-scheme'][content='light']),
+			:root[data-theme='light'] {
+				color-scheme: light;
+			}
+
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--bg: var(--bg-dark);
+					--surface: var(--surface-dark);
+					--surface-subtle: var(--surface-subtle-dark);
+					--border: var(--border-dark);
+					--border-strong: var(--border-strong-dark);
+					--text: var(--text-dark);
+					--text-muted: var(--text-muted-dark);
+					--line-nueva: var(--line-nueva-dark);
+					--scarlet: var(--scarlet-dark);
+					--accent-soft: var(--accent-soft-dark);
+					--risk-bg: var(--risk-bg-dark);
+					--risk-border: var(--risk-border-dark);
+					--risk-fg: var(--risk-fg-dark);
+					--scrollbar-track: var(--scrollbar-track-dark);
+					--scrollbar-thumb: var(--scrollbar-thumb-dark);
+				}
+			}
+
+			:root[data-theme='light'] {
+				--bg: var(--bg-light);
+				--surface: var(--surface-light);
+				--surface-subtle: var(--surface-subtle-light);
+				--border: var(--border-light);
+				--border-strong: var(--border-strong-light);
+				--text: var(--text-light);
+				--text-muted: var(--text-muted-light);
+				--line-nueva: var(--line-nueva-light);
+				--scarlet: var(--scarlet-light);
+				--accent-soft: var(--accent-soft-light);
+				--risk-bg: var(--risk-bg-light);
+				--risk-border: var(--risk-border-light);
+				--risk-fg: var(--risk-fg-light);
+				--scrollbar-track: var(--scrollbar-track-light);
+				--scrollbar-thumb: var(--scrollbar-thumb-light);
+			}
+
+			:root[data-theme='dark'] {
+				--bg: var(--bg-dark);
+				--surface: var(--surface-dark);
+				--surface-subtle: var(--surface-subtle-dark);
+				--border: var(--border-dark);
+				--border-strong: var(--border-strong-dark);
+				--text: var(--text-dark);
+				--text-muted: var(--text-muted-dark);
+				--line-nueva: var(--line-nueva-dark);
+				--scarlet: var(--scarlet-dark);
+				--accent-soft: var(--accent-soft-dark);
+				--risk-bg: var(--risk-bg-dark);
+				--risk-border: var(--risk-border-dark);
+				--risk-fg: var(--risk-fg-dark);
+				--scrollbar-track: var(--scrollbar-track-dark);
+				--scrollbar-thumb: var(--scrollbar-thumb-dark);
+			}
+
+			@supports (color: light-dark(white, black)) {
+				:root,
+				:root[data-theme='light'],
+				:root[data-theme='dark'] {
+					--bg: light-dark(var(--bg-light), var(--bg-dark));
+					--surface: light-dark(var(--surface-light), var(--surface-dark));
+					--surface-subtle: light-dark(var(--surface-subtle-light), var(--surface-subtle-dark));
+					--border: light-dark(var(--border-light), var(--border-dark));
+					--border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+					--text: light-dark(var(--text-light), var(--text-dark));
+					--text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+					--line-nueva: light-dark(var(--line-nueva-light), var(--line-nueva-dark));
+					--scarlet: light-dark(var(--scarlet-light), var(--scarlet-dark));
+					--accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+					--risk-bg: light-dark(var(--risk-bg-light), var(--risk-bg-dark));
+					--risk-border: light-dark(var(--risk-border-light), var(--risk-border-dark));
+					--risk-fg: light-dark(var(--risk-fg-light), var(--risk-fg-dark));
+					--scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+					--scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+				}
 			}
 
 			*,
@@ -53,10 +191,10 @@
 			html,
 			body {
 				margin: 0;
-				min-height: 100%;
+				min-block-size: 100%;
 				background: var(--bg);
 				color: var(--text);
-				font-family: 'Overpass Variable', system-ui, sans-serif;
+				font-family: var(--font-sans);
 				font-size: 15px;
 				line-height: 1.5;
 				font-variant-numeric: tabular-nums;
@@ -64,54 +202,93 @@
 			}
 
 			body {
-				display: grid;
-				place-items: center;
-				min-height: 100dvh;
-				padding: max(1.25rem, env(safe-area-inset-top, 0px)) max(1.25rem, env(safe-area-inset-right, 0px))
-					max(1.25rem, env(safe-area-inset-bottom, 0px)) max(1.25rem, env(safe-area-inset-left, 0px));
+				display: flex;
+				flex-direction: column;
+				min-block-size: 100dvh;
 			}
 
-			body::before {
+			.topbar {
+				position: sticky;
+				inset-block-start: 0;
+				z-index: 10;
+				color-scheme: dark;
+				/* Explicit dark tokens keep enamel chrome consistent even without light-dark(). */
+				--bg: var(--bg-dark);
+				--text: var(--text-dark);
+				--scarlet: var(--scarlet-dark);
+				background: var(--bg-dark);
+				background: color-mix(in oklch, var(--bg) 82%, black);
+				color: var(--text);
+				padding-block-start: env(safe-area-inset-top, 0px);
+				padding-block-end: 4px;
+				overflow-x: clip;
+			}
+
+			.topbar::after {
 				content: '';
-				position: fixed;
-				inset: 0 0 auto;
-				block-size: calc(4px + env(safe-area-inset-top, 0px));
+				position: absolute;
+				inset-inline: 0;
+				inset-block-end: 0;
+				block-size: 4px;
 				background: var(--scarlet);
+				transform-origin: left;
+				pointer-events: none;
 			}
 
-			main {
+			@keyframes trazo-x {
+				from {
+					transform: scaleX(0);
+				}
+				to {
+					transform: scaleX(1);
+				}
+			}
+
+			@media (prefers-reduced-motion: no-preference) {
+				.topbar::after {
+					animation: trazo-x 700ms var(--ease-out) both;
+				}
+			}
+
+			.topbar-inner {
+				max-inline-size: 1240px;
 				inline-size: 100%;
-				max-inline-size: 28rem;
+				margin-inline: auto;
+				padding-block: 0.7rem;
+				padding-inline: max(1.5rem, env(safe-area-inset-left, 0px))
+					max(1.5rem, env(safe-area-inset-right, 0px));
+				display: flex;
+				align-items: center;
 			}
 
 			.brand {
-				display: flex;
-				align-items: center;
-				gap: 0.65rem;
-				margin-block-end: 1.75rem;
-			}
-
-			.brand svg {
-				inline-size: 2rem;
-				block-size: 2rem;
-				flex: none;
-			}
-
-			.tile-edge {
-				stroke: light-dark(transparent, var(--border-strong));
-			}
-
-			.brand-name {
-				font-size: 1.2rem;
+				font-size: 1.35rem;
 				font-weight: 750;
+				line-height: 1.15;
 				letter-spacing: -0.02em;
 			}
 
+			.workspace {
+				flex: 1;
+				max-inline-size: 1240px;
+				inline-size: 100%;
+				margin-inline: auto;
+				padding-block: 2rem max(2rem, env(safe-area-inset-bottom, 0px));
+				padding-inline: max(1.5rem, env(safe-area-inset-left, 0px))
+					max(1.5rem, env(safe-area-inset-right, 0px));
+			}
+
+			.station-view {
+				inline-size: 100%;
+				max-inline-size: 36rem;
+			}
+
 			h1 {
-				margin: 0 0 0.75rem;
-				font-size: 1.5rem;
+				margin: 0 0 1rem;
+				font-size: 1.6rem;
 				line-height: 1.2;
 				font-weight: 750;
+				letter-spacing: -0.02em;
 				text-wrap: balance;
 			}
 
@@ -120,8 +297,9 @@
 			}
 
 			.muted {
+				margin: 0;
 				color: var(--text-muted);
-				font-size: 0.875rem;
+				font-size: var(--text-sm);
 			}
 
 			code {
@@ -136,15 +314,19 @@
 			}
 
 			.error-box {
-				margin: 0.75rem 0 1rem;
-				padding: 0.75rem 0.9rem;
+				margin: 0 0 0.9rem;
+				padding: 0.75rem 0.95rem;
 				background: var(--risk-bg);
 				border: 1px solid var(--risk-border);
 				border-radius: var(--radius-sm);
 				color: var(--risk-fg);
-				font-size: 0.875rem;
+				font-size: var(--text-sm);
 				overflow-wrap: anywhere;
 				white-space: pre-wrap;
+			}
+
+			.error-box:focus:not(:focus-visible) {
+				outline: none;
 			}
 
 			.recorrido {
@@ -152,7 +334,7 @@
 				display: flex;
 				align-items: center;
 				justify-content: space-between;
-				margin: 1.5rem 0 1rem;
+				margin: 1.25rem 0 1rem;
 			}
 
 			.recorrido i {
@@ -168,6 +350,7 @@
 			.recorrido progress + i {
 				border-color: var(--line-nueva);
 				background: var(--text);
+				box-shadow: 0 0 0 3px var(--bg);
 			}
 
 			progress {
@@ -184,10 +367,6 @@
 				background: var(--line-off);
 				overflow: hidden;
 				appearance: none;
-
-				@media (prefers-reduced-motion: reduce) {
-					--progress-bar-indeterminate-animation-duration: 10s;
-				}
 			}
 
 			progress:indeterminate {
@@ -223,22 +402,39 @@
 				}
 			}
 
+			@keyframes progress-bar-pulse {
+				0%,
+				100% {
+					inline-size: 100%;
+					opacity: 0.35;
+				}
+				50% {
+					inline-size: 100%;
+					opacity: 0.85;
+				}
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				progress:indeterminate {
+					--progress-bar-animation: progress-bar-pulse 2s ease-in-out infinite;
+				}
+			}
+
 			.connecting-url {
-				font-size: 0.875rem;
+				margin: 0;
+				font-size: var(--text-sm);
 				color: var(--text-muted);
 				overflow-wrap: anywhere;
-				margin-block-end: 1.25rem;
 			}
 
 			.field {
 				display: flex;
 				flex-direction: column;
-				gap: 0.4rem;
-				margin-block-end: 1rem;
+				gap: 0.45rem;
 			}
 
 			label {
-				font-size: 0.8125rem;
+				font-size: var(--text-xs);
 				font-weight: 600;
 				color: var(--text-muted);
 			}
@@ -251,13 +447,14 @@
 
 			input[type='url'] {
 				inline-size: 100%;
-				min-block-size: 2.75rem;
-				padding: 0.6rem 0.8rem;
+				min-block-size: 2.5rem;
+				padding: 0.5rem 0.75rem;
 				background: var(--surface);
 				border: 1px solid var(--border);
 				border-radius: var(--radius-sm);
+				font-size: var(--text-sm);
 				caret-color: var(--accent);
-				transition: border-color 140ms ease;
+				transition: border-color var(--dur-1) ease;
 			}
 
 			input[type='url']:hover {
@@ -273,28 +470,40 @@
 			}
 
 			.form-error {
-				margin: 0;
-				font-size: 0.875rem;
+				margin: 0.5rem 0 0;
+				font-size: var(--text-sm);
 				color: var(--risk-fg);
-				min-block-size: 1.5em;
+			}
+
+			.form-error:empty {
+				margin: 0;
+			}
+
+			.actions {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.65rem;
+				margin-block-start: 1.25rem;
 			}
 
 			button {
 				display: inline-flex;
 				align-items: center;
 				justify-content: center;
-				min-block-size: 2.75rem;
-				padding: 0.6rem 1.25rem;
+				min-block-size: 2.5rem;
+				padding: 0.5rem 1.15rem;
 				border-radius: var(--radius-pill);
+				font-size: var(--text-sm);
 				font-weight: 700;
 				cursor: pointer;
 				transition:
-					background-color 140ms ease,
-					border-color 140ms ease;
+					background-color var(--dur-1) ease,
+					border-color var(--dur-1) ease,
+					color var(--dur-1) ease;
 			}
 
 			.btn-primary {
-				inline-size: 100%;
 				background: var(--action-bg);
 				color: var(--action-fg);
 				border: 1px solid transparent;
@@ -308,14 +517,42 @@
 				background: transparent;
 				color: var(--text);
 				border: 1px solid var(--border-strong);
+				font-weight: 600;
 			}
 
 			.btn-secondary:hover {
 				background: var(--surface-subtle);
 			}
 
+			@media (prefers-reduced-motion: no-preference) {
+				button:active:not(:disabled) {
+					scale: 0.97;
+				}
+			}
+
+			@media (max-width: 640px) {
+				.topbar-inner {
+					padding-inline: max(1rem, env(safe-area-inset-left, 0px))
+						max(1rem, env(safe-area-inset-right, 0px));
+				}
+
+				.workspace {
+					padding-block: 1.5rem max(1.5rem, env(safe-area-inset-bottom, 0px));
+					padding-inline: max(1rem, env(safe-area-inset-left, 0px))
+						max(1rem, env(safe-area-inset-right, 0px));
+				}
+			}
+
+			@media (pointer: coarse) {
+				button,
+				input[type='url'] {
+					min-block-size: 2.75rem;
+				}
+			}
+
 			::selection {
-				background: color-mix(in oklch, var(--accent) 30%, transparent);
+				background: var(--accent-soft);
+				color: var(--text);
 			}
 
 			:focus-visible {
@@ -325,45 +562,64 @@
 		</style>
 	</head>
 	<body>
-		<main>
-			<div class="brand">
-				<svg viewBox="0 0 1024 1024" aria-hidden="true">
-					<defs>
-						<clipPath id="tile"><rect width="1024" height="1024" rx="224" /></clipPath>
-					</defs>
-					<g clip-path="url(#tile)">
-						<rect width="1024" height="1024" fill="#07122c" />
-						<rect y="904" width="1024" height="120" fill="#e94740" />
-						<rect class="tile-edge" width="1024" height="1024" rx="224" fill="none" stroke-width="56" />
-					</g>
-					<g transform="translate(24 -116)">
-						<path d="M 176 688 H 372 L 572 488 H 760" fill="none" stroke="#6095fa" stroke-width="88" stroke-linecap="round" stroke-linejoin="round" />
-						<circle cx="200" cy="688" r="62" fill="#07122c" stroke="#f2f0ea" stroke-width="40" />
-						<circle cx="472" cy="588" r="62" fill="#07122c" stroke="#f2f0ea" stroke-width="40" />
-						<circle cx="776" cy="488" r="118" fill="#f2f0ea" />
-						<circle cx="776" cy="488" r="58" fill="#07122c" />
-					</g>
-				</svg>
-				<span class="brand-name">radar-empleo</span>
+		<header class="topbar">
+			<div class="topbar-inner">
+				<span class="brand">radar-empleo</span>
 			</div>
+		</header>
 
-			<section id="view-error" hidden>
+		<main class="workspace">
+			<section id="view-error" class="station-view" hidden>
 				<h1>No se pudo iniciar radar-empleo</h1>
-				<div id="error-message" class="error-box" role="alert" aria-live="assertive"></div>
-				<p class="muted">Revisa <code>~/.config/radar-empleo/.env</code> y vuelve a abrir la app.</p>
+				<div
+					id="error-message"
+					class="error-box"
+					role="alert"
+					aria-live="assertive"
+					tabindex="-1"
+				></div>
+				<p id="error-hint-linux" class="muted" hidden>
+					Edita <code>~/.config/radar-empleo/.env</code>, cierra esta ventana y vuelve a abrir la
+					app.
+				</p>
+				<p id="error-hint-android" class="muted" hidden>
+					¿Tailscale activo en el teléfono y <code>radar serve</code> en el PC?
+				</p>
+				<div id="error-actions-android" class="actions" hidden>
+					<button id="error-change-server" type="button" class="btn-secondary">
+						Cambiar servidor
+					</button>
+				</div>
 			</section>
 
-			<section id="view-connecting" hidden>
+			<section id="view-connecting" class="station-view" hidden>
 				<h1>Conectando</h1>
 				<div class="recorrido">
 					<progress aria-label="Conectando con el servidor"></progress>
-					<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+					<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i
+					><i aria-hidden="true"></i>
 				</div>
 				<p id="connecting-text" class="connecting-url" role="status" aria-live="polite"></p>
-				<button id="change-server" type="button" class="btn-secondary">Cambiar servidor</button>
+				<div class="actions">
+					<button id="change-server" type="button" class="btn-secondary">Cambiar servidor</button>
+				</div>
 			</section>
 
-			<section id="view-setup" hidden>
+			<section id="view-offline" class="station-view" hidden>
+				<h1>Sin conexión con el servidor</h1>
+				<div id="offline-message" class="error-box" role="alert" aria-live="assertive"></div>
+				<p class="muted">
+					¿Tailscale activo en el teléfono y <code>radar serve</code> en el PC?
+				</p>
+				<div class="actions">
+					<button id="retry-server" type="button" class="btn-primary">Reintentar</button>
+					<button id="offline-change-server" type="button" class="btn-secondary">
+						Cambiar servidor
+					</button>
+				</div>
+			</section>
+
+			<section id="view-setup" class="station-view" hidden>
 				<h1>Conectar servidor</h1>
 				<form id="setup-form" novalidate>
 					<div class="field">
@@ -383,9 +639,11 @@
 						<p id="server-help" class="muted">
 							Usa la dirección HTTPS que entrega <code>tailscale serve</code> en el PC.
 						</p>
-						<p id="server-msg" class="form-error" role="status" aria-live="polite"></p>
 					</div>
-					<button type="submit" class="btn-primary">Conectar</button>
+					<p id="server-msg" class="form-error" role="alert" aria-atomic="true"></p>
+					<div class="actions">
+						<button type="submit" class="btn-primary">Conectar</button>
+					</div>
 				</form>
 			</section>
 		</main>
@@ -393,36 +651,136 @@
 		<script>
 			(() => {
 				const STORAGE_KEY = 'radarServer';
+				const CHECK_TIMEOUT_MS = 6000;
 				const params = new URLSearchParams(window.location.search);
+				const isAndroid = /Android/i.test(navigator.userAgent);
 
 				const viewError = document.getElementById('view-error');
 				const errorMessage = document.getElementById('error-message');
+				const errorHintLinux = document.getElementById('error-hint-linux');
+				const errorHintAndroid = document.getElementById('error-hint-android');
+				const errorActionsAndroid = document.getElementById('error-actions-android');
+				const errorChangeServerBtn = document.getElementById('error-change-server');
+
 				const viewConnecting = document.getElementById('view-connecting');
 				const connectingText = document.getElementById('connecting-text');
 				const changeServerBtn = document.getElementById('change-server');
+
+				const viewOffline = document.getElementById('view-offline');
+				const offlineMessage = document.getElementById('offline-message');
+				const retryServerBtn = document.getElementById('retry-server');
+				const offlineChangeServerBtn = document.getElementById('offline-change-server');
+
 				const viewSetup = document.getElementById('view-setup');
 				const setupForm = document.getElementById('setup-form');
 				const serverInput = document.getElementById('server-url');
 				const serverMsg = document.getElementById('server-msg');
 
+				let currentServer = readSaved();
+				let activeCheck = 0;
+				let activeController = null;
+
 				function readSaved() {
 					try {
-						return (window.localStorage.getItem(STORAGE_KEY) || '').trim();
+						return (window.localStorage.getItem(STORAGE_KEY) || '').trim().replace(/\/+$/, '');
 					} catch {
 						return '';
 					}
 				}
 
-				function showSetup(initialValue) {
+				function cancelCheck() {
+					activeCheck += 1;
+					if (activeController) {
+						activeController.abort();
+						activeController = null;
+					}
+				}
+
+				function hideAllViews() {
 					viewError.hidden = true;
 					viewConnecting.hidden = true;
+					viewOffline.hidden = true;
+					viewSetup.hidden = true;
+				}
+
+				function showError(message) {
+					cancelCheck();
+					hideAllViews();
+					errorHintLinux.hidden = isAndroid;
+					errorHintAndroid.hidden = !isAndroid;
+					errorActionsAndroid.hidden = !isAndroid;
+					viewError.hidden = false;
+					errorMessage.textContent = message;
+					if (isAndroid) {
+						errorChangeServerBtn.focus();
+					} else {
+						errorMessage.focus();
+					}
+				}
+
+				function showSetup(initialValue) {
+					cancelCheck();
+					hideAllViews();
+					connectingText.textContent = '';
+					offlineMessage.textContent = '';
 					viewSetup.hidden = false;
-					if (initialValue) {
+					if (typeof initialValue === 'string') {
 						serverInput.value = initialValue;
 					}
 					serverMsg.textContent = '';
 					serverInput.removeAttribute('aria-invalid');
 					serverInput.focus();
+				}
+
+				function showOffline(url) {
+					hideAllViews();
+					connectingText.textContent = '';
+					viewOffline.hidden = false;
+					offlineMessage.textContent = `No hubo respuesta de ${url}.`;
+					retryServerBtn.focus();
+				}
+
+				function buildCheckSignal(controller) {
+					if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+						const timeoutSignal = AbortSignal.timeout(CHECK_TIMEOUT_MS);
+						if (typeof AbortSignal.any === 'function') {
+							return AbortSignal.any([controller.signal, timeoutSignal]);
+						}
+						timeoutSignal.addEventListener('abort', () => controller.abort(), { once: true });
+						return controller.signal;
+					}
+					window.setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
+					return controller.signal;
+				}
+
+				function connectTo(url) {
+					cancelCheck();
+					currentServer = url;
+					const token = activeCheck;
+					const controller = new AbortController();
+					activeController = controller;
+
+					hideAllViews();
+					offlineMessage.textContent = '';
+					viewConnecting.hidden = false;
+					connectingText.textContent = `Conectando a ${url}…`;
+					changeServerBtn.focus();
+
+					fetch(`${url}/api/stats`, {
+						mode: 'no-cors',
+						cache: 'no-store',
+						signal: buildCheckSignal(controller)
+					})
+						.then(() => {
+							if (token !== activeCheck) return;
+							activeController = null;
+							window.location.replace(url);
+						})
+						.catch(() => {
+							if (token !== activeCheck) return;
+							activeController = null;
+							showOffline(url);
+						});
 				}
 
 				function setFormError(message) {
@@ -431,29 +789,16 @@
 					serverInput.focus();
 				}
 
-				if (params.has('error')) {
-					errorMessage.textContent = params.get('error') || 'Error desconocido';
-					viewError.hidden = false;
-					return;
-				}
-
-				const saved = readSaved();
-				const forceSetup = params.has('setup');
-
-				if (saved && !forceSetup) {
-					viewConnecting.hidden = false;
-					connectingText.textContent = `Conectando a ${saved}…`;
-					const timer = window.setTimeout(() => {
-						window.location.replace(saved);
-					}, 1500);
-
-					changeServerBtn.addEventListener('click', () => {
-						window.clearTimeout(timer);
-						showSetup(saved);
-					});
-				} else {
-					showSetup(saved);
-				}
+				changeServerBtn.addEventListener('click', () => showSetup(currentServer));
+				offlineChangeServerBtn.addEventListener('click', () => showSetup(currentServer));
+				errorChangeServerBtn.addEventListener('click', () => showSetup(currentServer));
+				retryServerBtn.addEventListener('click', () => {
+					if (currentServer) {
+						connectTo(currentServer);
+					} else {
+						showSetup('');
+					}
+				});
 
 				serverInput.addEventListener('input', () => {
 					if (serverInput.getAttribute('aria-invalid') === 'true') {
@@ -486,8 +831,20 @@
 						setFormError('No se pudo guardar la dirección en el dispositivo');
 						return;
 					}
-					window.location.replace(normalized);
+					connectTo(normalized);
 				});
+
+				if (params.has('error')) {
+					showError(params.get('error') || 'Error desconocido');
+					return;
+				}
+
+				const forceSetup = params.has('setup');
+				if (currentServer && !forceSetup) {
+					connectTo(currentServer);
+				} else {
+					showSetup(currentServer);
+				}
 			})();
 		</script>
 	</body>

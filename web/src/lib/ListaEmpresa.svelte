@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import {
 		borrarEmpresa,
 		fetchEmpresas,
@@ -18,9 +19,17 @@
 	let empresas = $state<Empresa[]>([]);
 	let ocupado = $state(false);
 	let errorMsg = $state<string | null>(null);
+	let confirmandoNegra = $state(false);
+	let cancelarBtnEl: HTMLButtonElement | null = $state(null);
+	let negraBtnEl: HTMLButtonElement | null = $state(null);
 
 	const nombreNorm = $derived(normalizarEmpresa(empresa));
 	const actual = $derived(empresas.find((e) => e.nombre_norm === nombreNorm)?.lista ?? null);
+
+	$effect(() => {
+		void nombreNorm;
+		confirmandoNegra = false;
+	});
 
 	$effect(() => {
 		const controller = new AbortController();
@@ -41,6 +50,7 @@
 		errorMsg = null;
 		try {
 			await accion();
+			confirmandoNegra = false;
 			empresas = await fetchEmpresas();
 			onChanged();
 		} catch (err: unknown) {
@@ -57,29 +67,86 @@
 	function quitar(): void {
 		void aplicar(() => borrarEmpresa(nombreNorm));
 	}
+
+	async function pedirConfirmacionNegra(): Promise<void> {
+		confirmandoNegra = true;
+		await tick();
+		cancelarBtnEl?.focus();
+	}
+
+	async function cancelarConfirmacion(): Promise<void> {
+		confirmandoNegra = false;
+		await tick();
+		negraBtnEl?.focus();
+	}
 </script>
 
 <div class="lista-empresa">
-	<p class="estado" role="status">
-		{#if actual === 'blanca'}
-			{empresa} está en tu lista blanca: +20 al puntaje.
-		{:else if actual === 'negra'}
-			{empresa} está en tu lista negra: sus ofertas nuevas se descartan.
-		{:else}
-			{empresa} no está en ninguna lista.
-		{/if}
-	</p>
-	<div class="botones">
-		{#if actual !== 'blanca'}
-			<button type="button" disabled={ocupado} onclick={() => poner('blanca')}>Lista blanca</button>
-		{/if}
-		{#if actual !== 'negra'}
-			<button type="button" disabled={ocupado} onclick={() => poner('negra')}>Lista negra</button>
-		{/if}
-		{#if actual}
-			<button type="button" disabled={ocupado} onclick={quitar}>Quitar de la lista</button>
-		{/if}
+	<div class="textos">
+		<p class="estado" role="status">
+			{#if actual === 'blanca'}
+				{empresa} está en tu lista blanca.
+			{:else if actual === 'negra'}
+				{empresa} está en tu lista negra.
+			{:else}
+				{empresa} no está en ninguna lista.
+			{/if}
+		</p>
+		<p class="ayuda">
+			Lista blanca suma +20 al orden Prioridad; lista negra descarta sus avisos nuevos.
+		</p>
 	</div>
+
+	{#if confirmandoNegra}
+		<div class="confirmacion" role="group" aria-label={`Confirmar bloqueo de ${empresa}`}>
+			<span class="confirm-texto">¿Bloquear {empresa}?</span>
+			<div class="confirm-acciones">
+				<button
+					type="button"
+					class="btn-riesgo-confirm"
+					disabled={ocupado}
+					aria-busy={ocupado}
+					onclick={() => poner('negra')}
+				>
+					Confirmar
+				</button>
+				<button
+					type="button"
+					class="btn-neutral"
+					bind:this={cancelarBtnEl}
+					disabled={ocupado}
+					onclick={() => void cancelarConfirmacion()}
+				>
+					Cancelar
+				</button>
+			</div>
+		</div>
+	{:else}
+		<div class="botones">
+			{#if actual !== 'blanca'}
+				<button type="button" class="btn-neutral" disabled={ocupado} onclick={() => poner('blanca')}>
+					Lista blanca
+				</button>
+			{/if}
+			{#if actual !== 'negra'}
+				<button
+					type="button"
+					class="btn-riesgo"
+					bind:this={negraBtnEl}
+					disabled={ocupado}
+					onclick={() => void pedirConfirmacionNegra()}
+				>
+					Lista negra
+				</button>
+			{/if}
+			{#if actual}
+				<button type="button" class="btn-neutral" disabled={ocupado} onclick={quitar}>
+					Quitar de la lista
+				</button>
+			{/if}
+		</div>
+	{/if}
+
 	{#if errorMsg}
 		<p class="fallo" role="alert">{errorMsg}</p>
 	{/if}
@@ -89,41 +156,91 @@
 	.lista-empresa {
 		display: flex;
 		flex-direction: column;
-		gap: 0.6rem;
+		gap: 0.65rem;
+		min-width: 0;
+	}
+
+	.textos {
+		display: flex;
+		flex-direction: column;
+		gap: 0.2rem;
 		min-width: 0;
 	}
 
 	.estado {
 		margin: 0;
 		font-size: var(--text-sm);
+		color: var(--text);
+		font-weight: 500;
+		overflow-wrap: anywhere;
+	}
+
+	.ayuda {
+		margin: 0;
+		font-size: var(--text-xs);
 		color: var(--text-muted);
 		overflow-wrap: anywhere;
 	}
 
-	.botones {
+	.botones,
+	.confirm-acciones {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: 0.5rem;
 	}
 
-	button {
-		padding: 0.4rem 0.85rem;
-		border-radius: var(--radius-sm);
-		background: transparent;
-		border: 1px solid var(--border-strong);
-		color: var(--text);
+	.confirmacion {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 0.75rem;
+	}
+
+	.confirm-texto {
 		font-size: var(--text-sm);
+		font-weight: 600;
+		color: var(--risk-fg);
+		overflow-wrap: anywhere;
+	}
+
+	button {
+		padding: 0.4rem 0.9rem;
+		border-radius: var(--radius-pill);
+		background: transparent;
+		border: 1px solid var(--border);
+		color: var(--text-muted);
+		font-size: var(--text-xs);
 		font-weight: 600;
 		line-height: 1.2;
 		cursor: pointer;
 		transition:
 			background-color var(--dur-1) ease,
-			border-color var(--dur-1) ease;
+			border-color var(--dur-1) ease,
+			color var(--dur-1) ease;
 	}
 
-	button:hover:not(:disabled) {
+	.btn-neutral:hover:not(:disabled) {
 		background: var(--surface-subtle);
-		border-color: var(--text);
+		border-color: var(--border-strong);
+		color: var(--text);
+	}
+
+	.btn-riesgo:hover:not(:disabled),
+	.btn-riesgo:active:not(:disabled) {
+		background: var(--risk-bg);
+		border-color: var(--risk-border);
+		color: var(--risk-fg);
+	}
+
+	.btn-riesgo-confirm {
+		background: var(--risk-bg);
+		border-color: var(--risk-border);
+		color: var(--risk-fg);
+	}
+
+	.btn-riesgo-confirm:hover:not(:disabled) {
+		border-color: var(--risk-fg);
 	}
 
 	button:disabled {
