@@ -4,18 +4,22 @@
 
 	interface Props {
 		status: ListingStatus;
+		filtered?: boolean;
 		busy?: boolean;
 		size?: 'sm' | 'lg';
 		terminales?: readonly ListingStatus[];
 		onChange: (status: ListingStatus) => void;
+		onRescatar?: () => void;
 	}
 
 	let {
 		status,
+		filtered = false,
 		busy = false,
 		size = 'sm',
 		terminales = ['descartada'],
-		onChange
+		onChange,
+		onRescatar
 	}: Props = $props();
 
 	const STATIONS: readonly ListingStatus[] = [
@@ -41,65 +45,96 @@
 	};
 
 	const current = $derived(STATIONS.indexOf(status));
-	const fuera = $derived(FUERA_DE_LINEA.includes(status));
+	const fuera = $derived(!filtered && FUERA_DE_LINEA.includes(status));
+	const apagada = $derived(filtered || fuera);
 </script>
 
 <div
 	class="linea"
 	class:lg={size === 'lg'}
 	class:fuera
-	data-status={status}
+	class:apartada={filtered}
+	data-status={filtered ? 'filtrada' : status}
 	role="group"
-	aria-label="Estado de la oferta"
+	aria-label={filtered ? 'Oferta apartada por filtro' : 'Estado de la oferta'}
 >
-	<ol class="estaciones">
+	<ol class="estaciones" aria-label={filtered ? 'Recorrido inactivo' : undefined}>
 		{#each STATIONS as station, i (station)}
 			<li
 				class="parada"
-				class:pasada={!fuera && i < current}
-				class:actual={!fuera && i === current}
-				class:siguiente={!fuera && i === current + 1}
+				class:pasada={!apagada && i < current}
+				class:actual={!apagada && i === current}
+				class:siguiente={!apagada && i === current + 1}
 			>
 				{#if i > 0}
-					<span class="tramo" class:lleno={!fuera && i <= current} style:--i={i} aria-hidden="true"></span>
+					<span class="tramo" class:lleno={!apagada && i <= current} style:--i={i} aria-hidden="true"></span>
 				{/if}
-				<button
-					type="button"
-					class="estacion"
-					aria-pressed={status === station}
-					aria-label={STATUS_LABELS[station]}
-					title={STATUS_LABELS[station]}
-					disabled={busy}
-					onclick={() => onChange(station)}
-				>
-					<span class="anillo" aria-hidden="true"></span>
-					<span class="nombre" aria-hidden="true">
-						<span class="completo">{STATUS_LABELS[station]}</span>
-						<span class="corto">{ABREVIADO[station] ?? STATUS_LABELS[station]}</span>
+				{#if filtered}
+					<span class="estacion estacion-inactiva" aria-disabled="true" title={STATUS_LABELS[station]}>
+						<span class="anillo" aria-hidden="true"></span>
+						<span class="sr-only">{STATUS_LABELS[station]}</span>
+						<span class="nombre" aria-hidden="true">
+							<span class="completo">{STATUS_LABELS[station]}</span>
+							<span class="corto">{ABREVIADO[station] ?? STATUS_LABELS[station]}</span>
+						</span>
 					</span>
-				</button>
+				{:else}
+					<button
+						type="button"
+						class="estacion"
+						aria-pressed={status === station}
+						aria-label={STATUS_LABELS[station]}
+						title={STATUS_LABELS[station]}
+						disabled={busy}
+						onclick={() => onChange(station)}
+					>
+						<span class="anillo" aria-hidden="true"></span>
+						<span class="nombre" aria-hidden="true">
+							<span class="completo">{STATUS_LABELS[station]}</span>
+							<span class="corto">{ABREVIADO[station] ?? STATUS_LABELS[station]}</span>
+						</span>
+					</button>
+				{/if}
 			</li>
 		{/each}
 	</ol>
 	<div class="salida">
-		{#if fuera}
+		{#if filtered}
 			<span class="fin">
 				<span class="tope" aria-hidden="true"></span>
-				Fin del recorrido: {STATUS_LABELS[status]}
+				Apartada por filtro
 			</span>
+			{#if onRescatar}
+				<button
+					type="button"
+					class="rescatar"
+					aria-busy={busy}
+					disabled={busy}
+					onclick={onRescatar}
+				>
+					Incorporar a Nuevas
+				</button>
+			{/if}
+		{:else}
+			{#if fuera}
+				<span class="fin">
+					<span class="tope" aria-hidden="true"></span>
+					Fin del recorrido: {STATUS_LABELS[status]}
+				</span>
+			{/if}
+			{#each terminales as terminal (terminal)}
+				<button
+					type="button"
+					class="terminal"
+					data-terminal={terminal}
+					aria-pressed={status === terminal}
+					disabled={busy}
+					onclick={() => onChange(terminal)}
+				>
+					{ACCION[terminal] ?? STATUS_LABELS[terminal]}
+				</button>
+			{/each}
 		{/if}
-		{#each terminales as terminal (terminal)}
-			<button
-				type="button"
-				class="terminal"
-				data-terminal={terminal}
-				aria-pressed={status === terminal}
-				disabled={busy}
-				onclick={() => onChange(terminal)}
-			>
-				{ACCION[terminal] ?? STATUS_LABELS[terminal]}
-			</button>
-		{/each}
 	</div>
 </div>
 
@@ -140,6 +175,10 @@
 	.linea[data-status='cerrada'] {
 		--tinta: var(--line-cerrada);
 		--fin-fg: var(--cerrada-fg);
+	}
+	.linea[data-status='filtrada'] {
+		--tinta: var(--line-descartada);
+		--fin-fg: var(--descartada-fg);
 	}
 
 	.lg {
@@ -194,7 +233,8 @@
 		transform: scaleX(1);
 	}
 
-	.fuera .tramo {
+	.fuera .tramo,
+	.apartada .tramo {
 		background: repeating-linear-gradient(
 			90deg,
 			var(--tinta) 0 6px,
@@ -293,16 +333,26 @@
 		font-weight: 700;
 	}
 
-	.estacion:hover:not(:disabled) {
+	.estacion:not(.estacion-inactiva):hover:not(:disabled) {
 		color: var(--text);
 	}
 
-	.estacion:hover:not(:disabled) .anillo {
+	.estacion:not(.estacion-inactiva):hover:not(:disabled) .anillo {
 		border-color: var(--tinta);
 	}
 
-	.fuera .estacion {
+	.fuera .estacion,
+	.apartada .estacion-inactiva {
 		color: var(--fin-fg);
+	}
+
+	.estacion-inactiva {
+		cursor: default;
+	}
+
+	.apartada .anillo {
+		border-color: var(--line-off);
+		opacity: 0.7;
 	}
 
 	.corto {
@@ -394,8 +444,38 @@
 		--t-fg: var(--cerrada-fg);
 	}
 
-	.terminal:disabled {
+	.terminal:disabled,
+	.rescatar:disabled {
+		opacity: 0.55;
 		cursor: wait;
+	}
+
+	.rescatar {
+		flex: none;
+		padding: 0.4rem 0.85rem;
+		background: transparent;
+		border: 1px solid var(--nueva-border);
+		border-radius: var(--radius-pill);
+		color: var(--nueva-fg);
+		font-size: var(--text-xs);
+		font-weight: 600;
+		cursor: pointer;
+		transition:
+			border-color var(--dur-1) ease,
+			color var(--dur-1) ease,
+			background-color var(--dur-1) ease;
+	}
+
+	.rescatar:hover:not(:disabled) {
+		border-color: var(--line-nueva);
+		background: var(--nueva-bg);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.rescatar:active:not(:disabled),
+		.terminal:active:not(:disabled) {
+			scale: 0.97;
+		}
 	}
 
 	@media (pointer: coarse) {
@@ -403,7 +483,8 @@
 			min-block-size: 2.75rem;
 		}
 
-		.terminal {
+		.terminal,
+		.rescatar {
 			min-block-size: 2.75rem;
 		}
 	}

@@ -20,6 +20,7 @@
 		busy?: boolean;
 		onOpen: (listing: Listing) => void;
 		onStatusChange: (listing: Listing, status: ListingStatus) => void;
+		onRescatar?: (listing: Listing) => void;
 		onFocusCard?: () => void;
 		registerFocusTarget?: (el: HTMLButtonElement | null) => void;
 	}
@@ -30,6 +31,7 @@
 		busy = false,
 		onOpen,
 		onStatusChange,
+		onRescatar,
 		onFocusCard,
 		registerFocusTarget
 	}: Props = $props();
@@ -176,9 +178,11 @@
 		<div class="foot-line">
 			<StationLine
 				status={listing.status}
+				filtered={listing.filtered}
 				{busy}
 				size="sm"
 				onChange={(s) => onStatusChange(listing, s)}
+				onRescatar={onRescatar ? () => onRescatar(listing) : undefined}
 			/>
 		</div>
 

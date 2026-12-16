@@ -155,6 +155,7 @@ pub fn refiltrar(cfg: &Config, db: &Db, ubicaciones: &[String]) -> Result<usize>
         valorar(cfg, &mut l, ubicaciones, &listas.blanca);
         // guardar_refiltro no toca el veredicto fuera de `nueva`: compararlo daria falsos cambios.
         let veredicto_cambia = original.status == "nueva"
+            && !original.rescatada
             && (l.filtered != original.filtered || l.filter_reason != original.filter_reason);
         if veredicto_cambia
             || l.group_key != original.group_key
@@ -303,6 +304,20 @@ mod tests {
         assert!(!post.filtered);
         assert!(post.matched_keywords.is_empty());
         assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 0);
+    }
+
+    #[test]
+    fn refiltrar_no_vuelve_a_descartar_una_rescatada() {
+        let db = Db::open(":memory:").unwrap();
+        db.upsert_listing(&oferta("bne", "1", "Acme")).unwrap();
+        let cfg = config(&["redes"]);
+        refiltrar(&cfg, &db, &[]).unwrap();
+        let id = db.todas().unwrap()[0].id.unwrap();
+        assert!(db.get_listing(id).unwrap().unwrap().filtered);
+
+        assert!(db.rescatar(id).unwrap());
+        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 0);
+        assert!(!db.get_listing(id).unwrap().unwrap().filtered);
     }
 
     #[test]

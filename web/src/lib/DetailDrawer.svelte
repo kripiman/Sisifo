@@ -20,6 +20,7 @@
 		formatSalary,
 		formatSalaryRefClp,
 		formatYears,
+		hasSalary,
 		normalizarEmpresa,
 		STATUS_LABELS
 	} from './format.ts';
@@ -60,17 +61,81 @@
 	let loading = $state(false);
 	let errorMsg = $state<string | null>(null);
 
+	const ESTADOS_BITACORA_ABIERTA: readonly ListingStatus[] = [
+		'postulada',
+		'entrevista',
+		'oferta',
+		'aceptada',
+		'rechazada'
+	];
+
 	let status = $state<ListingStatus>('nueva');
 	let noteText = $state('');
-	let saving = $state(false);
-	let saveFeedback = $state<string | null>(null);
+	let savedNote = $state('');
+	let savingStatus = $state(false);
+	let savingNote = $state(false);
+	let noteFeedback = $state<string | null>(null);
+	let noteError = $state<string | null>(null);
+	let bitacoraOpen = $state(false);
 
 	let phase: 'closed' | 'opening' | 'open' | 'closing' = 'closed';
 	let returnFocusEl: HTMLElement | null = null;
 	let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
 	const oferta = $derived(detail ?? preview);
+	const salaryKnown = $derived(oferta ? hasSalary(oferta) : false);
 	const salaryRef = $derived(oferta ? formatSalaryRefClp(oferta) : null);
+	const locationText = $derived(oferta ? formatLocation(oferta.city, oferta.region) : null);
+	const modalityText = $derived(oferta ? formatModality(oferta.modality) : null);
+	const lugarModalidad = $derived.by(() => {
+		if (locationText && modalityText) {
+			if (locationText.toLowerCase() === modalityText.toLowerCase()) return modalityText;
+			return `${locationText}, ${modalityText.toLowerCase()}`;
+		}
+		return locationText ?? modalityText;
+	});
+	const lugarModalidadLabel = $derived(
+		locationText && modalityText && locationText.toLowerCase() !== modalityText.toLowerCase()
+			? 'Lugar y modalidad'
+			: locationText
+				? 'Lugar'
+				: 'Modalidad'
+	);
+	const turnoContrato = $derived.by(() => {
+		if (!oferta) return null;
+		const partes = [oferta.shift?.trim(), oferta.contract_type?.trim()].filter(
+			(v): v is string => Boolean(v)
+		);
+		return partes.length > 0 ? partes.join(', ') : null;
+	});
+	const turnoContratoLabel = $derived(
+		oferta?.shift && oferta?.contract_type
+			? 'Turno y contrato'
+			: oferta?.shift
+				? 'Turno'
+				: 'Contrato'
+	);
+	const hasRequirements = $derived(
+		Boolean(
+			oferta &&
+				(oferta.requirements.driver_license ||
+					oferta.requirements.years_experience !== null ||
+					oferta.requirements.english ||
+					oferta.requirements.degree_required ||
+					oferta.requirements.high_altitude)
+		)
+	);
+	const noteDirty = $derived(noteText.trim() !== savedNote);
+	const bitacoraPorDefecto = $derived(ESTADOS_BITACORA_ABIERTA.includes(status));
+	const tieneRegistroBitacora = $derived(
+		Boolean(
+			savedNote ||
+				oferta?.cv_version ||
+				oferta?.contacto ||
+				oferta?.entrevista_at ||
+				oferta?.carta
+		)
+	);
 	const empresaListable = $derived(
 		oferta?.company ? !['', 'confidencial'].includes(normalizarEmpresa(oferta.company)) : false
 	);
@@ -224,11 +289,17 @@
 		otherSources = [];
 		postulacionesEmpresa = [];
 		errorMsg = null;
-		saveFeedback = null;
+		noteFeedback = null;
+		noteError = null;
 		const initialPreview = untrack(() => preview);
 		if (initialPreview && initialPreview.id === id) {
 			status = initialPreview.status;
 			noteText = initialPreview.notes ?? '';
+			savedNote = (initialPreview.notes ?? '').trim();
+		} else {
+			status = 'nueva';
+			noteText = '';
+			savedNote = '';
 		}
 
 		void openDrawer();
@@ -242,6 +313,7 @@
 				postulacionesEmpresa = res.postulaciones_empresa;
 				status = res.oferta.status;
 				noteText = res.oferta.notes ?? '';
+				savedNote = (res.oferta.notes ?? '').trim();
 			})
 			.catch((err: unknown) => {
 				if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -254,18 +326,26 @@
 		return () => controller.abort();
 	});
 
+	// Expande al cambiar de oferta o al pasar a postulada o posterior; no interfiere con el toggle manual.
+	$effect(() => {
+		void listingId;
+		bitacoraOpen = bitacoraPorDefecto;
+	});
+
 	async function persist(nextStatus: ListingStatus): Promise<void> {
 		if (!oferta) return;
-		saving = true;
+		savingStatus = true;
 		errorMsg = null;
-		saveFeedback = null;
 		try {
 			// La nota va primero: si falla, el estado queda sin cambiar.
-			let notes = oferta.notes ?? '';
-			if (noteText.trim() !== notes) {
+			let notes = savedNote;
+			if (noteText.trim() !== savedNote) {
 				await updateListingNote(oferta.id, noteText);
 				notes = noteText.trim();
 				noteText = notes;
+				savedNote = notes;
+				noteFeedback = 'Guardado';
+				noteError = null;
 			}
 			await updateListingStatus(oferta.id, nextStatus);
 			status = nextStatus;
@@ -273,32 +353,32 @@
 				detail = { ...detail, status: nextStatus, notes };
 			}
 			onStatusUpdated(oferta.id, nextStatus, notes);
-			saveFeedback = 'Guardado';
 		} catch (err: unknown) {
 			errorMsg = err instanceof Error ? err.message : 'No se pudo guardar el estado';
 		} finally {
-			saving = false;
+			savingStatus = false;
 		}
 	}
 
 	async function persistNote(): Promise<void> {
-		if (!oferta) return;
-		saving = true;
-		errorMsg = null;
-		saveFeedback = null;
+		if (!oferta || !noteDirty || savingNote || savingStatus) return;
+		savingNote = true;
+		noteError = null;
+		noteFeedback = null;
 		try {
 			await updateListingNote(oferta.id, noteText);
 			const saved = noteText.trim();
 			noteText = saved;
+			savedNote = saved;
 			if (detail) {
 				detail = { ...detail, notes: saved };
 			}
 			onStatusUpdated(oferta.id, status, saved);
-			saveFeedback = 'Guardado';
+			noteFeedback = 'Guardado';
 		} catch (err: unknown) {
-			errorMsg = err instanceof Error ? err.message : 'No se pudo guardar la nota';
+			noteError = err instanceof Error ? err.message : 'No se pudo guardar la nota';
 		} finally {
-			saving = false;
+			savingNote = false;
 		}
 	}
 
@@ -307,6 +387,11 @@
 	): void {
 		if (detail) detail = { ...detail, ...datos };
 		onPostulacionSaved();
+	}
+
+	function handleNoteInput(): void {
+		noteFeedback = null;
+		noteError = null;
 	}
 
 	function handleNoteKeydown(event: KeyboardEvent): void {
@@ -378,21 +463,9 @@
 					{/if}
 				</div>
 				{#if oferta}
-					{@const locationText = formatLocation(oferta.city, oferta.region)}
-					{@const modalityText = formatModality(oferta.modality)}
 					<h2 id="drawer-title" class="sheet-title">{oferta.title}</h2>
-					{#if oferta.company || locationText || modalityText}
-						<p class="sheet-sub">
-							{#if oferta.company}
-								<span class="sub-company">{oferta.company}</span>
-							{/if}
-							{#if locationText}
-								<span>{locationText}</span>
-							{/if}
-							{#if modalityText}
-								<span>{modalityText}</span>
-							{/if}
-						</p>
+					{#if oferta.company}
+						<p class="sheet-sub">{oferta.company}</p>
 					{/if}
 				{/if}
 			</header>
@@ -403,6 +476,79 @@
 				{/if}
 
 				{#if oferta}
+					<section class="anden" aria-label="Resumen de la oferta">
+						<StationLine
+							{status}
+							busy={savingStatus || savingNote}
+							size="lg"
+							terminales={['descartada', 'rechazada', 'cerrada']}
+							onChange={(next) => void persist(next)}
+						/>
+
+						<dl class="anden-datos">
+							<div class="anden-dato">
+								<dt>Sueldo</dt>
+								<dd
+									class="num"
+									class:salary-value={salaryKnown}
+									class:salary-muted={!salaryKnown}
+								>
+									{formatSalary(oferta)}
+									{#if salaryRef}
+										<span class="salary-ref">{salaryRef}</span>
+										<span class="salary-note">
+											Conversión aproximada; el aviso puede informar sueldo bruto o líquido.
+										</span>
+									{/if}
+								</dd>
+							</div>
+							{#if lugarModalidad}
+								<div class="anden-dato">
+									<dt>{lugarModalidadLabel}</dt>
+									<dd>{lugarModalidad}</dd>
+								</div>
+							{/if}
+							{#if turnoContrato}
+								<div class="anden-dato">
+									<dt>{turnoContratoLabel}</dt>
+									<dd class:num={Boolean(oferta.shift)}>{turnoContrato}</dd>
+								</div>
+							{/if}
+						</dl>
+
+						{#if hasRequirements}
+							<ul class="req-list" aria-label="Requisitos detectados">
+								{#if oferta.requirements.driver_license}
+									<li
+										class="pill"
+										class:pill-risk={oferta.requirements.driver_license === 'excluyente'}
+										class:pill-warn={oferta.requirements.driver_license === 'deseable'}
+									>
+										{formatDriverLicense(oferta.requirements.driver_license)}
+									</li>
+								{/if}
+								{#if oferta.requirements.years_experience !== null}
+									<li class="pill num">{formatYears(oferta.requirements.years_experience)}</li>
+								{/if}
+								{#if oferta.requirements.english}
+									<li class="pill">Inglés</li>
+								{/if}
+								{#if oferta.requirements.degree_required}
+									<li class="pill">Título técnico/profesional</li>
+								{/if}
+								{#if oferta.requirements.high_altitude}
+									<li class="pill">Altura geográfica</li>
+								{/if}
+							</ul>
+						{/if}
+
+						{#if oferta.filtered && oferta.filter_reason}
+							<p class="risk-note">
+								<strong>Descartada por filtro:</strong> {oferta.filter_reason}
+							</p>
+						{/if}
+					</section>
+
 					{#if postulacionesEmpresa.length > 0}
 						<section class="aviso-empresa" aria-labelledby="aviso-empresa-titulo">
 							<h3 id="aviso-empresa-titulo">Ya postulaste a esta empresa</h3>
@@ -421,179 +567,6 @@
 							</ul>
 						</section>
 					{/if}
-
-					<div class="status-section">
-						<StationLine
-							{status}
-							busy={saving}
-							size="lg"
-							terminales={['descartada', 'rechazada', 'cerrada']}
-							onChange={(next) => void persist(next)}
-						/>
-
-						<div class="note-box">
-							<label for="drawer-note">Nota personal</label>
-							<textarea
-								id="drawer-note"
-								rows="3"
-								bind:value={noteText}
-								placeholder="Comentarios sobre la oferta o el proceso…"
-								onkeydown={handleNoteKeydown}
-							></textarea>
-							<div class="note-actions">
-								<button
-									type="button"
-									class="save-btn"
-									disabled={saving}
-									onclick={persistNote}
-								>
-									{saving ? 'Guardando...' : 'Guardar nota'}
-								</button>
-								{#if saveFeedback}
-									<span class="save-ok" role="status">{saveFeedback}</span>
-								{/if}
-							</div>
-						</div>
-					</div>
-
-					<section class="block" aria-labelledby="postulacion-titulo">
-						<h3 id="postulacion-titulo">Postulación</h3>
-						<FichaPostulacion {oferta} onSaved={handlePostulacionSaved} />
-					</section>
-
-					{#if empresaListable && oferta.company}
-						<section class="block" aria-labelledby="empresa-titulo">
-							<h3 id="empresa-titulo">Empresa</h3>
-							<ListaEmpresa empresa={oferta.company} onChanged={onEmpresaChanged} />
-						</section>
-					{/if}
-
-					<dl class="facts">
-						<div>
-							<dt>Sueldo</dt>
-							<dd class="num">
-								{formatSalary(oferta)}
-								{#if salaryRef}
-									<span class="salary-ref">{salaryRef}</span>
-									<span class="salary-note">
-										Conversión aproximada; el aviso puede informar sueldo bruto o líquido.
-									</span>
-								{/if}
-							</dd>
-						</div>
-						<div>
-							<dt>Fuente</dt>
-							<dd>
-								{oferta.source}{oferta.is_original ? ' (original)' : ''}
-							</dd>
-						</div>
-						{#if oferta.company}
-							<div>
-								<dt>Empresa</dt>
-								<dd>{oferta.company}</dd>
-							</div>
-						{/if}
-						{#if oferta.city || oferta.region}
-							<div>
-								<dt>Ubicación</dt>
-								<dd>{formatLocation(oferta.city, oferta.region)}</dd>
-							</div>
-						{/if}
-						{#if oferta.modality}
-							<div>
-								<dt>Modalidad</dt>
-								<dd>{formatModality(oferta.modality)}</dd>
-							</div>
-						{/if}
-						{#if oferta.shift}
-							<div>
-								<dt>Turno</dt>
-								<dd class="num">{oferta.shift}</dd>
-							</div>
-						{/if}
-						{#if oferta.contract_type}
-							<div>
-								<dt>Contrato</dt>
-								<dd>{oferta.contract_type}</dd>
-							</div>
-						{/if}
-						{#if oferta.posted_at}
-							<div>
-								<dt>Publicada</dt>
-								<dd class="num" title={formatAbsoluteDate(oferta.posted_at)}>
-									{formatRelativeDate(oferta.posted_at)} ({formatAbsoluteDate(oferta.posted_at)})
-								</dd>
-							</div>
-						{/if}
-						{#if oferta.expires_at}
-							<div>
-								<dt>Vence</dt>
-								<dd class="num">{formatAbsoluteDate(oferta.expires_at)}</dd>
-							</div>
-						{/if}
-						{#if oferta.first_seen}
-							<div>
-								<dt>Detectada</dt>
-								<dd class="num">{formatAbsoluteDate(oferta.first_seen)}</dd>
-							</div>
-						{/if}
-						{#if oferta.last_seen}
-							<div>
-								<dt>Última vista</dt>
-								<dd class="num">{formatAbsoluteDate(oferta.last_seen)}</dd>
-							</div>
-						{/if}
-						{#if oferta.applied_at}
-							<div>
-								<dt>Postulada</dt>
-								<dd class="num">{formatAbsoluteDate(oferta.applied_at)}</dd>
-							</div>
-						{/if}
-						<div>
-							<dt>Origen</dt>
-							<dd>{oferta.origin}</dd>
-						</div>
-						{#if oferta.filtered && oferta.filter_reason}
-							<div class="fact-wide">
-								<dt>Filtro</dt>
-								<dd class="risk-note">{oferta.filter_reason}</dd>
-							</div>
-						{/if}
-						{#if oferta.matched_keywords.length > 0}
-							<div class="fact-wide">
-								<dt>Palabras clave</dt>
-								<dd>{oferta.matched_keywords.join(', ')}</dd>
-							</div>
-						{/if}
-						{#if oferta.requirements.driver_license || oferta.requirements.years_experience !== null || oferta.requirements.english || oferta.requirements.degree_required || oferta.requirements.high_altitude}
-							<div class="fact-wide">
-								<dt>Requisitos</dt>
-								<dd class="req-list">
-									{#if oferta.requirements.driver_license}
-										<span
-											class="pill"
-											class:pill-risk={oferta.requirements.driver_license === 'excluyente'}
-											class:pill-warn={oferta.requirements.driver_license === 'deseable'}
-										>
-											{formatDriverLicense(oferta.requirements.driver_license)}
-										</span>
-									{/if}
-									{#if oferta.requirements.years_experience !== null}
-										<span class="pill num">{formatYears(oferta.requirements.years_experience)}</span>
-									{/if}
-									{#if oferta.requirements.english}
-										<span class="pill">Inglés</span>
-									{/if}
-									{#if oferta.requirements.degree_required}
-										<span class="pill">Título técnico/profesional</span>
-									{/if}
-									{#if oferta.requirements.high_altitude}
-										<span class="pill">Altura geográfica</span>
-									{/if}
-								</dd>
-							</div>
-						{/if}
-					</dl>
 
 					<section class="block">
 						<h3>Descripción</h3>
@@ -633,6 +606,124 @@
 							</ul>
 						{/if}
 					</section>
+
+					<details class="bitacora" bind:open={bitacoraOpen}>
+						<summary class="bitacora-summary">
+							<span class="bitacora-title">
+								<span>Bitácora y notas</span>
+								{#if !bitacoraOpen && tieneRegistroBitacora}
+									<span class="bitacora-cue">Con datos</span>
+								{/if}
+							</span>
+							<svg
+								class="chevron"
+								viewBox="0 0 16 16"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.5"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+							>
+								<path d="m4 6 4 4 4-4" />
+							</svg>
+						</summary>
+
+						<div class="bitacora-body">
+							<section class="bitacora-group" aria-labelledby="postulacion-titulo">
+								<h3 id="postulacion-titulo" class="bitacora-heading">Postulación</h3>
+								<FichaPostulacion {oferta} onSaved={handlePostulacionSaved} />
+							</section>
+
+							<div class="note-box">
+								<label for="drawer-note">Nota personal</label>
+								<textarea
+									id="drawer-note"
+									rows="3"
+									bind:value={noteText}
+									placeholder="Comentarios sobre la oferta o el proceso…"
+									oninput={handleNoteInput}
+									onkeydown={handleNoteKeydown}
+								></textarea>
+								<div class="note-actions">
+									<button
+										type="button"
+										class="save-btn"
+										disabled={savingNote || savingStatus || !noteDirty}
+										aria-busy={savingNote}
+										onclick={persistNote}
+									>
+										{savingNote ? 'Guardando...' : 'Guardar nota'}
+									</button>
+									{#if noteFeedback}
+										<span class="save-ok" role="status">{noteFeedback}</span>
+									{:else if noteError}
+										<span class="note-error" role="alert">{noteError}</span>
+									{/if}
+								</div>
+							</div>
+						</div>
+					</details>
+
+					<footer class="sheet-footer">
+						<dl class="meta-footer">
+							<div>
+								<dt>Fuente</dt>
+								<dd>
+									{oferta.source}{oferta.is_original ? ' (original)' : ''}
+								</dd>
+							</div>
+							<div>
+								<dt>Origen</dt>
+								<dd>{oferta.origin}</dd>
+							</div>
+							{#if oferta.posted_at}
+								<div>
+									<dt>Publicada</dt>
+									<dd class="num" title={formatAbsoluteDate(oferta.posted_at)}>
+										{formatRelativeDate(oferta.posted_at)} ({formatAbsoluteDate(oferta.posted_at)})
+									</dd>
+								</div>
+							{/if}
+							{#if oferta.expires_at}
+								<div>
+									<dt>Vence</dt>
+									<dd class="num">{formatAbsoluteDate(oferta.expires_at)}</dd>
+								</div>
+							{/if}
+							{#if oferta.applied_at}
+								<div>
+									<dt>Postulada</dt>
+									<dd class="num">{formatAbsoluteDate(oferta.applied_at)}</dd>
+								</div>
+							{/if}
+							{#if oferta.first_seen}
+								<div>
+									<dt>Detectada</dt>
+									<dd class="num">{formatAbsoluteDate(oferta.first_seen)}</dd>
+								</div>
+							{/if}
+							{#if oferta.last_seen}
+								<div>
+									<dt>Última vista</dt>
+									<dd class="num">{formatAbsoluteDate(oferta.last_seen)}</dd>
+								</div>
+							{/if}
+							{#if oferta.matched_keywords.length > 0}
+								<div class="meta-wide">
+									<dt>Palabras clave</dt>
+									<dd>{oferta.matched_keywords.join(', ')}</dd>
+								</div>
+							{/if}
+						</dl>
+
+						{#if empresaListable && oferta.company}
+							<section class="footer-empresa" aria-labelledby="empresa-titulo">
+								<h3 id="empresa-titulo">Empresa</h3>
+								<ListaEmpresa empresa={oferta.company} onChanged={onEmpresaChanged} />
+							</section>
+						{/if}
+					</footer>
 				{:else if loading}
 					<p class="muted">Cargando oferta...</p>
 				{/if}
@@ -700,8 +791,7 @@
 		border-color: var(--border-strong);
 	}
 
-	.ext-btn,
-	.save-btn {
+	.ext-btn {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -722,13 +812,45 @@
 			opacity var(--dur-1) ease;
 	}
 
-	.ext-btn:hover,
-	.save-btn:hover:not(:disabled) {
+	.ext-btn:hover {
 		background: color-mix(in oklch, var(--action-bg) 88%, var(--surface));
 	}
 
+	.save-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		padding: 0.45rem 0.95rem;
+		border-radius: var(--radius-pill);
+		background: transparent;
+		border: 1px solid var(--border-strong);
+		color: var(--text);
+		font-size: var(--text-sm);
+		font-weight: 600;
+		line-height: 1.2;
+		cursor: pointer;
+		white-space: nowrap;
+		transition:
+			background-color var(--dur-1) ease,
+			border-color var(--dur-1) ease,
+			color var(--dur-1) ease,
+			opacity var(--dur-1) ease;
+	}
+
+	.save-btn:hover:not(:disabled) {
+		background: var(--surface-subtle);
+		border-color: var(--text);
+	}
+
 	.save-btn:disabled {
+		border-color: var(--border);
+		color: var(--text-muted);
 		opacity: 0.55;
+		cursor: not-allowed;
+	}
+
+	.save-btn[aria-busy='true'] {
 		cursor: wait;
 	}
 
@@ -742,21 +864,14 @@
 
 	.sheet-sub {
 		margin: 0;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0.2rem 0.9rem;
 		font-size: var(--text-sm);
-		color: var(--text-muted);
-	}
-
-	.sub-company {
-		color: var(--text);
 		font-weight: 600;
+		color: var(--text-muted);
+		overflow-wrap: anywhere;
 	}
 
 	.sheet-body {
-		padding: 1.25rem 1.35rem 2.25rem;
+		padding: 1.15rem 1.35rem 2.25rem;
 		display: flex;
 		flex-direction: column;
 		gap: 1.5rem;
@@ -784,6 +899,10 @@
 		.save-btn:active:not(:disabled) {
 			scale: 0.97;
 		}
+
+		.chevron {
+			transition: rotate var(--dur-2) var(--ease-out);
+		}
 	}
 
 	.drawer-error {
@@ -795,58 +914,113 @@
 		font-size: var(--text-sm);
 	}
 
-	.status-section {
+	.anden {
 		display: flex;
 		flex-direction: column;
 		gap: 1rem;
+		padding-bottom: 1.25rem;
+		border-bottom: 1px solid var(--border);
 		min-width: 0;
 	}
 
-	.note-box {
-		display: flex;
-		flex-direction: column;
-		gap: 0.45rem;
+	.anden-datos {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+		gap: 0.75rem 1.25rem;
+		margin: 0;
+		padding-top: 0.85rem;
+		border-top: 1px solid var(--border);
+		min-width: 0;
 	}
 
-	.note-box label {
+	.anden-dato {
+		min-width: 0;
+	}
+
+	.anden-datos dt,
+	.meta-footer dt {
 		font-size: var(--text-xs);
 		font-weight: 600;
 		color: var(--text-muted);
+		margin-bottom: 0.15rem;
 	}
 
-	.note-box textarea {
-		width: 100%;
-		resize: vertical;
-		padding: 0.6rem 0.75rem;
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
+	.anden-datos dd,
+	.meta-footer dd {
+		margin: 0;
 		font-size: var(--text-sm);
-		line-height: 1.5;
+		font-weight: 500;
 		color: var(--text);
-		transition: border-color var(--dur-1) ease;
+		overflow-wrap: anywhere;
 	}
 
-	.note-box textarea::placeholder {
+	.anden-datos dd.salary-value {
+		font-size: var(--text-md);
+		font-weight: 700;
+		color: var(--text);
+	}
+
+	.anden-datos dd.salary-muted {
+		font-weight: 400;
 		color: var(--text-muted);
 	}
 
-	.note-box textarea:hover {
-		border-color: var(--border-strong);
+	.salary-ref,
+	.salary-note {
+		display: block;
+		font-size: var(--text-sm);
+		font-weight: 400;
+		color: var(--text-muted);
 	}
 
-	.note-actions {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 0.75rem;
-		margin-top: 0.1rem;
-	}
-
-	.save-ok {
+	.salary-note {
+		margin-top: 0.15rem;
 		font-size: var(--text-xs);
-		font-weight: 600;
-		color: var(--postulada-fg);
+	}
+
+	.risk-note {
+		margin: 0;
+		padding: 0.45rem 0.7rem;
+		background: var(--risk-bg);
+		border: 1px solid var(--risk-border);
+		border-radius: var(--radius-sm);
+		font-size: var(--text-xs);
+		color: var(--risk-fg);
+		overflow-wrap: anywhere;
+	}
+
+	.req-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+
+	.pill {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.2rem 0.65rem;
+		font-size: var(--text-xs);
+		font-weight: 500;
+		line-height: 1.3;
+		border-radius: var(--radius-pill);
+		background: var(--surface-subtle);
+		border: 1px solid var(--border);
+		color: var(--text);
+	}
+
+	.pill-warn {
+		background: var(--entrevista-bg);
+		border-color: var(--entrevista-border);
+		color: var(--entrevista-fg);
+	}
+
+	.pill-risk {
+		background: var(--risk-bg);
+		border-color: var(--risk-border);
+		color: var(--risk-fg);
 	}
 
 	.aviso-empresa {
@@ -901,93 +1075,6 @@
 
 	.aviso-meta {
 		font-size: var(--text-xs);
-	}
-
-	.facts {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.85rem 1.25rem;
-		margin: 0;
-		padding: 1rem 1.1rem;
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-	}
-
-	.facts > div {
-		min-width: 0;
-	}
-
-	.fact-wide {
-		grid-column: 1 / -1;
-	}
-
-	.facts dt {
-		font-size: var(--text-xs);
-		font-weight: 600;
-		color: var(--text-muted);
-		margin-bottom: 0.2rem;
-	}
-
-	.facts dd {
-		margin: 0;
-		font-size: var(--text-sm);
-		font-weight: 500;
-		color: var(--text);
-		overflow-wrap: anywhere;
-	}
-
-	.salary-ref,
-	.salary-note {
-		display: block;
-		font-weight: 400;
-		color: var(--text-muted);
-	}
-
-	.salary-note {
-		margin-top: 0.15rem;
-		font-size: var(--text-xs);
-	}
-
-	.risk-note {
-		display: inline-block;
-		padding: 0.3rem 0.65rem;
-		background: var(--risk-bg);
-		border: 1px solid var(--risk-border);
-		border-radius: var(--radius-sm);
-		color: var(--risk-fg);
-	}
-
-	.req-list {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-		margin-top: 0.15rem;
-	}
-
-	.pill {
-		display: inline-flex;
-		align-items: center;
-		padding: 0.2rem 0.65rem;
-		font-size: var(--text-xs);
-		font-weight: 500;
-		line-height: 1.3;
-		border-radius: var(--radius-pill);
-		background: var(--surface-subtle);
-		border: 1px solid var(--border);
-		color: var(--text);
-	}
-
-	.pill-warn {
-		background: var(--entrevista-bg);
-		border-color: var(--entrevista-border);
-		color: var(--entrevista-fg);
-	}
-
-	.pill-risk {
-		background: var(--risk-bg);
-		border-color: var(--risk-border);
-		color: var(--risk-fg);
 	}
 
 	.block {
@@ -1078,6 +1165,188 @@
 		text-decoration-thickness: 2px;
 	}
 
+	.bitacora {
+		border-top: 1px solid var(--border);
+		padding-top: 0.75rem;
+		min-width: 0;
+	}
+
+	.bitacora-summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.35rem 0;
+		font-size: var(--text-md);
+		font-weight: 700;
+		color: var(--text);
+		cursor: pointer;
+		user-select: none;
+		list-style: none;
+		border-radius: var(--radius-sm);
+		transition: color var(--dur-1) ease;
+	}
+
+	.bitacora-summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.bitacora-summary:hover {
+		color: var(--accent);
+	}
+
+	.bitacora-title {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.55rem;
+		min-width: 0;
+	}
+
+	.bitacora-cue {
+		font-size: var(--text-xs);
+		font-weight: 500;
+		color: var(--text-muted);
+	}
+
+	.chevron {
+		width: 1rem;
+		height: 1rem;
+		flex: none;
+		color: var(--text-muted);
+	}
+
+	.bitacora[open] .chevron {
+		rotate: 180deg;
+	}
+
+	.bitacora-body {
+		display: flex;
+		flex-direction: column;
+		gap: 1.25rem;
+		padding-top: 0.85rem;
+		min-width: 0;
+	}
+
+	.bitacora-group {
+		display: flex;
+		flex-direction: column;
+		gap: 0.65rem;
+		min-width: 0;
+	}
+
+	.bitacora-heading {
+		margin: 0;
+		font-size: var(--text-sm);
+		font-weight: 700;
+		color: var(--text);
+	}
+
+	.note-box {
+		display: flex;
+		flex-direction: column;
+		gap: 0.45rem;
+		padding-top: 1rem;
+		border-top: 1px solid var(--border);
+		min-width: 0;
+	}
+
+	.note-box label {
+		font-size: var(--text-xs);
+		font-weight: 600;
+		color: var(--text-muted);
+	}
+
+	.note-box textarea {
+		width: 100%;
+		min-width: 0;
+		resize: vertical;
+		padding: 0.55rem 0.75rem;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		font-size: var(--text-sm);
+		line-height: 1.5;
+		color: var(--text);
+		transition: border-color var(--dur-1) ease;
+	}
+
+	.note-box textarea::placeholder {
+		color: var(--text-muted);
+	}
+
+	.note-box textarea:hover {
+		border-color: var(--border-strong);
+	}
+
+	.note-box textarea:focus {
+		border-color: var(--accent);
+	}
+
+	.note-actions {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		margin-top: 0.1rem;
+	}
+
+	.save-ok {
+		font-size: var(--text-xs);
+		font-weight: 600;
+		color: var(--text-muted);
+	}
+
+	.note-error {
+		padding: 0.3rem 0.65rem;
+		background: var(--risk-bg);
+		border: 1px solid var(--risk-border);
+		border-radius: var(--radius-sm);
+		font-size: var(--text-xs);
+		color: var(--risk-fg);
+		overflow-wrap: anywhere;
+	}
+
+	.sheet-footer {
+		display: flex;
+		flex-direction: column;
+		gap: 1.25rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--border);
+		min-width: 0;
+	}
+
+	.meta-footer {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+		gap: 0.75rem 1.25rem;
+		margin: 0;
+		min-width: 0;
+	}
+
+	.meta-footer > div {
+		min-width: 0;
+	}
+
+	.meta-wide {
+		grid-column: 1 / -1;
+	}
+
+	.footer-empresa {
+		display: flex;
+		flex-direction: column;
+		gap: 0.55rem;
+		padding-top: 1rem;
+		border-top: 1px solid var(--border);
+		min-width: 0;
+	}
+
+	.footer-empresa h3 {
+		margin: 0;
+		font-size: var(--text-sm);
+		font-weight: 700;
+		color: var(--text);
+	}
+
 	.muted {
 		margin: 0;
 		font-size: var(--text-sm);
@@ -1092,11 +1361,6 @@
 		.sheet-body {
 			padding: 1rem 0.95rem 2rem;
 		}
-
-		.facts {
-			grid-template-columns: 1fr;
-			padding: 0.85rem 0.95rem;
-		}
 	}
 
 	@media (pointer: coarse) {
@@ -1106,7 +1370,8 @@
 		}
 
 		.ext-btn,
-		.save-btn {
+		.save-btn,
+		.bitacora-summary {
 			min-block-size: 2.75rem;
 		}
 

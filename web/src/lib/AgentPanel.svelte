@@ -17,6 +17,8 @@
 
 	let { onBusquedaTerminada }: Props = $props();
 
+	const POPOVER_ID = 'agent-popover';
+
 	let info = $state<AgentesInfo | null>(null);
 	let agente = $state<Agente>('claude');
 	let selectedTarea = $state('');
@@ -25,6 +27,9 @@
 	let cancelling = $state(false);
 	let actionError = $state<string | null>(null);
 	let nowMs = $state(Date.now());
+	let isOpen = $state(false);
+	let triggerEl: HTMLButtonElement | null = $state(null);
+	let popoverEl: HTMLElement | null = $state(null);
 	let logEl: HTMLPreElement | null = $state(null);
 
 	let pollTimer: ReturnType<typeof setInterval> | null = null;
@@ -194,6 +199,19 @@
 		}
 	}
 
+	function handleToggle(event: Event): void {
+		if ('newState' in event) {
+			isOpen = (event as ToggleEvent).newState === 'open';
+		}
+	}
+
+	function closePopover(): void {
+		if (popoverEl && typeof popoverEl.hidePopover === 'function') {
+			popoverEl.hidePopover();
+		}
+		triggerEl?.focus();
+	}
+
 	async function handleCancelar(): Promise<void> {
 		if (cancelling || !isRunning) return;
 		cancelling = true;
@@ -212,9 +230,41 @@
 </script>
 
 {#if visible && info}
-	<section class="agent-panel" class:has-output={hasOutput} aria-label="Agentes IA">
-		<div class="agent-controls tablist-scroll">
-			<fieldset class="agent-selector" aria-label="Agente IA">
+	<button
+		type="button"
+		class="agent-trigger"
+		class:running={isRunning}
+		bind:this={triggerEl}
+		popovertarget={POPOVER_ID}
+		aria-expanded={isOpen}
+		aria-controls={POPOVER_ID}
+	>
+		{#if isRunning}
+			<span class="trigger-dot" aria-hidden="true"></span>
+		{/if}
+		<span>Agente</span>
+		{#if isRunning && elapsedText}
+			<span class="trigger-elapsed num">{elapsedText}</span>
+		{/if}
+	</button>
+
+	<section
+		id={POPOVER_ID}
+		class="agent-popover"
+		popover="auto"
+		aria-label="Agentes IA"
+		bind:this={popoverEl}
+		ontoggle={handleToggle}
+	>
+		<div class="popover-head">
+			<span class="popover-title">Agente</span>
+			<button type="button" class="close-btn" onclick={closePopover}>
+				Cerrar
+			</button>
+		</div>
+
+		<div class="agent-controls">
+			<fieldset class="agent-selector" aria-label="Elegir agente">
 				<label
 					class="seg-option"
 					class:selected={agente === 'claude'}
@@ -256,35 +306,31 @@
 			>
 				Buscar con agente
 			</button>
-
-			{#if info.dev}
-				<div class="dev-controls">
-					<select
-						class="task-select"
-						aria-label="Tarea de desarrollo"
-						bind:value={selectedTarea}
-						disabled={busy || info.tareas.length === 0}
-					>
-						{#if info.tareas.length === 0}
-							<option value="">Sin tareas disponibles</option>
-						{:else}
-							{#each info.tareas as tarea (tarea.id)}
-								<option value={tarea.id}>{tarea.titulo}</option>
-							{/each}
-						{/if}
-					</select>
-					<button
-						type="button"
-						class="dev-btn"
-						aria-busy={busy}
-						disabled={busy || !selectedTarea}
-						onclick={handleDesarrollar}
-					>
-						Desarrollar fuente faltante
-					</button>
-				</div>
-			{/if}
 		</div>
+
+		{#if info.dev && info.tareas.length > 0}
+			<div class="dev-controls">
+				<select
+					class="task-select"
+					aria-label="Tarea de desarrollo"
+					bind:value={selectedTarea}
+					disabled={busy}
+				>
+					{#each info.tareas as tarea (tarea.id)}
+						<option value={tarea.id}>{tarea.titulo}</option>
+					{/each}
+				</select>
+				<button
+					type="button"
+					class="dev-btn"
+					aria-busy={busy}
+					disabled={busy || !selectedTarea}
+					onclick={handleDesarrollar}
+				>
+					Desarrollar fuente faltante
+				</button>
+			</div>
+		{/if}
 
 		<div class="agent-status" class:empty={!hasOutput} role="status" aria-live="polite">
 			{#if actionError}
@@ -381,18 +427,154 @@
 {/if}
 
 <style>
-	.agent-panel {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		gap: 0.6rem;
-		max-width: 100%;
-		min-width: 0;
+	.agent-trigger {
+		anchor-name: --radar-agent-trigger;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.45rem;
+		min-block-size: 2.3rem;
+		padding: 0.4rem 0.95rem;
+		background: transparent;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-pill);
+		color: var(--text-muted);
+		font-size: var(--text-xs);
+		font-weight: 600;
+		white-space: nowrap;
+		cursor: pointer;
+		transition:
+			border-color var(--dur-1) ease,
+			color var(--dur-1) ease,
+			background-color var(--dur-1) ease;
 	}
 
-	.agent-panel.has-output {
-		flex-basis: 100%;
-		width: 100%;
+	.agent-trigger:hover,
+	.agent-trigger[aria-expanded='true'] {
+		border-color: var(--border-strong);
+		color: var(--text);
+		background: color-mix(in oklch, var(--text) 6%, transparent);
+	}
+
+	.agent-trigger.running {
+		border-color: var(--nueva-border);
+		color: var(--text);
+	}
+
+	.trigger-dot {
+		flex: none;
+		inline-size: 0.5rem;
+		block-size: 0.5rem;
+		border-radius: 50%;
+		background: var(--line-nueva);
+	}
+
+	.trigger-elapsed {
+		font-size: var(--text-xs);
+		font-weight: 500;
+		color: var(--text-muted);
+	}
+
+	.agent-popover {
+		color-scheme: dark;
+		flex-direction: column;
+		gap: 0.75rem;
+		padding: 0.9rem 1rem;
+		inline-size: min(29rem, calc(100vw - 2rem));
+		max-block-size: min(32rem, calc(100dvh - 5rem));
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		background: var(--surface);
+		color: var(--text);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		box-shadow: 0 12px 32px -12px color-mix(in oklch, var(--bg-dark) 55%, transparent);
+		opacity: 0;
+		transition-property: opacity, transform, display, overlay;
+		transition-duration: var(--dur-1);
+		transition-timing-function: var(--ease-out);
+		transition-behavior: allow-discrete;
+	}
+
+	@supports (anchor-name: --x) {
+		.agent-popover {
+			position-anchor: --radar-agent-trigger;
+			inset: auto;
+			margin: 0;
+			inset-block-start: calc(anchor(end) + 0.5rem);
+			inset-inline-end: anchor(end);
+			position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+		}
+	}
+
+	@supports not (anchor-name: --x) {
+		.agent-popover {
+			position: fixed;
+			inset: calc(var(--topbar-h, 4rem) + 0.5rem) 1.5rem auto auto;
+			margin: 0;
+		}
+	}
+
+	.agent-popover:popover-open {
+		display: flex;
+		opacity: 1;
+		transform: none;
+
+		@starting-style {
+			opacity: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.agent-popover {
+			transform: translateY(-4px);
+		}
+
+		.agent-popover:popover-open {
+			@starting-style {
+				transform: translateY(-4px);
+			}
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.agent-popover {
+			transition-duration: 0ms;
+		}
+	}
+
+	.popover-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+
+	.popover-title {
+		font-size: var(--text-sm);
+		font-weight: 700;
+		color: var(--text);
+	}
+
+	.close-btn {
+		padding: 0.3rem 0.8rem;
+		background: transparent;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-pill);
+		color: var(--text-muted);
+		font-size: var(--text-xs);
+		font-weight: 600;
+		cursor: pointer;
+		transition:
+			border-color var(--dur-1) ease,
+			color var(--dur-1) ease,
+			background-color var(--dur-1) ease;
+	}
+
+	.close-btn:hover {
+		border-color: var(--border-strong);
+		color: var(--text);
+		background: color-mix(in oklch, var(--text) 6%, transparent);
 	}
 
 	.agent-controls {
@@ -418,6 +600,7 @@
 		align-items: center;
 		justify-content: center;
 		padding: 0.35rem 0.8rem;
+		border: 1px solid transparent;
 		border-radius: var(--radius-pill);
 		font-size: var(--text-xs);
 		font-weight: 600;
@@ -426,6 +609,7 @@
 		user-select: none;
 		transition:
 			background-color var(--dur-1) ease,
+			border-color var(--dur-1) ease,
 			color var(--dur-1) ease;
 	}
 
@@ -442,8 +626,8 @@
 
 	.seg-option.selected {
 		background: var(--surface);
+		border-color: var(--border);
 		color: var(--text);
-		box-shadow: 0 2px 6px -2px color-mix(in oklch, var(--bg-dark) 45%, transparent);
 	}
 
 	.seg-option:not(.disabled):hover {
@@ -488,22 +672,24 @@
 	}
 
 	.dev-controls {
-		display: inline-flex;
+		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.45rem;
-		max-width: 100%;
+		gap: 0.5rem;
+		padding-top: 0.65rem;
+		border-top: 1px solid var(--border);
 		min-width: 0;
 	}
 
 	.task-select {
+		flex: 1 1 11rem;
+		min-width: 0;
 		padding: 0.42rem 0.75rem;
-		background: var(--surface);
+		background: var(--surface-subtle);
 		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		font-size: var(--text-xs);
 		color: var(--text);
-		max-width: 16rem;
 		transition: border-color var(--dur-1) ease;
 	}
 
@@ -520,12 +706,12 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		padding: 0.45rem 0.95rem;
+		padding: 0.42rem 0.9rem;
 		background: transparent;
 		border: 1px solid var(--border);
 		border-radius: var(--radius-pill);
 		color: var(--text);
-		font-size: var(--text-sm);
+		font-size: var(--text-xs);
 		font-weight: 600;
 		line-height: 1.2;
 		cursor: pointer;
@@ -548,11 +734,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.6rem;
-		padding: 0.8rem 0.95rem;
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		box-shadow: 0 12px 32px -12px color-mix(in oklch, var(--bg-dark) 55%, transparent);
+		padding-top: 0.7rem;
+		border-top: 1px solid var(--border);
 		font-size: var(--text-sm);
 		min-width: 0;
 	}
@@ -565,8 +748,6 @@
 		border: 0;
 		overflow: hidden;
 		clip-path: inset(50%);
-		background: transparent;
-		box-shadow: none;
 	}
 
 	.running-header {
@@ -594,11 +775,11 @@
 	}
 
 	.dot-running {
-		background: var(--line-entrevista);
+		background: var(--line-nueva);
 	}
 
 	.dot-ok {
-		background: var(--line-postulada);
+		background: var(--line-nueva);
 	}
 
 	.dot-error {
@@ -620,10 +801,13 @@
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
+		.trigger-dot,
 		.dot-running {
 			animation: agent-pulse 2.2s ease-in-out infinite;
 		}
 
+		.agent-trigger:active,
+		.close-btn:active,
 		.run-btn:active:not(:disabled),
 		.dev-btn:active:not(:disabled),
 		.cancel-btn:active:not(:disabled) {
@@ -725,10 +909,10 @@
 
 	.badge-ok {
 		padding: 0.16rem 0.6rem;
-		background: var(--postulada-bg);
-		border: 1px solid var(--postulada-border);
+		background: var(--nueva-bg);
+		border: 1px solid var(--nueva-border);
 		border-radius: var(--radius-pill);
-		color: var(--postulada-fg);
+		color: var(--nueva-fg);
 		font-size: var(--text-xs);
 		font-weight: 600;
 	}
@@ -763,7 +947,7 @@
 	}
 
 	.tests-ok {
-		color: var(--postulada-fg);
+		color: var(--text);
 	}
 
 	.tests-fail {
@@ -771,6 +955,8 @@
 	}
 
 	@media (pointer: coarse) {
+		.agent-trigger,
+		.close-btn,
 		.seg-option,
 		.run-btn,
 		.dev-btn,
@@ -781,41 +967,12 @@
 	}
 
 	@media (max-width: 639px) {
-		.agent-panel {
-			width: 100%;
+		.agent-popover {
+			position: fixed;
+			position-anchor: auto;
+			inset: calc(var(--topbar-h, 4rem) + 0.5rem) 1rem auto 1rem;
+			inline-size: auto;
+			margin: 0;
 		}
-
-		.agent-controls {
-			width: 100%;
-			flex-wrap: nowrap;
-			overflow-x: auto;
-			scrollbar-width: none;
-			padding: 3px;
-			margin: -3px;
-		}
-
-		.agent-controls > *,
-		.dev-controls > * {
-			flex: none;
-		}
-
-		.dev-controls {
-			flex-wrap: nowrap;
-			flex: none;
-		}
-
-		.task-select {
-			inline-size: 9rem;
-			max-width: none;
-			min-block-size: 2.75rem;
-		}
-
-		.seg-option,
-		.run-btn,
-		.dev-btn,
-		.cancel-btn {
-			min-block-size: 2.75rem;
-		}
-
 	}
 </style>

@@ -27,6 +27,9 @@ pub struct Listing {
     pub matched_keywords: Vec<String>,
     pub filtered: bool,
     pub filter_reason: Option<String>,
+    /// Rescatada a mano desde `Descartadas por filtro`: el filtro ya no la vuelve a descartar.
+    #[serde(default)]
+    pub rescatada: bool,
     pub status: String,
     pub notes: Option<String>,
     pub applied_at: Option<String>,
@@ -71,6 +74,7 @@ impl Default for Listing {
             matched_keywords: Vec::new(),
             filtered: false,
             filter_reason: None,
+            rescatada: false,
             status: "nueva".to_string(),
             notes: None,
             applied_at: None,

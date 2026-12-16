@@ -10,6 +10,7 @@
 		fetchPendientes,
 		fetchSources,
 		fetchStats,
+		rescatarListing,
 		triggerRun,
 		updateListingStatus,
 		type FilterState,
@@ -20,8 +21,12 @@
 		type SortOption,
 		type Stats
 	} from '#lib/api.ts';
-	import { STATUS_LABELS } from '#lib/format.ts';
-	import StatsBar from '#lib/StatsBar.svelte';
+	import {
+		formatAbsoluteDate,
+		formatNumber,
+		formatRelativeDate,
+		STATUS_LABELS
+	} from '#lib/format.ts';
 	import AlertaFuentes from '#lib/AlertaFuentes.svelte';
 	import PanelPendientes from '#lib/PanelPendientes.svelte';
 	import Filters from '#lib/Filters.svelte';
@@ -31,32 +36,70 @@
 	import VentanaControles from '#lib/VentanaControles.svelte';
 	import SubirArriba from '#lib/SubirArriba.svelte';
 
-	type TabId =
-		| 'nuevas'
-		| 'vistas'
-		| 'postuladas'
-		| 'entrevistas'
-		| 'ofertas'
-		| 'cerradas'
-		| 'todas'
-		| 'descartadas';
+	type TabId = 'nuevas' | 'en-viaje' | 'cerradas' | 'todas' | 'filtradas';
+	type EstacionViaje = '' | 'vista' | 'postulada' | 'entrevista' | 'oferta';
 	type ColorScheme = 'light' | 'dark';
 
 	const PAGE = 50;
 
-	const TABS: readonly { id: TabId; label: string; code: string }[] = [
+	const TABS: readonly { id: TabId; label: string; code: string; branch?: boolean }[] = [
 		{ id: 'nuevas', label: 'Nuevas', code: 'N' },
-		{ id: 'vistas', label: 'Vistas', code: 'V' },
-		{ id: 'postuladas', label: 'Postuladas', code: 'P' },
-		{ id: 'entrevistas', label: 'Entrevistas', code: 'E' },
-		{ id: 'ofertas', label: 'Ofertas', code: 'O' },
+		{ id: 'en-viaje', label: 'En viaje', code: 'P' },
 		{ id: 'cerradas', label: 'Cerradas', code: 'C' },
 		{ id: 'todas', label: 'Todas', code: 'T' },
-		{ id: 'descartadas', label: 'Descartadas por filtro', code: 'D' }
+		{ id: 'filtradas', label: 'Filtradas', code: 'D', branch: true }
 	];
 
-	function parseTab(raw: string | null): TabId {
-		return TABS.find((t) => t.id === raw)?.id ?? 'nuevas';
+	const ESTACIONES_VIAJE: readonly { id: EstacionViaje; label: string }[] = [
+		{ id: '', label: 'Todas' },
+		{ id: 'vista', label: 'Vista' },
+		{ id: 'postulada', label: 'Postulada' },
+		{ id: 'entrevista', label: 'Entrevista' },
+		{ id: 'oferta', label: 'Oferta' }
+	];
+
+	const EN_VIAJE_ESTADOS: readonly ListingStatus[] = [
+		'vista',
+		'postulada',
+		'entrevista',
+		'oferta',
+		'aceptada'
+	];
+
+	function parseEstacion(raw: string | null): EstacionViaje {
+		if (raw === 'vista' || raw === 'postulada' || raw === 'entrevista' || raw === 'oferta') {
+			return raw;
+		}
+		return '';
+	}
+
+	function parseTabAndEstacion(
+		rawTab: string | null,
+		rawEstacion: string | null
+	): { tab: TabId; estacion: EstacionViaje; rewrite: boolean } {
+		switch (rawTab) {
+			case 'vistas':
+				return { tab: 'en-viaje', estacion: 'vista', rewrite: true };
+			case 'postuladas':
+				return { tab: 'en-viaje', estacion: 'postulada', rewrite: true };
+			case 'entrevistas':
+				return { tab: 'en-viaje', estacion: 'entrevista', rewrite: true };
+			case 'ofertas':
+				return { tab: 'en-viaje', estacion: 'oferta', rewrite: true };
+			case 'descartadas':
+				return { tab: 'filtradas', estacion: '', rewrite: true };
+			case 'en-viaje': {
+				const estacion = parseEstacion(rawEstacion);
+				return { tab: 'en-viaje', estacion, rewrite: Boolean(rawEstacion && !estacion) };
+			}
+			case 'nuevas':
+			case 'cerradas':
+			case 'todas':
+			case 'filtradas':
+				return { tab: rawTab, estacion: '', rewrite: Boolean(rawEstacion) };
+			default:
+				return { tab: 'nuevas', estacion: '', rewrite: Boolean(rawTab || rawEstacion) };
+		}
 	}
 
 	function parseSort(raw: string | null): SortOption {
@@ -68,9 +111,17 @@
 		return raw && /^\d+$/.test(raw) ? raw : '';
 	}
 
-	function readFiltersFromUrl(sp: URLSearchParams): { tab: TabId; filters: FilterState } {
+	function readFiltersFromUrl(sp: URLSearchParams): {
+		tab: TabId;
+		estacion: EstacionViaje;
+		rewrite: boolean;
+		filters: FilterState;
+	} {
+		const { tab, estacion, rewrite } = parseTabAndEstacion(sp.get('tab'), sp.get('estacion'));
 		return {
-			tab: parseTab(sp.get('tab')),
+			tab,
+			estacion,
+			rewrite,
 			filters: {
 				text: sp.get('text') ?? '',
 				source: sp.get('source') ?? '',
@@ -84,6 +135,7 @@
 	}
 
 	let activeTab = $state<TabId>('nuevas');
+	let activeEstacion = $state<EstacionViaje>('');
 	let filters = $state<FilterState>({
 		text: '',
 		source: '',
@@ -124,7 +176,7 @@
 	let listController: AbortController | null = null;
 	let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-	function buildQuery(tab: TabId, f: FilterState): ListingQuery {
+	function buildQuery(tab: TabId, estacion: EstacionViaje, f: FilterState): ListingQuery {
 		const q: ListingQuery = {
 			text: f.text,
 			source: f.source,
@@ -137,27 +189,28 @@
 		if (tab === 'nuevas') {
 			q.status = 'nueva';
 			q.filtered = false;
-		} else if (tab === 'todas') {
-			q.filtered = false;
-		} else if (tab === 'vistas') {
-			q.status = 'vista';
-		} else if (tab === 'postuladas') {
-			q.status = 'postulada';
-		} else if (tab === 'entrevistas') {
-			q.status = 'entrevista';
-		} else if (tab === 'ofertas') {
-			q.estados = ['oferta', 'aceptada'];
+		} else if (tab === 'en-viaje') {
+			if (estacion === 'vista' || estacion === 'postulada' || estacion === 'entrevista') {
+				q.status = estacion;
+			} else if (estacion === 'oferta') {
+				q.estados = ['oferta', 'aceptada'];
+			} else {
+				q.estados = [...EN_VIAJE_ESTADOS];
+			}
 		} else if (tab === 'cerradas') {
 			q.estados = ['rechazada', 'cerrada', 'descartada'];
-		} else if (tab === 'descartadas') {
+		} else if (tab === 'todas') {
+			q.filtered = false;
+		} else if (tab === 'filtradas') {
 			q.filtered = true;
 		}
 		return q;
 	}
 
-	function syncUrl(tab: TabId, f: FilterState): void {
+	function syncUrl(tab: TabId, estacion: EstacionViaje, f: FilterState): void {
 		const params = new URLSearchParams();
 		if (tab !== 'nuevas') params.set('tab', tab);
+		if (tab === 'en-viaje' && estacion) params.set('estacion', estacion);
 		if (f.text.trim()) params.set('text', f.text.trim());
 		if (f.source) params.set('source', f.source);
 		if (f.location.trim()) params.set('location', f.location.trim());
@@ -174,7 +227,11 @@
 		}
 	}
 
-	async function loadListings(tab = activeTab, f = filters): Promise<void> {
+	async function loadListings(
+		tab = activeTab,
+		estacion = activeEstacion,
+		f = filters
+	): Promise<void> {
 		listController?.abort();
 		const controller = new AbortController();
 		listController = controller;
@@ -186,7 +243,7 @@
 		listings = [];
 		try {
 			const data = await fetchListings(
-				{ ...buildQuery(tab, f), limit: PAGE + 1, offset: 0 },
+				{ ...buildQuery(tab, estacion, f), limit: PAGE + 1, offset: 0 },
 				controller.signal
 			);
 			if (listController !== controller) return;
@@ -215,7 +272,7 @@
 		const nextOffset = offset + PAGE;
 		try {
 			const data = await fetchListings(
-				{ ...buildQuery(activeTab, filters), limit: PAGE + 1, offset: nextOffset },
+				{ ...buildQuery(activeTab, activeEstacion, filters), limit: PAGE + 1, offset: nextOffset },
 				controller.signal
 			);
 			if (listController !== controller) return;
@@ -312,8 +369,12 @@
 		barraOculta = localStorage.getItem('radar.barraOculta') === '1';
 		const initial = readFiltersFromUrl(new URLSearchParams(page.url.search));
 		activeTab = initial.tab;
+		activeEstacion = initial.estacion;
 		filters = initial.filters;
-		void loadListings(initial.tab, initial.filters);
+		if (initial.rewrite) {
+			syncUrl(initial.tab, initial.estacion, initial.filters);
+		}
+		void loadListings(initial.tab, initial.estacion, initial.filters);
 		void loadMeta();
 		window.addEventListener('storage', handleStorage);
 
@@ -332,11 +393,20 @@
 	function selectTab(tab: TabId, idx: number): void {
 		if (activeTab === tab) return;
 		activeTab = tab;
+		activeEstacion = '';
 		focusedIndex = -1;
 		const tabs = tablistEl?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
 		tabs?.[idx]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-		syncUrl(tab, filters);
-		void loadListings(tab, filters);
+		syncUrl(tab, '', filters);
+		void loadListings(tab, '', filters);
+	}
+
+	function selectEstacion(estacion: EstacionViaje): void {
+		if (activeEstacion === estacion) return;
+		activeEstacion = estacion;
+		focusedIndex = -1;
+		syncUrl(activeTab, estacion, filters);
+		void loadListings(activeTab, estacion, filters);
 	}
 
 	function handleTabKeydown(event: KeyboardEvent, idx: number): void {
@@ -361,12 +431,12 @@
 		}
 		if (debounce) {
 			debounceTimer = setTimeout(() => {
-				syncUrl(activeTab, next);
-				void loadListings(activeTab, next);
+				syncUrl(activeTab, activeEstacion, next);
+				void loadListings(activeTab, activeEstacion, next);
 			}, 200);
 		} else {
-			syncUrl(activeTab, next);
-			void loadListings(activeTab, next);
+			syncUrl(activeTab, activeEstacion, next);
+			void loadListings(activeTab, activeEstacion, next);
 		}
 	}
 
@@ -407,10 +477,13 @@
 
 	function matchesCurrentTab(status: ListingStatus): boolean {
 		if (activeTab === 'nuevas') return status === 'nueva';
-		if (activeTab === 'vistas') return status === 'vista';
-		if (activeTab === 'postuladas') return status === 'postulada';
-		if (activeTab === 'entrevistas') return status === 'entrevista';
-		if (activeTab === 'ofertas') return status === 'oferta' || status === 'aceptada';
+		if (activeTab === 'en-viaje') {
+			if (activeEstacion === 'vista') return status === 'vista';
+			if (activeEstacion === 'postulada') return status === 'postulada';
+			if (activeEstacion === 'entrevista') return status === 'entrevista';
+			if (activeEstacion === 'oferta') return status === 'oferta' || status === 'aceptada';
+			return EN_VIAJE_ESTADOS.includes(status);
+		}
 		if (activeTab === 'cerradas') {
 			return status === 'rechazada' || status === 'cerrada' || status === 'descartada';
 		}
@@ -468,6 +541,41 @@
 			refreshStats();
 		} catch (err: unknown) {
 			errorMessage = err instanceof Error ? err.message : 'No se pudo actualizar el estado';
+		} finally {
+			const next = { ...busyIds };
+			delete next[listing.id];
+			busyIds = next;
+		}
+	}
+
+	async function handleRescatar(listing: Listing): Promise<void> {
+		if (!listing.filtered || busyIds[listing.id]) return;
+		busyIds = { ...busyIds, [listing.id]: true };
+		errorMessage = null;
+		try {
+			await rescatarListing(listing.id);
+			const recargar = tieneCopias(listing);
+			const idx = listings.findIndex((item) => item.id === listing.id);
+			if (idx !== -1) {
+				const shouldRefocus = focusedIndex === idx;
+				if (activeTab === 'filtradas') {
+					listings = listings.filter((item) => item.id !== listing.id);
+					if (shouldRefocus) {
+						void focusCardAt(Math.min(idx, listings.length - 1));
+					}
+				} else {
+					listings = listings.map((item) =>
+						item.id === listing.id
+							? { ...item, filtered: false, rescatada: true, status: 'nueva' }
+							: item
+					);
+				}
+			}
+			if (recargar) void loadListings();
+			refreshStats();
+			avisar('Incorporada a Nuevas');
+		} catch (err: unknown) {
+			errorMessage = err instanceof Error ? err.message : 'No se pudo incorporar la oferta';
 		} finally {
 			const next = { ...busyIds };
 			delete next[listing.id];
@@ -567,6 +675,12 @@
 		if (focusedIndex < 0 || focusedIndex >= listings.length) return;
 		const current = listings[focusedIndex];
 
+		if (current.filtered && (event.key === 'p' || event.key === 'd' || event.key === 'v')) {
+			event.preventDefault();
+			avisar('Está apartada por filtro: incorpórala a Nuevas primero');
+			return;
+		}
+
 		if ((event.key === 'p' || event.key === 'v') && AVANZADOS.includes(current.status)) {
 			event.preventDefault();
 			avisar(`Ya está en ${STATUS_LABELS[current.status]}: cámbiala desde la línea de estaciones`);
@@ -590,22 +704,42 @@
 		switch (tab) {
 			case 'nuevas':
 				return stats.nuevas;
-			case 'vistas':
-				return stats.vistas;
-			case 'postuladas':
-				return stats.postuladas;
-			case 'entrevistas':
-				return stats.entrevistas;
-			case 'ofertas':
-				return stats.ofertas;
+			case 'en-viaje':
+				return stats.vistas + stats.postuladas + stats.entrevistas + stats.ofertas;
 			case 'cerradas':
 				return stats.cerradas;
 			case 'todas':
 				return Math.max(0, stats.total - stats.filtradas);
-			case 'descartadas':
+			case 'filtradas':
 				return stats.filtradas;
 		}
 	}
+
+	function estacionCount(estacion: EstacionViaje): number | null {
+		if (!stats) return null;
+		switch (estacion) {
+			case '':
+				return stats.vistas + stats.postuladas + stats.entrevistas + stats.ofertas;
+			case 'vista':
+				return stats.vistas;
+			case 'postulada':
+				return stats.postuladas;
+			case 'entrevista':
+				return stats.entrevistas;
+			case 'oferta':
+				return stats.ofertas;
+		}
+	}
+
+	const showAdvanceShortcuts = $derived(
+		activeTab !== 'filtradas' &&
+			!(
+				activeTab === 'en-viaje' &&
+				(activeEstacion === 'postulada' ||
+					activeEstacion === 'entrevista' ||
+					activeEstacion === 'oferta')
+			)
+	);
 
 	function registerCardTarget(id: number, el: HTMLButtonElement | null): void {
 		if (el) cardFocusTargets.set(id, el);
@@ -632,12 +766,39 @@
 						type="button"
 						class="toggle-bar"
 						aria-expanded={!barraOculta}
-						aria-controls="topbar-actions topbar-stats"
+						aria-controls="topbar-telemetry topbar-actions"
 						onclick={toggleBarra}
 					>
 						{barraOculta ? 'Mostrar' : 'Ocultar'}
 					</button>
 				</div>
+
+				<dl
+					id="topbar-telemetry"
+					class="topbar-telemetry"
+					aria-label="Resumen de actividad"
+					hidden={barraOculta}
+				>
+					{#if stats?.tasa_respuesta != null}
+						<div
+							class="telemetry-item"
+							title="Postuladas que llegaron a entrevista, oferta o rechazo, sobre todas las postuladas"
+						>
+							<dt>Respuesta</dt>
+							<dd class="num">{formatNumber(stats.tasa_respuesta * 100)}&nbsp;%</dd>
+						</div>
+					{/if}
+					<div class="telemetry-item">
+						<dt>Última búsqueda</dt>
+						<dd
+							class="num"
+							title={stats?.ultima_ejecucion ? formatAbsoluteDate(stats.ultima_ejecucion) : undefined}
+						>
+							{stats ? formatRelativeDate(stats.ultima_ejecucion, 'Nunca') : '—'}
+						</dd>
+					</div>
+				</dl>
+
 				<div id="topbar-actions" class="brand-actions" hidden={barraOculta}>
 					<button
 						type="button"
@@ -648,6 +809,7 @@
 					>
 						{running ? 'Buscando...' : 'Buscar ahora'}
 					</button>
+					<AgentPanel onBusquedaTerminada={() => Promise.all([loadListings(), loadMeta()])} />
 					<button type="button" class="theme-btn" onclick={toggleTheme}>
 						<span class="theme-option theme-to-light">
 							<svg
@@ -685,13 +847,7 @@
 							<span class="sr-only">Cambiar a tema oscuro</span>
 						</span>
 					</button>
-					<a class="export-btn" href="/api/exportar.csv" download>Exportar CSV</a>
-					<AgentPanel onBusquedaTerminada={() => Promise.all([loadListings(), loadMeta()])} />
 				</div>
-			</div>
-
-			<div id="topbar-stats" class="topbar-stats" hidden={barraOculta}>
-				<StatsBar {stats} />
 			</div>
 
 			<AlertaFuentes alertas={stats?.alertas_fuentes ?? []} />
@@ -699,7 +855,7 @@
 
 			<p
 				class="live-status"
-				class:sr-only={barraOculta || !runMessage}
+				class:sr-only={!runMessage}
 				role="status"
 				aria-live="polite"
 				aria-atomic="true"
@@ -717,6 +873,7 @@
 			<div
 				class="tablist tablist-scroll"
 				data-active={activeTab}
+				data-estacion={activeTab === 'en-viaje' ? activeEstacion : ''}
 				bind:this={tablistEl}
 				role="tablist"
 				focusgroup="tablist nomemory"
@@ -725,6 +882,9 @@
 				{#each TABS as tab, idx (tab.id)}
 					{@const selected = activeTab === tab.id}
 					{@const count = tabCount(tab.id)}
+					{#if tab.branch}
+						<span class="tab-sep" aria-hidden="true"></span>
+					{/if}
 					<button
 						type="button"
 						id={`tab-${tab.id}`}
@@ -740,7 +900,7 @@
 						<span class="tab-badge" aria-hidden="true">{tab.code}</span>
 						<span>{tab.label}</span>
 						{#if count !== null}
-							<span class="tab-count num">{count}</span>
+							<span class="tab-count num">{formatNumber(count)}</span>
 						{/if}
 					</button>
 				{/each}
@@ -784,24 +944,60 @@
 			/>
 
 			<div class="main-col" role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
+				{#if activeTab === 'en-viaje'}
+					<div class="estacion-filter" role="group" aria-label="Filtrar por estación">
+						{#each ESTACIONES_VIAJE as est (est.id)}
+							{@const selected = activeEstacion === est.id}
+							{@const count = estacionCount(est.id)}
+							<button
+								type="button"
+								class="estacion-pill"
+								data-estacion={est.id || 'todas'}
+								aria-pressed={selected}
+								onclick={() => selectEstacion(est.id)}
+							>
+								{#if est.id}
+									<span class="estacion-dot" aria-hidden="true"></span>
+								{/if}
+								<span>{est.label}</span>
+								{#if count !== null}
+									<span class="estacion-count num">{formatNumber(count)}</span>
+								{/if}
+							</button>
+						{/each}
+					</div>
+				{/if}
+
 				<div class="list-toolbar">
-					<span class="count-label num">
-						{#if loadingList && listings.length === 0}
-							Cargando...
-						{:else if hasMore}
-							{listings.length} {listings.length === 1 ? 'oferta mostrada' : 'ofertas mostradas'}
-						{:else}
-							{listings.length} {listings.length === 1 ? 'oferta' : 'ofertas'}
-						{/if}
-					</span>
-					<ul class="shortcuts-hint" aria-hidden="true">
-						<li><kbd>j</kbd> <kbd>k</kbd> mover</li>
-						<li><kbd>Enter</kbd> detalle</li>
-						<li><kbd>p</kbd> postulada</li>
-						<li><kbd>d</kbd> descartada</li>
-						<li><kbd>v</kbd> vista</li>
-						<li><kbd>/</kbd> buscar</li>
-					</ul>
+					<div class="toolbar-left">
+						<span class="count-label num">
+							{#if loadingList && listings.length === 0}
+								Cargando...
+							{:else if hasMore}
+								{formatNumber(listings.length)}
+								{listings.length === 1 ? 'oferta mostrada' : 'ofertas mostradas'}
+							{:else}
+								{formatNumber(listings.length)} {listings.length === 1 ? 'oferta' : 'ofertas'}
+							{/if}
+						</span>
+						<a class="export-link" href="/api/exportar.csv" download>Exportar CSV</a>
+					</div>
+					{#if listings.length > 0}
+						<ul class="shortcuts-hint" aria-hidden="true">
+							<li><kbd>j</kbd> <kbd>k</kbd> mover</li>
+							<li><kbd>Enter</kbd> detalle</li>
+							{#if showAdvanceShortcuts}
+								<li><kbd>p</kbd> postulada</li>
+							{/if}
+							{#if activeTab !== 'filtradas'}
+								<li><kbd>d</kbd> descartada</li>
+							{/if}
+							{#if showAdvanceShortcuts}
+								<li><kbd>v</kbd> vista</li>
+							{/if}
+							<li><kbd>/</kbd> buscar</li>
+						</ul>
+					{/if}
 				</div>
 
 				{#if !loadingList && listings.length === 0}
@@ -831,10 +1027,11 @@
 							>
 								<JobCard
 									{listing}
-									showFilterReason={activeTab === 'descartadas'}
+									showFilterReason={activeTab === 'filtradas'}
 									busy={Boolean(busyIds[listing.id])}
 									onOpen={openDrawerFor}
 									onStatusChange={handleStatusChange}
+									onRescatar={handleRescatar}
 									onFocusCard={() => (focusedIndex = i)}
 									registerFocusTarget={(el) => registerCardTarget(listing.id, el)}
 								/>
@@ -937,10 +1134,10 @@
 	.topbar-inner {
 		max-width: 1240px;
 		margin: 0 auto;
-		padding: 0.9rem 1.5rem;
+		padding: 0.7rem 1.5rem;
 		display: flex;
 		flex-direction: column;
-		gap: 0.65rem;
+		gap: 0.55rem;
 	}
 
 	.escritorio .brand-row {
@@ -951,28 +1148,56 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
-		gap: 0.65rem 1rem;
+		gap: 0.55rem 1.25rem;
 	}
 
 	.brand-head {
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
+		flex: none;
+	}
+
+	.topbar-telemetry {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.35rem 1.15rem;
+		margin: 0;
+		padding: 0;
+		min-width: 0;
+	}
+
+	.telemetry-item {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.35rem;
+		font-size: var(--text-xs);
+		white-space: nowrap;
+	}
+
+	.telemetry-item dt {
+		color: var(--text-muted);
+	}
+
+	.telemetry-item dd {
+		margin: 0;
+		color: var(--text);
+		font-weight: 600;
 	}
 
 	.brand-actions {
 		display: flex;
-		flex-wrap: wrap;
+		flex-wrap: nowrap;
 		align-items: center;
 		justify-content: flex-end;
 		gap: 0.5rem;
-		flex: 1 1 auto;
-		max-width: 100%;
+		margin-inline-start: auto;
+		flex: none;
 	}
 
-	.brand-actions[hidden],
-	.topbar-stats[hidden] {
+	.topbar-telemetry[hidden],
+	.brand-actions[hidden] {
 		display: none;
 	}
 
@@ -1051,29 +1276,6 @@
 		background: color-mix(in oklch, var(--text) 6%, transparent);
 	}
 
-	.export-btn {
-		display: inline-flex;
-		align-items: center;
-		min-block-size: 2.3rem;
-		padding: 0 0.95rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
-		color: var(--text-muted);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		text-decoration: none;
-		transition:
-			border-color var(--dur-1) ease,
-			color var(--dur-1) ease,
-			background-color var(--dur-1) ease;
-	}
-
-	.export-btn:hover {
-		border-color: var(--border-strong);
-		color: var(--text);
-		background: color-mix(in oklch, var(--text) 6%, transparent);
-	}
-
 	.theme-option {
 		display: inline-flex;
 		align-items: center;
@@ -1113,7 +1315,8 @@
 		.toggle-bar:active,
 		.run-btn:active:not(:disabled),
 		.theme-btn:active,
-		.export-btn:active,
+		.export-link:active,
+		.estacion-pill:active,
 		.dismiss-btn:active,
 		.empty-btn:active,
 		.load-more-btn:active:not(:disabled) {
@@ -1149,6 +1352,7 @@
 	.tablist {
 		position: relative;
 		display: flex;
+		align-items: center;
 		overflow-x: auto;
 		scrollbar-width: none;
 		scroll-snap-type: inline proximity;
@@ -1161,19 +1365,19 @@
 		--active-line: var(--line-nueva);
 	}
 
-	.tablist[data-active='vistas'] {
-		--active-line: var(--line-vista);
-	}
-
-	.tablist[data-active='postuladas'] {
+	.tablist[data-active='en-viaje'] {
 		--active-line: var(--line-postulada);
 	}
 
-	.tablist[data-active='entrevistas'] {
+	.tablist[data-active='en-viaje'][data-estacion='vista'] {
+		--active-line: var(--line-vista);
+	}
+
+	.tablist[data-active='en-viaje'][data-estacion='entrevista'] {
 		--active-line: var(--line-entrevista);
 	}
 
-	.tablist[data-active='ofertas'] {
+	.tablist[data-active='en-viaje'][data-estacion='oferta'] {
 		--active-line: var(--line-oferta);
 	}
 
@@ -1185,8 +1389,17 @@
 		--active-line: var(--text-muted);
 	}
 
-	.tablist[data-active='descartadas'] {
+	.tablist[data-active='filtradas'] {
 		--active-line: var(--line-descartada);
+	}
+
+	.tab-sep {
+		margin-inline-start: auto;
+		align-self: center;
+		inline-size: 1px;
+		block-size: 1.4rem;
+		background: var(--border);
+		flex: none;
 	}
 
 	.tablist::before {
@@ -1234,20 +1447,8 @@
 		--tab-line: var(--line-nueva);
 	}
 
-	.tab[data-tab='vistas'] {
-		--tab-line: var(--line-vista);
-	}
-
-	.tab[data-tab='postuladas'] {
+	.tab[data-tab='en-viaje'] {
 		--tab-line: var(--line-postulada);
-	}
-
-	.tab[data-tab='entrevistas'] {
-		--tab-line: var(--line-entrevista);
-	}
-
-	.tab[data-tab='ofertas'] {
-		--tab-line: var(--line-oferta);
 	}
 
 	.tab[data-tab='cerradas'] {
@@ -1258,8 +1459,9 @@
 		--tab-line: var(--text-muted);
 	}
 
-	.tab[data-tab='descartadas'] {
+	.tab[data-tab='filtradas'] {
 		--tab-line: var(--line-descartada);
+		--tab-badge-fg: var(--text);
 	}
 
 	.tab:hover {
@@ -1294,7 +1496,7 @@
 		display: inline-grid;
 		place-items: center;
 		background: var(--tab-line);
-		color: var(--bg);
+		color: var(--tab-badge-fg, var(--bg));
 		font-size: 0.72rem;
 		font-weight: 800;
 		line-height: 1;
@@ -1365,6 +1567,86 @@
 		gap: 0.75rem;
 	}
 
+	.estacion-filter {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+	}
+
+	.estacion-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.35rem 0.8rem;
+		background: transparent;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-pill);
+		font-size: var(--text-xs);
+		font-weight: 600;
+		color: var(--text-muted);
+		cursor: pointer;
+		white-space: nowrap;
+		transition:
+			border-color var(--dur-1) ease,
+			color var(--dur-1) ease,
+			background-color var(--dur-1) ease;
+	}
+
+	.estacion-pill:hover {
+		border-color: var(--border-strong);
+		color: var(--text);
+	}
+
+	.estacion-pill[aria-pressed='true'] {
+		background: var(--est-bg, var(--surface));
+		border-color: var(--est-border, var(--border-strong));
+		color: var(--est-fg, var(--text));
+	}
+
+	.estacion-pill[data-estacion='vista'] {
+		--est-dot: var(--line-vista);
+	}
+
+	.estacion-pill[data-estacion='postulada'] {
+		--est-dot: var(--line-postulada);
+		--est-bg: var(--postulada-bg);
+		--est-border: var(--postulada-border);
+		--est-fg: var(--postulada-fg);
+	}
+
+	.estacion-pill[data-estacion='entrevista'] {
+		--est-dot: var(--line-entrevista);
+		--est-bg: var(--entrevista-bg);
+		--est-border: var(--entrevista-border);
+		--est-fg: var(--entrevista-fg);
+	}
+
+	.estacion-pill[data-estacion='oferta'] {
+		--est-dot: var(--line-oferta);
+		--est-bg: var(--oferta-bg);
+		--est-border: var(--oferta-border);
+		--est-fg: var(--oferta-fg);
+	}
+
+	.estacion-dot {
+		inline-size: 0.48rem;
+		block-size: 0.48rem;
+		border-radius: 50%;
+		background: var(--est-dot);
+		flex: none;
+	}
+
+	.estacion-count {
+		color: var(--text-muted);
+		font-weight: 500;
+	}
+
+	.estacion-pill[aria-pressed='true'] .estacion-count {
+		color: inherit;
+		opacity: 0.85;
+	}
+
 	.list-toolbar {
 		display: flex;
 		align-items: center;
@@ -1373,10 +1655,40 @@
 		flex-wrap: wrap;
 	}
 
+	.toolbar-left {
+		display: inline-flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.5rem 0.9rem;
+	}
+
 	.count-label {
 		font-size: var(--text-sm);
 		font-weight: 600;
 		color: var(--text-muted);
+	}
+
+	.export-link {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.25rem 0.7rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-pill);
+		color: var(--text-muted);
+		font-size: var(--text-xs);
+		font-weight: 600;
+		text-decoration: none;
+		white-space: nowrap;
+		transition:
+			border-color var(--dur-1) ease,
+			color var(--dur-1) ease,
+			background-color var(--dur-1) ease;
+	}
+
+	.export-link:hover {
+		border-color: var(--border-strong);
+		color: var(--text);
+		background: var(--surface);
 	}
 
 	.shortcuts-hint {
@@ -1523,28 +1835,54 @@
 
 	@media (max-width: 639px) {
 		.topbar-inner {
-			padding: 0.75rem 1rem;
+			padding: 0.65rem 1rem;
 		}
 
 		.workspace {
 			padding: 0.65rem 1rem 5rem;
 		}
 
+		.topbar-telemetry {
+			flex: 1 1 100%;
+			gap: 0.25rem 1rem;
+		}
+
 		.brand-actions {
 			flex: 1 1 100%;
-			width: 100%;
+			margin-inline-start: 0;
 			justify-content: flex-start;
 		}
 
 		.run-btn {
 			flex: 1 1 auto;
 		}
+
+		.tablist {
+			flex-wrap: wrap;
+			overflow-x: visible;
+			mask: none;
+			animation: none;
+			gap: 0.45rem 0.35rem;
+			padding: 0.25rem 0 0.6rem;
+		}
+
+		.tab {
+			padding: 0.35rem 0.65rem;
+			gap: 0.35rem;
+			font-size: var(--text-xs);
+		}
+
+		.tab-sep {
+			margin-inline-start: 0.15rem;
+			block-size: 1.15rem;
+		}
 	}
 
 	@media (pointer: coarse) {
 		.toggle-bar,
 		.run-btn,
-		.export-btn,
+		.export-link,
+		.estacion-pill,
 		.tab,
 		.dismiss-btn,
 		.empty-btn,

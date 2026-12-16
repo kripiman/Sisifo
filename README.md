@@ -224,6 +224,8 @@ Cambiar el estado:
 
 `POST /api/listings/{id}/estado` recibe solo `{"estado": "..."}`. La nota tiene su endpoint, `POST /api/listings/{id}/nota` con `{"nota": "..."}` (hasta 4000 caracteres; vacía borra la nota).
 
+`POST /api/listings/{id}/rescatar` devuelve a `Nuevas` una oferta descartada por filtro (falso positivo). Queda marcada `rescatada`: ni `radar refiltrar` ni una nueva corrida la vuelven a descartar. Responde `204`, `404` si la oferta no existe y `409` si no está en `nueva` filtrada.
+
 ### Ficha de postulación
 
 Cada oferta guarda cuatro datos tuyos: `cv_version` (versión del CV enviada), `carta` (si enviaste carta), `contacto` y `entrevista_at`. Se guardan juntos con `POST /api/listings/{id}/postulacion`:

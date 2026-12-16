@@ -250,9 +250,10 @@ Tres radios: 6px para inputs, kbd y avisos internos; 10px para tarjetas, caja de
 - **Disabled:** opacidad 0.55.
 
 ### Navigation
-- **Pestañas:** píldoras `text-sm` 600 con insignia circular de 20px en la tinta de su línea (letra N/T/P/D) y cifra. Activa: fondo `surface`. Indicador de 3px en la tinta de la pestaña activa que se desliza por anchor positioning; fallback subrayado fijo.
+- **Pestañas:** cuatro vistas troncales y un ramal. Píldoras `text-sm` 600 con insignia circular de 20px en la tinta de su línea (N Nuevas, P En viaje, C Cerradas, T Todas; tras un filete de 1px, D Filtradas) y cifra. Activa: fondo `surface`. Indicador de 3px en la tinta de la pestaña activa que se desliza por anchor positioning; fallback subrayado fijo.
 - **Contadores de barra:** punto de 0.5rem en la tinta de línea, cifra 700 y etiqueta `text-xs`. "Respuesta" (porcentaje entero de postuladas que obtuvieron respuesta) va sin punto porque no es un estado.
-- **Pestañas Ofertas y Cerradas:** insignias O (violeta) y C (beige gris). Ofertas agrupa oferta y aceptada; Cerradas agrupa rechazada, cerrada y descartada.
+- **En viaje y Cerradas:** En viaje agrupa vista, postulada, entrevista, oferta y aceptada, con un filtro por estación en píldoras (Todas · Vista · Postulada · Entrevista · Oferta, que incluye aceptada). Cerradas agrupa rechazada, cerrada y descartada.
+- **Apartadero (Filtradas):** la línea de estaciones va discontinua en `--line-descartada`, sin estación encendida, con tope vertical y la leyenda "Apartada por filtro"; la acción es la píldora "Incorporar a Nuevas".
 
 ### Panel de pendientes
 Resumen compacto en la barra superior, junto al aviso de fuentes: "3 sin respuesta · 1 entrevista mañana · 2 por cerrar", desplegable con `details`. Fondo `surface-subtle` con borde, sin tinta de estado. Dentro, listas por urgencia (sin respuesta, entrevistas, por cerrar, sin ver en el portal); cada ítem es un botón que abre la oferta en el drawer. Sin pendientes no se renderiza.

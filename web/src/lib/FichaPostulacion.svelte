@@ -14,17 +14,36 @@
 	let carta = $state(false);
 	let contacto = $state('');
 	let entrevista = $state('');
+	let savedCv = $state('');
+	let savedCarta = $state(false);
+	let savedContacto = $state('');
+	let savedEntrevista = $state('');
 	let estado = $state<'idle' | 'guardando' | 'guardado' | 'error'>('idle');
 	let mensaje = $state('');
+
+	const dirty = $derived(
+		cv.trim() !== savedCv ||
+			carta !== savedCarta ||
+			contacto.trim() !== savedContacto ||
+			entrevista !== savedEntrevista
+	);
 
 	// Solo al cambiar de oferta: guardar actualiza `oferta` y no debe pisar el estado "Guardado".
 	$effect(() => {
 		void oferta.id;
 		untrack(() => {
-			cv = oferta.cv_version ?? '';
-			carta = oferta.carta;
-			contacto = oferta.contacto ?? '';
-			entrevista = isoALocalInput(oferta.entrevista_at);
+			const nextCv = oferta.cv_version ?? '';
+			const nextCarta = oferta.carta;
+			const nextContacto = oferta.contacto ?? '';
+			const nextEntrevista = isoALocalInput(oferta.entrevista_at);
+			cv = nextCv;
+			carta = nextCarta;
+			contacto = nextContacto;
+			entrevista = nextEntrevista;
+			savedCv = nextCv.trim();
+			savedCarta = nextCarta;
+			savedContacto = nextContacto.trim();
+			savedEntrevista = nextEntrevista;
 			estado = 'idle';
 			mensaje = '';
 		});
@@ -32,15 +51,24 @@
 
 	async function guardar(event: SubmitEvent): Promise<void> {
 		event.preventDefault();
+		if (!dirty || estado === 'guardando') return;
 		estado = 'guardando';
+		const cvLimpio = cv.trim();
+		const contactoLimpio = contacto.trim();
 		const datos = {
-			cv_version: cv.trim() || null,
+			cv_version: cvLimpio || null,
 			carta,
-			contacto: contacto.trim() || null,
+			contacto: contactoLimpio || null,
 			entrevista_at: entrevista || null
 		};
 		try {
 			await updatePostulacion(oferta.id, datos);
+			cv = cvLimpio;
+			contacto = contactoLimpio;
+			savedCv = cvLimpio;
+			savedCarta = carta;
+			savedContacto = contactoLimpio;
+			savedEntrevista = entrevista;
 			estado = 'guardado';
 			onSaved(datos);
 		} catch (err: unknown) {
@@ -68,7 +96,12 @@
 		<label for="post-carta">Envié carta de presentación</label>
 	</div>
 	<div class="acciones">
-		<button type="submit" class="guardar" disabled={estado === 'guardando'}>
+		<button
+			type="submit"
+			class="guardar"
+			disabled={estado === 'guardando' || !dirty}
+			aria-busy={estado === 'guardando'}
+		>
 			{estado === 'guardando' ? 'Guardando...' : 'Guardar postulación'}
 		</button>
 		{#if estado === 'guardado'}
@@ -83,11 +116,8 @@
 	.ficha {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.85rem 1.25rem;
-		padding: 1rem 1.1rem;
-		background: var(--bg);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
+		gap: 0.85rem 1.15rem;
+		min-width: 0;
 	}
 
 	.campo {
@@ -106,7 +136,10 @@
 	.campo input[type='text'],
 	.campo input[type='datetime-local'] {
 		inline-size: 100%;
-		padding: 0.5rem 0.7rem;
+		min-width: 0;
+		max-width: 100%;
+		min-block-size: 2.5rem;
+		padding: 0.45rem 0.7rem;
 		background: var(--surface);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-sm);
@@ -120,12 +153,16 @@
 		border-color: var(--border-strong);
 	}
 
+	.campo input:focus {
+		border-color: var(--accent);
+	}
+
 	.campo-check {
 		flex-direction: row;
 		align-items: center;
 		gap: 0.55rem;
 		align-self: end;
-		min-block-size: 2.4rem;
+		min-block-size: 2.5rem;
 	}
 
 	.campo-check input {
@@ -154,31 +191,40 @@
 		justify-content: center;
 		padding: 0.45rem 0.95rem;
 		border-radius: var(--radius-pill);
-		background: var(--action-bg);
-		border: 1px solid transparent;
-		color: var(--action-fg);
+		background: transparent;
+		border: 1px solid var(--border-strong);
+		color: var(--text);
 		font-size: var(--text-sm);
-		font-weight: 700;
+		font-weight: 600;
 		line-height: 1.2;
 		cursor: pointer;
 		transition:
 			background-color var(--dur-1) ease,
+			border-color var(--dur-1) ease,
+			color var(--dur-1) ease,
 			opacity var(--dur-1) ease;
 	}
 
 	.guardar:hover:not(:disabled) {
-		background: color-mix(in oklch, var(--action-bg) 88%, var(--surface));
+		background: var(--surface-subtle);
+		border-color: var(--text);
 	}
 
 	.guardar:disabled {
+		border-color: var(--border);
+		color: var(--text-muted);
 		opacity: 0.55;
+		cursor: not-allowed;
+	}
+
+	.guardar[aria-busy='true'] {
 		cursor: wait;
 	}
 
 	.ok {
 		font-size: var(--text-xs);
 		font-weight: 600;
-		color: var(--postulada-fg);
+		color: var(--text-muted);
 	}
 
 	.fallo {
@@ -200,12 +246,12 @@
 	@media (max-width: 480px) {
 		.ficha {
 			grid-template-columns: 1fr;
-			padding: 0.85rem 0.95rem;
 		}
 	}
 
 	@media (pointer: coarse) {
-		.guardar {
+		.guardar,
+		.campo-check {
 			min-block-size: 2.75rem;
 		}
 
