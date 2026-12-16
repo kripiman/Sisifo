@@ -219,7 +219,7 @@
 						disabled={busy}
 						onclick={onRescatar}
 					>
-						Incorporar a Nuevas
+						{status === 'nueva' ? 'Incorporar a Nuevas' : 'Devolver a la línea'}
 					</button>
 				{/if}
 			{:else}

@@ -60,7 +60,7 @@ pub fn en_lista(l: &Listing, lista: &HashSet<String>) -> bool {
     empresa_norm(l.company.as_deref()).is_some_and(|c| lista.contains(&c))
 }
 
-/// Nombre normalizado para comparar empresas; `None` si vacio o confidencial.
+/// Nombre normalizado para comparar empresas; `None` si vacio, confidencial o de relleno.
 pub fn empresa_norm(empresa: Option<&str>) -> Option<String> {
     let norm = normalize(empresa?);
     (!anonima(&norm)).then_some(norm)
@@ -68,10 +68,9 @@ pub fn empresa_norm(empresa: Option<&str>) -> Option<String> {
 
 /// Sin empresa no hay forma de saber si dos avisos son el mismo: cada uno queda en su grupo.
 pub fn group_key(l: &Listing) -> String {
-    let empresa = normalize(l.company.as_deref().unwrap_or(""));
-    if anonima(&empresa) {
+    let Some(empresa) = empresa_norm(l.company.as_deref()) else {
         return format!("{SIN_EMPRESA}{}:{}", l.source, l.source_job_id);
-    }
+    };
     let loc = l
         .region
         .as_deref()
@@ -841,6 +840,14 @@ mod tests {
             assert!(normalizar_empresa(Some(relleno.to_string())).is_some());
         }
         assert_eq!(empresa_norm(Some("Empresas Acme")).as_deref(), Some("empresas acme"));
+        let relleno = Listing {
+            source: "bne".to_string(),
+            source_job_id: "7".to_string(),
+            company: Some("Importante empresa del sector".to_string()),
+            title: "Soporte TI".to_string(),
+            ..Listing::default()
+        };
+        assert_eq!(group_key(&relleno), format!("{SIN_EMPRESA}bne:7"));
     }
 
     #[test]

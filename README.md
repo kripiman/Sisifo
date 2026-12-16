@@ -224,7 +224,7 @@ Cambiar el estado:
 
 `POST /api/listings/{id}/estado` recibe solo `{"estado": "..."}`. La nota tiene su endpoint, `POST /api/listings/{id}/nota` con `{"nota": "..."}` (hasta 4000 caracteres; vacía borra la nota).
 
-`POST /api/listings/{id}/rescatar` devuelve a `Nuevas` una oferta descartada por filtro (falso positivo). Queda marcada `rescatada`: ni `radar refiltrar` ni una nueva corrida la vuelven a descartar. Responde `204`, `404` si la oferta no existe y `409` si no está en `nueva` filtrada.
+`POST /api/listings/{id}/rescatar` saca una oferta de las descartadas por filtro (falso positivo); conserva su estado, así que una `nueva` vuelve a `Nuevas`. Queda marcada `rescatada`: ni `radar refiltrar` ni una nueva corrida la vuelven a descartar. Responde `204`, `404` si la oferta no existe y `409` si no está filtrada.
 
 ### Ficha de postulación
 

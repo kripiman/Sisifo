@@ -608,7 +608,7 @@ async fn rescatar(
         return Err(ApiError::not_found("oferta no encontrada"));
     }
     if !db.rescatar(id)? {
-        return Err(ApiError::conflict("solo se rescatan ofertas nuevas descartadas por filtro"));
+        return Err(ApiError::conflict("solo se rescatan ofertas descartadas por filtro"));
     }
     Ok(StatusCode::NO_CONTENT)
 }

@@ -702,14 +702,14 @@
 				} else {
 					listings = listings.map((item) =>
 						item.id === listing.id
-							? { ...item, filtered: false, rescatada: true, status: 'nueva' }
+							? { ...item, filtered: false, rescatada: true }
 							: item
 					);
 				}
 			}
 			if (recargar) void loadListings();
 			refreshStats();
-			avisar('Incorporada a Nuevas');
+			avisar(listing.status === 'nueva' ? 'Incorporada a Nuevas' : 'Devuelta a la línea');
 		} catch (err: unknown) {
 			errorMessage = err instanceof Error ? err.message : 'No se pudo incorporar la oferta';
 		} finally {
