@@ -45,11 +45,25 @@ Los hallazgos de seguridad de `tech-debt-audit` conviene confirmarlos con `secur
 - F24: `bne` no guarda avisos con detalle caído por 5xx, 429 o timeout; tras 5 caídas deja de pedir detalle (error si no guardó ninguno).
 - F25 / 2026-12-18 #8: `filter::modalidad` reemplaza los cinco clasificadores (`agents`, `laborum`, `ucn`, `workday`, `hiringroom`). `laborum` ya no guarda modalidades crudas.
 
+### Fase 2: seguridad Tauri/Android, servidor y subprocesos (resuelta)
+
+- F21: los enlaces de fuentes duplicadas usan `abrirExterno`.
+- F22: `GET /api/salud` (con `Access-Control-Allow-Origin: *` solo en esa ruta, también en el 421). El lanzador de Android la sondea con CORS. Un 421 explica cómo agregar el host a `ALLOWED_HOSTS`, y el formulario solo acepta `*.ts.net`. Se limpia el temporizador de respaldo (F37 parcial).
+- F53 / F17: el escritorio abre la ventana de error si el servidor no responde o si el puerto lo ocupa otro programa (`es_radar` sobre `/api/salud`).
+- F46: `HTTP_BIND` se valida como `ip:puerto`.
+- F16: CSP por hash en el SPA (`kit.csp`; el script de tema pasa a `static/tema.js`) y CSP explícita en el shell de Tauri.
+- F20: `nosniff`, `no-referrer`, `X-Frame-Options: DENY`, COOP; `Cache-Control` inmutable en `_app/immutable/*` y `no-cache` en `index.html`.
+- F19: los 500 devuelven un mensaje genérico y el detalle va al registro.
+- F49 (parcial): `RunBody` y `BuscarAgenteBody` con `deny_unknown_fields`.
+- F18 / F31: `proceso.rs` reúne `aislar` y `GrupoGuard`; `run_obscura` corre sin tokens, sin stdin y en grupo propio, y el timeout mata todo el árbol.
+- F03 / F04: `DnsPublico` (`reqwest::dns::Resolve`) valida y fija las IP. No queda DNS bloqueante en la política de redirecciones ni prerresolución en `consultar_url`.
+
+Pendiente de la Fase 2: probar la app de escritorio y el APK con la CSP nueva (la IPC de Tauri no se prueba automáticamente) y correr `/security-review` sobre el diff.
+
 Resuelto antes de esta fase: F52 / 2026-12-18 #5 (`marcar_estado` valida la nota antes de `set_status`).
 
 ### Pendiente
 
-- Fase 2, seguridad Tauri/Android: F16, F17, F53, F22, F21, F18, F19, F20, F03/F04. Confirmar con `security-audit` antes.
 - Fase 3, rendimiento y DB: F01/F02 (resto de handlers y MCP, con un helper único de `spawn_blocking`), F05, F28, F29, F45, F30, F32–F36. `ucn`, `workday` y `hiringroom` reintentan el detalle sin tope, como lo hacía `bne`.
 - Estado del trabajo de agente: `trabajo` y `cancelar` van en mutex separados; unificarlos (revisión cruzada).
 - Fase 4, limpieza: borrar `desarrollar` (F15, decidido), F39, F38, F26, F40 / 2026-12-18 #6, F42, F43–F50, F54, F58, F60, F61.

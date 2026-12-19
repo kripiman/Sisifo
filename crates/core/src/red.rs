@@ -1,4 +1,5 @@
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, ToSocketAddrs};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Result;
@@ -59,31 +60,22 @@ fn url_publica(url: &str) -> bool {
         || host.ends_with(".ts.net"))
 }
 
-pub fn host_resuelve_publico(url: &str) -> bool {
-    let Ok(parsed) = reqwest::Url::parse(url) else {
-        return false;
-    };
-    let Some(host) = parsed.host_str() else {
-        return false;
-    };
-    let Some(port) = parsed.port_or_known_default() else {
-        return false;
-    };
-    let host = host
-        .strip_prefix('[')
-        .and_then(|h| h.strip_suffix(']'))
-        .unwrap_or(host);
-    let Ok(addrs) = (host, port).to_socket_addrs() else {
-        return false;
-    };
-    let mut alguna = false;
-    for addr in addrs {
-        alguna = true;
-        if !ip_publica(addr.ip()) {
-            return false;
-        }
+/// Resuelve y descarta el host si alguna IP no es publica. reqwest conecta a estas mismas IP,
+/// asi un DNS que cambia entre la validacion y la conexion no alcanza la red local.
+struct DnsPublico;
+
+impl reqwest::dns::Resolve for DnsPublico {
+    fn resolve(&self, nombre: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        Box::pin(async move {
+            let host = nombre.as_str().to_string();
+            let addrs: Vec<SocketAddr> = tokio::net::lookup_host((host.as_str(), 0)).await?.collect();
+            if addrs.is_empty() || addrs.iter().any(|a| !ip_publica(a.ip())) {
+                return Err(format!("{host} resuelve a una direccion no publica").into());
+            }
+            let addrs: reqwest::dns::Addrs = Box::new(addrs.into_iter());
+            Ok(addrs)
+        })
     }
-    alguna
 }
 
 enum Resolucion {
@@ -128,13 +120,6 @@ async fn aviso_cerrado(resp: &mut reqwest::Response) -> bool {
 
 async fn consultar_url(http: &reqwest::Client, url: &str) -> Resolucion {
     if !url_publica(url) {
-        return Resolucion::Descartar;
-    }
-    let url_check = url.to_string();
-    let resuelve_publico = tokio::task::spawn_blocking(move || host_resuelve_publico(&url_check))
-        .await
-        .unwrap_or(false);
-    if !resuelve_publico {
         return Resolucion::Descartar;
     }
     match http.get(url).timeout(Duration::from_secs(10)).send().await {
@@ -204,7 +189,7 @@ pub fn cliente_verificacion() -> Result<reqwest::Client> {
     // Corta la cadena de redirecciones si algun salto apunta a un host no publico.
     let politica = reqwest::redirect::Policy::custom(|intento| {
         let next = intento.url().as_str();
-        if intento.previous().len() >= 10 || !url_publica(next) || !host_resuelve_publico(next) {
+        if intento.previous().len() >= 10 || !url_publica(next) {
             intento.stop()
         } else {
             intento.follow()
@@ -214,6 +199,7 @@ pub fn cliente_verificacion() -> Result<reqwest::Client> {
         .timeout(Duration::from_secs(10))
         .user_agent("radar-empleo-cl/0.1")
         .redirect(politica)
+        .dns_resolver(Arc::new(DnsPublico))
         .build()?)
 }
 
@@ -288,14 +274,20 @@ mod tests {
         }
     }
 
-    #[test]
-    fn host_resuelve_publico_valida_ips() {
-        assert!(host_resuelve_publico("https://8.8.8.8/job"));
-        assert!(host_resuelve_publico("https://[2606:4700:4700::1111]/job"));
-        assert!(!host_resuelve_publico("http://127.0.0.1/job"));
-        assert!(!host_resuelve_publico("http://0.1.2.3/job"));
-        assert!(!host_resuelve_publico("http://[::1]/job"));
-        assert!(!host_resuelve_publico("http://[::ffff:0.1.2.3]/job"));
-        assert!(!host_resuelve_publico("no-es-url"));
+    #[tokio::test]
+    async fn dns_publico_rechaza_nombres_que_resuelven_a_loopback() {
+        use reqwest::dns::Resolve;
+
+        let res = DnsPublico.resolve("localhost".parse().unwrap()).await;
+        assert!(res.is_err());
+
+        // El cliente no conecta aunque el nombre pase el filtro de url_publica.
+        let err = cliente_verificacion()
+            .unwrap()
+            .get("http://localhost:9/aviso")
+            .send()
+            .await
+            .unwrap_err();
+        assert!(err.is_connect(), "{err:?}");
     }
 }
