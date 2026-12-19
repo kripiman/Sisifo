@@ -100,7 +100,9 @@ pub fn parse_dataset(json: &str) -> Result<Vec<Listing>> {
         let company = normalizar_empresa(str_field(item, "company"));
         let city = str_field(item, "city");
         let region = str_field(item, "region");
-        let modality = str_field(item, "workModality").and_then(|m| parse_modality(&m));
+        let modality = str_field(item, "workModality")
+            .and_then(|m| filter::modalidad(&m))
+            .map(str::to_string);
         let contract_type = str_field(item, "employmentType");
         let posted_at = str_field(item, "datePosted");
         let expires_at = str_field(item, "validThrough");
@@ -140,22 +142,6 @@ fn str_field(item: &Value, key: &str) -> Option<String> {
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(str::to_string)
-}
-
-fn parse_modality(raw: &str) -> Option<String> {
-    let norm = filter::normalize(raw);
-    if norm.is_empty() {
-        return None;
-    }
-    if norm.contains("hibrid") || (norm.contains("presencial") && norm.contains("remoto")) {
-        Some("hibrido".to_string())
-    } else if norm.contains("remoto") {
-        Some("remoto".to_string())
-    } else if norm.contains("presencial") {
-        Some("presencial".to_string())
-    } else {
-        Some(norm)
-    }
 }
 
 #[cfg(test)]
@@ -227,5 +213,13 @@ mod tests {
         assert_eq!(item.description.chars().count(), MAX_DESC_CHARS);
 
         assert!(parse_dataset("{}").is_err());
+
+        let desconocida = serde_json::json!([{
+            "url": "https://www.laborum.cl/empleos/soporte-1118670003.html",
+            "title": "Soporte",
+            "workModality": "Full time"
+        }])
+        .to_string();
+        assert_eq!(parse_dataset(&desconocida).unwrap()[0].modality, None);
     }
 }

@@ -4,7 +4,7 @@ use anyhow::{Context, Result, anyhow, bail};
 use scraper::{ElementRef, Html, Selector};
 use serde_json::{Value, json};
 
-use crate::filter::normalizar_empresa;
+use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
     Cosecha, MAX_DESC_CHARS, SearchQuery, detalle_reintentable, elemento_a_texto, truncate_chars,
@@ -302,16 +302,7 @@ fn parse_ubicacion(texto: &str) -> (Option<String>, Option<String>) {
 }
 
 fn parse_modalidad(texto: &str) -> Option<String> {
-    let t = texto.to_lowercase();
-    if t.contains("remot") {
-        Some("remoto".to_string())
-    } else if t.contains("brido") {
-        Some("hibrido".to_string())
-    } else if t.contains("presencial") {
-        Some("presencial".to_string())
-    } else {
-        None
-    }
+    filter::modalidad(texto).map(str::to_string)
 }
 
 fn selector(css: &str) -> Selector {

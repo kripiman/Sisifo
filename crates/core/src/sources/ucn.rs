@@ -270,14 +270,7 @@ fn parse_ubicacion(raw: Option<&str>) -> (Option<String>, Option<String>) {
 }
 
 fn modality_de_jornada(jornada: &str) -> Option<String> {
-    let norm = filter::normalize(jornada);
-    if norm.contains("mixta") {
-        Some("hibrido".to_string())
-    } else if norm.contains("teletrabajo") {
-        Some("remoto".to_string())
-    } else {
-        None
-    }
+    filter::modalidad(jornada).map(str::to_string)
 }
 
 fn collapse_ws(s: &str) -> String {

@@ -33,44 +33,46 @@ pub fn ingest(
         }
         valida
     });
-    let mut nuevas = 0usize;
-    let mut new_unfiltered = Vec::new();
-    let listas = db.listas_empresas()?;
-    for listing in &mut listings {
-        filter::apply(
-            listing,
-            &cfg.include_keywords,
-            &cfg.exclude_keywords,
-            cfg.max_years_experience,
-            locations,
-            cfg.exclude_driver_license,
-            &listas.negra,
-        );
-        valorar(cfg, listing, locations, &listas.blanca);
-        listing.origin = origin.to_string();
-        let grupo_nuevo = !db.grupo_existe(&listing.group_key)?;
-        // Una copia nueva hereda el estado del grupo; en una fila existente el upsert no pisa status.
-        if let Some(estado) = db.estado_grupo(&listing.group_key)? {
-            listing.status = estado;
-        }
-        db.reabrir_si_extendida(listing, Local::now().date_naive())?;
-        if db.upsert_listing(listing)? {
-            nuevas += 1;
-            if grupo_nuevo && !listing.filtered {
-                new_unfiltered.push(listing.clone());
+    db.en_transaccion(|db| {
+        let mut nuevas = 0usize;
+        let mut new_unfiltered = Vec::new();
+        let listas = db.listas_empresas()?;
+        for listing in &mut listings {
+            filter::apply(
+                listing,
+                &cfg.include_keywords,
+                &cfg.exclude_keywords,
+                cfg.max_years_experience,
+                locations,
+                cfg.exclude_driver_license,
+                &listas.negra,
+            );
+            valorar(cfg, listing, locations, &listas.blanca);
+            listing.origin = origin.to_string();
+            let grupo_nuevo = !db.grupo_existe(&listing.group_key)?;
+            // Una copia nueva hereda el estado del grupo; en una fila existente el upsert no pisa status.
+            if let Some(estado) = db.estado_grupo(&listing.group_key)? {
+                listing.status = estado;
+            }
+            db.reabrir_si_extendida(listing, Local::now().date_naive())?;
+            if db.upsert_listing(listing)? {
+                nuevas += 1;
+                if grupo_nuevo && !listing.filtered {
+                    new_unfiltered.push(listing.clone());
+                }
             }
         }
-    }
-    let finished_at = Utc::now().to_rfc3339();
-    db.insert_run(
-        started_at,
-        &finished_at,
-        source_label,
-        total,
-        nuevas,
-        None,
-    )?;
-    Ok((total, nuevas, new_unfiltered))
+        let finished_at = Utc::now().to_rfc3339();
+        db.insert_run(
+            started_at,
+            &finished_at,
+            source_label,
+            total,
+            nuevas,
+            None,
+        )?;
+        Ok((total, nuevas, new_unfiltered))
+    })
 }
 
 fn valorar(cfg: &Config, l: &mut Listing, ubicaciones: &[String], lista_blanca: &HashSet<String>) {
@@ -108,11 +110,23 @@ pub async fn run(
         let known = db.known_urls(prefix)?;
         match sources::fetch(source, cfg, q, &http, &known).await {
             Ok(cosecha) => {
-                let (total, new_count, new_unf) =
-                    ingest(cfg, db, origin, source, ubicaciones, &started_at, cosecha.ofertas)?;
-                db.tocar_vistas(prefix, &cosecha.conocidas)?;
-                new_unfiltered.extend(new_unf);
-                per_source.push((source.clone(), total, new_count, None));
+                let guardado = db.en_transaccion(|db| {
+                    let r = ingest(cfg, db, origin, source, ubicaciones, &started_at, cosecha.ofertas)?;
+                    db.tocar_vistas(prefix, &cosecha.conocidas)?;
+                    Ok(r)
+                });
+                match guardado {
+                    Ok((total, new_count, new_unf)) => {
+                        new_unfiltered.extend(new_unf);
+                        per_source.push((source.clone(), total, new_count, None));
+                    }
+                    Err(err) => {
+                        let finished_at = Utc::now().to_rfc3339();
+                        let msg = format!("error al guardar: {err}");
+                        db.insert_run(&started_at, &finished_at, source, 0, 0, Some(&msg))?;
+                        per_source.push((source.clone(), 0, 0, Some(msg)));
+                    }
+                }
             }
             Err(err) => {
                 let finished_at = Utc::now().to_rfc3339();
@@ -139,37 +153,40 @@ pub async fn run(
 /// Aplica el filtro vigente y recalcula sueldo de referencia y puntaje en toda la base.
 /// Devuelve cuantas filas cambiaron.
 pub fn refiltrar(cfg: &Config, db: &Db, ubicaciones: &[String]) -> Result<usize> {
-    let mut cambiadas = Vec::new();
-    let listas = db.listas_empresas()?;
-    for original in db.todas()? {
-        let mut l = original.clone();
-        filter::apply(
-            &mut l,
-            &cfg.include_keywords,
-            &cfg.exclude_keywords,
-            cfg.max_years_experience,
-            ubicaciones,
-            cfg.exclude_driver_license,
-            &listas.negra,
-        );
-        valorar(cfg, &mut l, ubicaciones, &listas.blanca);
-        // guardar_refiltro no toca el veredicto fuera de `nueva`: compararlo daria falsos cambios.
-        let veredicto_cambia = original.status == "nueva"
-            && !original.rescatada
-            && (l.filtered != original.filtered || l.filter_reason != original.filter_reason);
-        if veredicto_cambia
-            || l.group_key != original.group_key
-            || l.matched_keywords != original.matched_keywords
-            || l.requirements != original.requirements
-            || l.shift != original.shift
-            || l.salary_ref_clp != original.salary_ref_clp
-            || l.score != original.score
-        {
-            cambiadas.push(l);
+    // Lee las listas y escribe en la misma transaccion: un cambio de lista concurrente no se pierde.
+    db.en_transaccion(|db| {
+        let mut cambiadas = Vec::new();
+        let listas = db.listas_empresas()?;
+        for original in db.todas()? {
+            let mut l = original.clone();
+            filter::apply(
+                &mut l,
+                &cfg.include_keywords,
+                &cfg.exclude_keywords,
+                cfg.max_years_experience,
+                ubicaciones,
+                cfg.exclude_driver_license,
+                &listas.negra,
+            );
+            valorar(cfg, &mut l, ubicaciones, &listas.blanca);
+            // guardar_refiltro no toca el veredicto fuera de `nueva`: compararlo daria falsos cambios.
+            let veredicto_cambia = original.status == "nueva"
+                && !original.rescatada
+                && (l.filtered != original.filtered || l.filter_reason != original.filter_reason);
+            if veredicto_cambia
+                || l.group_key != original.group_key
+                || l.matched_keywords != original.matched_keywords
+                || l.requirements != original.requirements
+                || l.shift != original.shift
+                || l.salary_ref_clp != original.salary_ref_clp
+                || l.score != original.score
+            {
+                cambiadas.push(l);
+            }
         }
-    }
-    db.guardar_refiltro(&cambiadas)?;
-    Ok(cambiadas.len())
+        db.guardar_refiltro(&cambiadas)?;
+        Ok(cambiadas.len())
+    })
 }
 
 #[cfg(test)]
@@ -422,6 +439,40 @@ mod tests {
         let h = db.historial(id).unwrap();
         assert_eq!(h.len(), 2);
         assert_eq!((h[1].de.as_str(), h[1].a.as_str()), ("cerrada", "nueva"));
+    }
+
+    #[test]
+    fn ingest_falla_sin_dejar_avisos_ni_corrida() {
+        let path = std::env::temp_dir().join(format!("radar_pipeline_revierte_{}.db", std::process::id()));
+        let db = Db::open(&path).unwrap();
+        rusqlite::Connection::open(&path)
+            .unwrap()
+            .execute_batch(
+                "CREATE TRIGGER rompe BEFORE INSERT ON listings WHEN NEW.source_job_id = 'rompe'
+                 BEGIN SELECT RAISE(ABORT, 'rompe'); END;",
+            )
+            .unwrap();
+        let cfg = config(&["soporte"]);
+        let res = ingest(
+            &cfg,
+            &db,
+            "manual",
+            "x",
+            &[],
+            "t",
+            vec![oferta("bne", "1", "Acme"), oferta("bne", "rompe", "Beta")],
+        );
+        assert!(res.is_err());
+        assert!(db.todas().unwrap().is_empty());
+        let runs: i64 = rusqlite::Connection::open(&path)
+            .unwrap()
+            .query_row("SELECT COUNT(*) FROM runs", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(runs, 0);
+        drop(db);
+        for sufijo in ["", "-wal", "-shm"] {
+            let _ = std::fs::remove_file(format!("{}{sufijo}", path.display()));
+        }
     }
 
     #[tokio::test]

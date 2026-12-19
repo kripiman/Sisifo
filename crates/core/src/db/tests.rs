@@ -2194,3 +2194,50 @@ fn reasignar_id_fusion_conserva_rescate() {
     drop(db);
     cleanup_db(&path);
 }
+
+#[test]
+fn en_transaccion_revierte_todo_si_falla() {
+    let db = Db::open(":memory:").unwrap();
+    let foreign_keys: i64 = db.conn.query_row("PRAGMA foreign_keys", [], |r| r.get(0)).unwrap();
+    assert_eq!(foreign_keys, 1);
+
+    let res: Result<()> = db.en_transaccion(|db| {
+        db.upsert_listing(&sample_listing("job-1", false))?;
+        let id = db.todas()?[0].id.unwrap();
+        db.set_status(id, "vista")?;
+        db.insert_run("t0", "t1", "x", 1, 1, None)?;
+        bail!("falla a mitad")
+    });
+    assert!(res.is_err());
+    assert!(db.todas().unwrap().is_empty());
+    let runs: i64 = db.conn.query_row("SELECT COUNT(*) FROM runs", [], |r| r.get(0)).unwrap();
+    assert_eq!(runs, 0);
+
+    db.en_transaccion(|db| {
+        db.upsert_listing(&sample_listing("job-2", false))?;
+        let id = db.todas()?[0].id.unwrap();
+        db.set_status(id, "vista")
+    })
+    .unwrap();
+    assert_eq!(db.todas().unwrap()[0].status, "vista");
+    assert!(db.conn.is_autocommit());
+}
+
+#[test]
+fn escritura_anidada_que_falla_no_deja_rastro_en_la_externa() {
+    let db = Db::open(":memory:").unwrap();
+    db.en_transaccion(|db| {
+        db.upsert_listing(&sample_listing("job-1", false))?;
+        let interna: Result<()> = db.en_transaccion(|db| {
+            db.upsert_listing(&sample_listing("job-2", false))?;
+            bail!("falla interna")
+        });
+        assert!(interna.is_err());
+        Ok(())
+    })
+    .unwrap();
+    let guardadas = db.todas().unwrap();
+    assert_eq!(guardadas.len(), 1);
+    assert_eq!(guardadas[0].source_job_id, "job-1");
+    assert!(db.conn.is_autocommit());
+}

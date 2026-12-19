@@ -5,9 +5,11 @@ use serde_json::{Value, json};
 
 use crate::filter::normalizar_empresa;
 use crate::model::Listing;
-use crate::sources::{Cosecha, MAX_DESC_CHARS, SearchQuery, truncate_chars};
+use crate::sources::{Cosecha, MAX_DESC_CHARS, SearchQuery, detalle_reintentable, truncate_chars};
 use crate::urls;
 
+/// Con el detalle caido en tantos avisos se deja de pedirlo: cada intento puede tardar 30 s.
+const MAX_DETALLE_CAIDO: usize = 5;
 const SEARCH_URL: &str = "https://bne.gob.cl/api/ofertas/busqueda";
 const DETAIL_URL: &str = "https://bne.gob.cl/api/ofertas/publica";
 const OFERTA_URL: &str = "https://bne.gob.cl/ofertas";
@@ -37,6 +39,7 @@ pub async fn fetch(
     let mut seen = HashSet::new();
     let mut listings = Vec::new();
     let mut conocidas = Vec::new();
+    let mut caidos = 0usize;
 
     'queries: for query in queries {
         for p in 0..MAX_PAGES {
@@ -68,6 +71,17 @@ pub async fn fetch(
 
                 match fetch_detalle(http, &listing.source_job_id).await {
                     Ok(detalle) => aplicar_detalle(&mut listing, &detalle),
+                    Err(err) if detalle_reintentable(&err) => {
+                        eprintln!("bne: {}: detalle caido, se reintenta: {err}", listing.url);
+                        caidos += 1;
+                        if caidos < MAX_DETALLE_CAIDO {
+                            continue;
+                        }
+                        if listings.is_empty() {
+                            bail!("bne: detalle caido en {caidos} avisos: {err}");
+                        }
+                        break 'queries;
+                    }
                     Err(err) => eprintln!("bne: {}: {err}", listing.url),
                 }
                 listings.push(listing);

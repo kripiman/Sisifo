@@ -34,6 +34,24 @@ pub fn normalize(s: &str) -> String {
     out
 }
 
+/// Clasifica el texto de modalidad de un aviso en `remoto`, `hibrido` o `presencial`.
+pub fn modalidad(texto: &str) -> Option<&'static str> {
+    let norm = normalize(texto);
+    let remoto = norm.contains("remot") || norm.contains("teletrabajo");
+    let presencial = ["presencial", "on site", "onsite", "on-site"]
+        .iter()
+        .any(|p| norm.contains(p));
+    if norm.contains("hibrid") || norm.contains("hybrid") || norm.contains("mixta") || (remoto && presencial) {
+        Some("hibrido")
+    } else if remoto {
+        Some("remoto")
+    } else if presencial {
+        Some("presencial")
+    } else {
+        None
+    }
+}
+
 pub const SIN_EMPRESA: &str = "sin-empresa:";
 
 fn sin_identidad(norm: &str) -> bool {
@@ -892,5 +910,26 @@ mod tests {
     fn english_por_palabra_completa() {
         assert!(!detect_requirements("empresa inglesa de servicios").english);
         assert!(detect_requirements("Inglés intermedio").english);
+    }
+
+    #[test]
+    fn modalidad_casos() {
+        let casos = [
+            ("Híbrido", Some("hibrido")),
+            ("Hybrid Remote", Some("hibrido")),
+            ("Jornada mixta", Some("hibrido")),
+            ("Presencial y remoto", Some("hibrido")),
+            ("Remote / On-site", Some("hibrido")),
+            ("100% Remoto", Some("remoto")),
+            ("Teletrabajo", Some("remoto")),
+            ("Remote", Some("remoto")),
+            ("Presencial", Some("presencial")),
+            ("On-site", Some("presencial")),
+            ("Full time", None),
+            ("", None),
+        ];
+        for (entrada, esperado) in casos {
+            assert_eq!(modalidad(entrada), esperado, "{entrada}");
+        }
     }
 }

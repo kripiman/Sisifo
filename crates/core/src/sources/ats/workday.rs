@@ -4,7 +4,7 @@ use anyhow::{Context, Result, anyhow, bail};
 use chrono::{Duration, Local, NaiveDate};
 use serde_json::{Value, json};
 
-use crate::filter::normalizar_empresa;
+use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
     Cosecha, MAX_DESC_CHARS, MAX_TITLE_CHARS, SearchQuery, detalle_reintentable, html_a_texto,
@@ -413,17 +413,7 @@ fn limpiar_empresa(nombre: &str) -> &str {
 }
 
 fn modalidad(raw: &str) -> Option<String> {
-    let t = raw.to_ascii_lowercase();
-    let m = if t.contains("remot") {
-        "remoto"
-    } else if t.contains("hybrid") || t.contains("hibrid") {
-        "hibrido"
-    } else if t.contains("on-site") || t.contains("onsite") || t.contains("presencial") {
-        "presencial"
-    } else {
-        return None;
-    };
-    Some(m.to_string())
+    filter::modalidad(raw).map(str::to_string)
 }
 
 /// "Posted 3 Days Ago" -> fecha. "Posted 30+ Days Ago" solo da una cota inferior: queda sin fecha.
@@ -670,6 +660,8 @@ mod tests {
     fn modalidad_casos() {
         assert_eq!(modalidad("Remote").as_deref(), Some("remoto"));
         assert_eq!(modalidad("Hybrid").as_deref(), Some("hibrido"));
+        assert_eq!(modalidad("Híbrido").as_deref(), Some("hibrido"));
+        assert_eq!(modalidad("Hybrid Remote").as_deref(), Some("hibrido"));
         assert_eq!(modalidad("On-Site").as_deref(), Some("presencial"));
         assert_eq!(modalidad("Flex"), None);
     }

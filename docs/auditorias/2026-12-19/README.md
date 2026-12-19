@@ -27,3 +27,31 @@ Dos auditorías del repositorio completo, corridas con el mismo modelo (agy, Gem
 5. El enlace de fuentes duplicadas en `web/src/lib/DetailDrawer.svelte:608` no usa `abrirExterno`.
 
 Los hallazgos de seguridad de `tech-debt-audit` conviene confirmarlos con `security-audit` o `/thermos` antes de corregirlos.
+
+## Seguimiento
+
+### Fase 1: datos y concurrencia (resuelta)
+
+- P0 / F06: `pipeline::ingest` corre en `Db::en_transaccion` (`BEGIN IMMEDIATE`). Las escrituras internas (`set_status`, `tocar_vistas`, `cerrar_vencidas`, `reabrir_si_extendida`, `guardar_refiltro`) abren un `SAVEPOINT` si ya hay una transacción.
+- P0 / F07 / 2026-12-18 #1: con la ingesta atómica, la del agente ya no se cruza con `radar run`: SQLite la serializa con `BEGIN IMMEDIATE`. No toma el bloqueo de corrida, que sigue reservado para las corridas de portales; así una corrida larga no hace perder lo que encontró el agente (hallazgo de la revisión cruzada).
+- 2026-12-18 #3: al terminar la búsqueda se descarta el canal de cancelación; cancelar durante la ingesta responde 409 y el resumen refleja lo guardado.
+- 2026-12-18 #4: cada fuente guarda avisos, vistas (`tocar_vistas`) y su fila de `runs` en una transacción. Si falla, queda el error en `runs` y la corrida sigue con la siguiente.
+- `refiltrar` lee las listas de empresas y escribe en una transacción. Alta y baja de empresas guardan y refiltran juntas, aunque haya una corrida en curso.
+- P1 / F27: `reasignar_id` abre la transacción con `Immediate`.
+- F08: `PRAGMA foreign_keys = ON` en `Db::open`.
+- P2: `respaldar` escribe a un temporal con el PID y lo borra si la copia falla.
+- F51: `bloqueo::Ocupado` distingue lock ocupado de error de E/S; `POST /api/run` responde 409 solo en el primer caso. `refiltrar_si_libre` se eliminó.
+- F01 (parcial): `post_empresa` y `delete_empresa` refiltran en `spawn_blocking`.
+- F24: `bne` no guarda avisos con detalle caído por 5xx, 429 o timeout; tras 5 caídas deja de pedir detalle (error si no guardó ninguno).
+- F25 / 2026-12-18 #8: `filter::modalidad` reemplaza los cinco clasificadores (`agents`, `laborum`, `ucn`, `workday`, `hiringroom`). `laborum` ya no guarda modalidades crudas.
+
+Resuelto antes de esta fase: F52 / 2026-12-18 #5 (`marcar_estado` valida la nota antes de `set_status`).
+
+### Pendiente
+
+- Fase 2, seguridad Tauri/Android: F16, F17, F53, F22, F21, F18, F19, F20, F03/F04. Confirmar con `security-audit` antes.
+- Fase 3, rendimiento y DB: F01/F02 (resto de handlers y MCP, con un helper único de `spawn_blocking`), F05, F28, F29, F45, F30, F32–F36. `ucn`, `workday` y `hiringroom` reintentan el detalle sin tope, como lo hacía `bne`.
+- Estado del trabajo de agente: `trabajo` y `cancelar` van en mutex separados; unificarlos (revisión cruzada).
+- Fase 4, limpieza: borrar `desarrollar` (F15, decidido), F39, F38, F26, F40 / 2026-12-18 #6, F42, F43–F50, F54, F58, F60, F61.
+- Fase 5, `/eng-refactor`: partir `db.rs`, `server/src/lib.rs`, `+page.svelte`, `DetailDrawer.svelte`, `agents.rs`, `filter.rs`, `main.rs::run`; F55, F56, F57.
+- 2026-12-18 #2: exigir señal explícita cuando el agente marca `remoto`. Por ahora solo se ajustó el prompt.

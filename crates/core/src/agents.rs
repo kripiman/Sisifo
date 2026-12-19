@@ -386,20 +386,11 @@ pub fn a_listing(o: OfertaAgente) -> Listing {
     let raw_json = serde_json::to_string(&o).unwrap_or_default();
     let source = portal_desde(&o.fuente, &o.url);
     let source_job_id = source_job_id(&source, &o.url);
-    let modality = o.modalidad.as_deref().and_then(|m| {
-        let norm = filter::normalize(m);
-        let remoto = norm.contains("remot") || norm.contains("teletrabajo");
-        let presencial = norm.contains("presencial");
-        if norm.contains("hibrid") || (remoto && presencial) {
-            Some("hibrido".to_string())
-        } else if remoto {
-            Some("remoto".to_string())
-        } else if presencial {
-            Some("presencial".to_string())
-        } else {
-            None
-        }
-    });
+    let modality = o
+        .modalidad
+        .as_deref()
+        .and_then(filter::modalidad)
+        .map(str::to_string);
     let posted_at = opt_non_empty(o.publicado).filter(|s| {
         s.get(..10)
             .is_some_and(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").is_ok())

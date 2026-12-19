@@ -359,7 +359,68 @@ pub struct Db {
     conn: Connection,
 }
 
+/// Transaccion `IMMEDIATE` propia, o un `SAVEPOINT` dentro de la que ya esta abierta.
+/// Sin `commit`, deshace sus escrituras al soltarse.
+struct Escritura<'a> {
+    conn: &'a Connection,
+    tx: Option<rusqlite::Transaction<'a>>,
+    savepoint_abierto: bool,
+}
+
+impl std::ops::Deref for Escritura<'_> {
+    type Target = Connection;
+
+    fn deref(&self) -> &Connection {
+        self.conn
+    }
+}
+
+impl Escritura<'_> {
+    fn commit(mut self) -> Result<()> {
+        if let Some(tx) = self.tx.take() {
+            tx.commit()?;
+        } else {
+            self.conn.execute_batch("RELEASE escritura")?;
+            self.savepoint_abierto = false;
+        }
+        Ok(())
+    }
+}
+
+impl Drop for Escritura<'_> {
+    fn drop(&mut self) {
+        if self.savepoint_abierto {
+            let _ = self.conn.execute_batch("ROLLBACK TO escritura; RELEASE escritura");
+        }
+    }
+}
+
 impl Db {
+    fn escritura(&self) -> Result<Escritura<'_>> {
+        if self.conn.is_autocommit() {
+            let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+            return Ok(Escritura {
+                conn: &self.conn,
+                tx: Some(tx),
+                savepoint_abierto: false,
+            });
+        }
+        self.conn.execute_batch("SAVEPOINT escritura")?;
+        Ok(Escritura {
+            conn: &self.conn,
+            tx: None,
+            savepoint_abierto: true,
+        })
+    }
+
+    /// Corre `f` en una sola transaccion `IMMEDIATE`: si falla, no queda ninguna de sus escrituras.
+    pub fn en_transaccion<T>(&self, f: impl FnOnce(&Db) -> Result<T>) -> Result<T> {
+        let tx = self.escritura()?;
+        let valor = f(self)?;
+        tx.commit()?;
+        Ok(valor)
+    }
+
     pub fn open(path: impl AsRef<Path>) -> Result<Db> {
         let path = path.as_ref();
         if let Some(parent) = path.parent() {
@@ -369,6 +430,7 @@ impl Db {
         }
         let mut conn = Connection::open(path)?;
         conn.busy_timeout(std::time::Duration::from_secs(10))?;
+        conn.execute_batch("PRAGMA foreign_keys = ON;")?;
         activar_wal(&conn)?;
         let version: usize = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
         if version < MIGRACIONES.len() {
@@ -841,7 +903,7 @@ impl Db {
         if !VALID_STATUSES.contains(&status) {
             return Err(anyhow!("estado invalido: {status}"));
         }
-        let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        let tx = self.escritura()?;
         let (group_key, previo): (String, String) = tx
             .query_row(
                 "SELECT group_key, status FROM listings WHERE id = ?1",
@@ -944,7 +1006,7 @@ impl Db {
             return Ok(0);
         }
         let now = Utc::now().to_rfc3339();
-        let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        let tx = self.escritura()?;
         let mut total = 0;
         {
             let mut stmt = tx.prepare(
@@ -1102,7 +1164,7 @@ impl Db {
     /// Respeta el aviso que la fuente siguio listando despues de vencer y el que se reabrio
     /// despues de vencer; la reapertura por plazo extendido ocurre antes del nuevo vencimiento.
     pub fn cerrar_vencidas(&self, hoy: NaiveDate) -> Result<usize> {
-        let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        let tx = self.escritura()?;
         let vencidas: Vec<(i64, String)> = {
             let mut stmt = tx.prepare(
                 "SELECT l.id, l.status, l.expires_at, l.last_seen,
@@ -1155,7 +1217,7 @@ impl Db {
         let Some(nuevo) = l.expires_at.as_deref().and_then(dia_cierre).filter(|d| *d >= hoy) else {
             return Ok(false);
         };
-        let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        let tx = self.escritura()?;
         let guardada: Option<(i64, Option<String>)> = tx
             .query_row(
                 "SELECT id, expires_at FROM listings
@@ -1191,7 +1253,7 @@ impl Db {
     /// Guarda el resultado de volver a filtrar. `group_key`, `salary_ref_clp` y `score` se
     /// actualizan siempre; el veredicto del filtro solo en ofertas aun en estado `nueva`.
     pub fn guardar_refiltro(&self, listings: &[Listing]) -> Result<()> {
-        let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        let tx = self.escritura()?;
         {
             let mut stmt = tx.prepare(
                 "UPDATE listings SET
@@ -1301,7 +1363,7 @@ impl Db {
             })
         };
 
-        let tx = self.conn.transaction()?;
+        let tx = self.conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let Some(actual) = tx
             .query_row(
                 &format!("{SELECT_REASIGNAR} WHERE id = ?1"),
@@ -1517,7 +1579,7 @@ pub fn respaldar(db_path: &str, max: usize) -> Result<(PathBuf, bool)> {
     let db = Db::open(db_path)?;
     std::fs::create_dir_all(&dir)?;
     // Se escribe a un temporal y se renombra: un corte no deja un respaldo a medias.
-    let tmp = destino.with_extension("db.tmp");
+    let tmp = destino.with_extension(format!("db.{}.tmp", std::process::id()));
     match std::fs::remove_file(&tmp) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
         _ => {}
@@ -1525,8 +1587,15 @@ pub fn respaldar(db_path: &str, max: usize) -> Result<(PathBuf, bool)> {
     let tmp_str = tmp
         .to_str()
         .ok_or_else(|| anyhow!("ruta de respaldo no es UTF-8"))?;
-    db.conn.execute("VACUUM INTO ?1", params![tmp_str])?;
-    std::fs::rename(&tmp, &destino)?;
+    let copiado = db
+        .conn
+        .execute("VACUUM INTO ?1", params![tmp_str])
+        .map_err(anyhow::Error::from)
+        .and_then(|_| Ok(std::fs::rename(&tmp, &destino)?));
+    if let Err(err) = copiado {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(err);
+    }
 
     let mut previos: Vec<PathBuf> = std::fs::read_dir(&dir)?
         .filter_map(|e| e.ok().map(|e| e.path()))

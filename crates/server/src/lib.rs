@@ -665,14 +665,6 @@ async fn set_postulacion(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Si hay una corrida en curso no hace nada: ella re-filtra al terminar.
-fn refiltrar_si_libre(cfg: &Config, db: &Db) -> anyhow::Result<()> {
-    if let Ok(_bloqueo) = bloqueo::tomar(&cfg.db_path) {
-        pipeline::refiltrar(cfg, db, &cfg.ubicaciones_filtro())?;
-    }
-    Ok(())
-}
-
 async fn get_empresas(State(state): State<AppState>) -> Result<Json<Vec<Empresa>>, ApiError> {
     let db = Db::open(&state.cfg.db_path)?;
     Ok(Json(db.empresas()?))
@@ -686,9 +678,16 @@ async fn post_empresa(
         .map_err(|e| ApiError::bad_request(format!("json invalido: {e}")))?;
     let empresa = Empresa::nueva(&payload.nombre, &payload.lista)
         .map_err(|e| ApiError::bad_request(e.to_string()))?;
-    let db = Db::open(&state.cfg.db_path)?;
-    db.guardar_empresa(&empresa)?;
-    refiltrar_si_libre(&state.cfg, &db)?;
+    let cfg = state.cfg.clone();
+    tokio::task::spawn_blocking(move || -> anyhow::Result<()> {
+        let db = Db::open(&cfg.db_path)?;
+        db.en_transaccion(|db| {
+            db.guardar_empresa(&empresa)?;
+            pipeline::refiltrar(&cfg, db, &cfg.ubicaciones_filtro()).map(|_| ())
+        })
+    })
+    .await
+    .map_err(|e| anyhow!("error en tarea de empresas: {e}"))??;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -697,11 +696,22 @@ async fn delete_empresa(
     path: Result<Path<String>, PathRejection>,
 ) -> Result<StatusCode, ApiError> {
     let Path(nombre_norm) = path.map_err(|e| ApiError::bad_request(e.to_string()))?;
-    let db = Db::open(&state.cfg.db_path)?;
-    if !db.borrar_empresa(&nombre_norm)? {
+    let cfg = state.cfg.clone();
+    let borrada = tokio::task::spawn_blocking(move || -> anyhow::Result<bool> {
+        let db = Db::open(&cfg.db_path)?;
+        db.en_transaccion(|db| {
+            if !db.borrar_empresa(&nombre_norm)? {
+                return Ok(false);
+            }
+            pipeline::refiltrar(&cfg, db, &cfg.ubicaciones_filtro())?;
+            Ok(true)
+        })
+    })
+    .await
+    .map_err(|e| anyhow!("error en tarea de empresas: {e}"))??;
+    if !borrada {
         return Err(ApiError::not_found("empresa no encontrada"));
     }
-    refiltrar_si_libre(&state.cfg, &db)?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -757,7 +767,13 @@ async fn post_run(
 
     let query = resolver_query(&state.cfg, payload.profile.as_deref())?;
     let cfg = state.cfg.clone();
-    let bloqueo = bloqueo::tomar(&cfg.db_path).map_err(|e| ApiError::conflict(e.to_string()))?;
+    let bloqueo = bloqueo::tomar(&cfg.db_path).map_err(|e| {
+        if e.is::<bloqueo::Ocupado>() {
+            ApiError::conflict(e.to_string())
+        } else {
+            ApiError::from(e)
+        }
+    })?;
 
     // Db wraps rusqlite::Connection (!Sync), so &Db cannot cross .await inside a Send axum future.
     let handle = tokio::runtime::Handle::current();
@@ -832,8 +848,7 @@ async fn post_agentes_buscar(
             append_log(&log_slot, &log_inicio, line);
         });
         let cfg = state_bg.cfg.clone();
-        let started = inicio.clone();
-        let work = async move {
+        let busqueda = async {
             let db_path = cfg.db_path.clone();
             let (conocidas, desde) = tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
                 let db = Db::open(&db_path)?;
@@ -844,29 +859,44 @@ async fn post_agentes_buscar(
             })
             .await
             .map_err(|e| anyhow!("error consultando conocidas: {e}"))??;
-            let listings =
-                agents::buscar(&cfg, agente, &q, &conocidas, desde.as_deref(), log).await?;
-            let origin = format!("agente-{}", agente.nombre());
-            let locations = cfg.ubicaciones_filtro();
-            tokio::task::spawn_blocking(move || -> anyhow::Result<(usize, usize)> {
-                let db = Db::open(&cfg.db_path)?;
-                let (total, nuevas, _) =
-                    pipeline::ingest(&cfg, &db, &origin, "agente", &locations, &started, listings)?;
-                Ok((total, nuevas))
-            })
-            .await
-            .map_err(|e| anyhow!("error en tarea de ingesta: {e}"))?
+            agents::buscar(&cfg, agente, &q, &conocidas, desde.as_deref(), log).await
         };
 
-        let outcome = tokio::select! {
+        let encontradas = tokio::select! {
             Ok(()) = rx => None,
-            res = work => Some(res),
+            res = busqueda => Some(res),
         };
 
+        // La ingesta no se cancela: el resumen debe decir lo que quedo guardado.
         {
             let mut cancel_guard = state_bg.cancelar.lock().unwrap_or_else(|e| e.into_inner());
             *cancel_guard = None;
         }
+        let outcome = match encontradas {
+            Some(Ok(listings)) => {
+                let started = inicio.clone();
+                let ingesta = tokio::task::spawn_blocking(move || -> anyhow::Result<(usize, usize)> {
+                    // Sin el bloqueo de corrida: la ingesta es una transaccion y espera a la otra.
+                    let db = Db::open(&cfg.db_path)?;
+                    let origin = format!("agente-{}", agente.nombre());
+                    let (total, nuevas, _) = pipeline::ingest(
+                        &cfg,
+                        &db,
+                        &origin,
+                        "agente",
+                        &cfg.ubicaciones_filtro(),
+                        &started,
+                        listings,
+                    )?;
+                    Ok((total, nuevas))
+                })
+                .await;
+                Some(ingesta.map_err(|e| anyhow!("error en tarea de ingesta: {e}")).and_then(|r| r))
+            }
+            Some(Err(err)) => Some(Err(err)),
+            None => None,
+        };
+
         let fin = Utc::now().to_rfc3339();
         let mut guard = state_bg.trabajo.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(t) = guard.as_mut().filter(|t| t.inicio == inicio) {
@@ -1652,6 +1682,22 @@ mod tests {
         let (st, _) = api.pedir("DELETE", "/api/empresas/mala%20sa", None).await;
         assert_eq!(st, StatusCode::NO_CONTENT);
         assert!(!api.db().get_listing(nueva).unwrap().unwrap().filtered);
+    }
+
+    #[tokio::test]
+    async fn lista_negra_refiltra_aunque_haya_corrida_en_curso() {
+        let api = Api::nueva("negra_ocupado");
+        let nueva = api.oferta("1", "Mala SA", "Soporte TI");
+        let corrida = bloqueo::tomar(api.db_path.to_str().unwrap()).unwrap();
+
+        let (st, _) = api.pedir("POST", "/api/empresas", Some(r#"{"nombre":"mala sa","lista":"negra"}"#)).await;
+        assert_eq!(st, StatusCode::NO_CONTENT);
+        assert!(api.db().get_listing(nueva).unwrap().unwrap().filtered);
+
+        let (st, body) = api.pedir("POST", "/api/run", None).await;
+        assert_eq!(st, StatusCode::CONFLICT);
+        assert_eq!(body["error"], "ya hay una busqueda corriendo");
+        drop(corrida);
     }
 
     #[tokio::test]

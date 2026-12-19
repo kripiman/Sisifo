@@ -1,12 +1,24 @@
 use std::fs::{File, OpenOptions, TryLockError};
 use std::path::Path;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 
 /// Mientras exista, ninguna otra corrida sobre la misma base puede empezar.
 pub struct BloqueoCorrida(
     #[allow(dead_code, reason = "se guarda para soltar el bloqueo en drop")] Option<File>,
 );
+
+/// Error de `tomar` cuando otra corrida tiene el bloqueo.
+#[derive(Debug)]
+pub struct Ocupado;
+
+impl std::fmt::Display for Ocupado {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ya hay una busqueda corriendo")
+    }
+}
+
+impl std::error::Error for Ocupado {}
 
 pub fn tomar(db_path: &str) -> Result<BloqueoCorrida> {
     if db_path == ":memory:" {
@@ -27,7 +39,7 @@ pub fn tomar(db_path: &str) -> Result<BloqueoCorrida> {
         .with_context(|| format!("no se pudo abrir {lock_path}"))?;
     match file.try_lock() {
         Ok(()) => Ok(BloqueoCorrida(Some(file))),
-        Err(TryLockError::WouldBlock) => bail!("ya hay una busqueda corriendo"),
+        Err(TryLockError::WouldBlock) => Err(Ocupado.into()),
         Err(TryLockError::Error(err)) => {
             Err(err).with_context(|| format!("no se pudo bloquear {lock_path}"))
         }
@@ -53,6 +65,7 @@ mod tests {
         let primero = tomar(path).unwrap();
         let err = tomar(path).err().unwrap();
         assert_eq!(err.to_string(), "ya hay una busqueda corriendo");
+        assert!(err.is::<Ocupado>());
         drop(primero);
         let segundo = tomar(path).unwrap();
         drop(segundo);
