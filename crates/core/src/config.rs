@@ -137,6 +137,10 @@ impl Config {
             bail!("AGENTE_TIMEOUT_MIN invalido (0): minimo 1");
         }
 
+        let http_bind = env_opt("HTTP_BIND").unwrap_or_else(|| "127.0.0.1:8787".to_string());
+        http_bind
+            .parse::<std::net::SocketAddr>()
+            .map_err(|_| anyhow!("HTTP_BIND invalido: {http_bind} (se espera ip:puerto, p. ej. 127.0.0.1:8787)"))?;
         let ats_pages = env_list("ATS_PAGES");
         for portal in &ats_pages {
             validar_portal_ats(portal)?;
@@ -144,7 +148,7 @@ impl Config {
 
         Ok(Config {
             db_path: env_opt("DB_PATH").unwrap_or_else(|| "./data/radar.db".to_string()),
-            http_bind: env_opt("HTTP_BIND").unwrap_or_else(|| "127.0.0.1:8787".to_string()),
+            http_bind,
             allowed_hosts,
             profiles,
             include_keywords: env_list("INCLUDE_KEYWORDS"),

@@ -33,7 +33,7 @@ mod mobile {
 
 #[cfg(desktop)]
 mod desktop {
-    use std::io::ErrorKind;
+    use std::io::{ErrorKind, Read, Write};
     use std::net::{TcpListener, TcpStream, ToSocketAddrs};
     use std::path::PathBuf;
     use std::time::{Duration, Instant};
@@ -101,7 +101,21 @@ mod desktop {
             }
         }
 
-        wait_for_server(&cfg.http_bind);
+        if !wait_for_server(&cfg.http_bind) {
+            open_error_window(
+                app,
+                &format!("El servidor local no respondió en {}.", cfg.http_bind),
+            )?;
+            return Ok(());
+        }
+        // Con el puerto ocupado, la ventana recibe permisos de Tauri: solo si quien escucha es radar.
+        if !es_radar(&cfg.http_bind) {
+            open_error_window(
+                app,
+                &format!("El puerto {} lo usa otro programa.", cfg.http_bind),
+            )?;
+            return Ok(());
+        }
 
         let url = Url::parse(&format!("http://{}", cfg.http_bind))?;
         WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
@@ -139,9 +153,9 @@ mod desktop {
         Ok(())
     }
 
-    fn wait_for_server(bind: &str) {
+    fn wait_for_server(bind: &str) -> bool {
         let Ok(addrs) = bind.to_socket_addrs() else {
-            return;
+            return false;
         };
         let addrs: Vec<_> = addrs.collect();
         let deadline = Instant::now() + Duration::from_secs(3);
@@ -152,12 +166,55 @@ mod desktop {
                 .iter()
                 .any(|addr| TcpStream::connect_timeout(addr, step).is_ok())
             {
-                return;
-            }
-            if Instant::now() >= deadline {
-                break;
+                return true;
             }
             std::thread::sleep(step);
+        }
+        false
+    }
+
+    fn es_radar(bind: &str) -> bool {
+        let Some(addr) = bind.to_socket_addrs().ok().and_then(|mut a| a.next()) else {
+            return false;
+        };
+        let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_secs(2)) else {
+            return false;
+        };
+        let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+        let peticion =
+            format!("GET /api/salud HTTP/1.1\r\nHost: {bind}\r\nConnection: close\r\n\r\n");
+        if stream.write_all(peticion.as_bytes()).is_err() {
+            return false;
+        }
+        let mut respuesta = Vec::new();
+        let _ = stream.take(16 * 1024).read_to_end(&mut respuesta);
+        es_respuesta_radar(&String::from_utf8_lossy(&respuesta))
+    }
+
+    fn es_respuesta_radar(respuesta: &str) -> bool {
+        let Some((cabecera, cuerpo)) = respuesta.split_once("\r\n\r\n") else {
+            return false;
+        };
+        let estado_ok = cabecera
+            .lines()
+            .next()
+            .is_some_and(|l| l.split_whitespace().nth(1) == Some("200"));
+        estado_ok && cuerpo.trim() == r#"{"app":"radar-empleo"}"#
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::es_respuesta_radar;
+
+        #[test]
+        fn reconoce_solo_la_salud_de_radar() {
+            let ok = "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n\r\n{\"app\":\"radar-empleo\"}";
+            assert!(es_respuesta_radar(ok));
+            assert!(!es_respuesta_radar("HTTP/1.1 200 OK\r\n\r\n<html>otro</html>"));
+            assert!(!es_respuesta_radar(
+                "HTTP/1.1 404 Not Found\r\n\r\n{\"app\":\"radar-empleo\"}"
+            ));
+            assert!(!es_respuesta_radar(""));
         }
     }
 }

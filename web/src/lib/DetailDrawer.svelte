@@ -609,6 +609,7 @@
 												href={other.url}
 												target="_blank"
 												rel="noopener noreferrer"
+												onclick={(e) => abrirExterno(e, other.url)}
 											>
 												{other.title}
 											</a>

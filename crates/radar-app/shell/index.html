@@ -679,6 +679,7 @@
 				let currentServer = readSaved();
 				let activeCheck = 0;
 				let activeController = null;
+				let fallbackTimer = 0;
 
 				function readSaved() {
 					try {
@@ -690,6 +691,7 @@
 
 				function cancelCheck() {
 					activeCheck += 1;
+					window.clearTimeout(fallbackTimer);
 					if (activeController) {
 						activeController.abort();
 						activeController = null;
@@ -749,7 +751,7 @@
 						timeoutSignal.addEventListener('abort', () => controller.abort(), { once: true });
 						return controller.signal;
 					}
-					window.setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
+					fallbackTimer = window.setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
 					return controller.signal;
 				}
 
@@ -766,15 +768,26 @@
 					connectingText.textContent = `Conectando a ${url}…`;
 					changeServerBtn.focus();
 
-					fetch(`${url}/api/stats`, {
-						mode: 'no-cors',
+					fetch(`${url}/api/salud`, {
+						mode: 'cors',
 						cache: 'no-store',
 						signal: buildCheckSignal(controller)
 					})
-						.then(() => {
+						.then(async (resp) => {
 							if (token !== activeCheck) return;
 							activeController = null;
-							window.location.replace(url);
+							window.clearTimeout(fallbackTimer);
+							const body = await resp.json().catch(() => null);
+							if (token !== activeCheck) return;
+							if (resp.ok && body?.app === 'radar-empleo') {
+								window.location.replace(url);
+							} else if (resp.status === 421) {
+								showError(
+									`El servidor no acepta el nombre ${new URL(url).hostname}: agrégalo a ALLOWED_HOSTS en el .env del PC.`
+								);
+							} else {
+								showError(`${url} respondió ${resp.status} y no parece ser radar-empleo.`);
+							}
 						})
 						.catch(() => {
 							if (token !== activeCheck) return;
@@ -819,6 +832,10 @@
 						const parsed = new URL(normalized);
 						if (!parsed.hostname) {
 							setFormError('Ingresa una dirección HTTPS válida');
+							return;
+						}
+						if (!parsed.hostname.endsWith('.ts.net')) {
+							setFormError('Usa la dirección de tailscale serve (*.ts.net)');
 							return;
 						}
 					} catch {

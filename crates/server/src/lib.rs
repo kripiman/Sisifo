@@ -339,6 +339,7 @@ pub fn router(cfg: Arc<Config>) -> Router {
         .route("/api/listings/{id}/rescatar", post(rescatar))
         .route("/api/empresas", get(get_empresas).post(post_empresa))
         .route("/api/empresas/{nombre_norm}", delete(delete_empresa))
+        .route("/api/salud", get(get_salud))
         .route("/api/stats", get(get_stats))
         .route("/api/pendientes", get(get_pendientes))
         .route("/api/sources", get(get_sources))
@@ -354,6 +355,7 @@ pub fn router(cfg: Arc<Config>) -> Router {
             state.clone(),
             validar_origen,
         ))
+        .layer(axum::middleware::from_fn(cors_salud))
         .with_state(state)
 }
 
@@ -396,6 +398,19 @@ fn es_json(headers: &HeaderMap) -> bool {
         .unwrap_or("")
         .trim()
         .eq_ignore_ascii_case("application/json")
+}
+
+/// El lanzador de Android (otro origen) lee `/api/salud`, incluido el 421 de host no permitido.
+async fn cors_salud(req: axum::extract::Request, next: Next) -> Response {
+    let es_salud = req.uri().path() == "/api/salud";
+    let mut resp = next.run(req).await;
+    if es_salud {
+        resp.headers_mut().insert(
+            header::ACCESS_CONTROL_ALLOW_ORIGIN,
+            HeaderValue::from_static("*"),
+        );
+    }
+    resp
 }
 
 async fn validar_origen(
@@ -713,6 +728,10 @@ async fn delete_empresa(
         return Err(ApiError::not_found("empresa no encontrada"));
     }
     Ok(StatusCode::NO_CONTENT)
+}
+
+async fn get_salud() -> Json<serde_json::Value> {
+    Json(serde_json::json!({ "app": "radar-empleo" }))
 }
 
 async fn get_stats(State(state): State<AppState>) -> Result<Json<Stats>, ApiError> {
@@ -1108,6 +1127,39 @@ mod tests {
         let bytes = to_bytes(resp.into_body(), 64 * 1024).await.unwrap();
         let json = serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null);
         (status, json)
+    }
+
+    #[tokio::test]
+    async fn salud_responde_con_cors_aunque_el_host_no_este_permitido() {
+        let pedir = |host: &'static str, uri: &'static str| {
+            enviar_crudo(
+                Request::builder()
+                    .method("GET")
+                    .uri(uri)
+                    .header(header::HOST, host)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+        };
+        let cors = |resp: &Response| {
+            resp.headers()
+                .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+                .map(|v| v.to_str().unwrap().to_string())
+        };
+
+        let resp = pedir("pc.tailnet.ts.net", "/api/salud").await;
+        assert_eq!(resp.status(), StatusCode::OK);
+        assert_eq!(cors(&resp).as_deref(), Some("*"));
+        let body: serde_json::Value =
+            serde_json::from_slice(&to_bytes(resp.into_body(), 1024).await.unwrap()).unwrap();
+        assert_eq!(body["app"], "radar-empleo");
+
+        let resp = pedir("otro.tailnet.ts.net", "/api/salud").await;
+        assert_eq!(resp.status(), StatusCode::MISDIRECTED_REQUEST);
+        assert_eq!(cors(&resp).as_deref(), Some("*"));
+
+        let resp = pedir("pc.tailnet.ts.net", "/api/sources").await;
+        assert_eq!(cors(&resp), None);
     }
 
     #[tokio::test]
