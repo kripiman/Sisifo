@@ -178,6 +178,8 @@ radar exportar - > ofertas.csv
 
 `radar respaldar` copia la base (`VACUUM INTO`) a `<directorio de DB_PATH>/respaldos/radar-AAAAMMDD.db` con la fecha local. Si el de hoy ya existe no hace nada. Conserva los `RESPALDOS_MAX` más recientes y borra el resto. No admite `DB_PATH=:memory:`.
 
+Para restaurar un respaldo: detener `radar-serve` y `radar.timer` (`systemctl --user stop radar-serve radar.timer`), copiar el respaldo sobre `DB_PATH`, borrar los archivos `-wal` y `-shm` que lo acompañan y volver a arrancar los servicios. Al abrir la base, `radar` aplica solo las migraciones que falten, así que un respaldo de un esquema anterior queda al día sin perder datos. La rotación solo borra archivos con nombre `radar-AAAAMMDD.db`: un respaldo manual con otro nombre (por ejemplo `radar-pre-v7.db`, hecho con `sqlite3 radar.db ".backup 'respaldos/radar-pre-v7.db'"`) se conserva.
+
 `radar exportar <ruta>` escribe todas las ofertas como CSV UTF-8 con BOM y separador `,` (`-` escribe a la salida estándar). Sin descripción ni JSON crudo. Las celdas de texto que empiezan con `=`, `+`, `-`, `@`, tabulador o retorno de carro se prefijan con `'` para que la planilla no las evalúe como fórmula. El mismo CSV se descarga con `GET /api/exportar.csv`.
 
 Levantar la interfaz web local:

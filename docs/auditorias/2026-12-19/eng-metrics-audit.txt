@@ -1,0 +1,110 @@
+# eng-metrics audit · maturity=standard · churn window=6 months
+
+[INFO] Stylesheets left out of hotspots and file length: web/src/app.css
+
+## Hotspots (commits x lines)
+
+| File | Commits | Lines | Score |
+|---|---|---|---|
+| `crates/core/src/db.rs` | 16 | 1599 | 25584 |
+| `web/src/routes/+page.svelte` | 14 | 1413 | 19782 |
+| `crates/server/src/lib.rs` | 16 | 1024 | 16384 |
+| `web/src/lib/DetailDrawer.svelte` | 11 | 802 | 8822 |
+| `crates/core/src/agents.rs` | 8 | 699 | 5592 |
+| `crates/core/src/filter.rs` | 8 | 484 | 3872 |
+| `web/src/lib/api.ts` | 10 | 336 | 3360 |
+| `crates/radar/src/mcp.rs` | 6 | 484 | 2904 |
+| `crates/core/src/config.rs` | 11 | 235 | 2585 |
+| `crates/radar/src/main.rs` | 10 | 257 | 2570 |
+| `web/src/lib/JobCard.svelte` | 9 | 278 | 2502 |
+| `crates/core/src/pipeline.rs` | 14 | 174 | 2436 |
+| `crates/core/src/sources/mod.rs` | 11 | 202 | 2222 |
+| `web/src/lib/AgentPanel.svelte` | 4 | 428 | 1712 |
+| `crates/core/src/notify.rs` | 4 | 368 | 1472 |
+
+## Hotspots (commits x complexity)
+
+| File | Commits | Total CCN | Worst function | Score |
+|---|---|---|---|---|
+| `crates/core/src/db.rs` | 16 | 400 | `reasignar_id:1279` CCN 39 | 6400 |
+| `web/src/routes/+page.svelte` | 14 | 377 | `(component):2` CCN 48 | 5278 |
+| `crates/server/src/lib.rs` | 16 | 237 | `post_agentes_buscar:817` CCN 16 | 3792 |
+| `web/src/lib/DetailDrawer.svelte` | 11 | 178 | `(component):2` CCN 74 | 1958 |
+| `crates/core/src/filter.rs` | 8 | 154 | `detect_shift:239` CCN 25 | 1232 |
+| `crates/core/src/agents.rs` | 8 | 105 | `buscar:427` CCN 13 | 840 |
+| `crates/core/src/pipeline.rs` | 14 | 58 | `refiltrar:141` CCN 15 | 812 |
+| `crates/radar/src/main.rs` | 10 | 65 | `run:79` CCN 61 | 650 |
+| `crates/core/src/sources/mod.rs` | 11 | 52 | `elemento_a_texto:136` CCN 18 | 572 |
+| `crates/core/src/config.rs` | 11 | 51 | `from_env:58` CCN 28 | 561 |
+| `web/src/lib/AgentPanel.svelte` | 4 | 123 | `(component):2` CCN 44 | 492 |
+| `web/src/lib/format.ts` | 6 | 72 | `formatSalary:42` CCN 12 | 432 |
+| `web/src/lib/api.ts` | 10 | 40 | `fetchListings:218` CCN 15 | 400 |
+| `web/src/lib/JobCard.svelte` | 9 | 44 | `(component):2` CCN 36 | 396 |
+| `crates/core/src/notify.rs` | 4 | 93 | `recordatorio_texto:85` CCN 10 | 372 |
+
+## File length (gate: 400)
+
+| File | Lines | Churn |
+|---|---|---|
+| `crates/core/src/db.rs` | 1599 | 16 |
+| `web/src/routes/+page.svelte` | 1413 | 14 |
+| `crates/server/src/lib.rs` | 1024 | 16 |
+| `web/src/lib/DetailDrawer.svelte` | 802 | 11 |
+| `crates/core/src/agents.rs` | 699 | 8 |
+| `crates/radar/src/mcp.rs` | 484 | 6 |
+| `crates/core/src/filter.rs` | 484 | 8 |
+| `crates/core/src/sources/ats/workday.rs` | 454 | 1 |
+| `web/src/lib/AgentPanel.svelte` | 428 | 4 |
+
+## Change coupling (files changed together)
+
+| File A | File B | Shared commits | Degree |
+|---|---|---|---|
+| `.env.example` | `crates/core/src/config.rs` | 10 | 91% |
+| `crates/core/src/config.rs` | `crates/core/src/pipeline.rs` | 10 | 91% |
+| `.env.example` | `crates/core/src/pipeline.rs` | 10 | 77% |
+| `crates/core/src/db.rs` | `crates/core/src/pipeline.rs` | 10 | 71% |
+| `crates/core/src/pipeline.rs` | `crates/server/src/lib.rs` | 10 | 71% |
+| `crates/core/src/db.rs` | `crates/server/src/lib.rs` | 10 | 62% |
+| `web/src/lib/DetailDrawer.svelte` | `web/src/lib/JobCard.svelte` | 9 | 100% |
+| `web/src/lib/api.ts` | `web/src/routes/+page.svelte` | 9 | 90% |
+| `crates/core/src/config.rs` | `crates/server/src/lib.rs` | 9 | 82% |
+| `web/src/lib/DetailDrawer.svelte` | `web/src/routes/+page.svelte` | 9 | 82% |
+
+## Single owner (bus factor)
+
+[INFO] Single-author history in the window: ownership not measured.
+
+## Coupling (graphify)
+
+| File | Fan-in | Fan-out | Churn |
+|---|---|---|---|
+| `crates/core/src/sources/mod.rs` | 17 | 1 | 11 |
+| `crates/core/src/filter.rs` | 12 | 1 | 8 |
+| `web/src/lib/api.ts` | 11 | 0 | 10 |
+| `crates/core/src/urls.rs` | 10 | 1 | 4 |
+| `crates/core/src/db.rs` | 8 | 2 | 16 |
+| `web/src/lib/format.ts` | 8 | 1 | 6 |
+| `crates/core/src/pipeline.rs` | 4 | 4 | 14 |
+| `crates/core/src/agents.rs` | 3 | 6 | 8 |
+| `crates/core/src/sources/obscura.rs` | 3 | 1 | 2 |
+| `crates/core/src/bloqueo.rs` | 3 | 1 | 1 |
+| `crates/core/src/config.rs` | 3 | 0 | 11 |
+| `crates/core/src/model.rs` | 3 | 0 | 6 |
+| `svelte/motion` | 3 | 0 | 0 |
+| `web/src/lib/StationLine.svelte` | 2 | 2 | 5 |
+| `crates/core/src/red.rs` | 2 | 2 | 2 |
+
+## Forbidden imports (4 rule(s) declared)
+
+5 edge(s), verdict: report
+
+- `crates/core/src/agents.rs:228` -> `crates/radar/src/main.rs`
+- `crates/core/src/agents.rs:267` -> `crates/radar/src/main.rs`
+- `crates/core/src/agents.rs:516` -> `crates/radar/src/main.rs`
+- `crates/radar-app/src/lib.rs:27` -> `web/src/app.d.ts`
+- `crates/radar-app/src/lib.rs:133` -> `web/src/app.d.ts`
+
+## Legacy leakage
+
+[INFO] No Legacy Quarantine paths declared.

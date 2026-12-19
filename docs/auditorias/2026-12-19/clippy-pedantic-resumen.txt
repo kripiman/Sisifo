@@ -1,0 +1,15 @@
+     71 docs for function returning `Result` missing `# Errors` section
+     25 this function could have a `#[must_use]` attribute
+     14 parameter of type `HashSet` should be generalized over different hashers
+     13 this `if` statement can be collapsed
+     13 redundant closure
+      8 `format!(..)` appended to existing `String`
+      7 called `map(_).unwrap_or_default()` on an `Option` value
+      6 docs for function which may panic missing `# Panics` section
+      4 this method could have a `#[must_use]` attribute
+      4 casting `usize` to `i64` may wrap around the value on targets with 64-bit wide pointers
+      3 casting `i64` to `f64` may cause a loss of precision (`i64` is 64 bits wide, but `f64`'s mantissa is only 52 bits wide)
+      2 long literal lacking separators
+      2 constructing a `Duration` using a smaller unit when a larger unit would be more readable
+      2 consider adding a `;` to the last statement for consistent formatting
+      2 casting `f64` to `i64` may truncate the value

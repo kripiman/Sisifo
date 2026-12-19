@@ -151,7 +151,9 @@ ChileTrabajos, BNE (bne.cl) y Empleos Publicos",
 Ubicaciones: {ubicaciones} (\"remoto\" = trabajo remoto). \
 Revisa los portales {portales}. \
 Maximo {maximo} ofertas. Incluye solo URLs reales de avisos vistos; no inventes URLs. \
-En `fuente` pon el nombre del portal."
+En `fuente` pon el nombre del portal. \
+`modalidad` sale del texto del aviso; nunca la deduzcas del filtro ni de la URL de busqueda. \
+Si el aviso no la dice, dejala vacia. Si menciona hibrido o dias presenciales, es hibrido."
     );
     match agente {
         Agente::Claude => prompt.push_str(
@@ -172,7 +174,8 @@ En `fuente` pon el nombre del portal."
             prompt.push_str(
                 "\nLinkedIn: abre cada URL con las herramientas MCP de obscura \
 (browser_navigate, browser_markdown, browser_links; al terminar browser_close) \
-y toma los avisos cl.linkedin.com/jobs/view/:",
+y toma los avisos cl.linkedin.com/jobs/view/; abre cada aviso con browser_navigate y \
+browser_markdown antes de fijar modalidad y ciudad:",
             );
             for ubicacion in &ubicaciones_agy {
                 prompt.push_str("\n- ");
@@ -385,11 +388,13 @@ pub fn a_listing(o: OfertaAgente) -> Listing {
     let source_job_id = source_job_id(&source, &o.url);
     let modality = o.modalidad.as_deref().and_then(|m| {
         let norm = filter::normalize(m);
-        if norm.contains("remot") || norm.contains("teletrabajo") {
-            Some("remoto".to_string())
-        } else if norm.contains("hibrid") {
+        let remoto = norm.contains("remot") || norm.contains("teletrabajo");
+        let presencial = norm.contains("presencial");
+        if norm.contains("hibrid") || (remoto && presencial) {
             Some("hibrido".to_string())
-        } else if norm.contains("presencial") {
+        } else if remoto {
+            Some("remoto".to_string())
+        } else if presencial {
             Some("presencial".to_string())
         } else {
             None
@@ -907,6 +912,14 @@ mod tests {
             Some("hibrido")
         );
         assert_eq!(
+            mk("LinkedIn", Some("Híbrido (remoto 2 días)"), None).modality.as_deref(),
+            Some("hibrido")
+        );
+        assert_eq!(
+            mk("Computrabajo", Some("Presencial y remoto"), None).modality.as_deref(),
+            Some("hibrido")
+        );
+        assert_eq!(
             mk("Indeed", Some("Presencial"), Some("2026-04-15")).modality.as_deref(),
             Some("presencial")
         );
@@ -931,6 +944,7 @@ mod tests {
         assert!(!base.contains("Prioriza avisos"));
         assert!(base.contains("Computrabajo"));
         assert!(base.contains("Maximo 40 ofertas"));
+        assert!(base.contains("nunca la deduzcas del filtro ni de la URL de busqueda"));
 
         let agy = prompt_buscar(Agente::Agy, &q, &[], None);
         assert!(agy.contains("Revisa los portales LinkedIn Jobs e Indeed Chile."));
@@ -940,6 +954,7 @@ mod tests {
             "https://cl.linkedin.com/jobs/search?keywords=%22soporte+TI%22&location=Antofagasta"
         ));
         assert!(agy.contains("browser_navigate"));
+        assert!(agy.contains("abre cada aviso con browser_navigate"));
         assert!(agy.contains("valig--indeed-jobs-scraper"));
         assert!(!agy.contains("No uses herramientas MCP"));
         assert!(!base.contains("browser_navigate"));
