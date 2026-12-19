@@ -8,6 +8,7 @@ pub mod model;
 pub mod notify;
 pub mod pipeline;
 pub mod postulacion;
+mod proceso;
 pub mod red;
 pub mod sources;
 pub mod urls;

@@ -3,6 +3,7 @@ use std::time::Duration;
 use anyhow::{Result, anyhow, bail};
 
 use super::{MAX_DESC_CHARS, MAX_TITLE_CHARS, truncate_chars};
+use crate::proceso::{GrupoGuard, aislar};
 
 pub(crate) async fn run_obscura(
     bin: &str,
@@ -21,11 +22,15 @@ pub(crate) async fn run_obscura(
         "3",
         "--dump",
         dump,
-    ])
-    .kill_on_drop(true);
-    let output = tokio::time::timeout(Duration::from_secs(timeout_secs), cmd.output())
+    ]);
+    aislar(&mut cmd);
+    let child = cmd.spawn()?;
+    // Al vencer el timeout se suelta el guard y muere todo el arbol del navegador.
+    let mut guard = GrupoGuard::new(child.id());
+    let output = tokio::time::timeout(Duration::from_secs(timeout_secs), child.wait_with_output())
         .await
         .map_err(|_| anyhow!("timeout ({timeout_secs}s) en {url}"))??;
+    guard.desarmar();
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         let detail = stderr.trim();
@@ -62,6 +67,38 @@ pub(crate) fn clean_description(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn timeout_mata_tambien_los_hijos_del_navegador() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = std::env::temp_dir().join(format!("radar_obscura_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let pid_hijo = dir.join("hijo.pid");
+        let bin = dir.join("obscura-falso");
+        std::fs::write(
+            &bin,
+            format!("#!/bin/sh\nsleep 30 &\necho $! > {}\nsleep 30\n", pid_hijo.display()),
+        )
+        .unwrap();
+        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let err = run_obscura(bin.to_str().unwrap(), "https://example.com", "text", 1)
+            .await
+            .unwrap_err();
+        assert!(err.to_string().starts_with("timeout"));
+
+        let pid = std::fs::read_to_string(&pid_hijo).unwrap();
+        let vivo = std::process::Command::new("kill")
+            .args(["-0", pid.trim()])
+            .stderr(std::process::Stdio::null())
+            .status()
+            .unwrap()
+            .success();
+        assert!(!vivo, "el hijo {} sigue vivo", pid.trim());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn extract_title_skips_empty_and_js_warning_lines() {

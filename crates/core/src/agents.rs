@@ -15,6 +15,7 @@ use crate::config::Config;
 use crate::db::Conocida;
 use crate::filter;
 use crate::model::Listing;
+use crate::proceso::{GrupoGuard, aislar};
 use crate::red::{cliente_verificacion, verificar_urls};
 use crate::sources::SearchQuery;
 use crate::urls::{portal_desde, source_job_id};
@@ -264,18 +265,6 @@ pub fn comando_buscar(cfg: &Config, agente: Agente, prompt: &str) -> Command {
     cmd
 }
 
-fn aislar(cmd: &mut Command) {
-    cmd.stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true)
-        .env_remove("TELEGRAM_BOT_TOKEN")
-        .env_remove("TELEGRAM_CHAT_ID")
-        .env_remove("APIFY_TOKEN");
-    #[cfg(unix)]
-    cmd.process_group(0);
-}
-
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct OfertaAgente {
     pub fuente: String,
@@ -293,26 +282,6 @@ pub struct OfertaAgente {
     pub descripcion: Option<String>,
     #[serde(default)]
     pub publicado: Option<String>,
-}
-
-struct GrupoGuard(Option<u32>);
-
-impl GrupoGuard {
-    fn desarmar(&mut self) {
-        self.0 = None;
-    }
-}
-
-impl Drop for GrupoGuard {
-    fn drop(&mut self) {
-        if let Some(pid) = self.0 {
-            let _ = std::process::Command::new("kill")
-                .args(["-KILL", &format!("-{pid}")])
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
-        }
-    }
 }
 
 fn tail_chars(s: &str, max_chars: usize) -> &str {
@@ -433,7 +402,7 @@ pub async fn buscar(
     let mut child = cmd
         .spawn()
         .map_err(|e| anyhow!("no se pudo lanzar {}: {e}", agente.bin(cfg)))?;
-    let mut guard = GrupoGuard(child.id());
+    let mut guard = GrupoGuard::new(child.id());
 
     let mut stdout = child.stdout.take().ok_or_else(|| anyhow!("sin stdout"))?;
     let stderr = child.stderr.take().ok_or_else(|| anyhow!("sin stderr"))?;
@@ -513,7 +482,7 @@ async fn run_logged(
     let mut child = cmd
         .spawn()
         .map_err(|e| anyhow!("no se pudo lanzar {label}: {e}"))?;
-    let mut guard = GrupoGuard(child.id());
+    let mut guard = GrupoGuard::new(child.id());
     let stdout = child.stdout.take().ok_or_else(|| anyhow!("sin stdout"))?;
     let stderr = child.stderr.take().ok_or_else(|| anyhow!("sin stderr"))?;
 
@@ -786,21 +755,6 @@ mod tests {
         assert_eq!(a.source_job_id, b.source_job_id);
         assert_ne!(a.source_job_id, c.source_job_id);
         assert_eq!(a.source_job_id.len(), 16);
-    }
-
-    #[test]
-    fn aislar_quita_secretos() {
-        let mut cmd = Command::new("true");
-        aislar(&mut cmd);
-        let quitadas: Vec<_> = cmd
-            .as_std()
-            .get_envs()
-            .filter(|(_, v)| v.is_none())
-            .map(|(k, _)| k.to_string_lossy().into_owned())
-            .collect();
-        for clave in ["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "APIFY_TOKEN"] {
-            assert!(quitadas.iter().any(|k| k == clave), "falta quitar {clave}");
-        }
     }
 
     #[test]
