@@ -11,7 +11,21 @@ export default defineConfig({
 			},
 			adapter: adapter({
 				fallback: 'index.html'
-			})
+			}),
+			csp: {
+				mode: 'hash',
+				directives: {
+					'default-src': ['self'],
+					'script-src': ['self'],
+					'style-src': ['self', 'unsafe-inline'],
+					'img-src': ['self', 'data:'],
+					'font-src': ['self'],
+					'connect-src': ['self', 'ipc:', 'http://ipc.localhost'],
+					'base-uri': ['self'],
+					'form-action': ['self'],
+					'object-src': ['none']
+				}
+			}
 		})
 	],
 	server: {

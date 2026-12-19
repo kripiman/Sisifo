@@ -9,7 +9,17 @@
   "app": {
     "windows": [],
     "security": {
-      "csp": null
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "font-src": "'self'",
+        "img-src": "'self' data:",
+        "connect-src": "https://*.ts.net ipc: http://ipc.localhost",
+        "base-uri": "'self'",
+        "form-action": "'self'",
+        "object-src": "'none'"
+      }
     }
   },
   "bundle": {

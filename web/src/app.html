@@ -4,13 +4,7 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="color-scheme" content="light dark" />
-		<script>
-			try {
-				const guardado = localStorage.getItem('color-scheme');
-				if (guardado === 'light' || guardado === 'dark')
-					document.querySelector('meta[name="color-scheme"]').content = guardado;
-			} catch {}
-		</script>
+		<script src="%sveltekit.assets%/tema.js"></script>
 		<meta name="text-scale" content="scale" />
 		%sveltekit.head%
 	</head>

@@ -213,11 +213,13 @@ impl IntoResponse for ApiError {
     }
 }
 
+/// El detalle (rutas, errores de SQLite) va al registro del servidor, no al cliente.
 impl From<anyhow::Error> for ApiError {
     fn from(err: anyhow::Error) -> Self {
+        eprintln!("error interno: {err:#}");
         Self {
             status: StatusCode::INTERNAL_SERVER_ERROR,
-            message: err.to_string(),
+            message: "error interno del servidor; revisa el registro de radar serve".to_string(),
         }
     }
 }
@@ -271,6 +273,7 @@ struct OkResponse {
 }
 
 #[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
 struct RunBody {
     profile: Option<String>,
 }
@@ -305,6 +308,7 @@ struct AgentesResponse {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct BuscarAgenteBody {
     agente: Agente,
     profile: Option<String>,
@@ -356,6 +360,7 @@ pub fn router(cfg: Arc<Config>) -> Router {
             validar_origen,
         ))
         .layer(axum::middleware::from_fn(cors_salud))
+        .layer(axum::middleware::from_fn(cabeceras_seguridad))
         .with_state(state)
 }
 
@@ -398,6 +403,19 @@ fn es_json(headers: &HeaderMap) -> bool {
         .unwrap_or("")
         .trim()
         .eq_ignore_ascii_case("application/json")
+}
+
+async fn cabeceras_seguridad(req: axum::extract::Request, next: Next) -> Response {
+    let mut resp = next.run(req).await;
+    let h = resp.headers_mut();
+    h.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+    h.insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+    h.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
+    h.insert(
+        "cross-origin-opener-policy",
+        HeaderValue::from_static("same-origin"),
+    );
+    resp
 }
 
 /// El lanzador de Android (otro origen) lee `/api/salud`, incluido el 421 de host no permitido.
@@ -1049,17 +1067,31 @@ async fn static_handler(uri: Uri) -> Response {
             let mime = mime_guess::from_path(path).first_or_octet_stream();
             let content_type = HeaderValue::from_str(mime.as_ref())
                 .unwrap_or_else(|_| HeaderValue::from_static("application/octet-stream"));
-            return ([(header::CONTENT_TYPE, content_type)], file.data.into_owned())
+            let cache = if path.starts_with("_app/immutable/") {
+                "public, max-age=31536000, immutable"
+            } else {
+                "no-cache"
+            };
+            return (
+                [
+                    (header::CONTENT_TYPE, content_type),
+                    (header::CACHE_CONTROL, HeaderValue::from_static(cache)),
+                ],
+                file.data.into_owned(),
+            )
                 .into_response();
         }
     }
 
     match Assets::get("index.html") {
         Some(index) => (
-            [(
-                header::CONTENT_TYPE,
-                HeaderValue::from_static("text/html; charset=utf-8"),
-            )],
+            [
+                (
+                    header::CONTENT_TYPE,
+                    HeaderValue::from_static("text/html; charset=utf-8"),
+                ),
+                (header::CACHE_CONTROL, HeaderValue::from_static("no-cache")),
+            ],
             index.data.into_owned(),
         )
             .into_response(),
@@ -1160,6 +1192,66 @@ mod tests {
 
         let resp = pedir("pc.tailnet.ts.net", "/api/sources").await;
         assert_eq!(cors(&resp), None);
+    }
+
+    #[tokio::test]
+    async fn cabeceras_de_seguridad_y_cache() {
+        let pedir = |uri: String| {
+            enviar_crudo(
+                Request::builder()
+                    .method("GET")
+                    .uri(uri)
+                    .header(header::HOST, "127.0.0.1:8787")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+        };
+        let cabecera = |resp: &Response, nombre: &str| {
+            resp.headers().get(nombre).map(|v| v.to_str().unwrap().to_string())
+        };
+
+        for uri in ["/", "/api/salud"] {
+            let resp = pedir(uri.to_string()).await;
+            assert_eq!(cabecera(&resp, "x-content-type-options").as_deref(), Some("nosniff"), "{uri}");
+            assert_eq!(cabecera(&resp, "x-frame-options").as_deref(), Some("DENY"), "{uri}");
+            assert_eq!(cabecera(&resp, "referrer-policy").as_deref(), Some("no-referrer"), "{uri}");
+        }
+
+        let resp = pedir("/".to_string()).await;
+        if resp.status() == StatusCode::OK {
+            assert_eq!(cabecera(&resp, "cache-control").as_deref(), Some("no-cache"));
+        }
+        if let Some(inmutable) = Assets::iter().find(|f| f.starts_with("_app/immutable/")) {
+            let resp = pedir(format!("/{inmutable}")).await;
+            assert_eq!(
+                cabecera(&resp, "cache-control").as_deref(),
+                Some("public, max-age=31536000, immutable")
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn error_interno_no_expone_detalles() {
+        let mut cfg = test_config(None);
+        cfg.http_bind = "127.0.0.1:8787".to_string();
+        cfg.db_path = "/dev/null/radar.db".to_string();
+        let resp = router(Arc::new(cfg))
+            .oneshot(
+                Request::builder()
+                    .method("GET")
+                    .uri("/api/stats")
+                    .header(header::HOST, "127.0.0.1:8787")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        let body: serde_json::Value =
+            serde_json::from_slice(&to_bytes(resp.into_body(), 1024).await.unwrap()).unwrap();
+        let msg = body["error"].as_str().unwrap();
+        assert!(msg.starts_with("error interno del servidor"));
+        assert!(!msg.contains("/dev/null"));
     }
 
     #[tokio::test]
