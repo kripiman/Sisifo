@@ -17,6 +17,8 @@ pub struct Stats {
     pub por_fuente: Vec<(String, i64)>,
     pub ultima_ejecucion: Option<String>,
     pub alertas_fuentes: Vec<AlertaFuente>,
+    /// Estados con `Status::es_avanzado`, para que el frontend no copie el orden.
+    pub estados_avanzados: Vec<Status>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -104,6 +106,10 @@ impl Db {
             por_fuente,
             ultima_ejecucion,
             alertas_fuentes: self.alertas_fuentes(fuentes, alerta_corridas)?,
+            estados_avanzados: Status::ALL
+                .into_iter()
+                .filter(|e| e.es_avanzado())
+                .collect(),
         })
     }
 

@@ -766,14 +766,8 @@
 		}
 	}
 
-	// Rango >= 3 de `rango_estado` (db.rs): `p` y `v` harían retroceder una postulación.
-	const AVANZADOS: readonly ListingStatus[] = [
-		'postulada',
-		'entrevista',
-		'oferta',
-		'aceptada',
-		'rechazada'
-	];
+	// `p` y `v` harían retroceder una postulación; la API define cuáles estados son avanzados.
+	const avanzados = $derived(stats?.estados_avanzados ?? []);
 
 	function clearRunMessage(): void {
 		if (statusTimer) {
@@ -845,7 +839,7 @@
 			return;
 		}
 
-		if ((event.key === 'p' || event.key === 'v') && AVANZADOS.includes(current.status)) {
+		if ((event.key === 'p' || event.key === 'v') && avanzados.includes(current.status)) {
 			event.preventDefault();
 			avisar(`Ya está en ${STATUS_LABELS[current.status]}: cámbiala desde la línea de estaciones`);
 			return;

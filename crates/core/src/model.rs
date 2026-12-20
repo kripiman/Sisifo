@@ -58,6 +58,11 @@ impl Status {
             Status::Aceptada => 6,
         }
     }
+
+    /// Ya hubo postulacion: marcarla `vista` o `postulada` la haria retroceder.
+    pub fn es_avanzado(self) -> bool {
+        self.rango() >= Status::Postulada.rango()
+    }
 }
 
 impl fmt::Display for Status {

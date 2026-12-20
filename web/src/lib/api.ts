@@ -125,6 +125,7 @@ export interface Stats {
 	por_fuente: [string, number][];
 	ultima_ejecucion: string | null;
 	alertas_fuentes: AlertaFuente[];
+	estados_avanzados: ListingStatus[];
 }
 
 export interface Pendiente {

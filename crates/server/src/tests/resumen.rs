@@ -88,3 +88,14 @@ async fn pendientes_devuelve_las_cuatro_listas() {
             .starts_with(&manana.to_string())
     );
 }
+
+#[tokio::test]
+async fn stats_trae_los_estados_avanzados() {
+    let api = Api::nueva("stats_avanzados");
+    let (st, body) = api.pedir("GET", "/api/stats", None).await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(
+        body["estados_avanzados"],
+        serde_json::json!(["postulada", "entrevista", "oferta", "aceptada", "rechazada"])
+    );
+}
