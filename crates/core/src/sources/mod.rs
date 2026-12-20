@@ -16,6 +16,7 @@ use anyhow::{Result, bail};
 use reqwest::StatusCode;
 use scraper::node::Text;
 use scraper::{ElementRef, Html, Node};
+use serde_json::Value;
 
 use crate::config::{Config, Profile};
 use crate::model::Listing;
@@ -56,6 +57,45 @@ impl SearchQuery {
         }
         Self { queries, locations }
     }
+
+    /// Consultas sin espacios sobrantes ni vacias; `defecto` si no queda ninguna.
+    pub(crate) fn consultas(&self, defecto: &'static str) -> Vec<&str> {
+        let queries: Vec<&str> = self
+            .queries
+            .iter()
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty())
+            .collect();
+        if queries.is_empty() {
+            vec![defecto]
+        } else {
+            queries
+        }
+    }
+}
+
+pub(crate) const DEFAULT_QUERY: &str = "soporte ti";
+pub(crate) const MAX_ERR_BODY_CHARS: usize = 300;
+
+pub(crate) fn str_field(v: &Value, key: &str) -> Option<String> {
+    v.get(key)
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+}
+
+pub(crate) fn collect_text(el: ElementRef<'_>) -> String {
+    let mut buf = String::new();
+    for chunk in el.text() {
+        buf.push_str(chunk);
+        buf.push(' ');
+    }
+    collapse_ws(&buf)
+}
+
+pub(crate) fn collapse_ws(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 pub async fn fetch(

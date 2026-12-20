@@ -337,6 +337,12 @@ CREATE INDEX IF NOT EXISTS idx_listings_applied ON listings(applied_at) WHERE ap
 PRAGMA user_version = 8;
 ";
 
+const MIGRATION_V9: &str = "
+UPDATE listings SET company = NULL
+    WHERE lower(trim(company)) IN ('', 'confidencial', 'empresa confidencial');
+PRAGMA user_version = 9;
+";
+
 const MIGRACIONES: &[&str] = &[
     MIGRATION_V1,
     MIGRATION_V2,
@@ -346,6 +352,7 @@ const MIGRACIONES: &[&str] = &[
     MIGRATION_V6,
     MIGRATION_V7,
     MIGRATION_V8,
+    MIGRATION_V9,
 ];
 
 /// `norm(x)`: `filter::normalize` en SQL, para buscar sin distinguir tildes ni mayusculas.

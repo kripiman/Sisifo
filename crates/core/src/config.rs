@@ -1,7 +1,7 @@
 
 use anyhow::{Result, anyhow, bail};
 
-use crate::sources::ats;
+use crate::sources::{SearchQuery, ats};
 
 #[derive(Debug, Clone)]
 pub struct Profile {
@@ -42,6 +42,19 @@ pub struct Config {
 }
 
 impl Config {
+    /// Consultas de un perfil (sin distinguir mayusculas) o de todos si `nombre` es `None` o vacio.
+    pub fn query_de_perfil(&self, nombre: Option<&str>) -> Result<SearchQuery> {
+        match nombre.map(str::trim).filter(|s| !s.is_empty()) {
+            Some(nombre) => self
+                .profiles
+                .iter()
+                .find(|p| p.name.eq_ignore_ascii_case(nombre))
+                .map(|p| SearchQuery::from_profiles(std::slice::from_ref(p)))
+                .ok_or_else(|| anyhow!("perfil desconocido: {nombre}")),
+            None => Ok(SearchQuery::from_profiles(&self.profiles)),
+        }
+    }
+
     /// El filtro de zona usa siempre todas las ubicaciones; `--profile` solo elige consultas.
     pub fn ubicaciones_filtro(&self) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
@@ -53,26 +66,32 @@ impl Config {
         out
     }
 
+    /// Carga el `.env` del directorio actual (si existe) y lee la configuracion del entorno.
     pub fn from_env() -> Result<Config> {
         match dotenvy::dotenv() {
             Ok(_) => {}
             Err(dotenvy::Error::Io(e)) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(err) => return Err(anyhow!("error al leer .env: {err}")),
         }
+        Config::from_lookup(|key| std::env::var(key).ok())
+    }
 
-        let profiles = env_list("PROFILES")
+    pub fn from_lookup(get: impl Fn(&str) -> Option<String>) -> Result<Config> {
+        let get: Lookup = &get;
+
+        let profiles = env_list(get, "PROFILES")
             .into_iter()
             .map(|name| {
                 let key = name.to_uppercase();
                 Profile {
-                    queries: env_list(&format!("PROFILE_{key}_QUERIES")),
-                    locations: env_list(&format!("PROFILE_{key}_LOCATIONS")),
+                    queries: env_list(get, &format!("PROFILE_{key}_QUERIES")),
+                    locations: env_list(get, &format!("PROFILE_{key}_LOCATIONS")),
                     name,
                 }
             })
             .collect();
 
-        let max_years_experience = match env_opt("MAX_YEARS_EXPERIENCE") {
+        let max_years_experience = match env_opt(get, "MAX_YEARS_EXPERIENCE") {
             None => None,
             Some(v) => Some(
                 v.parse::<u32>()
@@ -81,7 +100,7 @@ impl Config {
         };
 
         let sources = {
-            let list = env_list("SOURCES");
+            let list = env_list(get, "SOURCES");
             if list.is_empty() {
                 vec!["getonboard".to_string()]
             } else {
@@ -89,26 +108,26 @@ impl Config {
             }
         };
 
-        let allowed_hosts = env_list("ALLOWED_HOSTS")
+        let allowed_hosts = env_list(get, "ALLOWED_HOSTS")
             .into_iter()
             .map(|h| h.trim_end_matches('.').to_lowercase())
             .filter(|h| !h.is_empty())
             .collect();
 
-        let fuente_alerta_corridas = env_parse("FUENTE_ALERTA_CORRIDAS", 3u32)?;
+        let fuente_alerta_corridas = env_parse(get, "FUENTE_ALERTA_CORRIDAS", 3u32)?;
         if fuente_alerta_corridas == 0 {
             bail!("FUENTE_ALERTA_CORRIDAS invalido (0): minimo 1");
         }
-        let respaldos_max = env_parse("RESPALDOS_MAX", 7usize)?;
+        let respaldos_max = env_parse(get, "RESPALDOS_MAX", 7usize)?;
         if respaldos_max == 0 {
             bail!("RESPALDOS_MAX invalido (0): minimo 1");
         }
 
-        let usd_clp = env_parse("USD_CLP", 950.0f64)?;
+        let usd_clp = env_parse(get, "USD_CLP", 950.0f64)?;
         if !usd_clp.is_finite() || usd_clp <= 0.0 {
             bail!("USD_CLP invalido ({usd_clp}): debe ser mayor que 0");
         }
-        let salary_min_clp = match env_opt("SALARY_MIN_CLP") {
+        let salary_min_clp = match env_opt(get, "SALARY_MIN_CLP") {
             None => None,
             Some(v) => {
                 let n = v
@@ -121,50 +140,51 @@ impl Config {
             }
         };
 
-        let seguimiento_dias = env_parse("SEGUIMIENTO_DIAS", 10i64)?;
+        let seguimiento_dias = env_parse(get, "SEGUIMIENTO_DIAS", 10i64)?;
         if seguimiento_dias < 1 {
             bail!("SEGUIMIENTO_DIAS invalido ({seguimiento_dias}): minimo 1");
         }
-        let cierre_aviso_dias = env_parse("CIERRE_AVISO_DIAS", 3i64)?;
+        let cierre_aviso_dias = env_parse(get, "CIERRE_AVISO_DIAS", 3i64)?;
         if cierre_aviso_dias < 0 {
             bail!("CIERRE_AVISO_DIAS invalido ({cierre_aviso_dias}): minimo 0");
         }
 
-        let agente_timeout_min = env_parse("AGENTE_TIMEOUT_MIN", 15u64)?;
+        let agente_timeout_min = env_parse(get, "AGENTE_TIMEOUT_MIN", 15u64)?;
         if agente_timeout_min == 0 {
             bail!("AGENTE_TIMEOUT_MIN invalido (0): minimo 1");
         }
 
-        let http_bind = env_opt("HTTP_BIND").unwrap_or_else(|| "127.0.0.1:8787".to_string());
+        let http_bind = env_opt(get, "HTTP_BIND").unwrap_or_else(|| "127.0.0.1:8787".to_string());
         http_bind
             .parse::<std::net::SocketAddr>()
             .map_err(|_| anyhow!("HTTP_BIND invalido: {http_bind} (se espera ip:puerto, p. ej. 127.0.0.1:8787)"))?;
-        let ats_pages = env_list("ATS_PAGES");
+        let ats_pages = env_list(get, "ATS_PAGES");
         for portal in &ats_pages {
             validar_portal_ats(portal)?;
         }
 
         Ok(Config {
-            db_path: env_opt("DB_PATH").unwrap_or_else(|| "./data/radar.db".to_string()),
+            db_path: env_opt(get, "DB_PATH").unwrap_or_else(|| "./data/radar.db".to_string()),
             http_bind,
             allowed_hosts,
             profiles,
-            include_keywords: env_list("INCLUDE_KEYWORDS"),
-            exclude_keywords: env_list("EXCLUDE_KEYWORDS"),
-            exclude_driver_license: env_bool("EXCLUDE_DRIVER_LICENSE", true)?,
+            include_keywords: env_list(get, "INCLUDE_KEYWORDS"),
+            exclude_keywords: env_list(get, "EXCLUDE_KEYWORDS"),
+            exclude_driver_license: env_bool(get, "EXCLUDE_DRIVER_LICENSE", true)?,
             max_years_experience,
             sources,
-            apify_token: env_opt("APIFY_TOKEN"),
-            telegram_bot_token: env_opt("TELEGRAM_BOT_TOKEN"),
-            telegram_chat_id: env_opt("TELEGRAM_CHAT_ID"),
-            desktop_notify: env_bool("DESKTOP_NOTIFY", true)?,
-            apify_max_items: env_parse("APIFY_MAX_ITEMS", 50)?,
-            career_pages: env_list("CAREER_PAGES"),
+            apify_token: env_opt(get, "APIFY_TOKEN"),
+            telegram_bot_token: env_opt(get, "TELEGRAM_BOT_TOKEN"),
+            telegram_chat_id: env_opt(get, "TELEGRAM_CHAT_ID"),
+            desktop_notify: env_bool(get, "DESKTOP_NOTIFY", true)?,
+            apify_max_items: env_parse(get, "APIFY_MAX_ITEMS", 5)?,
+            career_pages: env_list(get, "CAREER_PAGES"),
             ats_pages,
-            obscura_bin: env_opt("OBSCURA_BIN").unwrap_or_else(|| "obscura".to_string()),
-            claude_bin: env_opt("CLAUDE_BIN").unwrap_or_else(|| "claude".to_string()),
-            agy_bin: env_opt("AGY_BIN").unwrap_or_else(|| "agy".to_string()),
-            agy_model: env_opt("AGY_MODEL").unwrap_or_else(|| "gemini-4-neon-medium".to_string()),
+            obscura_bin: env_opt(get, "OBSCURA_BIN").unwrap_or_else(|| "obscura".to_string()),
+            claude_bin: env_opt(get, "CLAUDE_BIN").unwrap_or_else(|| "claude".to_string()),
+            agy_bin: env_opt(get, "AGY_BIN").unwrap_or_else(|| "agy".to_string()),
+            agy_model: env_opt(get, "AGY_MODEL")
+                .unwrap_or_else(|| "gemini-4-neon-medium".to_string()),
             agente_timeout_min,
             fuente_alerta_corridas,
             respaldos_max,
@@ -193,15 +213,16 @@ fn validar_portal_ats(portal: &str) -> Result<()> {
     Ok(())
 }
 
-fn env_opt(key: &str) -> Option<String> {
-    std::env::var(key)
-        .ok()
+type Lookup<'a> = &'a dyn Fn(&str) -> Option<String>;
+
+fn env_opt(get: Lookup, key: &str) -> Option<String> {
+    get(key)
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty())
 }
 
-fn env_list(key: &str) -> Vec<String> {
-    match env_opt(key) {
+fn env_list(get: Lookup, key: &str) -> Vec<String> {
+    match env_opt(get, key) {
         Some(v) => v
             .split(',')
             .map(|s| s.trim().to_string())
@@ -211,8 +232,8 @@ fn env_list(key: &str) -> Vec<String> {
     }
 }
 
-fn env_bool(key: &str, default: bool) -> Result<bool> {
-    match env_opt(key) {
+fn env_bool(get: Lookup, key: &str, default: bool) -> Result<bool> {
+    match env_opt(get, key) {
         None => Ok(default),
         Some(v) => match v.to_ascii_lowercase().as_str() {
             "true" | "1" | "yes" | "si" => Ok(true),
@@ -222,11 +243,11 @@ fn env_bool(key: &str, default: bool) -> Result<bool> {
     }
 }
 
-fn env_parse<T: std::str::FromStr>(key: &str, default: T) -> Result<T>
+fn env_parse<T: std::str::FromStr>(get: Lookup, key: &str, default: T) -> Result<T>
 where
     T::Err: std::fmt::Display,
 {
-    match env_opt(key) {
+    match env_opt(get, key) {
         None => Ok(default),
         Some(v) => v
             .parse::<T>()
@@ -261,5 +282,52 @@ mod tests {
             assert!(err.starts_with(&format!("ATS_PAGES invalido: {malo}")), "{err}");
             assert!(err.contains(motivo), "{err}");
         }
+    }
+
+    fn desde(vars: &[(&str, &str)]) -> Result<Config> {
+        let vars: std::collections::HashMap<String, String> = vars
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        Config::from_lookup(|k| vars.get(k).cloned())
+    }
+
+    #[test]
+    fn from_lookup_usa_valores_por_defecto() {
+        let cfg = desde(&[]).unwrap();
+        assert_eq!(cfg.apify_max_items, 5);
+        assert_eq!(cfg.sources, ["getonboard"]);
+        assert_eq!(cfg.http_bind, "127.0.0.1:8787");
+        assert!(cfg.profiles.is_empty());
+    }
+
+    #[test]
+    fn from_lookup_rechaza_bool_invalido() {
+        let err = desde(&[("DESKTOP_NOTIFY", "quizas")])
+            .unwrap_err()
+            .to_string();
+        assert_eq!(err, "DESKTOP_NOTIFY invalido: quizas");
+    }
+
+    #[test]
+    fn query_de_perfil_busca_sin_mayusculas_y_falla_si_no_existe() {
+        let cfg = desde(&[
+            ("PROFILES", "soporte,redes"),
+            ("PROFILE_SOPORTE_QUERIES", "soporte ti"),
+            ("PROFILE_REDES_QUERIES", "redes"),
+        ])
+        .unwrap();
+        assert_eq!(
+            cfg.query_de_perfil(Some(" Redes ")).unwrap().queries,
+            ["redes"]
+        );
+        for todos in [None, Some(""), Some("  ")] {
+            assert_eq!(
+                cfg.query_de_perfil(todos).unwrap().queries,
+                ["soporte ti", "redes"]
+            );
+        }
+        let err = cfg.query_de_perfil(Some("dev")).unwrap_err().to_string();
+        assert_eq!(err, "perfil desconocido: dev");
     }
 }

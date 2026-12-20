@@ -4,7 +4,6 @@ use radar_core::db::{Db, ListingQuery, MAX_NOTA_CHARS, Pendiente, PostulacionEmp
 use radar_core::model::Listing;
 use radar_core::pipeline;
 use radar_core::postulacion;
-use radar_core::sources::SearchQuery;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{ServerCapabilities, ServerConfig};
 use rmcp::{ServerHandler, schemars, tool, tool_handler, tool_router};
@@ -282,20 +281,9 @@ impl RadarMcp {
             Ok(guard) => guard,
             Err(err) => return err.to_string(),
         };
-        let mut query = match params.profile.as_deref() {
-            Some(name) => {
-                let found = self
-                    .cfg
-                    .profiles
-                    .iter()
-                    .find(|p| p.name.eq_ignore_ascii_case(name))
-                    .cloned();
-                match found {
-                    Some(p) => SearchQuery::from_profiles(&[p]),
-                    None => return format!("perfil desconocido: {name}"),
-                }
-            }
-            None => SearchQuery::from_profiles(&self.cfg.profiles),
+        let mut query = match self.cfg.query_de_perfil(params.profile.as_deref()) {
+            Ok(query) => query,
+            Err(err) => return err.to_string(),
         };
 
         if let Some(queries) = params.queries {

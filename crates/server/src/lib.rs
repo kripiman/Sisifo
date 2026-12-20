@@ -488,20 +488,8 @@ async fn validar_origen(
 }
 
 fn resolver_query(cfg: &Config, profile: Option<&str>) -> Result<SearchQuery, ApiError> {
-    match profile.map(str::trim).filter(|s| !s.is_empty()) {
-        Some(name) => {
-            let found = cfg
-                .profiles
-                .iter()
-                .find(|p| p.name.eq_ignore_ascii_case(name))
-                .cloned();
-            match found {
-                Some(p) => Ok(SearchQuery::from_profiles(&[p])),
-                None => Err(ApiError::bad_request(format!("perfil desconocido: {name}"))),
-            }
-        }
-        None => Ok(SearchQuery::from_profiles(&cfg.profiles)),
-    }
+    cfg.query_de_perfil(profile)
+        .map_err(|e| ApiError::bad_request(e.to_string()))
 }
 
 fn bin_existe(bin: &str) -> bool {

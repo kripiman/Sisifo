@@ -7,17 +7,15 @@ use serde_json::{Value, json};
 use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
-    Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_TITLE_CHARS, SearchQuery, detalle_reintentable,
-    html_a_texto, truncate_chars,
+    Cosecha, DEFAULT_QUERY, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, MAX_TITLE_CHARS,
+    SearchQuery, detalle_reintentable, html_a_texto, str_field, truncate_chars,
 };
 
 const SUFIJO_HOST: &str = ".myworkdayjobs.com";
-const DEFAULT_QUERY: &str = "soporte ti";
 const PAIS: &str = "Chile";
 const PAGE_SIZE: usize = 20;
 const MAX_PAGES: usize = 3;
 const MAX_NEW: usize = 40;
-const MAX_ERR_BODY_CHARS: usize = 300;
 
 #[derive(Debug, PartialEq)]
 pub struct Portal {
@@ -80,17 +78,7 @@ pub async fn fetch(
         FacetPais::Id(id) => json!({ "locationCountry": [id] }),
     };
 
-    let queries: Vec<&str> = q
-        .queries
-        .iter()
-        .map(|s| s.trim())
-        .filter(|s| !s.is_empty())
-        .collect();
-    let queries = if queries.is_empty() {
-        vec![DEFAULT_QUERY]
-    } else {
-        queries
-    };
+    let queries = q.consultas(DEFAULT_QUERY);
 
     let mut seen = HashSet::new();
     let mut listings = Vec::new();
@@ -436,14 +424,6 @@ fn posted_relativo(texto: &str, hoy: NaiveDate) -> Option<String> {
             .ok()?
     };
     Some((hoy - Duration::days(dias)).format("%Y-%m-%d").to_string())
-}
-
-fn str_field(v: &Value, key: &str) -> Option<String> {
-    v.get(key)
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(str::to_string)
 }
 
 #[cfg(test)]

@@ -8,12 +8,12 @@ use serde_json::Value;
 use crate::filter::normalizar_empresa;
 use crate::model::Listing;
 use crate::sources::{
-    BROWSER_UA, Cosecha, MAX_DESC_CHARS, MAX_TITLE_CHARS, html_a_texto, truncate_chars,
+    BROWSER_UA, Cosecha, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, MAX_TITLE_CHARS, html_a_texto,
+    str_field, truncate_chars,
 };
 use crate::urls;
 
 const MAX_NEW: usize = 40;
-const MAX_ERR_BODY_CHARS: usize = 300;
 
 /// Solo detecta el subdominio `*.teamtailor.com`: un dominio propio que corra Teamtailor
 /// no se distingue sin pedirlo, asi que en `ATS_PAGES` hay que usar el subdominio teamtailor.
@@ -178,14 +178,6 @@ fn elegir_direccion(locations: Option<&Value>) -> Option<&Value> {
         .find(|a| a.get("addressCountry").and_then(Value::as_str) == Some("CL"))
         .or_else(|| direcciones.first())
         .copied()
-}
-
-fn str_field(v: &Value, key: &str) -> Option<String> {
-    v.get(key)
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(str::to_string)
 }
 
 #[cfg(test)]

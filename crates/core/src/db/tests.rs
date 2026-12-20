@@ -751,7 +751,7 @@ fn migracion_v2_quita_columnas_y_conserva_filas() {
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 8);
+    assert_eq!(version, 9);
     let columnas = |tabla: &str| -> Vec<String> {
         let mut stmt = db
             .conn
@@ -792,7 +792,7 @@ fn apertura_concurrente_de_base_nueva_migra_una_vez() {
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 8);
+    assert_eq!(version, 9);
 
     drop(db);
     cleanup_db(&path);
@@ -809,14 +809,14 @@ fn id_de(db: &Db, job_id: &str) -> i64 {
 }
 
 #[test]
-fn base_nueva_queda_en_v8_con_historial() {
+fn base_nueva_queda_en_v9_con_historial() {
     let path = temp_db_path("migracion_v3");
     let db = Db::open(&path).unwrap();
     let version: i32 = db
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 8);
+    assert_eq!(version, 9);
     let existe: i64 = db
         .conn
         .query_row(
@@ -2098,7 +2098,7 @@ fn migracion_v6_limpia_applied_at_en_nueva_y_vista() {
     }
     let db = Db::open(&path).unwrap();
     let version: i32 = db.conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-    assert_eq!(version, 8);
+    assert_eq!(version, 9);
     let mut filas: Vec<_> = db
         .todas()
         .unwrap()
@@ -2162,6 +2162,53 @@ fn rescatar_vuelve_a_nuevas_y_resiste_nuevo_scrape() {
 }
 
 #[test]
+fn migracion_v9_borra_empresas_confidenciales() {
+    let path = temp_db_path("v9");
+    {
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(&format!(
+            "{MIGRATION_V1}{MIGRATION_V2}{MIGRATION_V3}{MIGRATION_V4}{MIGRATION_V5}{MIGRATION_V6}{MIGRATION_V7}{MIGRATION_V8}"
+        ))
+        .unwrap();
+        for (job, empresa) in [
+            ("1", " Confidencial "),
+            ("2", "EMPRESA CONFIDENCIAL"),
+            ("3", ""),
+            ("4", "Acme"),
+        ] {
+            conn.execute(
+                "INSERT INTO listings (source, source_job_id, url, is_original, title, company, description,
+                    requirements, matched_keywords, filtered, status, origin, group_key, salary_kind,
+                    first_seen, last_seen, raw_json)
+                 VALUES ('s', ?1, 'u', 1, 't', ?2, 'd', '{}', '[]', 0, 'nueva', 'manual', ?1, 'no_informado',
+                    '2026-01-01', '2026-01-01', '{}')",
+                params![job, empresa],
+            )
+            .unwrap();
+        }
+    }
+    let db = Db::open(&path).unwrap();
+    let mut empresas: Vec<(String, Option<String>)> = db
+        .todas()
+        .unwrap()
+        .into_iter()
+        .map(|l| (l.source_job_id, l.company))
+        .collect();
+    empresas.sort();
+    assert_eq!(
+        empresas,
+        [
+            ("1".to_string(), None),
+            ("2".to_string(), None),
+            ("3".to_string(), None),
+            ("4".to_string(), Some("Acme".to_string())),
+        ]
+    );
+    drop(db);
+    cleanup_db(&path);
+}
+
+#[test]
 fn migracion_v7_agrega_rescatada_en_cero() {
     let path = temp_db_path("v7");
     {
@@ -2215,7 +2262,7 @@ fn migracion_v7_agrega_rescatada_en_cero() {
     let empresas: Vec<String> = db.empresas().unwrap().into_iter().map(|e| e.nombre_norm).collect();
     assert_eq!(empresas, ["acme"]);
     let version: usize = db.conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-    assert_eq!(version, 8);
+    assert_eq!(version, 9);
     drop(db);
     cleanup_db(&path);
 }

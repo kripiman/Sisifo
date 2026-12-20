@@ -5,24 +5,15 @@ use anyhow::Result;
 use crate::config::Config;
 use crate::model::Listing;
 use crate::sources::obscura::{clean_description, run_obscura};
-use crate::sources::{Cosecha, SearchQuery};
+use crate::sources::{Cosecha, DEFAULT_QUERY, SearchQuery};
 use crate::urls;
 
-const DEFAULT_QUERY: &str = "soporte ti";
 const LINKS_TIMEOUT_SECS: u64 = 90;
 const PAGE_TIMEOUT_SECS: u64 = 60;
 const MAX_NEW: usize = 20;
 
 pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Result<Cosecha> {
-    let mut queries: Vec<&str> = q
-        .queries
-        .iter()
-        .map(|s| s.trim())
-        .filter(|s| !s.is_empty())
-        .collect();
-    if queries.is_empty() {
-        queries.push(DEFAULT_QUERY);
-    }
+    let queries = q.consultas(DEFAULT_QUERY);
 
     let mut listings = Vec::new();
     let mut conocidas = Vec::new();

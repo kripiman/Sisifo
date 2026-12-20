@@ -8,15 +8,14 @@ use serde_json::{Value, json};
 use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
-    Cosecha, DetalleCaido, MAX_DESC_CHARS, SearchQuery, detalle_reintentable, elemento_a_texto,
-    truncate_chars,
+    Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, SearchQuery, detalle_reintentable,
+    elemento_a_texto, truncate_chars,
 };
 
 const SUFIJO_HOST: &str = ".hiringroom.com";
 const PAGE_SIZE: usize = 20;
 const MAX_PAGES: usize = 3;
 const MAX_NEW: usize = 40;
-const MAX_ERR_BODY_CHARS: usize = 300;
 const PREFIJO_TITULO: &str = "Nuevas oportunidades de empleo: ";
 
 pub fn es_hiringroom(url: &reqwest::Url) -> bool {
@@ -35,15 +34,7 @@ pub async fn fetch(
     let source = format!("ats:{host}");
     let etiqueta = host.trim_end_matches(SUFIJO_HOST).to_string();
 
-    let mut queries: Vec<&str> = q
-        .queries
-        .iter()
-        .map(|s| s.trim())
-        .filter(|s| !s.is_empty())
-        .collect();
-    if queries.is_empty() {
-        queries.push("");
-    }
+    let queries = q.consultas("");
 
     let mut seen = HashSet::new();
     let mut listings = Vec::new();

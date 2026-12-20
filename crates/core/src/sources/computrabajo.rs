@@ -3,10 +3,13 @@ use std::sync::LazyLock;
 
 use anyhow::Result;
 use reqwest::header::USER_AGENT;
-use scraper::{ElementRef, Html, Node, Selector};
+use scraper::{Html, Node, Selector};
 
 use crate::model::Listing;
-use crate::sources::{BROWSER_UA, Cosecha, MAX_DESC_CHARS, SearchQuery, truncate_chars};
+use crate::sources::{
+    BROWSER_UA, Cosecha, DEFAULT_QUERY, MAX_DESC_CHARS, SearchQuery, collapse_ws, collect_text,
+    truncate_chars,
+};
 use crate::urls;
 
 const BASE_URL: &str = "https://cl.computrabajo.com";
@@ -25,17 +28,7 @@ pub async fn fetch(
     http: &reqwest::Client,
     known: &HashSet<String>,
 ) -> Result<Cosecha> {
-    let queries: Vec<&str> = q
-        .queries
-        .iter()
-        .map(|s| s.trim())
-        .filter(|s| !s.is_empty())
-        .collect();
-    let queries = if queries.is_empty() {
-        vec!["soporte ti"]
-    } else {
-        queries
-    };
+    let queries = q.consultas(DEFAULT_QUERY);
 
     let mut seen = HashSet::new();
     let mut listings = Vec::new();
@@ -198,19 +191,6 @@ pub fn parse_detalle(html: &str) -> String {
         }
     }
     String::new()
-}
-
-fn collect_text(el: ElementRef<'_>) -> String {
-    let mut buf = String::new();
-    for chunk in el.text() {
-        buf.push_str(chunk);
-        buf.push(' ');
-    }
-    collapse_ws(&buf)
-}
-
-fn collapse_ws(s: &str) -> String {
-    s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 #[cfg(test)]

@@ -3,7 +3,7 @@ mod mcp;
 use std::io::Write;
 use std::process::ExitCode;
 
-use anyhow::{Result, bail};
+use anyhow::Result;
 use clap::{Parser, Subcommand, ValueEnum};
 use mcp::RadarMcp;
 use radar_core::bloqueo;
@@ -14,7 +14,6 @@ use radar_core::model::Listing;
 use radar_core::notify;
 use radar_core::pipeline;
 use radar_core::red;
-use radar_core::sources::SearchQuery;
 use radar_core::urls;
 use rmcp::{ServiceExt, transport::stdio};
 
@@ -88,20 +87,7 @@ async fn run() -> Result<ExitCode> {
             let _bloqueo = bloqueo::tomar(&cfg.db_path)?;
             let db = Db::open(&cfg.db_path)?;
 
-            let query = match profile {
-                Some(name) => {
-                    let found = cfg
-                        .profiles
-                        .iter()
-                        .find(|p| p.name.eq_ignore_ascii_case(&name))
-                        .cloned();
-                    match found {
-                        Some(p) => SearchQuery::from_profiles(&[p]),
-                        None => bail!("perfil desconocido: {name}"),
-                    }
-                }
-                None => SearchQuery::from_profiles(&cfg.profiles),
-            };
+            let query = cfg.query_de_perfil(profile.as_deref())?;
 
             let summary = pipeline::run(
                 &cfg,

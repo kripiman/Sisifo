@@ -38,6 +38,7 @@ pub fn ingest(
         let mut new_unfiltered = Vec::new();
         let listas = db.listas_empresas()?;
         for listing in &mut listings {
+            listing.company = filter::normalizar_empresa(listing.company.take());
             filter::apply(
                 listing,
                 &cfg.include_keywords,
@@ -257,6 +258,21 @@ mod tests {
         assert_eq!(nuevas, 2);
         assert_eq!(avisar.len(), 1);
         assert_eq!(avisar[0].source, "bne");
+    }
+
+    #[test]
+    fn ingest_guarda_empresa_confidencial_como_none() {
+        let cfg = config(&["soporte"]);
+        let db = Db::open(":memory:").unwrap();
+        let ofertas = vec![
+            oferta("chiletrabajos", "1", " Confidencial "),
+            oferta("bne", "2", " Acme "),
+        ];
+        ingest(&cfg, &db, "manual", "x", &[], "t", ofertas).unwrap();
+        let mut empresas: Vec<Option<String>> =
+            db.todas().unwrap().into_iter().map(|l| l.company).collect();
+        empresas.sort();
+        assert_eq!(empresas, [None, Some("Acme".to_string())]);
     }
 
     #[test]

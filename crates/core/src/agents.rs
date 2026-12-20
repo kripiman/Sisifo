@@ -275,13 +275,6 @@ pub struct OfertaAgente {
     pub publicado: Option<String>,
 }
 
-fn tail_chars(s: &str, max_chars: usize) -> &str {
-    match s.char_indices().rev().nth(max_chars) {
-        Some((idx, ch)) => &s[idx + ch.len_utf8()..],
-        None => s,
-    }
-}
-
 fn quitar_fences(s: &str) -> &str {
     let trimmed = s.trim();
     let Some(rest) = trimmed.strip_prefix("```") else {
@@ -426,7 +419,7 @@ pub async fn buscar(
     if !status.success() {
         let detail = stderr_tail.trim();
         let detail = if detail.is_empty() {
-            tail_chars(stdout_str.trim(), 300)
+            filter::take_last_chars(stdout_str.trim(), 300)
         } else {
             detail
         };

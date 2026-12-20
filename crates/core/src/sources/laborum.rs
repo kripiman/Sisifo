@@ -7,13 +7,14 @@ use serde_json::Value;
 use crate::config::Config;
 use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
-use crate::sources::{Cosecha, MAX_DESC_CHARS, SearchQuery, truncate_chars};
+use crate::sources::{
+    Cosecha, DEFAULT_QUERY, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, SearchQuery, str_field,
+    truncate_chars,
+};
 use crate::urls;
 
 const APIFY_ENDPOINT: &str = "https://api.apify.com/v2/acts/jobsapi~laborum-jobs-search-scraper/run-sync-get-dataset-items?timeout=240";
-const DEFAULT_QUERY: &str = "soporte ti";
 const REQUEST_TIMEOUT_SECS: u64 = 300;
-const MAX_ERR_BODY_CHARS: usize = 300;
 
 pub async fn fetch(cfg: &Config, q: &SearchQuery, http: &reqwest::Client) -> Result<Cosecha> {
     let Some(token) = cfg
@@ -26,17 +27,7 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, http: &reqwest::Client) -> Res
         return Ok(Cosecha::default());
     };
 
-    let queries: Vec<&str> = q
-        .queries
-        .iter()
-        .map(|s| s.trim())
-        .filter(|s| !s.is_empty())
-        .collect();
-    let queries = if queries.is_empty() {
-        vec![DEFAULT_QUERY]
-    } else {
-        queries
-    };
+    let queries = q.consultas(DEFAULT_QUERY);
 
     let mut seen = HashSet::new();
     let mut listings = Vec::new();
@@ -134,14 +125,6 @@ pub fn parse_dataset(json: &str) -> Result<Vec<Listing>> {
     }
 
     Ok(out)
-}
-
-fn str_field(item: &Value, key: &str) -> Option<String> {
-    item.get(key)
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(str::to_string)
 }
 
 #[cfg(test)]

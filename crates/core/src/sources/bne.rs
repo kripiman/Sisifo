@@ -6,35 +6,24 @@ use serde_json::{Value, json};
 use crate::filter::normalizar_empresa;
 use crate::model::Listing;
 use crate::sources::{
-    Cosecha, DetalleCaido, MAX_DESC_CHARS, SearchQuery, detalle_reintentable, truncate_chars,
+    Cosecha, DEFAULT_QUERY, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, SearchQuery,
+    detalle_reintentable, str_field, truncate_chars,
 };
 use crate::urls;
 
 const SEARCH_URL: &str = "https://bne.gob.cl/api/ofertas/busqueda";
 const DETAIL_URL: &str = "https://bne.gob.cl/api/ofertas/publica";
 const OFERTA_URL: &str = "https://bne.gob.cl/ofertas";
-const DEFAULT_QUERY: &str = "soporte ti";
 const PAGE_SIZE: u32 = 100;
 const MAX_PAGES: u32 = 3;
 const MAX_NEW: usize = 40;
-const MAX_ERR_BODY_CHARS: usize = 300;
 
 pub async fn fetch(
     q: &SearchQuery,
     http: &reqwest::Client,
     known: &HashSet<String>,
 ) -> Result<Cosecha> {
-    let queries: Vec<&str> = q
-        .queries
-        .iter()
-        .map(|s| s.trim())
-        .filter(|s| !s.is_empty())
-        .collect();
-    let queries = if queries.is_empty() {
-        vec![DEFAULT_QUERY]
-    } else {
-        queries
-    };
+    let queries = q.consultas(DEFAULT_QUERY);
 
     let mut seen = HashSet::new();
     let mut listings = Vec::new();
@@ -210,14 +199,6 @@ pub fn aplicar_detalle(listing: &mut Listing, detalle: &Value) {
         desc.push_str(&extras);
         listing.description = truncate_chars(&desc, MAX_DESC_CHARS);
     }
-}
-
-fn str_field(v: &Value, key: &str) -> Option<String> {
-    v.get(key)
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(str::to_string)
 }
 
 fn nested_nombre(v: &Value, key: &str) -> Option<String> {

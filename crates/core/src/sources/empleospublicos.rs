@@ -3,12 +3,14 @@ use std::sync::LazyLock;
 
 use anyhow::Result;
 use reqwest::header::USER_AGENT;
-use scraper::{ElementRef, Html, Selector};
+use scraper::{Html, Selector};
 
 use crate::config::Config;
 use crate::model::Listing;
 use crate::sources::obscura::run_obscura;
-use crate::sources::{BROWSER_UA, Cosecha, MAX_DESC_CHARS, MAX_TITLE_CHARS, truncate_chars};
+use crate::sources::{
+    BROWSER_UA, Cosecha, MAX_DESC_CHARS, MAX_TITLE_CHARS, collapse_ws, collect_text, truncate_chars,
+};
 use crate::urls;
 
 const HOME_URL: &str = "https://www.empleospublicos.cl/";
@@ -185,19 +187,6 @@ pub fn parse_detalle(html: &str) -> Detalle {
         tipo,
         descripcion,
     }
-}
-
-fn collect_text(el: ElementRef<'_>) -> String {
-    let mut buf = String::new();
-    for chunk in el.text() {
-        buf.push_str(chunk);
-        buf.push(' ');
-    }
-    collapse_ws(&buf)
-}
-
-fn collapse_ws(s: &str) -> String {
-    s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 #[cfg(test)]

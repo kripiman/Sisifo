@@ -6,18 +6,16 @@ use serde_json::Value;
 use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
-    Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_TITLE_CHARS, SearchQuery, detalle_reintentable,
-    html_a_texto, truncate_chars,
+    Cosecha, DEFAULT_QUERY, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, MAX_TITLE_CHARS,
+    SearchQuery, collapse_ws, detalle_reintentable, html_a_texto, str_field, truncate_chars,
 };
 
 const SEARCH_URL: &str = "https://egresadosucn.trabajando.cl/api/searchjob";
 const DETAIL_URL: &str = "https://egresadosucn.trabajando.cl/api/ofertas";
 const OFERTA_URL: &str = "https://egresadosucn.trabajando.cl/trabajo";
 const ID_DOMINIO: &str = "4007";
-const DEFAULT_QUERY: &str = "soporte ti";
 const MAX_PAGES: u32 = 3;
 const MAX_NEW: usize = 40;
-const MAX_ERR_BODY_CHARS: usize = 300;
 const MARCA_EXCLUSIVA: &str = "Oferta exclusiva UCN (requiere sesion en el portal).";
 
 pub async fn fetch(
@@ -25,17 +23,7 @@ pub async fn fetch(
     http: &reqwest::Client,
     known: &HashSet<String>,
 ) -> Result<Cosecha> {
-    let queries: Vec<&str> = q
-        .queries
-        .iter()
-        .map(|s| s.trim())
-        .filter(|s| !s.is_empty())
-        .collect();
-    let queries = if queries.is_empty() {
-        vec![DEFAULT_QUERY]
-    } else {
-        queries
-    };
+    let queries = q.consultas(DEFAULT_QUERY);
 
     let mut seen = HashSet::new();
     let mut listings = Vec::new();
@@ -275,18 +263,6 @@ fn parse_ubicacion(raw: Option<&str>) -> (Option<String>, Option<String>) {
 
 fn modality_de_jornada(jornada: &str) -> Option<String> {
     filter::modalidad(jornada).map(str::to_string)
-}
-
-fn collapse_ws(s: &str) -> String {
-    s.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
-fn str_field(v: &Value, key: &str) -> Option<String> {
-    v.get(key)
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(str::to_string)
 }
 
 #[cfg(test)]

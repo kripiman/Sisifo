@@ -93,7 +93,7 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 | `EXCLUDE_DRIVER_LICENSE` | Descarta ofertas con licencia de conducir excluyente (`true` por defecto); si es deseable o solo mencionada queda visible. |
 | `MAX_YEARS_EXPERIENCE` | Máximo de años de experiencia aceptados (opcional). |
 | `SOURCES` | Fuentes activas separadas por coma (`getonboard`, `career`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `empleospublicos`, `laborum`, `bne`, `ats`, `ucn`). |
-| `APIFY_MAX_ITEMS` | Avisos por consulta en `laborum` vía Apify (≈US$0,003 c/u; `5` en `.env.example`, `50` por defecto). |
+| `APIFY_MAX_ITEMS` | Avisos por consulta en `laborum` vía Apify (≈US$0,003 c/u; `5` por defecto). |
 | `CAREER_PAGES` | URLs de páginas de empleo de empresas separadas por coma para la fuente `career`. |
 | `ATS_PAGES` | URLs de páginas de empleo separadas por coma para la fuente `ats`. Cada host debe ser de Teamtailor (`*.teamtailor.com`), Workday (`*.myworkdayjobs.com`) o HiringRoom (`*.hiringroom.com`); otro host o una URL inválida impide arrancar. |
 | `OBSCURA_BIN` | Binario o ruta a `obscura` (`obscura` por defecto). |
