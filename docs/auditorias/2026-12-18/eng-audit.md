@@ -7,14 +7,16 @@ No hay P0 verificados. Cada punto trae el problema, el arreglo propuesto y cómo
 
 ## P1
 
-### [ ] 1. La búsqueda por agente escribe en la base sin el lock de corrida
+### [x] 1. La búsqueda por agente escribe en la base sin el lock de corrida
+- **Estado:** Resuelto en la Fase 1 de [2026-12-19](../2026-12-19/README.md#fase-1-datos-y-concurrencia-resuelta): la ingesta del agente corre en `BEGIN IMMEDIATE` y SQLite la serializa con `radar run`; no toma el bloqueo de corrida para no perder lo encontrado durante una corrida larga.
 - **Dónde:** `crates/server/src/lib.rs`, `post_agentes_buscar` (ingesta en `pipeline::ingest`).
 - **Problema:** `post_run`, `radar run` y la herramienta MCP `ejecutar_busqueda` toman `bloqueo::tomar`; la búsqueda por agente no. Si coincide con la corrida del timer, las dos ingestas se cruzan con avisos de las mismas fuentes (Claude revisa Computrabajo, ChileTrabajos y BNE). `ingest` revisa el grupo y después hace el upsert en pasos separados (`grupo_existe` / `estado_grupo` → `upsert_listing`), así que el conteo de `nuevas` y el estado heredado del grupo pueden quedar mal.
 - **Arreglo:** tomar `bloqueo::tomar(&cfg.db_path)` en la tarea de ingesta, solo alrededor de `pipeline::ingest` (la llamada al agente puede tardar minutos y no debe bloquear al timer). Si el lock está ocupado, reintentar unos segundos o fallar con un mensaje claro.
 - **Verificar:** test de servidor con el lock tomado antes de la ingesta: el trabajo termina en `error` o espera, nunca escribe en paralelo.
 - **Modo:** `hotfix`.
 
-### [ ] 2. Lo que devuelve el agente se toma tal cual
+### [x] 2. Lo que devuelve el agente se toma tal cual
+- **Estado:** Resuelto en la Fase 5b: `agents/salida.rs::modalidad_agente`. Con ciudad o región, `remoto` solo queda si el lugar ("Santiago (remoto)") o la descripción lo dicen; si no, `None`. Se aplica a avisos nuevos.
 - **Dónde:** `crates/core/src/agents.rs`, `a_listing`; `crates/core/src/filter.rs`, `outside_locations`.
 - **Problema:** el filtro de zona depende entero de `modality`. Si el agente pone `remoto` sin respaldo, el aviso pasa venga de donde venga. Así entraron unos 30 avisos de LinkedIn en Santiago que eran híbridos. Ya se corrigió el prompt y el orden de clasificación (híbrido antes que remoto), pero nada comprueba el dato.
 - **Arreglo posible:** si el agente marca `remoto` pero la ciudad o región es concreta y no está en las ubicaciones, exigir que `descripcion` o `modalidad` contengan una señal explícita ("100% remoto", "teletrabajo") y no la mención del filtro de búsqueda (`f_WT`). Si no la contienen, guardar `modality = None`.
@@ -24,50 +26,58 @@ No hay P0 verificados. Cada punto trae el problema, el arreglo propuesto y cómo
 
 ## P2
 
-### [ ] 3. Cancelar no detiene la ingesta
+### [x] 3. Cancelar no detiene la ingesta
+- **Estado:** Resuelto en la Fase 1: cancelar durante la ingesta responde 409 y el resumen refleja lo guardado.
 - **Dónde:** `crates/server/src/lib.rs`, `tokio::select!` en `post_agentes_buscar`.
 - **Problema:** si cancelas durante la ingesta, el `spawn_blocking` sigue escribiendo en la base y el trabajo igual aparece como `cancelado`.
 - **Arreglo:** dejar de aceptar la cancelación una vez que empieza la ingesta (marcar una fase "guardando"), o informar `ok` con el resumen real si la ingesta terminó.
 - **Modo:** `hotfix`.
 
-### [ ] 4. Un error de base en una fuente corta toda la corrida
+### [x] 4. Un error de base en una fuente corta toda la corrida
+- **Estado:** Resuelto en la Fase 1: el error de una fuente queda en `runs` y la corrida sigue.
 - **Dónde:** `crates/core/src/pipeline.rs`, `run`: `ingest(...)?`.
 - **Problema:** el `?` sale de `run` y se salta las fuentes siguientes, `refiltrar` y `cerrar_vencidas`. No queda fila en `runs` para esa fuente. Lo ya escrito se mantiene y reintentar es idempotente (`ON CONFLICT`).
 - **Arreglo:** tratar el error de `ingest` igual que el de `fetch`: registrar `insert_run` con el error y seguir con la siguiente fuente.
 - **Verificar:** test con una fuente cuyo ingest falla: la siguiente se procesa y queda el error en `runs`.
 - **Modo:** `hotfix`.
 
-### [ ] 5. `marcar_estado` (MCP) guarda el estado y la nota en dos pasos
+### [x] 5. `marcar_estado` (MCP) guarda el estado y la nota en dos pasos
+- **Estado:** Resuelto antes de la Fase 3 (F52): `marcar_estado` valida la nota antes de `set_status`.
 - **Dónde:** `crates/radar/src/mcp.rs`, `marcar_estado`.
 - **Problema:** primero `set_status`, después `set_nota`. Si la nota supera `MAX_NOTA_CHARS`, el estado y su historial cambian igual y la herramienta devuelve error.
 - **Arreglo:** validar el largo de la nota antes de `set_status`.
 - **Modo:** `hotfix`.
 
-### [ ] 6. El orden de los estados está en tres lugares
+### [x] 6. El orden de los estados está en tres lugares
+- **Estado:** Resuelto en la Fase 5a: `model::Status` en el backend y `estados_avanzados` en `GET /api/stats` para el frontend.
 - **Dónde:** `crates/core/src/db.rs` (`rango_estado` y la lista de estados del `CASE` en `set_status`); `web/src/routes/+page.svelte` (`AVANZADOS`); también `web/src/lib/DetailDrawer.svelte`.
 - **Problema:** si agregas un estado, hay que tocar los tres lugares.
 - **Arreglo:** derivar la lista del `CASE` desde `rango_estado`. Para el frontend, exponer el rango en la API o dejar un test que compare las dos listas.
 - **Modo:** `feature`.
 
-### [ ] 7. La búsqueda del perfil está copiada en tres adaptadores
+### [x] 7. La búsqueda del perfil está copiada en tres adaptadores
+- **Estado:** Resuelto en la Fase 4 (F39): `Config::query_de_perfil`.
 - **Dónde:** `crates/server/src/lib.rs` (`resolver_query`), `crates/radar/src/mcp.rs` (`ejecutar_busqueda`), `crates/radar/src/main.rs` (`Run`).
 - **Problema:** las tres buscan el perfil por nombre sin distinguir mayúsculas y arman `SearchQuery` con la misma lógica; ya cumple la regla de tres.
 - **Arreglo:** `Config::query_de_perfil(nombre: Option<&str>) -> Result<SearchQuery>` en `radar-core`.
 - **Modo:** `feature`.
 
-### [ ] 8. Laborum guarda modalidades desconocidas en crudo
+### [x] 8. Laborum guarda modalidades desconocidas en crudo
+- **Estado:** Resuelto en la Fase 1 (F25): `filter::modalidad` reemplaza los clasificadores por fuente.
 - **Dónde:** `crates/core/src/sources/laborum.rs` (`Some(norm)` al final de la clasificación).
 - **Problema:** valores como "full time" quedan en `modality` y el filtro de modalidad del listado no los encuentra.
 - **Arreglo:** devolver `None` en el caso por defecto, como `a_listing`.
 - **Modo:** `hotfix`.
 
-### [ ] 9. `TAREAS` vacía deja código que no se puede alcanzar
+### [x] 9. `TAREAS` vacía deja código que no se puede alcanzar
+- **Estado:** Resuelto en la Fase 3 (F15): se borró `desarrollar`.
 - **Dónde:** `crates/core/src/agents.rs` (`TAREAS = &[]`, `desarrollar`), `crates/server/src/lib.rs` (`post_agentes_desarrollar`), `web/src/lib/AgentPanel.svelte`, `web/src/lib/api.ts`.
 - **Problema:** unas 250 líneas (worktree, endpoint, interfaz) no se pueden alcanzar.
 - **Decisión pendiente:** borrarlo o definir al menos una tarea.
 - **Modo:** `/eng-refactor`.
 
-### [ ] 10. Los tres archivos más grandes concentran demasiado
+### [x] 10. Los tres archivos más grandes concentran demasiado
+- **Estado:** Resuelto en las Fases 5a y 5b: `db.rs` y `server/src/lib.rs` partidos por tema; `+page.svelte` baja de 2510 a 1068 líneas y `DetailDrawer.svelte` de 1518 a 927.
 - **Dónde:**
   - `web/src/routes/+page.svelte`: 2510 líneas, hotspot #1. Unas 1100 son CSS.
   - `crates/server/src/lib.rs`: 1723 líneas. Mezcla middleware, DTOs, handlers, el supervisor de agentes y tests.
@@ -94,7 +104,8 @@ Conteo sin tests en línea (`#[cfg(test)]`) ni CSS (`<style>`):
 | `crates/core/src/sources/ats/workday.rs` | 454 | 683 | Aceptable | 1 commit, una sola fuente |
 | `web/src/lib/AgentPanel.svelte` | 429 | 982 | P2 | baja si se borra la interfaz de `desarrollar` (hallazgo 9) |
 
-### [ ] 11. `agents.rs` por debajo de 400
+### [x] 11. `agents.rs` por debajo de 400
+- **Estado:** Resuelto en las Fases 3 y 5a: sin `desarrollar`; `agents.rs` (199), `agents/prompt.rs` (247), `agents/salida.rs` (428, con tests desde la línea 144) y `proceso.rs` (62).
 1. Borrar `desarrollar` y lo que depende de él (hallazgo 9): queda en ~550.
 2. Separar en `agents/buscar.rs` (prompt, esquema, `parsear_salida`, `a_listing`) y `agents/proceso.rs` (`comando_buscar`, `aislar`, `run_logged`, `cola_stderr`, `GrupoGuard`): ~250–300 cada uno.
 - **Verificar:** `cargo test --workspace --exclude radar-app` sin cambios en los tests; `eng-metrics diff --mode refactor --scope crates/core/src/agents`.

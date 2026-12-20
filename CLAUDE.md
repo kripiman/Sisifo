@@ -17,9 +17,9 @@ Workspace Cargo (edition 2024), 4 crates:
 ## Comandos
 
 - Frontend: `cd web && npm ci && npm run build`. Compilar antes que `radar`; el binario embebe `web/build`.
-- Chequeo frontend: `cd web && npm run check`.
+- Chequeo frontend: `cd web && npm run check && npm test` (Vitest, 43 tests).
 - Binario: `cargo install --path crates/radar`.
-- Tests: `cargo test --workspace --exclude radar-app` (238 en `radar-core`, 28 en `radar-server`, 10 en `radar`).
+- Tests: `cargo test --workspace --exclude radar-app` (241 en `radar-core`, 28 en `radar-server`, 10 en `radar`).
 - App de escritorio: `cd crates/radar-app && cargo tauri build --no-bundle`. Requiere `webkit2gtk-4.1` y `tauri-cli` 2.
 - Detalle de instalación, APK y systemd: `README.md`.
 

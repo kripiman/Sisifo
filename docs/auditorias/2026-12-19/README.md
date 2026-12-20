@@ -103,7 +103,15 @@ Resuelto antes de esta fase: F52 / 2026-12-18 #5 (`marcar_estado` valida la nota
 - 2026-12-18 #6: `GET /api/stats` trae `estados_avanzados` y `+page.svelte` lo usa en vez de su lista fija.
 - F56: tests de las seis herramientas MCP sobre una base temporal.
 
+### Fase 5b: frontend y modalidad del agente (resuelta)
+
+- F55: Vitest (`npm test`) con tests de `format.ts`, `api.ts`, `urlState.ts`, `theme.ts` y `shortcuts.ts`.
+- F10: `+page.svelte` baja de 2512 a 1068 líneas. `urlState.ts` (URL, pestañas, `buildQuery`, conteos), `theme.ts`, `shortcuts.ts` (`accionTecla`, función pura) y los componentes `Topbar`, `TabsBar`, `EstacionFilter`, `ListToolbar` y `AvisosInferiores`, cada uno con su CSS.
+- F12: `DetailDrawer.svelte` baja de 1520 a 927 líneas. `DrawerShell` lleva el dialog, las fases de apertura y cierre y el retorno de foco; `DetalleMeta`, los datos de solo lectura.
+- Verificación del refactor visual: firma de DOM y estilos calculados idéntica antes y después en cada pestaña, en "En viaje" con estación y con el drawer abierto.
+- 2026-12-18 #2: `modalidad_agente` en `agents/salida.rs`. Sobre la base en uso, 5 de 143 avisos de agente cambian de modalidad y ninguno cambia de veredicto; `refiltrar` no recalcula la modalidad, así que la regla rige para avisos nuevos.
+- `crates/radar/src/mcp.rs`: los tests pasan a `mcp/tests.rs`.
+
 ### Pendiente
 
-- Fase 5b (frontend): partir `+page.svelte` (F10) y `DetailDrawer.svelte` (F12); Vitest para `format.ts` y `api.ts` (F55).
-- 2026-12-18 #2: exigir señal explícita cuando el agente marca `remoto`. Por ahora solo se ajustó el prompt.
+- Probar la app de escritorio y el APK con la CSP nueva (Fase 2).

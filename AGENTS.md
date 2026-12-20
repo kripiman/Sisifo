@@ -21,7 +21,7 @@
 
 ### Verification Commands
 - **Backend:** `cargo test --workspace --exclude radar-app`
-- **Frontend:** `cd web && npm run check`
+- **Frontend:** `cd web && npm run check && npm test`
 
 ### Quality Gates (measured by `eng-metrics`)
 - **Hotfix max diff:** `50 lines, 3 files` <!-- critical: 30 lines, 2 files -->
