@@ -148,7 +148,7 @@ radar refiltrar
 
 Imprime cuántas ofertas cambiaron. El veredicto del filtro (`filtered` y `filter_reason`) solo se actualiza en ofertas en estado `nueva`; las que ya marcaste conservan el suyo. El sueldo de referencia y el puntaje se recalculan en todas las ofertas, también las ya marcadas; así un cambio de `USD_CLP` o `SALARY_MIN_CLP` se aplica con este mismo comando.
 
-Al actualizar a esta versión la base migra sola (`user_version = 6`), pero las ofertas existentes quedan con puntaje `0` y sin sueldo de referencia hasta que corras `radar refiltrar` una vez (el timer lo hace al final de cada corrida).
+Al actualizar a esta versión la base migra sola (`user_version = 9`), pero las ofertas existentes quedan con puntaje `0` y sin sueldo de referencia hasta que corras `radar refiltrar` una vez (el timer lo hace al final de cada corrida).
 
 ### Prioridad, sueldo y puntaje
 
@@ -192,6 +192,7 @@ Abre `http://127.0.0.1:8787` en el navegador (o la dirección definida en `HTTP_
 - `p`: marcar como postulada.
 - `d`: marcar como descartada.
 - `v`: marcar como vista.
+- `u`: deshacer el último cambio de estado mientras se ve la franja `Deshacer`.
 - `/`: enfocar el buscador.
 
 ### Estados y notas
@@ -235,7 +236,7 @@ Cada oferta guarda cuatro datos tuyos: `cv_version` (versión del CV enviada), `
 
 El cuerpo es completo y reemplaza los cuatro valores (`null` o texto vacío los borra). Los textos se recortan y admiten hasta 200 caracteres. `entrevista_at` acepta RFC 3339, `AAAA-MM-DDTHH:MM` (hora local) o `AAAA-MM-DD` (00:00 local) y se guarda en RFC 3339 con el offset local; una hora que no existe por cambio de horario se rechaza. Responde `204`; `400` si algo no valida y `404` si la oferta no existe. Una búsqueda nueva o `radar refiltrar` no tocan estos datos. El buscador de texto también mira las notas y el contacto.
 
-Cada oferta lleva `postulaste_empresa`: es `true` si otra oferta de la misma empresa (sin acentos ni mayúsculas; vacía, `Confidencial` o un nombre de relleno como `Importante empresa del sector` nunca cuenta) ya tiene `applied_at`. `GET /api/listings/{id}` agrega `postulaciones_empresa` (`id`, `title`, `source`, `status`, `applied_at` de esas otras ofertas).
+Cada oferta lleva `postulaste_empresa`: es `true` si otra oferta de la misma empresa (sin acentos ni mayúsculas; vacía, `Confidencial` o un nombre de relleno como `Importante empresa del sector` nunca cuenta) ya tiene `applied_at`. `GET /api/listings/{id}` agrega `postulaciones_empresa` (`id`, `title`, `source`, `status`, `applied_at` de esas otras ofertas) y `empresa_listable`, falso si la empresa es vacía, `Confidencial` o de relleno.
 
 ### Pendientes y recordatorios
 

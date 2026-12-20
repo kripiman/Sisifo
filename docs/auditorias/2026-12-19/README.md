@@ -77,8 +77,21 @@ Pendiente de la Fase 2: probar la app de escritorio y el APK con la CSP nueva (l
 
 Resuelto antes de esta fase: F52 / 2026-12-18 #5 (`marcar_estado` valida la nota antes de `set_status`).
 
+### Fase 4: limpieza (resuelta)
+
+- F39 / 2026-12-18 #7: `Config::query_de_perfil` reemplaza las copias de server, CLI y MCP. `agents` usa `filter::take_last_chars`.
+- F38: `sources/mod.rs` reúne `str_field`, `collect_text`, `collapse_ws`, `MAX_ERR_BODY_CHARS`, `DEFAULT_QUERY` y `SearchQuery::consultas`.
+- F26: `pipeline::ingest` normaliza la empresa de toda oferta; `MIGRATION_V9` deja en `NULL` las vacías o confidenciales ya guardadas.
+- F58: `Config::from_lookup` separa la lectura del `.env` del parseo y tiene tests; `APIFY_MAX_ITEMS` vale 5 por defecto, como en `.env.example`. `radar-app` sigue cambiando el directorio de trabajo porque un `DB_PATH` relativo depende de él.
+- F50: `avisar_fuentes` corta en una alerta completa antes de 4000 caracteres; `recordatorio_texto` no deja títulos de sección sin ítems; `enviar_telegram` devuelve `anyhow::Result`.
+- F54: `row_to_listing` y `parsear_salida` avisan en stderr lo que descartan. Las líneas de stdout que no son JSON no se avisan: son el registro normal del agente.
+- F44: las herramientas MCP devuelven `Result<String, String>` y sus fallas llegan con `isError: true`.
+- F40: `GET /api/listings/{id}` trae `empresa_listable`; `format.ts` ya no copia la regla de empresas de relleno.
+- F42, F47, F48: sin el alias `#lib`; el selector de fuentes usa `formatSource` (también para `career:<host>`); `localStorage` de la barra en `try/catch`.
+- F60 / F61: `docs/arquitectura.md`, `README.md`, `CLAUDE.md` y el docstring de `sort` en MCP al día.
+- Cerrados sin cambio: F49 (todos los bodies ya tienen `deny_unknown_fields`; el 204 queda para mutaciones nuevas), los DTO `OtherSource`/`SourceRun` de server y MCP (difieren y son dos usos) y el formato de sueldo de `notify` y MCP (dos formatos distintos). F45 y F46 se resolvieron en las Fases 3 y 2.
+
 ### Pendiente
 
-- Fase 4, limpieza: F39, F38, F26, F40 / 2026-12-18 #6, F42, F43–F50, F54, F58, F60, F61.
-- Fase 5, `/eng-refactor`: partir `db.rs`, `server/src/lib.rs`, `+page.svelte`, `DetailDrawer.svelte`, `agents.rs`, `filter.rs`, `main.rs::run`; F55, F56, F57.
+- Fase 5, `/eng-refactor`: partir `db.rs`, `server/src/lib.rs`, `+page.svelte`, `DetailDrawer.svelte`, `agents.rs`, `filter.rs`, `main.rs::run`; F43 (enums de estado, lista y error de DB), 2026-12-18 #6 (orden de estados en el frontend, con F43 o con los tests de F55), F55, F56, F57.
 - 2026-12-18 #2: exigir señal explícita cuando el agente marca `remoto`. Por ahora solo se ajustó el prompt.
