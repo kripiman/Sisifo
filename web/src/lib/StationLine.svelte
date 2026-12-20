@@ -149,10 +149,19 @@
 					class:compact-first={i === compactFirst}
 				>
 					{#if i > 0}
-						<span class="tramo" class:lleno={!apagada && i <= current} style:--i={i} aria-hidden="true"></span>
+						<span
+							class="tramo"
+							class:lleno={!apagada && i <= current}
+							style:--i={i}
+							aria-hidden="true"
+						></span>
 					{/if}
 					{#if filtered}
-						<span class="estacion estacion-inactiva" aria-disabled="true" title={STATUS_LABELS[station]}>
+						<span
+							class="estacion estacion-inactiva"
+							aria-disabled="true"
+							title={STATUS_LABELS[station]}
+						>
 							<span class="anillo" aria-hidden="true"></span>
 							<span class="sr-only">{STATUS_LABELS[station]}</span>
 							<span class="nombre" aria-hidden="true">
@@ -348,11 +357,7 @@
 
 	.fuera .tramo,
 	.apartada .tramo {
-		background: repeating-linear-gradient(
-			90deg,
-			var(--tinta) 0 6px,
-			transparent 6px 10px
-		);
+		background: repeating-linear-gradient(90deg, var(--tinta) 0 6px, transparent 6px 10px);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

@@ -79,9 +79,9 @@
 	const hasChips = $derived(
 		Boolean(
 			listing.requirements.driver_license ||
-				listing.requirements.years_experience !== null ||
-				listing.requirements.english ||
-				listing.requirements.high_altitude
+			listing.requirements.years_experience !== null ||
+			listing.requirements.english ||
+			listing.requirements.high_altitude
 		)
 	);
 </script>
@@ -89,12 +89,7 @@
 <article class="card" data-status={listing.status} onfocusin={() => onFocusCard?.()}>
 	<div class="card-head">
 		<h2 class="title-wrap">
-			<button
-				type="button"
-				class="card-title"
-				bind:this={titleBtn}
-				onclick={() => onOpen(listing)}
-			>
+			<button type="button" class="card-title" bind:this={titleBtn} onclick={() => onOpen(listing)}>
 				{listing.title}
 			</button>
 		</h2>

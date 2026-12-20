@@ -59,7 +59,10 @@ describe('accionTecla', () => {
 			texto: 'Ya está en Entrevista: cámbiala desde la línea de estaciones'
 		});
 		expect(accionTecla(ctx({ key: 'v', actual })).tipo).toBe('aviso');
-		expect(accionTecla(ctx({ key: 'd', actual }))).toEqual({ tipo: 'estado', estado: 'descartada' });
+		expect(accionTecla(ctx({ key: 'd', actual }))).toEqual({
+			tipo: 'estado',
+			estado: 'descartada'
+		});
 		expect(accionTecla(ctx({ key: 'p', actual, avanzados: [] })).tipo).toBe('estado');
 	});
 });

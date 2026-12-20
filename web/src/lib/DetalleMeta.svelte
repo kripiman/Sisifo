@@ -39,8 +39,8 @@
 	const sameLocationModality = $derived(
 		Boolean(
 			locationText &&
-				modalityText &&
-				normalizarEmpresa(locationText) === normalizarEmpresa(modalityText)
+			modalityText &&
+			normalizarEmpresa(locationText) === normalizarEmpresa(modalityText)
 		)
 	);
 	const lugarModalidad = $derived.by(() => {
@@ -58,25 +58,21 @@
 				: 'Modalidad'
 	);
 	const turnoContrato = $derived.by(() => {
-		const partes = [oferta.shift?.trim(), oferta.contract_type?.trim()].filter(
-			(v): v is string => Boolean(v)
+		const partes = [oferta.shift?.trim(), oferta.contract_type?.trim()].filter((v): v is string =>
+			Boolean(v)
 		);
 		return partes.length > 0 ? partes.join(', ') : null;
 	});
 	const turnoContratoLabel = $derived(
-		oferta.shift && oferta.contract_type
-			? 'Turno y contrato'
-			: oferta.shift
-				? 'Turno'
-				: 'Contrato'
+		oferta.shift && oferta.contract_type ? 'Turno y contrato' : oferta.shift ? 'Turno' : 'Contrato'
 	);
 	const hasRequirements = $derived(
 		Boolean(
 			oferta.requirements.driver_license ||
-				oferta.requirements.years_experience !== null ||
-				oferta.requirements.english ||
-				oferta.requirements.degree_required ||
-				oferta.requirements.high_altitude
+			oferta.requirements.years_experience !== null ||
+			oferta.requirements.english ||
+			oferta.requirements.degree_required ||
+			oferta.requirements.high_altitude
 		)
 	);
 </script>
@@ -87,11 +83,7 @@
 	<dl class="anden-datos">
 		<div class="anden-dato">
 			<dt>Sueldo</dt>
-			<dd
-				class="num"
-				class:salary-value={salaryKnown}
-				class:salary-muted={!salaryKnown}
-			>
+			<dd class="num" class:salary-value={salaryKnown} class:salary-muted={!salaryKnown}>
 				{formatSalary(oferta)}
 				{#if salaryRef}
 					<span class="salary-ref">{salaryRef}</span>
@@ -143,7 +135,8 @@
 
 	{#if oferta.filtered && oferta.filter_reason}
 		<p class="risk-note">
-			<strong>Descartada por filtro:</strong> {oferta.filter_reason}
+			<strong>Descartada por filtro:</strong>
+			{oferta.filter_reason}
 		</p>
 	{/if}
 </section>

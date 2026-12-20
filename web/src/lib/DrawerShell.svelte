@@ -58,8 +58,7 @@
 		}
 
 		if (!dialog.open) {
-			returnFocusEl =
-				document.activeElement instanceof HTMLElement ? document.activeElement : null;
+			returnFocusEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 			phase = 'opening';
 			dialog.showModal();
 			sheetEl?.querySelector<HTMLElement>('[data-drawer-close]')?.focus({ preventScroll: true });

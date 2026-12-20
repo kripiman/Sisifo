@@ -154,7 +154,11 @@ export function paramsDeUrl(tab: TabId, estacion: EstacionViaje, f: FilterState)
 }
 
 /** Si una oferta en `status` sigue visible en la pestaña; mismo criterio que `buildQuery`. */
-export function estadoEnPestana(tab: TabId, estacion: EstacionViaje, status: ListingStatus): boolean {
+export function estadoEnPestana(
+	tab: TabId,
+	estacion: EstacionViaje,
+	status: ListingStatus
+): boolean {
 	if (tab === 'nuevas') return status === 'nueva';
 	if (tab === 'en-viaje') {
 		if (estacion === 'vista') return status === 'vista';

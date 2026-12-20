@@ -123,9 +123,7 @@ export class Listado {
 			this.#opciones.setError(null);
 		} catch (err: unknown) {
 			if (err instanceof DOMException && err.name === 'AbortError') return;
-			this.#opciones.setError(
-				err instanceof Error ? err.message : 'Error al cargar más ofertas'
-			);
+			this.#opciones.setError(err instanceof Error ? err.message : 'Error al cargar más ofertas');
 		} finally {
 			if (this.#controller === controller) {
 				this.cargandoMas = false;

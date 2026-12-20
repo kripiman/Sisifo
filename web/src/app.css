@@ -13,7 +13,6 @@
 	--scarlet: light-dark(var(--scarlet-light), var(--scarlet-dark));
 	--line-off: var(--border-strong);
 
-
 	--bg: var(--bg-light);
 	--surface: var(--surface-light);
 	--surface-subtle: var(--surface-subtle-light);

@@ -77,7 +77,11 @@ describe('parseTabAndEstacion', () => {
 			estacion: '',
 			rewrite: true
 		});
-		expect(parseTabAndEstacion(null, null)).toEqual({ tab: 'nuevas', estacion: '', rewrite: false });
+		expect(parseTabAndEstacion(null, null)).toEqual({
+			tab: 'nuevas',
+			estacion: '',
+			rewrite: false
+		});
 		expect(parseTabAndEstacion('otra', null).rewrite).toBe(true);
 	});
 
@@ -101,7 +105,11 @@ describe('buildQuery', () => {
 		]);
 		expect(buildQuery('en-viaje', 'entrevista', vacios).status).toBe('entrevista');
 		expect(buildQuery('en-viaje', 'oferta', vacios).estados).toEqual(['oferta', 'aceptada']);
-		expect(buildQuery('cerradas', '', vacios).estados).toEqual(['rechazada', 'cerrada', 'descartada']);
+		expect(buildQuery('cerradas', '', vacios).estados).toEqual([
+			'rechazada',
+			'cerrada',
+			'descartada'
+		]);
 		expect(buildQuery('todas', '', vacios)).toMatchObject({ filtered: false });
 		expect(buildQuery('filtradas', '', vacios)).toMatchObject({ filtered: true });
 	});

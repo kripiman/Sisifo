@@ -78,8 +78,7 @@
 				bind:value={noteText}
 				placeholder="Comentarios sobre la oferta o el proceso…"
 				oninput={onNoteInput}
-				onkeydown={handleNoteKeydown}
-			></textarea>
+				onkeydown={handleNoteKeydown}></textarea>
 			<div class="note-actions">
 				<button
 					type="button"

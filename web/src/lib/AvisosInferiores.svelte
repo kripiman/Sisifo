@@ -31,12 +31,7 @@
 				out:fade={{ duration: reduced ? 0 : 120 }}
 			>
 				<span class="live-toast-text">{runMessage}</span>
-				<button
-					type="button"
-					class="live-toast-close"
-					aria-label="Cerrar aviso"
-					onclick={oncerrar}
-				>
+				<button type="button" class="live-toast-close" aria-label="Cerrar aviso" onclick={oncerrar}>
 					<svg
 						width="14"
 						height="14"

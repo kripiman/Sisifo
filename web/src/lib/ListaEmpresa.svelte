@@ -124,7 +124,12 @@
 	{:else}
 		<div class="botones">
 			{#if actual !== 'blanca'}
-				<button type="button" class="btn-neutral" disabled={ocupado} onclick={() => poner('blanca')}>
+				<button
+					type="button"
+					class="btn-neutral"
+					disabled={ocupado}
+					onclick={() => poner('blanca')}
+				>
 					Lista blanca
 				</button>
 			{/if}

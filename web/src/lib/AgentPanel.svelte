@@ -235,9 +235,7 @@
 	>
 		<div class="popover-head">
 			<span class="popover-title">Agente</span>
-			<button type="button" class="close-btn" onclick={closePopover}>
-				Cerrar
-			</button>
+			<button type="button" class="close-btn" onclick={closePopover}> Cerrar </button>
 		</div>
 
 		<div class="agent-controls">
@@ -274,13 +272,7 @@
 				</label>
 			</fieldset>
 
-			<button
-				type="button"
-				class="run-btn"
-				aria-busy={busy}
-				disabled={busy}
-				onclick={handleBuscar}
-			>
+			<button type="button" class="run-btn" aria-busy={busy} disabled={busy} onclick={handleBuscar}>
 				Buscar con agente
 			</button>
 		</div>
@@ -330,7 +322,8 @@
 						<span class="status-dot dot-ok" aria-hidden="true"></span>
 						{#if trabajo.nuevas !== null}
 							<span class="badge-ok num">
-								{trabajo.nuevas} {trabajo.nuevas === 1 ? 'nueva' : 'nuevas'}
+								{trabajo.nuevas}
+								{trabajo.nuevas === 1 ? 'nueva' : 'nuevas'}
 							</span>
 						{/if}
 						{#if trabajo.resumen}
@@ -338,7 +331,6 @@
 						{/if}
 					</div>
 				{/if}
-
 			{/if}
 		</div>
 	</section>
@@ -420,7 +412,10 @@
 			margin: 0;
 			inset-block-start: calc(anchor(end) + 0.5rem);
 			inset-inline-end: anchor(end);
-			position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+			position-try-fallbacks:
+				flip-block,
+				flip-inline,
+				flip-block flip-inline;
 		}
 	}
 

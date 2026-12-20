@@ -42,7 +42,12 @@ export function hasSalary(listing: Pick<Listing, 'salary_min' | 'salary_max'>): 
 export function formatSalary(
 	listing: Pick<Listing, 'salary_min' | 'salary_max' | 'salary_currency' | 'salary_kind'>
 ): string {
-	const { salary_min: min, salary_max: max, salary_currency: currency, salary_kind: kind } = listing;
+	const {
+		salary_min: min,
+		salary_max: max,
+		salary_currency: currency,
+		salary_kind: kind
+	} = listing;
 	if (min === null && max === null) return 'Sueldo no informado';
 
 	const isClp = !currency || currency.toUpperCase() === 'CLP';
@@ -60,8 +65,7 @@ export function formatSalary(
 		amount = `Hasta ${prefix}${intFormatter.format(max!)}`;
 	}
 
-	const kindLabel =
-		kind === 'liquido' ? 'líquido' : kind === 'bruto' ? 'bruto' : '';
+	const kindLabel = kind === 'liquido' ? 'líquido' : kind === 'bruto' ? 'bruto' : '';
 
 	return kindLabel ? `${amount} ${kindLabel}` : amount;
 }
@@ -75,7 +79,10 @@ export function formatSalaryRefClp(
 	return `≈ $${intFormatter.format(listing.salary_ref_clp)} CLP`;
 }
 
-export function formatRelativeDate(iso: string | null | undefined, emptyLabel = 'Sin fecha'): string {
+export function formatRelativeDate(
+	iso: string | null | undefined,
+	emptyLabel = 'Sin fecha'
+): string {
 	if (!iso) return emptyLabel;
 	const ms = Date.parse(iso);
 	if (Number.isNaN(ms)) return emptyLabel;
@@ -86,7 +93,8 @@ export function formatRelativeDate(iso: string | null | undefined, emptyLabel = 
 	if (abs < 3600) return relativeFormatter.format(Math.round(diffSec / 60), 'minute');
 	if (abs < 86400) return relativeFormatter.format(Math.round(diffSec / 3600), 'hour');
 	if (abs < 86400 * 30) return relativeFormatter.format(Math.round(diffSec / 86400), 'day');
-	if (abs < 86400 * 365) return relativeFormatter.format(Math.round(diffSec / (86400 * 30)), 'month');
+	if (abs < 86400 * 365)
+		return relativeFormatter.format(Math.round(diffSec / (86400 * 30)), 'month');
 	return relativeFormatter.format(Math.round(diffSec / (86400 * 365)), 'year');
 }
 
@@ -166,11 +174,7 @@ const PRESENTATION_LABELS: Record<string, string> = {
 };
 
 function formatAtsHost(host: string): string | null {
-	const parts = host
-		.trim()
-		.toLowerCase()
-		.split('.')
-		.filter(Boolean);
+	const parts = host.trim().toLowerCase().split('.').filter(Boolean);
 	const sub = parts[0] === 'www' ? parts[1] : parts[0];
 	if (!sub) return null;
 

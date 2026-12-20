@@ -1,13 +1,7 @@
 import type { MultiAnimation, SsgoiConfig } from '@ssgoi/svelte';
 import { axis, fade, spring } from '@ssgoi/svelte/view-transitions';
 
-export const TRUNK_ROUTES = [
-	'/nuevas',
-	'/en-viaje',
-	'/cerradas',
-	'/todas',
-	'/filtradas'
-] as const;
+export const TRUNK_ROUTES = ['/nuevas', '/en-viaje', '/cerradas', '/todas', '/filtradas'] as const;
 
 // Críticamente amortiguado (~190ms) para mantener el cambio de vista en escritorio <=220ms.
 const DESKTOP_FADE_SPRING = spring({

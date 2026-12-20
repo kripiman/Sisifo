@@ -67,11 +67,7 @@
 	const bitacoraPorDefecto = $derived(ESTADOS_BITACORA_ABIERTA.includes(status));
 	const tieneRegistroBitacora = $derived(
 		Boolean(
-			savedNote ||
-				oferta?.cv_version ||
-				oferta?.contacto ||
-				oferta?.entrevista_at ||
-				oferta?.carta
+			savedNote || oferta?.cv_version || oferta?.contacto || oferta?.entrevista_at || oferta?.carta
 		)
 	);
 	let empresaListable = $state(false);
@@ -197,123 +193,13 @@
 	onclose={onClose}
 >
 	{#snippet children(requestClose)}
-			<header class="sheet-header">
-				{#if !isMobile.current}
-					<div class="header-top">
-						<button
-							type="button"
-							class="close-btn"
-							data-drawer-close
-							onclick={requestClose}
-						>
-							<svg
-								width="18"
-								height="18"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.5"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								aria-hidden="true"
-							>
-								<path d="M18 6 6 18" />
-								<path d="m6 6 12 12" />
-							</svg>
-							<span class="sr-only">Cerrar</span>
-						</button>
-						{#if oferta}
-							<a
-								class="ext-btn"
-								href={oferta.url}
-								target="_blank"
-								rel="noopener noreferrer"
-								onclick={(e) => abrirExterno(e, oferta.url)}
-							>
-								<span>Ver aviso</span>
-								<svg
-									width="15"
-									height="15"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="1.5"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									aria-hidden="true"
-								>
-									<path d="M15 3h6v6" />
-									<path d="M10 14 21 3" />
-									<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-								</svg>
-							</a>
-						{/if}
-					</div>
-				{/if}
-				{#if oferta}
-					<h2 id="drawer-title" class="sheet-title">{oferta.title}</h2>
-					{#if oferta.company}
-						<p class="sheet-sub">{oferta.company}</p>
-					{/if}
-				{/if}
-			</header>
-
-			<div class="sheet-body">
-				{#if errorMsg}
-					<div class="drawer-error" role="alert">{errorMsg}</div>
-				{/if}
-
-				{#if oferta}
-					<DetalleMeta
-						{oferta}
-						{postulacionesEmpresa}
-						{otherSources}
-						{loading}
-						{onOpenOther}
-					>
-						{#snippet estaciones()}
-								<StationLine
-									{status}
-									busy={savingStatus || savingNote}
-									size="lg"
-									terminales={['descartada', 'rechazada', 'cerrada']}
-									onChange={(next) => void persist(next)}
-								/>
-						{/snippet}
-					</DetalleMeta>
-
-					<Bitacora
-						{oferta}
-						bind:open={bitacoraOpen}
-						bind:noteText
-						tieneRegistro={tieneRegistroBitacora}
-						{noteDirty}
-						{savingNote}
-						{savingStatus}
-						{noteFeedback}
-						{noteError}
-						onNoteInput={handleNoteInput}
-						onSaveNote={() => void persistNote()}
-						onPostulacionSaved={handlePostulacionSaved}
-					/>
-
-					<DetalleFooter {oferta} {empresaListable} {onEmpresaChanged} />
-				{:else if loading}
-					<p class="muted">Cargando oferta...</p>
-				{/if}
-			</div>
-
-			{#if isMobile.current}
-				<div class="sheet-mobile-bar">
-					<button
-						type="button"
-						class="mobile-close-btn"
-						data-drawer-close
-						onclick={requestClose}
-					>
+		<header class="sheet-header">
+			{#if !isMobile.current}
+				<div class="header-top">
+					<button type="button" class="close-btn" data-drawer-close onclick={requestClose}>
 						<svg
-							width="16"
-							height="16"
+							width="18"
+							height="18"
 							viewBox="0 0 24 24"
 							fill="none"
 							stroke="currentColor"
@@ -325,7 +211,7 @@
 							<path d="M18 6 6 18" />
 							<path d="m6 6 12 12" />
 						</svg>
-						<span>Cerrar</span>
+						<span class="sr-only">Cerrar</span>
 					</button>
 					{#if oferta}
 						<a
@@ -355,6 +241,100 @@
 					{/if}
 				</div>
 			{/if}
+			{#if oferta}
+				<h2 id="drawer-title" class="sheet-title">{oferta.title}</h2>
+				{#if oferta.company}
+					<p class="sheet-sub">{oferta.company}</p>
+				{/if}
+			{/if}
+		</header>
+
+		<div class="sheet-body">
+			{#if errorMsg}
+				<div class="drawer-error" role="alert">{errorMsg}</div>
+			{/if}
+
+			{#if oferta}
+				<DetalleMeta {oferta} {postulacionesEmpresa} {otherSources} {loading} {onOpenOther}>
+					{#snippet estaciones()}
+						<StationLine
+							{status}
+							busy={savingStatus || savingNote}
+							size="lg"
+							terminales={['descartada', 'rechazada', 'cerrada']}
+							onChange={(next) => void persist(next)}
+						/>
+					{/snippet}
+				</DetalleMeta>
+
+				<Bitacora
+					{oferta}
+					bind:open={bitacoraOpen}
+					bind:noteText
+					tieneRegistro={tieneRegistroBitacora}
+					{noteDirty}
+					{savingNote}
+					{savingStatus}
+					{noteFeedback}
+					{noteError}
+					onNoteInput={handleNoteInput}
+					onSaveNote={() => void persistNote()}
+					onPostulacionSaved={handlePostulacionSaved}
+				/>
+
+				<DetalleFooter {oferta} {empresaListable} {onEmpresaChanged} />
+			{:else if loading}
+				<p class="muted">Cargando oferta...</p>
+			{/if}
+		</div>
+
+		{#if isMobile.current}
+			<div class="sheet-mobile-bar">
+				<button type="button" class="mobile-close-btn" data-drawer-close onclick={requestClose}>
+					<svg
+						width="16"
+						height="16"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M18 6 6 18" />
+						<path d="m6 6 12 12" />
+					</svg>
+					<span>Cerrar</span>
+				</button>
+				{#if oferta}
+					<a
+						class="ext-btn"
+						href={oferta.url}
+						target="_blank"
+						rel="noopener noreferrer"
+						onclick={(e) => abrirExterno(e, oferta.url)}
+					>
+						<span>Ver aviso</span>
+						<svg
+							width="15"
+							height="15"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.5"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="M15 3h6v6" />
+							<path d="M10 14 21 3" />
+							<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+						</svg>
+					</a>
+				{/if}
+			</div>
+		{/if}
 	{/snippet}
 </DrawerShell>
 

@@ -11,13 +11,7 @@
 		onClear: () => void;
 	}
 
-	let {
-		filters,
-		sources,
-		focusSearchTick = 0,
-		onChange,
-		onClear
-	}: Props = $props();
+	let { filters, sources, focusSearchTick = 0, onChange, onClear }: Props = $props();
 
 	const MODALIDADES: readonly { value: string; label: string }[] = [
 		{ value: '', label: 'Todas' },

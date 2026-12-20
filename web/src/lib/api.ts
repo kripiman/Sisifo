@@ -221,7 +221,8 @@ export function fetchListings(query: ListingQuery, signal?: AbortSignal): Promis
 	if (query.location?.trim()) params.set('location', query.location.trim());
 	if (query.modality) params.set('modality', query.modality);
 	if (query.with_salary) params.set('with_salary', 'true');
-	if (query.min_salary_clp !== undefined) params.set('min_salary_clp', String(query.min_salary_clp));
+	if (query.min_salary_clp !== undefined)
+		params.set('min_salary_clp', String(query.min_salary_clp));
 	if (query.since) params.set('since', query.since);
 	if (query.sort) params.set('sort', query.sort);
 	if (query.limit !== undefined) params.set('limit', String(query.limit));
