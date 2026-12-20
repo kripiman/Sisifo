@@ -6,6 +6,13 @@
 
 Agregador local de ofertas de soporte TI y mesa de ayuda en Chile. Consulta diez fuentes (portales, APIs públicas y páginas de empleo de empresas), filtra según tu perfil y guarda todo en una sola base SQLite. Las descartadas no se borran: quedan visibles con el motivo.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/lista-oscuro.png">
+  <img alt="Lista de ofertas nuevas con filtros a la izquierda y la línea de estados de cada oferta" src="docs/capturas/lista-claro.png">
+</picture>
+
+<sub>Captura con datos de demostración.</sub>
+
 ## Qué hace
 
 - **Busca** en Get on Board, ChileTrabajos, Computrabajo, Trabajando.cl, Empleos Públicos, Laborum, BNE, el portal de egresados UCN y páginas de empleo de empresas, propias o en Teamtailor, Workday y HiringRoom. LinkedIn e Indeed, mediante agentes IA (`claude` o `agy`).
