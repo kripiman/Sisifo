@@ -28,14 +28,20 @@
 			entrevista !== savedEntrevista
 	);
 
-	// Solo al cambiar de oferta: guardar actualiza `oferta` y no debe pisar el estado "Guardado".
+	let fichaId: number | null = null;
+
+	// Otra oferta: reinicia todo. Misma oferta (llega el detalle completo o se acaba de guardar):
+	// copia los datos solo si no hay cambios sin guardar y no toca el aviso "Guardado".
 	$effect(() => {
-		void oferta.id;
+		const nextCv = oferta.cv_version ?? '';
+		const nextCarta = oferta.carta;
+		const nextContacto = oferta.contacto ?? '';
+		const nextEntrevista = isoALocalInput(oferta.entrevista_at);
+		const id = oferta.id;
 		untrack(() => {
-			const nextCv = oferta.cv_version ?? '';
-			const nextCarta = oferta.carta;
-			const nextContacto = oferta.contacto ?? '';
-			const nextEntrevista = isoALocalInput(oferta.entrevista_at);
+			const otraOferta = id !== fichaId;
+			if (!otraOferta && dirty) return;
+			fichaId = id;
 			cv = nextCv;
 			carta = nextCarta;
 			contacto = nextContacto;

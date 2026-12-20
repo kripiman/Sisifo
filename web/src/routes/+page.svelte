@@ -220,24 +220,31 @@
 		}
 	}
 
+	let statsGeneracion = 0;
+
 	async function loadMeta(): Promise<void> {
+		const generacion = ++statsGeneracion;
 		try {
 			const [s, src, pend] = await Promise.all([
 				fetchStats(),
 				fetchSources(),
 				fetchPendientes()
 			]);
-			stats = s;
 			sources = src;
+			if (generacion !== statsGeneracion) return;
+			stats = s;
 			pendientes = pend;
 		} catch (err: unknown) {
 			errorMessage = err instanceof Error ? err.message : 'Error al cargar estadísticas';
 		}
 	}
 
+	// Solo la última llamada escribe: una respuesta lenta no pisa una más nueva.
 	function refreshStats(): void {
+		const generacion = ++statsGeneracion;
 		void Promise.all([fetchStats(), fetchPendientes()])
 			.then(([s, pend]) => {
+				if (generacion !== statsGeneracion) return;
 				stats = s;
 				pendientes = pend;
 			})

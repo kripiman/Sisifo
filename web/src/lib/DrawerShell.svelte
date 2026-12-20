@@ -158,6 +158,7 @@
 		}
 
 		return () => {
+			if (closeTimer) clearTimeout(closeTimer);
 			observer.disconnect();
 			dialog.removeEventListener('click', onDialogClick);
 			dialog.removeEventListener('cancel', onCancel);
