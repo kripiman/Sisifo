@@ -112,6 +112,43 @@ Resuelto antes de esta fase: F52 / 2026-12-18 #5 (`marcar_estado` valida la nota
 - 2026-12-18 #2: `modalidad_agente` en `agents/salida.rs`. Sobre la base en uso, 5 de 143 avisos de agente cambian de modalidad y ninguno cambia de veredicto; `refiltrar` no recalcula la modalidad, así que la regla rige para avisos nuevos.
 - `crates/radar/src/mcp.rs`: los tests pasan a `mcp/tests.rs`.
 
+#### Verificación con `eng-refactor`
+
+Se corrió al cerrar, sobre worktrees en `8bb20db` (base) y `035cdc1` (último commit de refactor), para no mezclar el refactor con el arreglo #2 ni con la documentación.
+
+- `eng-metrics diff` con alcance fijo, los tres en PASS:
+  - Refactor del frontend (`8bb20db..035cdc1`, `--scope web/src web/package.json web/package-lock.json web/vite.config.ts`): 18 archivos, ninguno fuera del alcance.
+  - Arreglo #2 (`035cdc1..604e9f4`, modo `feature`): un archivo, `agents/salida.rs`.
+  - Traslado de tests de MCP y documentación (`604e9f4..7459d05`, `--scope crates/radar/src/mcp.rs crates/radar/src/mcp docs AGENTS.md CLAUDE.md`). `mcp/tests.rs` es el bloque original, solo sin la sangría.
+- Las 29 líneas de validación "eliminadas" del frontend se revisaron una por una:
+  - 22 están igual en otro archivo.
+  - 6 tienen un equivalente: la constante `CLAVE` en `theme.ts`, `drawerAbierto` en `shortcuts.ts`, la prop `cargando` en `ListToolbar`, `estadoEnPestana` y el cierre por `clave === null` en `DrawerShell`.
+  - 1 se quitó a propósito (ver desvíos).
+- Largo, complejidad y acoplamiento (`eng-metrics audit`, base → HEAD):
+
+| Archivo | Líneas de código | CCN total | Peor función | Fan-out |
+|---|---|---|---|---|
+| `+page.svelte` | 1415 → 844 | 380 → 200 | 49 → 18 | 17 → 20 |
+| `DetailDrawer.svelte` | 804 → 469 | 179 → 77 | 74 → 26 | 9 → 9 |
+| `mcp.rs` | 452 → 454 | 66 → 48 | 8 → 8 | 5 → 5 |
+
+  - El fan-out de `+page.svelte` sube porque importa los componentes nuevos en vez de contener su código.
+  - El fan-in de `api.ts` (11 → 19) y de `format.ts` (9 → 18) sube por los componentes y los tests nuevos.
+  - `mcp.rs` no baja en código de producción: el conteo ya excluía los tests, que es lo único que se movió. Las dos líneas de más son `#[cfg(test)] mod tests;`.
+- Dependientes (`graphify-out/graph.json`, aristas entrantes por archivo cambiado): fuera del alcance solo están `agents.rs → salida.rs` y `main.rs → mcp.rs` (`RadarMcp`). Ninguno cambió de contrato: `a_listing` conserva su firma, `modalidad_agente` es privada y `RadarMcp` no cambió.
+  - El grafo no resuelve los imports `#lib/...`. Por grep, los componentes nuevos solo los importan `+page.svelte` (`Topbar`, `TabsBar`, `AvisosInferiores`, `EstacionFilter`, `ListToolbar`) y `DetailDrawer.svelte` (`DrawerShell`, `DetalleMeta`).
+- Siguen sobre el límite de 400: `+page.svelte` (844), `DetailDrawer.svelte` (469) y `mcp.rs` (454). Para bajarlos habría que sacar la máquina de deshacer y la carga de listas de la página, y separar las herramientas de MCP en módulos. Queda como deuda; hoy no traba cambios.
+
+#### Desvíos respecto del plan
+
+- Alcance ampliado: `EstacionFilter`, `ListToolbar` y los conteos (`estadoEnPestana`, `conteoPestana`, `conteoEstacion` en `urlState.ts`) no estaban en el plan. Se agregaron para que la página bajara de 1300 líneas; un test comprueba que `estadoEnPestana` coincide con `buildQuery`.
+- `UndoToast` del plan se llama `AvisosInferiores`: la región tiene dos avisos, el de la corrida y el de deshacer.
+- Dos cambios mínimos dentro de commits de refactor, sin efecto observable:
+  - Los botones de cerrar del drawer llevan `data-drawer-close`; `DrawerShell` lo usa para dar el foco al abrir, en lugar de `bind:this` desde el padre.
+  - `DetalleMeta` no repite el chequeo `oferta ?`: se dibuja solo dentro de `{#if oferta}` y la prop no admite `null`.
+- #2: el plan buscaba la señal solo en la descripción. Los datos mostraron que el agente escribe "Remoto" o "Santiago (remoto)" en la ciudad, así que también se lee el lugar.
+- `refiltrar` no recalcula la modalidad, así que la comparación prevista con `refiltrar` sobre una copia no podía mostrar el efecto de #2. En su lugar se aplicó la regla nueva a una copia de la base en uso y luego se corrió `refiltrar`.
+
 ### Pendiente
 
 - Probar la app de escritorio y el APK con la CSP nueva (Fase 2).
