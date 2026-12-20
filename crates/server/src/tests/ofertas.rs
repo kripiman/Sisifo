@@ -1,0 +1,266 @@
+use super::*;
+
+#[tokio::test]
+async fn sueldo_minimo_invalido_devuelve_400() {
+    for uri in [
+        "/api/listings?min_salary_clp=-1",
+        "/api/listings?min_salary_clp=abc",
+    ] {
+        let (st, _) = enviar(
+            Request::builder()
+                .method("GET")
+                .uri(uri)
+                .header(header::HOST, "127.0.0.1:8787")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::BAD_REQUEST, "{uri}");
+    }
+}
+
+#[tokio::test]
+async fn estado_rechaza_campo_desconocido() {
+    let (st, body) = post_json("/api/listings/1/estado", r#"{"estado":"vista","nota":"x"}"#).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    assert!(body["error"].as_str().unwrap().starts_with("json invalido"));
+}
+
+#[tokio::test]
+async fn estado_invalido_devuelve_400() {
+    let (st, body) = post_json("/api/listings/1/estado", r#"{"estado":"otro"}"#).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    assert_eq!(body["error"], "estado invalido: otro");
+}
+
+#[tokio::test]
+async fn nota_en_oferta_inexistente_devuelve_404() {
+    let (st, body) = post_json("/api/listings/1/nota", r#"{"nota":"hola"}"#).await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
+    assert_eq!(body["error"], "oferta no encontrada");
+}
+
+#[tokio::test]
+async fn estado_en_oferta_inexistente_devuelve_404() {
+    let (st, body) = post_json("/api/listings/1/estado", r#"{"estado":"vista"}"#).await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
+    assert_eq!(body["error"], "oferta no encontrada");
+}
+
+#[tokio::test]
+async fn nota_rechaza_campo_desconocido() {
+    let (st, _) = post_json("/api/listings/1/nota", r#"{"nota":"x","estado":"vista"}"#).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn postulacion_ok_devuelve_204_y_persiste() {
+    let api = Api::nueva("post_ok");
+    let id = api.oferta("1", "Acme", "Soporte TI");
+    let cuerpo = r#"{"cv_version":" v3 ","carta":true,"contacto":"ana@acme.cl","entrevista_at":"2026-12-10T15:30"}"#;
+    let (st, body) = api
+        .pedir(
+            "POST",
+            &format!("/api/listings/{id}/postulacion"),
+            Some(cuerpo),
+        )
+        .await;
+    assert_eq!(st, StatusCode::NO_CONTENT);
+    assert!(body.is_null());
+
+    let l = api.db().get_listing(id).unwrap().unwrap();
+    assert_eq!(l.cv_version.as_deref(), Some("v3"));
+    assert!(l.carta);
+    assert_eq!(l.contacto.as_deref(), Some("ana@acme.cl"));
+    let fecha = chrono::DateTime::parse_from_rfc3339(l.entrevista_at.as_deref().unwrap()).unwrap();
+    assert_eq!(fecha.naive_local().to_string(), "2026-12-10 15:30:00");
+
+    let (st, detalle) = api.pedir("GET", &format!("/api/listings/{id}"), None).await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(detalle["oferta"]["cv_version"], "v3");
+    assert_eq!(detalle["oferta"]["carta"], true);
+
+    let vacio = r#"{"cv_version":null,"carta":false,"contacto":"  ","entrevista_at":null}"#;
+    let (st, _) = api
+        .pedir(
+            "POST",
+            &format!("/api/listings/{id}/postulacion"),
+            Some(vacio),
+        )
+        .await;
+    assert_eq!(st, StatusCode::NO_CONTENT);
+    let l = api.db().get_listing(id).unwrap().unwrap();
+    assert_eq!(
+        (l.cv_version, l.carta, l.contacto, l.entrevista_at),
+        (None, false, None, None)
+    );
+}
+
+#[tokio::test]
+async fn detalle_indica_si_la_empresa_es_listable() {
+    let api = Api::nueva("listable");
+    for (job, empresa, listable) in [
+        ("1", "Acme", true),
+        ("2", "Importante empresa del sector retail", false),
+    ] {
+        let id = api.oferta(job, empresa, "Soporte TI");
+        let (st, detalle) = api.pedir("GET", &format!("/api/listings/{id}"), None).await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!(detalle["empresa_listable"], listable, "{empresa}");
+    }
+}
+
+#[tokio::test]
+async fn postulacion_rechaza_entradas_invalidas() {
+    let api = Api::nueva("post_400");
+    let id = api.oferta("1", "Acme", "Soporte TI");
+    let uri = format!("/api/listings/{id}/postulacion");
+
+    let (st, body) = api
+        .pedir(
+            "POST",
+            &uri,
+            Some(r#"{"cv_version":null,"carta":false,"contacto":null,"entrevista_at":"manana"}"#),
+        )
+        .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    assert!(
+        body["error"]
+            .as_str()
+            .unwrap()
+            .starts_with("entrevista_at invalida")
+    );
+
+    let largo = format!(
+        r#"{{"cv_version":"{}","carta":false,"contacto":null,"entrevista_at":null}}"#,
+        "a".repeat(201)
+    );
+    let (st, body) = api.pedir("POST", &uri, Some(&largo)).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    assert!(
+        body["error"]
+            .as_str()
+            .unwrap()
+            .starts_with("cv_version demasiado largo")
+    );
+
+    let (st, body) = api
+        .pedir("POST", &uri, Some(r#"{"cv_version":null,"carta":false,"contacto":null,"entrevista_at":null,"extra":1}"#))
+        .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    assert!(body["error"].as_str().unwrap().starts_with("json invalido"));
+
+    let (st, _) = api
+        .pedir("POST", &uri, Some(r#"{"cv_version":null}"#))
+        .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn postulacion_en_oferta_inexistente_devuelve_404() {
+    let api = Api::nueva("post_404");
+    let (st, body) = api
+        .pedir(
+            "POST",
+            "/api/listings/99/postulacion",
+            Some(r#"{"cv_version":null,"carta":false,"contacto":null,"entrevista_at":null}"#),
+        )
+        .await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
+    assert_eq!(body["error"], "oferta no encontrada");
+}
+
+#[tokio::test]
+async fn detalle_y_listado_marcan_postulaciones_de_la_empresa() {
+    let api = Api::nueva("misma_empresa");
+    let a = api.oferta("1", "Acme", "Soporte TI");
+    let b = api.oferta("2", "ACME", "Soporte N2");
+    api.db().set_status(a, "postulada").unwrap();
+
+    let (_, detalle) = api.pedir("GET", &format!("/api/listings/{b}"), None).await;
+    assert_eq!(detalle["oferta"]["postulaste_empresa"], true);
+    let previas = detalle["postulaciones_empresa"].as_array().unwrap();
+    assert_eq!(previas.len(), 1);
+    assert_eq!(previas[0]["id"], a);
+    assert_eq!(previas[0]["title"], "Soporte TI");
+    assert_eq!(previas[0]["source"], "bne");
+    assert_eq!(previas[0]["status"], "postulada");
+    assert!(previas[0]["applied_at"].is_string());
+
+    let (_, detalle) = api.pedir("GET", &format!("/api/listings/{a}"), None).await;
+    assert_eq!(detalle["oferta"]["postulaste_empresa"], false);
+    assert_eq!(
+        detalle["postulaciones_empresa"].as_array().unwrap().len(),
+        0
+    );
+
+    let (_, lista) = api.pedir("GET", "/api/listings", None).await;
+    let marca = |id: i64| {
+        lista
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|l| l["id"] == id)
+            .unwrap()["postulaste_empresa"]
+            .clone()
+    };
+    assert_eq!((marca(a), marca(b)), (false.into(), true.into()));
+}
+
+#[tokio::test]
+async fn rescatar_responde_204_409_y_404() {
+    let api = Api::nueva("rescatar");
+    let id = api.oferta("1", "Acme", "Soporte TI");
+    let (st, _) = api
+        .pedir("POST", &format!("/api/listings/{id}/rescatar"), None)
+        .await;
+    assert_eq!(st, StatusCode::CONFLICT);
+
+    let mut l = api.db().get_listing(id).unwrap().unwrap();
+    l.filtered = true;
+    l.filter_reason = Some("sin palabras clave".to_string());
+    api.db().upsert_listing(&l).unwrap();
+    for _ in 0..2 {
+        let (st, _) = api
+            .pedir("POST", &format!("/api/listings/{id}/rescatar"), None)
+            .await;
+        assert_eq!(st, StatusCode::NO_CONTENT);
+    }
+    let l = api.db().get_listing(id).unwrap().unwrap();
+    assert!(l.rescatada && !l.filtered);
+
+    let (st, _) = api.pedir("POST", "/api/listings/9999/rescatar", None).await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn listings_filtra_por_estados_y_valida() {
+    let api = Api::nueva("estados");
+    let a = api.oferta("1", "Acme", "Soporte TI");
+    api.oferta("2", "Beta", "Mesa de ayuda");
+    api.db().set_status(a, "rechazada").unwrap();
+
+    let (st, body) = api
+        .pedir("GET", "/api/listings?estados=rechazada,oferta", None)
+        .await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(body.as_array().unwrap().len(), 1);
+    assert_eq!(body[0]["id"].as_i64(), Some(a));
+
+    for uri in [
+        "/api/listings?estados=rechazada,foo",
+        "/api/listings?status=nueva&estados=vista",
+    ] {
+        let (st, _) = api.pedir("GET", uri, None).await;
+        assert_eq!(st, StatusCode::BAD_REQUEST, "{uri}");
+    }
+
+    for uri in [
+        "/api/listings?status=nueva&estados=",
+        "/api/listings?status=nueva&estados=%20,%20",
+    ] {
+        let (st, body) = api.pedir("GET", uri, None).await;
+        assert_eq!(st, StatusCode::OK, "{uri}");
+        assert_eq!(body.as_array().unwrap().len(), 1, "{uri}");
+    }
+}
