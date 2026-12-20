@@ -3,6 +3,10 @@ name = "radar-server"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+description = "API HTTP de radar-empleo (axum) con la SPA embebida"
 
 [dependencies]
 anyhow.workspace = true

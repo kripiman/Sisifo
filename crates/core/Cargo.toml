@@ -3,6 +3,10 @@ name = "radar-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+description = "Núcleo de radar-empleo: fuentes, filtro, puntaje y base SQLite"
 
 [dependencies]
 anyhow.workspace = true

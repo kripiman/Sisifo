@@ -1,6 +1,8 @@
 {
-	"name": "web",
-	"version": "0.0.1",
+	"name": "radar-empleo-web",
+	"version": "0.1.0",
+	"description": "Interfaz web de radar-empleo (SvelteKit)",
+	"license": "MIT",
 	"private": true,
 	"type": "module",
 	"imports": {
@@ -41,5 +43,8 @@
 		"@ssgoi/svelte": "^8.0.0",
 		"@tauri-apps/api": "^2.13.0",
 		"@tauri-apps/plugin-opener": "^2.7.3"
+	},
+	"engines": {
+		"node": ">=20"
 	}
 }

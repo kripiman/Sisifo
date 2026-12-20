@@ -5,7 +5,11 @@ resolver = "3"
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+# Mínimo que piden las dependencias (Tauri y wry); el código usa let chains (1.88).
+rust-version = "1.92"
 license = "MIT"
+authors = ["gabrielpinones"]
+publish = false
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
