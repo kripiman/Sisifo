@@ -77,167 +77,215 @@ async fn main() -> ExitCode {
 
 async fn run() -> Result<ExitCode> {
     let cli = Cli::parse();
+    let cfg = Config::from_env()?;
     match cli.command {
         Command::Run {
             profile,
-            notify: send_notify,
+            notify,
             origin,
-        } => {
-            let cfg = Config::from_env()?;
-            let _bloqueo = bloqueo::tomar(&cfg.db_path)?;
-            let db = Db::open(&cfg.db_path)?;
+        } => cmd_run(&cfg, profile.as_deref(), notify, origin).await,
+        Command::NotifyTest => cmd_notify_test(&cfg).await,
+        Command::Mcp => cmd_mcp(cfg).await,
+        Command::Serve => cmd_serve(cfg).await,
+        Command::Refiltrar => cmd_refiltrar(&cfg),
+        Command::Respaldar => cmd_respaldar(&cfg),
+        Command::Exportar { ruta } => cmd_exportar(&cfg, &ruta),
+        Command::Recordar => cmd_recordar(&cfg).await,
+        Command::Canonicalizar => cmd_canonicalizar(&cfg).await,
+    }
+}
 
-            let query = cfg.query_de_perfil(profile.as_deref())?;
+async fn cmd_run(
+    cfg: &Config,
+    profile: Option<&str>,
+    send_notify: bool,
+    origin: Origen,
+) -> Result<ExitCode> {
+    let _bloqueo = bloqueo::tomar(&cfg.db_path)?;
+    let db = Db::open(&cfg.db_path)?;
 
-            let summary = pipeline::run(
-                &cfg,
-                &db,
-                origin.como_str(),
-                &query,
-                &cfg.ubicaciones_filtro(),
-            )
-            .await?;
+    let query = cfg.query_de_perfil(profile)?;
 
-            for (source, items, new_items, err) in &summary.per_source {
-                match err {
-                    Some(msg) => println!("{source}: error: {msg}"),
-                    None => println!("{source}: {items} ofertas, {new_items} nuevas"),
-                }
-            }
-            println!(
-                "{} nuevas que pasan el filtro",
-                summary.new_unfiltered.len()
-            );
+    let summary = pipeline::run(
+        cfg,
+        &db,
+        origin.como_str(),
+        &query,
+        &cfg.ubicaciones_filtro(),
+    )
+    .await?;
 
-            if send_notify {
-                for err in notify::notify(&cfg, &summary.new_unfiltered).await {
-                    eprintln!("aviso: {err}");
-                }
-                let alertas = db.alertas_fuentes(&cfg.sources, cfg.fuente_alerta_corridas)?;
-                for err in notify::avisar_fuentes(&cfg, &alertas).await {
-                    eprintln!("aviso: {err}");
-                }
-            }
+    for (source, items, new_items, err) in &summary.per_source {
+        match err {
+            Some(msg) => println!("{source}: error: {msg}"),
+            None => println!("{source}: {items} ofertas, {new_items} nuevas"),
+        }
+    }
+    println!(
+        "{} nuevas que pasan el filtro",
+        summary.new_unfiltered.len()
+    );
 
-            let all_failed = !summary.per_source.is_empty()
-                && summary.per_source.iter().all(|(_, _, _, err)| err.is_some());
-            if all_failed {
-                Ok(ExitCode::FAILURE)
-            } else {
-                Ok(ExitCode::SUCCESS)
-            }
+    if send_notify {
+        for err in notify::notify(cfg, &summary.new_unfiltered).await {
+            eprintln!("aviso: {err}");
         }
-        Command::NotifyTest => {
-            let cfg = Config::from_env()?;
-            let fake = Listing {
-                title: "Prueba de radar-empleo".to_string(),
-                company: Some("radar".to_string()),
-                url: "https://github.com".to_string(),
-                ..Listing::default()
-            };
-            let errors = notify::notify(&cfg, &[fake]).await;
-            if errors.is_empty() {
-                println!("ok");
-                Ok(ExitCode::SUCCESS)
-            } else {
-                for err in errors {
-                    eprintln!("{err}");
-                }
-                Ok(ExitCode::FAILURE)
-            }
+        let alertas = db.alertas_fuentes(&cfg.sources, cfg.fuente_alerta_corridas)?;
+        for err in notify::avisar_fuentes(cfg, &alertas).await {
+            eprintln!("aviso: {err}");
         }
-        Command::Mcp => {
-            let cfg = Config::from_env()?;
-            let svc = RadarMcp { cfg }.serve(stdio()).await?;
-            svc.waiting().await?;
-            Ok(ExitCode::SUCCESS)
-        }
-        Command::Serve => {
-            let cfg = Config::from_env()?;
-            radar_server::run(cfg).await?;
-            Ok(ExitCode::SUCCESS)
-        }
-        Command::Refiltrar => {
-            let cfg = Config::from_env()?;
-            let _bloqueo = bloqueo::tomar(&cfg.db_path)?;
-            let db = Db::open(&cfg.db_path)?;
-            let n = pipeline::refiltrar(&cfg, &db, &cfg.ubicaciones_filtro())?;
-            println!("{n} ofertas actualizadas");
-            Ok(ExitCode::SUCCESS)
-        }
-        Command::Respaldar => {
-            let cfg = Config::from_env()?;
-            let (ruta, creado) = respaldar(&cfg.db_path, cfg.respaldos_max)?;
-            if creado {
-                println!("respaldo creado: {}", ruta.display());
-            } else {
-                println!("respaldo de hoy ya existe: {}", ruta.display());
-            }
-            Ok(ExitCode::SUCCESS)
-        }
-        Command::Exportar { ruta } => {
-            let cfg = Config::from_env()?;
-            let db = Db::open(&cfg.db_path)?;
-            if ruta == "-" {
-                exportar::csv(&db, &mut std::io::stdout().lock())?;
-            } else {
-                let mut archivo = std::io::BufWriter::new(std::fs::File::create(&ruta)?);
-                let n = exportar::csv(&db, &mut archivo)?;
-                archivo.flush()?;
-                println!("{n} ofertas exportadas a {ruta}");
-            }
-            Ok(ExitCode::SUCCESS)
-        }
-        Command::Recordar => {
-            let cfg = Config::from_env()?;
-            let db = Db::open(&cfg.db_path)?;
-            let pendientes = db.pendientes(cfg.seguimiento_dias, cfg.cierre_aviso_dias)?;
-            let Some(texto) =
-                notify::recordatorio_texto(&pendientes, cfg.seguimiento_dias, cfg.cierre_aviso_dias)
-            else {
-                println!("sin recordatorios");
-                return Ok(ExitCode::SUCCESS);
-            };
-            println!("{texto}");
-            match notify::enviar_telegram(&cfg, &texto).await {
-                Ok(_) => Ok(ExitCode::SUCCESS),
-                Err(err) => {
-                    eprintln!("aviso: {err}");
-                    Ok(ExitCode::FAILURE)
-                }
-            }
-        }
-        Command::Canonicalizar => {
-            let cfg = Config::from_env()?;
-            let _bloqueo = bloqueo::tomar(&cfg.db_path)?;
-            let filas = Db::open(&cfg.db_path)?.filas_agente()?;
-            let http = red::cliente_verificacion()?;
+    }
 
-            let mut destinos = Vec::with_capacity(filas.len());
-            for fila in &filas {
-                let final_url = red::resolver_url(&http, &fila.url)
-                    .await
-                    .unwrap_or_else(|| fila.url.clone());
-                let (url, id) = urls::destino_canonico(&fila.source, &fila.url, &final_url);
-                destinos.push((fila.id, url, id));
-            }
+    let all_failed = !summary.per_source.is_empty()
+        && summary
+            .per_source
+            .iter()
+            .all(|(_, _, _, err)| err.is_some());
+    if all_failed {
+        Ok(ExitCode::FAILURE)
+    } else {
+        Ok(ExitCode::SUCCESS)
+    }
+}
 
-            let mut db = Db::open(&cfg.db_path)?;
-            let mut actualizadas = 0usize;
-            let mut fusionadas = 0usize;
-            for (id, url, nuevo_id) in &destinos {
-                match db.reasignar_id(*id, url, nuevo_id)? {
-                    Reasignacion::SinCambio => {}
-                    Reasignacion::Actualizada => actualizadas += 1,
-                    Reasignacion::Fusionada => fusionadas += 1,
-                }
-            }
-
-            println!(
-                "{} revisadas, {actualizadas} actualizadas, {fusionadas} fusionadas",
-                filas.len()
-            );
-            Ok(ExitCode::SUCCESS)
+async fn cmd_notify_test(cfg: &Config) -> Result<ExitCode> {
+    let fake = Listing {
+        title: "Prueba de radar-empleo".to_string(),
+        company: Some("radar".to_string()),
+        url: "https://github.com".to_string(),
+        ..Listing::default()
+    };
+    let errors = notify::notify(cfg, &[fake]).await;
+    if errors.is_empty() {
+        println!("ok");
+        Ok(ExitCode::SUCCESS)
+    } else {
+        for err in errors {
+            eprintln!("{err}");
         }
+        Ok(ExitCode::FAILURE)
+    }
+}
+
+async fn cmd_mcp(cfg: Config) -> Result<ExitCode> {
+    let svc = RadarMcp { cfg }.serve(stdio()).await?;
+    svc.waiting().await?;
+    Ok(ExitCode::SUCCESS)
+}
+
+async fn cmd_serve(cfg: Config) -> Result<ExitCode> {
+    radar_server::run(cfg).await?;
+    Ok(ExitCode::SUCCESS)
+}
+
+fn cmd_refiltrar(cfg: &Config) -> Result<ExitCode> {
+    let _bloqueo = bloqueo::tomar(&cfg.db_path)?;
+    let db = Db::open(&cfg.db_path)?;
+    let n = pipeline::refiltrar(cfg, &db, &cfg.ubicaciones_filtro())?;
+    println!("{n} ofertas actualizadas");
+    Ok(ExitCode::SUCCESS)
+}
+
+fn cmd_respaldar(cfg: &Config) -> Result<ExitCode> {
+    let (ruta, creado) = respaldar(&cfg.db_path, cfg.respaldos_max)?;
+    if creado {
+        println!("respaldo creado: {}", ruta.display());
+    } else {
+        println!("respaldo de hoy ya existe: {}", ruta.display());
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+fn cmd_exportar(cfg: &Config, ruta: &str) -> Result<ExitCode> {
+    let db = Db::open(&cfg.db_path)?;
+    if ruta == "-" {
+        exportar::csv(&db, &mut std::io::stdout().lock())?;
+    } else {
+        let mut archivo = std::io::BufWriter::new(std::fs::File::create(ruta)?);
+        let n = exportar::csv(&db, &mut archivo)?;
+        archivo.flush()?;
+        println!("{n} ofertas exportadas a {ruta}");
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+async fn cmd_recordar(cfg: &Config) -> Result<ExitCode> {
+    let db = Db::open(&cfg.db_path)?;
+    let pendientes = db.pendientes(cfg.seguimiento_dias, cfg.cierre_aviso_dias)?;
+    let Some(texto) =
+        notify::recordatorio_texto(&pendientes, cfg.seguimiento_dias, cfg.cierre_aviso_dias)
+    else {
+        println!("sin recordatorios");
+        return Ok(ExitCode::SUCCESS);
+    };
+    println!("{texto}");
+    match notify::enviar_telegram(cfg, &texto).await {
+        Ok(_) => Ok(ExitCode::SUCCESS),
+        Err(err) => {
+            eprintln!("aviso: {err}");
+            Ok(ExitCode::FAILURE)
+        }
+    }
+}
+
+async fn cmd_canonicalizar(cfg: &Config) -> Result<ExitCode> {
+    let _bloqueo = bloqueo::tomar(&cfg.db_path)?;
+    let filas = Db::open(&cfg.db_path)?.filas_agente()?;
+    let http = red::cliente_verificacion()?;
+
+    let mut destinos = Vec::with_capacity(filas.len());
+    for fila in &filas {
+        let final_url = red::resolver_url(&http, &fila.url)
+            .await
+            .unwrap_or_else(|| fila.url.clone());
+        let (url, id) = urls::destino_canonico(&fila.source, &fila.url, &final_url);
+        destinos.push((fila.id, url, id));
+    }
+
+    let mut db = Db::open(&cfg.db_path)?;
+    let mut actualizadas = 0usize;
+    let mut fusionadas = 0usize;
+    for (id, url, nuevo_id) in &destinos {
+        match db.reasignar_id(*id, url, nuevo_id)? {
+            Reasignacion::SinCambio => {}
+            Reasignacion::Actualizada => actualizadas += 1,
+            Reasignacion::Fusionada => fusionadas += 1,
+        }
+    }
+
+    println!(
+        "{} revisadas, {actualizadas} actualizadas, {fusionadas} fusionadas",
+        filas.len()
+    );
+    Ok(ExitCode::SUCCESS)
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::CommandFactory;
+
+    use super::*;
+
+    #[test]
+    fn cli_es_valida() {
+        Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn run_parsea_perfil_y_origen() {
+        let cli =
+            Cli::try_parse_from(["radar", "run", "--profile", "x", "--origin", "timer"]).unwrap();
+        let Command::Run {
+            profile,
+            notify,
+            origin,
+        } = cli.command
+        else {
+            panic!("se esperaba run");
+        };
+        assert_eq!(profile.as_deref(), Some("x"));
+        assert!(!notify);
+        assert_eq!(origin.como_str(), "timer");
+        assert!(Cli::try_parse_from(["radar", "run", "--origin", "otro"]).is_err());
     }
 }
