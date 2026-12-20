@@ -98,6 +98,20 @@ pub(crate) fn collapse_ws(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// Nombres que acepta `fetch`.
+pub const FUENTES: &[&str] = &[
+    "getonboard",
+    "career",
+    "chiletrabajos",
+    "computrabajo",
+    "trabajandocl",
+    "empleospublicos",
+    "laborum",
+    "bne",
+    "ats",
+    "ucn",
+];
+
 pub async fn fetch(
     source: &str,
     cfg: &Config,
@@ -272,6 +286,21 @@ fn salto_de_linea(buf: &mut String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fuentes_coincide_con_el_match_de_fetch() {
+        let codigo = include_str!("mod.rs");
+        let cuerpo = codigo
+            .split_once("    match source {\n")
+            .and_then(|(_, resto)| resto.split_once("        other =>"))
+            .map(|(brazos, _)| brazos)
+            .expect("match de fetch");
+        let brazos: Vec<&str> = cuerpo
+            .lines()
+            .filter_map(|l| l.trim().strip_prefix('"')?.split_once('"').map(|(n, _)| n))
+            .collect();
+        assert_eq!(brazos, FUENTES);
+    }
 
     #[test]
     fn detalle_caido_sigue_hasta_el_tope() {

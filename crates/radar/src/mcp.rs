@@ -6,6 +6,7 @@ use radar_core::db::{
 use radar_core::model::{Listing, Status};
 use radar_core::pipeline;
 use radar_core::postulacion;
+use radar_core::sources;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{ServerCapabilities, ServerConfig};
 use rmcp::{ServerHandler, schemars, tool, tool_handler, tool_router};
@@ -268,6 +269,17 @@ impl RadarMcp {
         &self,
         Parameters(params): Parameters<RunSearchParams>,
     ) -> Salida {
+        if let Some(mala) = params
+            .sources
+            .iter()
+            .flatten()
+            .find(|f| !sources::FUENTES.contains(&f.as_str()))
+        {
+            return Err(format!(
+                "fuente desconocida: {mala} (validas: {})",
+                sources::FUENTES.join(", ")
+            ));
+        }
         let bloqueo = bloqueo::tomar(&self.cfg.db_path).map_err(texto)?;
         let mut query = self
             .cfg

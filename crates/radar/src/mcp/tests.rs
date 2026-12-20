@@ -232,6 +232,22 @@ async fn ejecutar_busqueda_sin_fuentes_y_con_bloqueo_ocupado() {
     );
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn ejecutar_busqueda_rechaza_fuentes_desconocidas_sin_correr() {
+    let t = Temporal::nueva("fuente-mala");
+    let salida = t
+        .mcp
+        .ejecutar_busqueda(params(serde_json::json!({"sources": ["bne", "linkedin"]})))
+        .await;
+    assert!(
+        salida
+            .unwrap_err()
+            .starts_with("fuente desconocida: linkedin (validas: getonboard,"),
+    );
+    let stats = t.db().stats(&[], 3).unwrap();
+    assert_eq!(stats.ultima_ejecucion, None, "no deja filas en runs");
+}
+
 #[test]
 fn formats_salary_variants() {
     assert_eq!(
