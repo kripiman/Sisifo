@@ -26,7 +26,7 @@
 
 	function handleTabKeydown(event: KeyboardEvent, idx: number): void {
 		if ('focusGroup' in HTMLElement.prototype) return;
-		let next = idx;
+		let next: number;
 		if (event.key === 'ArrowRight') next = (idx + 1) % TABS.length;
 		else if (event.key === 'ArrowLeft') next = (idx - 1 + TABS.length) % TABS.length;
 		else if (event.key === 'Home') next = 0;

@@ -54,11 +54,7 @@
 	const apagada = $derived(filtered || fuera);
 	const compactable = $derived(Boolean(onMore));
 	const defaultFocusKey = $derived<string>(current >= 0 ? STATIONS[current] : STATIONS[0]);
-	let focusedKey = $state<string>('nueva');
-
-	$effect(() => {
-		focusedKey = defaultFocusKey;
-	});
+	let focusedKey = $derived<string>(defaultFocusKey);
 
 	const compactIndices = $derived.by(() => {
 		const set = new Set<number>();

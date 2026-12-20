@@ -22,13 +22,9 @@
 
 	const isWide = new MediaQuery('(min-width: 900px)', true);
 	const isCoarse = new MediaQuery('(pointer: coarse)', false);
-	let detailsOpen = $state(true);
+	let detailsOpen = $derived(isWide.current);
 	let searchInput: HTMLInputElement | null = $state(null);
 	let lastFocusTick = 0;
-
-	$effect(() => {
-		detailsOpen = isWide.current;
-	});
 
 	$effect(() => {
 		if (focusSearchTick > lastFocusTick) {
