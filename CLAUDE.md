@@ -23,7 +23,7 @@ Workspace Cargo (edition 2024), 4 crates:
 - Binario: `cargo install --path crates/radar`.
 - Tests: `cargo test --workspace --exclude radar-app` (243 en `radar-core`, 28 en `radar-server`, 11 en `radar`).
 - App de escritorio: `cd crates/radar-app && cargo tauri build --no-bundle`. Requiere `webkit2gtk-4.1` y `tauri-cli` 2.
-- Detalle de instalación, APK y systemd: `README.md`.
+- Detalle de instalación, APK y systemd: `docs/instalacion.md`. Uso, API y MCP: `docs/uso.md`. Fuentes: `docs/fuentes.md`.
 
 ## Configuración
 
@@ -33,8 +33,8 @@ Todo en `.env` (copiar de `.env.example`). El CLI `radar` lee el `.env` del dire
 - Perfiles: `PROFILES=a,b` más `PROFILE_<A>_QUERIES` y `PROFILE_<A>_LOCATIONS`.
 - Fuentes: `SOURCES=getonboard,career,chiletrabajos,computrabajo,trabajandocl,empleospublicos,laborum,bne,ucn,ats`. `CAREER_PAGES` (URLs `http`/`https`; se validan al cargar) para `career`; `ATS_PAGES` (URLs completas `*.teamtailor.com`, `*.myworkdayjobs.com`, `*.hiringroom.com`; se validan al cargar) para `ats`; `OBSCURA_BIN` para `career`, `trabajandocl` y `empleospublicos`; `APIFY_TOKEN` y `APIFY_MAX_ITEMS` para `laborum`.
 - Agentes IA: `CLAUDE_BIN` (`claude`) y `AGY_BIN` (`agy`).
-- La lista completa de variables está en `.env.example` y la tabla del README.
-- Variable nueva: agregarla a `config.rs`, `.env.example` y la tabla del README.
+- La lista completa de variables está en `.env.example` y la tabla de `docs/configuracion.md`.
+- Variable nueva: agregarla a `config.rs`, `.env.example` y la tabla de `docs/configuracion.md`.
 
 ## Filtro (`crates/core/src/filter.rs`)
 

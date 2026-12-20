@@ -9,3 +9,5 @@ web/.svelte-kit
 
 # Copia de web/src/tokens.css que hace crates/radar-app/build.rs
 crates/radar-app/shell/tokens.css
+# Se generan con tools/ers-docx o quedan solo en local
+docs/*.docx

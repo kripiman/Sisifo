@@ -5,7 +5,7 @@ Dos auditorías del repositorio completo, corridas con el mismo modelo (agy, Gem
 - [`eng-audit.md`](eng-audit.md): auditoría estructural con la skill `eng-audit`. 9 hallazgos (1 P0, 4 P1, 4 P2).
 - [`tech-debt-audit.md`](tech-debt-audit.md): auditoría de deuda técnica con la skill `tech-debt-audit` (ksimback). 61 hallazgos (17 High, 26 Medium, 18 Low).
 - [`eng-metrics-audit.txt`](eng-metrics-audit.txt): salida de `eng-metrics audit` (hotspots por líneas y por complejidad, cambios conjuntos, acoplamiento de graphify).
-- Auditoría anterior: [`../2026-12-18/eng-audit.md`](../2026-12-18/eng-audit.md). La próxima corrida de `eng-audit` compara contra la más reciente de `docs/auditorias/` (resuelto / abierto / cambiado).
+- Auditoría anterior: [`../2026-12-18/eng-audit.md`](../2026-12-18/eng-audit.md). La próxima corrida de `eng-audit` compara contra la más reciente de `docs/internos/auditorias/` (resuelto / abierto / cambiado).
 - [`clippy-pedantic-resumen.txt`](clippy-pedantic-resumen.txt): los 190 avisos de `cargo clippy -- -W clippy::pedantic`, agrupados por tipo. `npm audit --omit=dev` en `web/`: 0 vulnerabilidades.
 
 ## Comparación

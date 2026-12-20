@@ -1,0 +1,54 @@
+# Configuración
+
+Todo se configura en `.env` (copia de [`.env.example`](../.env.example)). El CLI lee el `.env` del directorio actual; `radar-app` y las unidades de systemd leen `~/.config/radar-empleo/.env`.
+
+Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben ir entre comillas dobles (por ejemplo, `INCLUDE_KEYWORDS="soporte,mesa de ayuda"`).
+
+| Variable | Descripción |
+| --- | --- |
+| `APIFY_TOKEN` | Token de API de Apify (opcional; requerido por `laborum`, sin token se omite). |
+| `TELEGRAM_BOT_TOKEN` | Token del bot de Telegram para avisos (opcional). |
+| `TELEGRAM_CHAT_ID` | ID del chat de Telegram que recibe los avisos (opcional). |
+| `DESKTOP_NOTIFY` | Activa notificaciones de escritorio (`true` por defecto). |
+| `DB_PATH` | Ruta al archivo SQLite (`./data/radar.db` por defecto). Junto a él se crea `<DB_PATH>.lock`, el bloqueo de corridas. |
+| `HTTP_BIND` | Dirección y puerto de `radar serve` (`127.0.0.1:8787` por defecto). |
+| `ALLOWED_HOSTS` | Hosts adicionales aceptados por `radar serve`, separados por coma (por ejemplo, `<pc>.<tailnet>.ts.net` para `tailscale serve`). |
+| `PROFILES` | Lista de nombres de perfiles separados por coma. |
+| `PROFILE_<NOMBRE>_QUERIES` | Términos de búsqueda del perfil `<NOMBRE>`, separados por coma. |
+| `PROFILE_<NOMBRE>_LOCATIONS` | Ciudades, regiones o `remoto` del perfil `<NOMBRE>`. El filtro de zona usa la unión de las ubicaciones de todos los perfiles. |
+| `INCLUDE_KEYWORDS` | Palabras clave requeridas; si está definida, la oferta debe incluir al menos una. |
+| `EXCLUDE_KEYWORDS` | Palabras o frases que descartan la oferta si aparecen en título o descripción. |
+| `EXCLUDE_DRIVER_LICENSE` | Descarta ofertas con licencia de conducir excluyente (`true` por defecto); si es deseable o solo mencionada queda visible. |
+| `MAX_YEARS_EXPERIENCE` | Máximo de años de experiencia aceptados (opcional). |
+| `SOURCES` | Fuentes activas separadas por coma (`getonboard`, `career`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `empleospublicos`, `laborum`, `bne`, `ats`, `ucn`). |
+| `APIFY_MAX_ITEMS` | Avisos por consulta en `laborum` vía Apify (≈US$0,003 c/u; `5` por defecto). |
+| `CAREER_PAGES` | URLs de páginas de empleo de empresas separadas por coma para la fuente `career`. Solo `http` o `https`; se validan al cargar. |
+| `ATS_PAGES` | URLs de páginas de empleo separadas por coma para la fuente `ats`. Cada host debe ser de Teamtailor (`*.teamtailor.com`), Workday (`*.myworkdayjobs.com`) o HiringRoom (`*.hiringroom.com`); otro host o una URL inválida impide arrancar. |
+| `OBSCURA_BIN` | Binario o ruta a `obscura` (`obscura` por defecto). |
+| `USD_CLP` | Tipo de cambio para convertir sueldos en USD a CLP (`950` por defecto, mayor que `0`). |
+| `SALARY_MIN_CLP` | Sueldo mínimo de referencia en CLP (opcional): las ofertas que lo alcanzan suman puntaje de prioridad. |
+| `FUENTE_ALERTA_CORRIDAS` | Corridas seguidas con 0 ofertas o error tras las cuales una fuente de `SOURCES` queda en alerta (`3` por defecto, mínimo `1`). |
+| `RESPALDOS_MAX` | Respaldos diarios que conserva `radar respaldar` (`7` por defecto, mínimo `1`). |
+| `SEGUIMIENTO_DIAS` | Días sin cambio de estado tras los cuales una postulación queda `sin_respuesta` en pendientes (`10` por defecto, mínimo `1`). |
+| `CIERRE_AVISO_DIAS` | Días antes del cierre (`expires_at`) en que un aviso `nueva` o `vista` aparece en `por_cerrar` (`3` por defecto, mínimo `0`). |
+| `CLAUDE_BIN` | Binario o ruta a la CLI `claude` (`claude` por defecto). |
+| `AGY_BIN` | Binario o ruta a la CLI `agy` (`agy` por defecto). |
+| `AGY_MODEL` | Modelo de agy en la búsqueda por agente (`gemini-4-neon-medium` por defecto; lista en `agy models`). |
+| `AGENTE_TIMEOUT_MIN` | Minutos máximos de la búsqueda por agente antes de cortarla (`15` por defecto, mínimo 1). |
+
+## Perfiles y ubicaciones
+
+Define los perfiles en `PROFILES` (por ejemplo, `PROFILES=soporte,noc`) y luego sus variables en mayúsculas: `PROFILE_SOPORTE_QUERIES`, `PROFILE_SOPORTE_LOCATIONS`, `PROFILE_NOC_QUERIES`, `PROFILE_NOC_LOCATIONS`. Sin `--profile`, `radar run` combina las consultas y ubicaciones de todos los perfiles. Con `--profile`, solo se eligen las consultas de búsqueda: el filtro de zona sigue usando la unión de las ubicaciones de todos los perfiles.
+
+En ubicaciones, incluir `remoto` acepta cualquier oferta con modalidad remota sin importar la ciudad. Si una oferta no indica ciudad ni región, no se descarta por zona.
+
+## Motivos de descarte
+
+El filtro evalúa las reglas en este orden y guarda el primer motivo que aplica:
+
+- `empresa en lista negra`: la empresa (comparada sin acentos ni mayúsculas) está en la lista negra.
+- `excluye: <palabra>`: el título o la descripción contiene una entrada de `EXCLUDE_KEYWORDS`.
+- `licencia de conducir excluyente`: se detectó licencia clase B como requisito excluyente y `EXCLUDE_DRIVER_LICENSE=true`.
+- `experiencia: <N> años`: los años mínimos de experiencia detectados superan `MAX_YEARS_EXPERIENCE`.
+- `fuera de zona: <ubicacion>`: la ciudad o región informada no coincide con ninguna ubicación de los perfiles ni aplica `remoto`.
+- `sin palabras clave`: `INCLUDE_KEYWORDS` tiene valores y ninguno aparece como palabra completa en título o descripción.
