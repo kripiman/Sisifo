@@ -6,8 +6,8 @@ Agregador de ofertas de soporte TI en Chile. Rust + SvelteKit. Una sola base SQL
 
 Workspace Cargo (edition 2024), 4 crates:
 
-- `crates/core` (`radar-core`): config, modelo, SQLite (`db.rs`), filtro (`filter.rs`), pipeline, notificaciones, fuentes en `sources/` (`bne.rs`, `getonboard.rs`, `career.rs`, `chiletrabajos.rs`, `computrabajo.rs`, `trabajando.rs`, `empleospublicos.rs`, `laborum.rs`, `ucn.rs`, `ats/` con `teamtailor.rs`, `workday.rs` y `hiringroom.rs`, helper `obscura.rs`, `html_a_texto` en `sources/mod.rs`). También `bloqueo.rs` (lock de corrida), `exportar.rs` (CSV), `postulacion.rs`, `red.rs`, `urls.rs`..
-- `crates/server` (`radar-server`): API HTTP axum 0.8; sirve el frontend embebido con rust-embed.
+- `crates/core` (`radar-core`): config, modelo (`Status`), SQLite (`db.rs` con submódulos por tema en `db/`), filtro (`filter.rs`, más `filter/requisitos.rs` y `filter/puntaje.rs`), pipeline, notificaciones, fuentes en `sources/` (`bne.rs`, `getonboard.rs`, `career.rs`, `chiletrabajos.rs`, `computrabajo.rs`, `trabajando.rs`, `empleospublicos.rs`, `laborum.rs`, `ucn.rs`, `ats/` con `teamtailor.rs`, `workday.rs` y `hiringroom.rs`, helper `obscura.rs`, `html_a_texto` en `sources/mod.rs`). También `bloqueo.rs` (lock de corrida), `exportar.rs` (CSV), `postulacion.rs`, `red.rs`, `urls.rs`..
+- `crates/server` (`radar-server`): API HTTP axum 0.8; rutas en `lib.rs`, handlers por tema (`ofertas.rs`, `empresas.rs`, `resumen.rs`, `corrida.rs`, `agentes.rs`, `seguridad.rs`); sirve el frontend embebido con rust-embed.
 - `crates/radar`: binario `radar`. Subcomandos: `run [--profile] [--notify] [--origin manual|timer]`, `serve`, `mcp`, `notify-test`, `refiltrar`, `respaldar`, `exportar <ruta>`, `recordar`, `canonicalizar`. `mcp.rs` expone las herramientas MCP por stdio (rmcp).
 - `crates/radar-app`: Tauri 2. Escritorio Linux y cliente Android (abre `radar serve` por Tailscale; no busca por sí mismo).
 - `web/`: SPA SvelteKit (Svelte 5, adapter-static). `web/build` se embebe en el binario `radar` al compilar.
@@ -19,7 +19,7 @@ Workspace Cargo (edition 2024), 4 crates:
 - Frontend: `cd web && npm ci && npm run build`. Compilar antes que `radar`; el binario embebe `web/build`.
 - Chequeo frontend: `cd web && npm run check`.
 - Binario: `cargo install --path crates/radar`.
-- Tests: `cargo test --workspace --exclude radar-app` (238 en `radar-core`, 27 en `radar-server`, 2 en `radar`).
+- Tests: `cargo test --workspace --exclude radar-app` (238 en `radar-core`, 28 en `radar-server`, 10 en `radar`).
 - App de escritorio: `cd crates/radar-app && cargo tauri build --no-bundle`. Requiere `webkit2gtk-4.1` y `tauri-cli` 2.
 - Detalle de instalación, APK y systemd: `README.md`.
 

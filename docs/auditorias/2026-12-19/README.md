@@ -91,7 +91,19 @@ Resuelto antes de esta fase: F52 / 2026-12-18 #5 (`marcar_estado` valida la nota
 - F60 / F61: `docs/arquitectura.md`, `README.md`, `CLAUDE.md` y el docstring de `sort` en MCP al día.
 - Cerrados sin cambio: F49 (todos los bodies ya tienen `deny_unknown_fields`; el 204 queda para mutaciones nuevas), los DTO `OtherSource`/`SourceRun` de server y MCP (difieren y son dos usos) y el formato de sueldo de `notify` y MCP (dos formatos distintos). F45 y F46 se resolvieron en las Fases 3 y 2.
 
+### Fase 5a: refactor del backend (resuelta)
+
+- Dependencias: `serde` 1.0.230 y `pin-project-lite` 0.2.19 reemplazan las versiones yanked.
+- F09: `db.rs` queda con `Db`, la transacción y `open`; el resto pasa a `db/` (`esquema`, `consultas`, `escritura`, `estados`, `empresas`, `stats`, `pendientes`, `agente`, `respaldo`). Movimiento puro.
+- F57: los tests de db pasan a `db/tests/` por tema; `TempDb` borra la base con `-wal` y `-shm` en `Drop`.
+- F11: `server/src/lib.rs` conserva `router`, `run`, `serve` y `AppState`; los handlers van en módulos por tema y los tests en `tests/`.
+- F14: `agents/prompt.rs`, `agents/salida.rs`, `filter/requisitos.rs` y `filter/puntaje.rs`, con `pub use` para mantener las rutas.
+- F13: `main.rs::run` despacha a una función `cmd_*` por subcomando; tests de CLI con `clap`.
+- F43: `model::Status` reemplaza `VALID_STATUSES` y `rango_estado`; `ListaEmpresa` reemplaza `LISTAS_EMPRESA`; `db::NotaLarga` reemplaza la comparación de texto en el server. JSON, SQLite y mensajes no cambian (diff de la API sobre una copia de la base).
+- 2026-12-18 #6: `GET /api/stats` trae `estados_avanzados` y `+page.svelte` lo usa en vez de su lista fija.
+- F56: tests de las seis herramientas MCP sobre una base temporal.
+
 ### Pendiente
 
-- Fase 5, `/eng-refactor`: partir `db.rs`, `server/src/lib.rs`, `+page.svelte`, `DetailDrawer.svelte`, `agents.rs`, `filter.rs`, `main.rs::run`; F43 (enums de estado, lista y error de DB), 2026-12-18 #6 (orden de estados en el frontend, con F43 o con los tests de F55), F55, F56, F57.
+- Fase 5b (frontend): partir `+page.svelte` (F10) y `DetailDrawer.svelte` (F12); Vitest para `format.ts` y `api.ts` (F55).
 - 2026-12-18 #2: exigir señal explícita cuando el agente marca `remoto`. Por ahora solo se ajustó el prompt.
