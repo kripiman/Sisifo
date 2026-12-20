@@ -11,9 +11,8 @@
 		type PostulacionEmpresa
 	} from './api.ts';
 	import { abrirExterno } from './externo.ts';
-	import { formatAbsoluteDate, formatOrigin, formatRelativeDate, formatSource } from './format.ts';
-	import FichaPostulacion from './FichaPostulacion.svelte';
-	import ListaEmpresa from './ListaEmpresa.svelte';
+	import Bitacora from './Bitacora.svelte';
+	import DetalleFooter from './DetalleFooter.svelte';
 	import DetalleMeta from './DetalleMeta.svelte';
 	import DrawerShell from './DrawerShell.svelte';
 	import StationLine from './StationLine.svelte';
@@ -189,13 +188,6 @@
 		noteFeedback = null;
 		noteError = null;
 	}
-
-	function handleNoteKeydown(event: KeyboardEvent): void {
-		if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
-			event.preventDefault();
-			void persistNote();
-		}
-	}
 </script>
 
 <DrawerShell
@@ -290,123 +282,22 @@
 						{/snippet}
 					</DetalleMeta>
 
-					<details class="bitacora" bind:open={bitacoraOpen}>
-						<summary class="bitacora-summary">
-							<span class="bitacora-title">
-								<span>Bitácora y notas</span>
-								{#if !bitacoraOpen && tieneRegistroBitacora}
-									<span class="bitacora-cue">Con datos</span>
-								{/if}
-							</span>
-							<svg
-								class="chevron"
-								viewBox="0 0 16 16"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.5"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								aria-hidden="true"
-							>
-								<path d="m4 6 4 4 4-4" />
-							</svg>
-						</summary>
+					<Bitacora
+						{oferta}
+						bind:open={bitacoraOpen}
+						bind:noteText
+						tieneRegistro={tieneRegistroBitacora}
+						{noteDirty}
+						{savingNote}
+						{savingStatus}
+						{noteFeedback}
+						{noteError}
+						onNoteInput={handleNoteInput}
+						onSaveNote={() => void persistNote()}
+						onPostulacionSaved={handlePostulacionSaved}
+					/>
 
-						<div class="bitacora-body">
-							<section class="bitacora-group" aria-labelledby="postulacion-titulo">
-								<h3 id="postulacion-titulo" class="bitacora-heading">Postulación</h3>
-								<FichaPostulacion {oferta} onSaved={handlePostulacionSaved} />
-							</section>
-
-							<div class="note-box">
-								<label for="drawer-note">Nota personal</label>
-								<textarea
-									id="drawer-note"
-									rows="3"
-									bind:value={noteText}
-									placeholder="Comentarios sobre la oferta o el proceso…"
-									oninput={handleNoteInput}
-									onkeydown={handleNoteKeydown}
-								></textarea>
-								<div class="note-actions">
-									<button
-										type="button"
-										class="save-btn"
-										disabled={savingNote || savingStatus || !noteDirty}
-										aria-busy={savingNote}
-										onclick={persistNote}
-									>
-										{savingNote ? 'Guardando...' : 'Guardar nota'}
-									</button>
-									{#if noteFeedback}
-										<span class="save-ok" role="status">{noteFeedback}</span>
-									{:else if noteError}
-										<span class="note-error" role="alert">{noteError}</span>
-									{/if}
-								</div>
-							</div>
-						</div>
-					</details>
-
-					<footer class="sheet-footer">
-						<dl class="meta-footer">
-							<div>
-								<dt>Fuente</dt>
-								<dd>
-									{formatSource(oferta.source)}{oferta.is_original ? ' (original)' : ''}
-								</dd>
-							</div>
-							<div>
-								<dt>Origen</dt>
-								<dd>{formatOrigin(oferta.origin)}</dd>
-							</div>
-							{#if oferta.posted_at}
-								<div>
-									<dt>Publicada</dt>
-									<dd class="num" title={formatAbsoluteDate(oferta.posted_at)}>
-										{formatRelativeDate(oferta.posted_at)} ({formatAbsoluteDate(oferta.posted_at)})
-									</dd>
-								</div>
-							{/if}
-							{#if oferta.expires_at}
-								<div>
-									<dt>Vence</dt>
-									<dd class="num">{formatAbsoluteDate(oferta.expires_at)}</dd>
-								</div>
-							{/if}
-							{#if oferta.applied_at}
-								<div>
-									<dt>Postulada</dt>
-									<dd class="num">{formatAbsoluteDate(oferta.applied_at)}</dd>
-								</div>
-							{/if}
-							{#if oferta.first_seen}
-								<div>
-									<dt>Detectada</dt>
-									<dd class="num">{formatAbsoluteDate(oferta.first_seen)}</dd>
-								</div>
-							{/if}
-							{#if oferta.last_seen}
-								<div>
-									<dt>Última vista</dt>
-									<dd class="num">{formatAbsoluteDate(oferta.last_seen)}</dd>
-								</div>
-							{/if}
-							{#if oferta.matched_keywords.length > 0}
-								<div class="meta-wide">
-									<dt>Palabras clave</dt>
-									<dd>{oferta.matched_keywords.join(', ')}</dd>
-								</div>
-							{/if}
-						</dl>
-
-						{#if empresaListable && oferta.company}
-							<section class="footer-empresa" aria-labelledby="empresa-titulo">
-								<h3 id="empresa-titulo">Empresa</h3>
-								<ListaEmpresa empresa={oferta.company} onChanged={onEmpresaChanged} />
-							</section>
-						{/if}
-					</footer>
+					<DetalleFooter {oferta} {empresaListable} {onEmpresaChanged} />
 				{:else if loading}
 					<p class="muted">Cargando oferta...</p>
 				{/if}
@@ -539,44 +430,6 @@
 		background: color-mix(in oklch, var(--action-bg) 88%, var(--surface));
 	}
 
-	.save-btn {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.4rem;
-		padding: 0.45rem 0.95rem;
-		border-radius: var(--radius-pill);
-		background: transparent;
-		border: 1px solid var(--border-strong);
-		color: var(--text);
-		font-size: var(--text-sm);
-		font-weight: 600;
-		line-height: 1.2;
-		cursor: pointer;
-		white-space: nowrap;
-		transition:
-			background-color var(--dur-1) ease,
-			border-color var(--dur-1) ease,
-			color var(--dur-1) ease,
-			opacity var(--dur-1) ease;
-	}
-
-	.save-btn:hover:not(:disabled) {
-		background: var(--surface-subtle);
-		border-color: var(--text);
-	}
-
-	.save-btn:disabled {
-		border-color: var(--border);
-		color: var(--text-muted);
-		opacity: 0.55;
-		cursor: not-allowed;
-	}
-
-	.save-btn[aria-busy='true'] {
-		cursor: wait;
-	}
-
 	.sheet-title {
 		margin: 0.35rem 0 0;
 		font-size: var(--text-xl);
@@ -620,13 +473,8 @@
 
 		.close-btn:active,
 		.mobile-close-btn:active,
-		.ext-btn:active,
-		.save-btn:active:not(:disabled) {
+		.ext-btn:active {
 			scale: 0.97;
-		}
-
-		.chevron {
-			transition: rotate var(--dur-2) var(--ease-out);
 		}
 	}
 
@@ -637,203 +485,6 @@
 		border-radius: var(--radius-sm);
 		color: var(--risk-fg);
 		font-size: var(--text-sm);
-	}
-
-	.meta-footer dt {
-		font-size: var(--text-xs);
-		font-weight: 600;
-		color: var(--text-muted);
-		margin-bottom: 0.15rem;
-	}
-
-	.meta-footer dd {
-		margin: 0;
-		font-size: var(--text-sm);
-		font-weight: 500;
-		color: var(--text);
-		overflow-wrap: anywhere;
-	}
-
-	.bitacora {
-		border-top: 1px solid var(--border);
-		padding-top: 0.75rem;
-		min-width: 0;
-	}
-
-	.bitacora-summary {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		padding: 0.35rem 0;
-		font-size: var(--text-md);
-		font-weight: 700;
-		color: var(--text);
-		cursor: pointer;
-		user-select: none;
-		list-style: none;
-		border-radius: var(--radius-sm);
-		transition: color var(--dur-1) ease;
-	}
-
-	.bitacora-summary::-webkit-details-marker {
-		display: none;
-	}
-
-	.bitacora-summary:hover {
-		color: var(--accent);
-	}
-
-	.bitacora-title {
-		display: inline-flex;
-		align-items: baseline;
-		gap: 0.55rem;
-		min-width: 0;
-	}
-
-	.bitacora-cue {
-		font-size: var(--text-xs);
-		font-weight: 500;
-		color: var(--text-muted);
-	}
-
-	.chevron {
-		width: 1rem;
-		height: 1rem;
-		flex: none;
-		color: var(--text-muted);
-	}
-
-	.bitacora[open] .chevron {
-		rotate: 180deg;
-	}
-
-	.bitacora-body {
-		display: flex;
-		flex-direction: column;
-		gap: 1.25rem;
-		padding-top: 0.85rem;
-		min-width: 0;
-	}
-
-	.bitacora-group {
-		display: flex;
-		flex-direction: column;
-		gap: 0.65rem;
-		min-width: 0;
-	}
-
-	.bitacora-heading {
-		margin: 0;
-		font-size: var(--text-sm);
-		font-weight: 700;
-		color: var(--text);
-	}
-
-	.note-box {
-		display: flex;
-		flex-direction: column;
-		gap: 0.45rem;
-		padding-top: 1rem;
-		border-top: 1px solid var(--border);
-		min-width: 0;
-	}
-
-	.note-box label {
-		font-size: var(--text-xs);
-		font-weight: 600;
-		color: var(--text-muted);
-	}
-
-	.note-box textarea {
-		width: 100%;
-		min-width: 0;
-		resize: vertical;
-		padding: 0.55rem 0.75rem;
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		font-size: var(--text-sm);
-		line-height: 1.5;
-		color: var(--text);
-		transition: border-color var(--dur-1) ease;
-	}
-
-	.note-box textarea::placeholder {
-		color: var(--text-muted);
-	}
-
-	.note-box textarea:hover {
-		border-color: var(--border-strong);
-	}
-
-	.note-box textarea:focus {
-		border-color: var(--accent);
-	}
-
-	.note-actions {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 0.75rem;
-		margin-top: 0.1rem;
-	}
-
-	.save-ok {
-		font-size: var(--text-xs);
-		font-weight: 600;
-		color: var(--text-muted);
-	}
-
-	.note-error {
-		padding: 0.3rem 0.65rem;
-		background: var(--risk-bg);
-		border: 1px solid var(--risk-border);
-		border-radius: var(--radius-sm);
-		font-size: var(--text-xs);
-		color: var(--risk-fg);
-		overflow-wrap: anywhere;
-	}
-
-	.sheet-footer {
-		display: flex;
-		flex-direction: column;
-		gap: 1.25rem;
-		padding-top: 1.25rem;
-		border-top: 1px solid var(--border);
-		min-width: 0;
-	}
-
-	.meta-footer {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-		gap: 0.75rem 1.25rem;
-		margin: 0;
-		min-width: 0;
-	}
-
-	.meta-footer > div {
-		min-width: 0;
-	}
-
-	.meta-wide {
-		grid-column: 1 / -1;
-	}
-
-	.footer-empresa {
-		display: flex;
-		flex-direction: column;
-		gap: 0.55rem;
-		padding-top: 1rem;
-		border-top: 1px solid var(--border);
-		min-width: 0;
-	}
-
-	.footer-empresa h3 {
-		margin: 0;
-		font-size: var(--text-sm);
-		font-weight: 700;
-		color: var(--text);
 	}
 
 	.muted {
@@ -918,9 +569,7 @@
 			min-block-size: 2.75rem;
 		}
 
-		.ext-btn,
-		.save-btn,
-		.bitacora-summary {
+		.ext-btn {
 			min-block-size: 2.75rem;
 		}
 	}
