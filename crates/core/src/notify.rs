@@ -38,10 +38,10 @@ pub async fn notify(cfg: &Config, new: &[Listing]) -> Vec<String> {
         }
     }
 
-    if let (Some(token), Some(chat_id)) = (&cfg.telegram_bot_token, &cfg.telegram_chat_id) {
-        if let Err(err) = send_telegram(token, chat_id, &telegram_text(&grupos)).await {
-            errors.push(err);
-        }
+    if let (Some(token), Some(chat_id)) = (&cfg.telegram_bot_token, &cfg.telegram_chat_id)
+        && let Err(err) = send_telegram(token, chat_id, &telegram_text(&grupos)).await
+    {
+        errors.push(err);
     }
 
     errors
@@ -79,6 +79,9 @@ fn toca_recordar(dias: i64, seguimiento_dias: i64) -> bool {
     (dias - seguimiento_dias - 1).rem_euclid(7) == 0
 }
 
+/// Título, avisos y texto de los días de cada sección del recordatorio.
+type Seccion<'a> = (&'static str, Vec<&'a Pendiente>, fn(i64) -> String);
+
 /// Texto HTML del recordatorio; `None` si no hay nada que avisar. `por_cerrar` solo entra el
 /// dia en que cruza `cierre_aviso_dias` y el dia del cierre.
 pub fn recordatorio_texto(
@@ -96,7 +99,7 @@ pub fn recordatorio_texto(
         .iter()
         .filter(|x| x.dias == cierre_aviso_dias || x.dias == 0)
         .collect();
-    let secciones: [(&str, Vec<&Pendiente>, fn(i64) -> String); 3] = [
+    let secciones: [Seccion; 3] = [
         (
             "Entrevistas",
             p.entrevistas.iter().collect(),

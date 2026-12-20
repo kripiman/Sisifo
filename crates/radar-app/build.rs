@@ -6,5 +6,5 @@ const TOKENS: &str = "../../web/src/tokens.css";
 fn main() {
     println!("cargo:rerun-if-changed={TOKENS}");
     fs::copy(TOKENS, "shell/tokens.css").expect("copiar web/src/tokens.css a shell/tokens.css");
-    tauri_build::build()
+    tauri_build::build();
 }

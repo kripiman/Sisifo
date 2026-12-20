@@ -34,7 +34,7 @@ pub fn csv(db: &Db, out: &mut impl Write) -> Result<usize> {
     ofertas.sort_by_key(|l| l.id);
 
     out.write_all("\u{FEFF}".as_bytes())?;
-    escribir_fila(out, ENCABEZADO.iter().map(|c| c.to_string()))?;
+    escribir_fila(out, ENCABEZADO.iter().map(std::string::ToString::to_string))?;
     for l in &ofertas {
         escribir_fila(out, celdas(l))?;
     }

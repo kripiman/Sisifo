@@ -14,8 +14,8 @@ fn con_valores(
     }
 }
 
-fn ids_por(db: &Db, q: ListingQuery) -> Vec<String> {
-    db.search(&q)
+fn ids_por(db: &Db, q: &ListingQuery) -> Vec<String> {
+    db.search(q)
         .unwrap()
         .into_iter()
         .map(|l| l.source_job_id)
@@ -235,7 +235,7 @@ fn orden_prioridad_resta_antiguedad_al_puntaje() {
     };
     // 50-30=20 < 35-0 (fecha futura acotada a 0) < 40-0; bajo-nuevo = 10.
     assert_eq!(
-        ids_por(&db, q),
+        ids_por(&db, &q),
         ["medio-nuevo", "alto-futuro", "alto-viejo", "bajo-nuevo"]
     );
 }
@@ -255,7 +255,7 @@ fn filtro_sueldo_minimo_no_oculta_ofertas_sin_sueldo() {
         sort: Some("sueldo".to_string()),
         ..ListingQuery::default()
     };
-    assert_eq!(ids_por(&db, q), ["alto", "sin"]);
+    assert_eq!(ids_por(&db, &q), ["alto", "sin"]);
 }
 
 #[test]
@@ -272,7 +272,7 @@ fn orden_sueldo_usa_referencia_en_clp() {
         sort: Some("sueldo".to_string()),
         ..ListingQuery::default()
     };
-    assert_eq!(ids_por(&db, q), ["usd", "clp", "sin"]);
+    assert_eq!(ids_por(&db, &q), ["usd", "clp", "sin"]);
 }
 
 #[test]

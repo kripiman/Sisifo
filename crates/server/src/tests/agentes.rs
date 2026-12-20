@@ -37,20 +37,18 @@ async fn trabajo_corriendo_devuelve_409() {
         });
     }
 
-    let err_buscar = match post_agentes_buscar(
+    let Err(err_buscar) = post_agentes_buscar(
         State(state.clone()),
         Bytes::from_static(br#"{"agente":"claude"}"#),
     )
     .await
-    {
-        Ok(_) => panic!("debio fallar con 409"),
-        Err(e) => e,
+    else {
+        panic!("debio fallar con 409")
     };
     assert_eq!(err_buscar.status, StatusCode::CONFLICT);
 
-    let err_otro = match iniciar_trabajo(&state, "buscar", Agente::Agy) {
-        Ok(_) => panic!("debio fallar con 409"),
-        Err(e) => e,
+    let Err(err_otro) = iniciar_trabajo(&state, "buscar", Agente::Agy) else {
+        panic!("debio fallar con 409")
     };
     assert_eq!(err_otro.status, StatusCode::CONFLICT);
 }

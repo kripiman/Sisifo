@@ -10,7 +10,7 @@ struct EmpresaBody {
 pub(crate) async fn get_empresas(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<Empresa>>, ApiError> {
-    let empresas = Db::en_hilo(state.cfg.db_path.clone(), |db| db.empresas()).await?;
+    let empresas = Db::en_hilo(state.cfg.db_path.clone(), radar_core::db::Db::empresas).await?;
     Ok(Json(empresas))
 }
 

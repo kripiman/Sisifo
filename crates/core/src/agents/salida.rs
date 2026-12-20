@@ -39,7 +39,7 @@ pub fn parsear_salida(stdout: &str) -> Result<Vec<OfertaAgente>> {
                 .lines()
                 .rev()
                 .filter_map(|line| serde_json::from_str::<Value>(line.trim()).ok())
-                .find(|v| v.is_object())
+                .find(serde_json::Value::is_object)
         });
 
     let parsed = root.and_then(|root| {

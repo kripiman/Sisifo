@@ -20,7 +20,8 @@ impl SlotTrabajo {
 }
 
 pub(crate) fn bloquear_slot(slot: &Mutex<SlotTrabajo>) -> MutexGuard<'_, SlotTrabajo> {
-    slot.lock().unwrap_or_else(|e| e.into_inner())
+    slot.lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 #[derive(Serialize, Clone)]

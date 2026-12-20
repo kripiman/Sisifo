@@ -268,7 +268,7 @@ pub(crate) fn elemento_a_texto(raiz: ElementRef<'_>) -> String {
     let mut lineas: Vec<String> = Vec::new();
     for linea in buf.lines() {
         let linea = linea.split_whitespace().collect::<Vec<_>>().join(" ");
-        if linea.is_empty() && lineas.last().is_none_or(|l| l.is_empty()) {
+        if linea.is_empty() && lineas.last().is_none_or(std::string::String::is_empty) {
             continue;
         }
         lineas.push(linea);

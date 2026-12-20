@@ -163,10 +163,10 @@ impl RadarMcp {
         description = "Cambia el estado de una oferta y opcionalmente guarda una nota (vacia la borra)"
     )]
     async fn marcar_estado(&self, Parameters(params): Parameters<SetStatusParams>) -> Salida {
-        if let Some(nota) = &params.nota {
-            if nota.trim().chars().count() > MAX_NOTA_CHARS {
-                return Err(NotaLarga.to_string());
-            }
+        if let Some(nota) = &params.nota
+            && nota.trim().chars().count() > MAX_NOTA_CHARS
+        {
+            return Err(NotaLarga.to_string());
         }
         let estado: Status = params.estado.parse().map_err(texto)?;
         let id = params.id;

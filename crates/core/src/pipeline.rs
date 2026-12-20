@@ -206,7 +206,10 @@ mod tests {
             http_bind: String::new(),
             allowed_hosts: Vec::new(),
             profiles: Vec::new(),
-            include_keywords: include.iter().map(|s| s.to_string()).collect(),
+            include_keywords: include
+                .iter()
+                .map(std::string::ToString::to_string)
+                .collect(),
             exclude_keywords: Vec::new(),
             exclude_driver_license: true,
             max_years_experience: None,

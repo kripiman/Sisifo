@@ -48,6 +48,6 @@ pub(crate) async fn get_exportar_csv(State(state): State<AppState>) -> Result<Re
 pub(crate) async fn get_sources(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<String>>, ApiError> {
-    let fuentes = Db::en_hilo(state.cfg.db_path.clone(), |db| db.sources()).await?;
+    let fuentes = Db::en_hilo(state.cfg.db_path.clone(), radar_core::db::Db::sources).await?;
     Ok(Json(fuentes))
 }

@@ -24,3 +24,6 @@ url = "2"
 radar-core.workspace = true
 radar-server.workspace = true
 tokio.workspace = true
+
+[lints]
+workspace = true

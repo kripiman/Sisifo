@@ -11,25 +11,25 @@ pub(crate) async fn static_handler(uri: Uri) -> Response {
     }
 
     let path = raw.trim_start_matches('/');
-    if !path.is_empty() {
-        if let Some(file) = Assets::get(path) {
-            let mime = mime_guess::from_path(path).first_or_octet_stream();
-            let content_type = HeaderValue::from_str(mime.as_ref())
-                .unwrap_or_else(|_| HeaderValue::from_static("application/octet-stream"));
-            let cache = if path.starts_with("_app/immutable/") {
-                "public, max-age=31536000, immutable"
-            } else {
-                "no-cache"
-            };
-            return (
-                [
-                    (header::CONTENT_TYPE, content_type),
-                    (header::CACHE_CONTROL, HeaderValue::from_static(cache)),
-                ],
-                file.data.into_owned(),
-            )
-                .into_response();
-        }
+    if !path.is_empty()
+        && let Some(file) = Assets::get(path)
+    {
+        let mime = mime_guess::from_path(path).first_or_octet_stream();
+        let content_type = HeaderValue::from_str(mime.as_ref())
+            .unwrap_or_else(|_| HeaderValue::from_static("application/octet-stream"));
+        let cache = if path.starts_with("_app/immutable/") {
+            "public, max-age=31536000, immutable"
+        } else {
+            "no-cache"
+        };
+        return (
+            [
+                (header::CONTENT_TYPE, content_type),
+                (header::CACHE_CONTROL, HeaderValue::from_static(cache)),
+            ],
+            file.data.into_owned(),
+        )
+            .into_response();
     }
 
     match Assets::get("index.html") {

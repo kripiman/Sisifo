@@ -173,14 +173,14 @@ const PORTALES: [(&str, &str, &str); 10] = [
 ];
 
 pub(crate) fn portal_desde(fuente: &str, url: &str) -> String {
-    if let Ok(parsed) = reqwest::Url::parse(url.trim()) {
-        if let Some(raw_host) = parsed.host_str() {
-            let lowered = raw_host.trim_end_matches('.').to_ascii_lowercase();
-            let host = lowered.strip_prefix("www.").unwrap_or(&lowered);
-            for (dominio, _, portal) in PORTALES {
-                if host_es(host, dominio) {
-                    return portal.to_string();
-                }
+    if let Ok(parsed) = reqwest::Url::parse(url.trim())
+        && let Some(raw_host) = parsed.host_str()
+    {
+        let lowered = raw_host.trim_end_matches('.').to_ascii_lowercase();
+        let host = lowered.strip_prefix("www.").unwrap_or(&lowered);
+        for (dominio, _, portal) in PORTALES {
+            if host_es(host, dominio) {
+                return portal.to_string();
             }
         }
     }

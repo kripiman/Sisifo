@@ -80,17 +80,17 @@ impl Db {
                 }
             }
         }
-        if let Some(source) = q.source.as_deref() {
-            if !source.is_empty() {
-                conds.push("source = ?");
-                values.push(Value::Text(source.to_string()));
-            }
+        if let Some(source) = q.source.as_deref()
+            && !source.is_empty()
+        {
+            conds.push("source = ?");
+            values.push(Value::Text(source.to_string()));
         }
-        if let Some(status) = q.status.as_deref() {
-            if !status.is_empty() {
-                conds.push("status = ?");
-                values.push(Value::Text(status.to_string()));
-            }
+        if let Some(status) = q.status.as_deref()
+            && !status.is_empty()
+        {
+            conds.push("status = ?");
+            values.push(Value::Text(status.to_string()));
         }
         if !estados.is_empty() {
             conds.push(&cond_estados);
@@ -109,11 +109,11 @@ impl Db {
                 values.push(Value::Text(pat));
             }
         }
-        if let Some(modality) = q.modality.as_deref() {
-            if !modality.is_empty() {
-                conds.push("modality = ?");
-                values.push(Value::Text(modality.to_string()));
-            }
+        if let Some(modality) = q.modality.as_deref()
+            && !modality.is_empty()
+        {
+            conds.push("modality = ?");
+            values.push(Value::Text(modality.to_string()));
         }
         if q.with_salary == Some(true) {
             conds.push("(salary_min IS NOT NULL OR salary_max IS NOT NULL)");
@@ -122,11 +122,11 @@ impl Db {
             conds.push("(salary_ref_clp IS NULL OR salary_ref_clp >= ?)");
             values.push(Value::Integer(min));
         }
-        if let Some(since) = q.since.as_deref() {
-            if !since.is_empty() {
-                conds.push("first_seen >= ?");
-                values.push(Value::Text(since.to_string()));
-            }
+        if let Some(since) = q.since.as_deref()
+            && !since.is_empty()
+        {
+            conds.push("first_seen >= ?");
+            values.push(Value::Text(since.to_string()));
         }
 
         if !conds.is_empty() {

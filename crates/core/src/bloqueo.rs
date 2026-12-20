@@ -24,10 +24,10 @@ pub fn tomar(db_path: &str) -> Result<BloqueoCorrida> {
     if db_path == ":memory:" {
         return Ok(BloqueoCorrida(None));
     }
-    if let Some(parent) = Path::new(db_path).parent() {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent)?;
-        }
+    if let Some(parent) = Path::new(db_path).parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent)?;
     }
     let lock_path = format!("{db_path}.lock");
     let file = OpenOptions::new()

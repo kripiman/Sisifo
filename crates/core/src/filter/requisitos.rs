@@ -128,10 +128,10 @@ fn detect_years_experience(norm: &str) -> Option<u32> {
 
         if i >= 3 {
             let sep = tokens[i - 2].trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '-');
-            if matches!(sep, "a" | "y" | "o" | "-") {
-                if let Some(low) = parse_year_token(tokens[i - 3]) {
-                    val = val.min(low);
-                }
+            if matches!(sep, "a" | "y" | "o" | "-")
+                && let Some(low) = parse_year_token(tokens[i - 3])
+            {
+                val = val.min(low);
             }
         }
 

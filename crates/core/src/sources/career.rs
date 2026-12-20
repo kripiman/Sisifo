@@ -109,10 +109,10 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Cosecha> {
         }
     }
 
-    if ok_pages == 0 {
-        if let Some(err) = last_err {
-            return Err(err);
-        }
+    if ok_pages == 0
+        && let Some(err) = last_err
+    {
+        return Err(err);
     }
 
     Ok(Cosecha {
@@ -145,10 +145,11 @@ pub fn parse_links(output: &str, page_url: &str) -> Vec<(String, String)> {
             continue;
         }
         // Skip in-page anchors on the career page, but keep SPA hash routes like "/#/job/1".
-        if let Some((base, frag)) = url.split_once('#') {
-            if base.trim_end_matches('/') == page_trimmed && !frag.starts_with('/') {
-                continue;
-            }
+        if let Some((base, frag)) = url.split_once('#')
+            && base.trim_end_matches('/') == page_trimmed
+            && !frag.starts_with('/')
+        {
+            continue;
         }
 
         let norm_url = filter::normalize(url);
