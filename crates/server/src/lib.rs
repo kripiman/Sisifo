@@ -1,6 +1,5 @@
 use std::sync::{Arc, Mutex};
 
-use anyhow::anyhow;
 use axum::body::Bytes;
 use axum::extract::rejection::{PathRejection, QueryRejection};
 use axum::extract::{Path, Query, State};
@@ -549,8 +548,7 @@ async fn list_listings(
     }
     q.lista_estados()
         .map_err(|e| ApiError::bad_request(e.to_string()))?;
-    let db = Db::open(&state.cfg.db_path)?;
-    let mut listings = db.search(&q)?;
+    let mut listings = Db::en_hilo(state.cfg.db_path.clone(), move |db| db.search(&q)).await?;
     for listing in &mut listings {
         listing.raw_json.clear();
     }
@@ -562,12 +560,18 @@ async fn get_listing(
     path: Result<Path<i64>, PathRejection>,
 ) -> Result<Json<ListingDetail>, ApiError> {
     let Path(id) = path.map_err(|e| ApiError::bad_request(e.to_string()))?;
-    let db = Db::open(&state.cfg.db_path)?;
-    let Some(mut listing) = db.get_listing(id)? else {
+    let leido = Db::en_hilo(state.cfg.db_path.clone(), move |db| {
+        let Some(listing) = db.get_listing(id)? else {
+            return Ok(None);
+        };
+        let others = db.group_members(&listing.group_key, id)?;
+        let previas = db.postulaciones_empresa(&listing)?;
+        Ok(Some((listing, others, previas)))
+    })
+    .await?;
+    let Some((mut listing, others, postulaciones_empresa)) = leido else {
         return Err(ApiError::not_found("oferta no encontrada"));
     };
-    let others = db.group_members(&listing.group_key, id)?;
-    let postulaciones_empresa = db.postulaciones_empresa(&listing)?;
     listing.postulaste_empresa = !postulaciones_empresa.is_empty();
     listing.raw_json.clear();
     let otras_fuentes = others
@@ -600,11 +604,13 @@ async fn set_estado(
             payload.estado
         )));
     }
-    let db = Db::open(&state.cfg.db_path)?;
-    if db.get_listing(id)?.is_none() {
+    let existe = Db::en_hilo(state.cfg.db_path.clone(), move |db| {
+        db.set_status(id, &payload.estado)
+    })
+    .await?;
+    if !existe {
         return Err(ApiError::not_found("oferta no encontrada"));
     }
-    db.set_status(id, &payload.estado)?;
     Ok(Json(OkResponse { ok: true }))
 }
 
@@ -613,14 +619,20 @@ async fn rescatar(
     path: Result<Path<i64>, PathRejection>,
 ) -> Result<StatusCode, ApiError> {
     let Path(id) = path.map_err(|e| ApiError::bad_request(e.to_string()))?;
-    let db = Db::open(&state.cfg.db_path)?;
-    if db.get_listing(id)?.is_none() {
-        return Err(ApiError::not_found("oferta no encontrada"));
+    let resultado = Db::en_hilo(state.cfg.db_path.clone(), move |db| {
+        if !db.existe(id)? {
+            return Ok(None);
+        }
+        db.rescatar(id).map(Some)
+    })
+    .await?;
+    match resultado {
+        None => Err(ApiError::not_found("oferta no encontrada")),
+        Some(false) => Err(ApiError::conflict(
+            "solo se rescatan ofertas descartadas por filtro",
+        )),
+        Some(true) => Ok(StatusCode::NO_CONTENT),
     }
-    if !db.rescatar(id)? {
-        return Err(ApiError::conflict("solo se rescatan ofertas descartadas por filtro"));
-    }
-    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn set_nota(
@@ -631,11 +643,11 @@ async fn set_nota(
     let Path(id) = path.map_err(|e| ApiError::bad_request(e.to_string()))?;
     let payload: NotaBody = serde_json::from_slice(&body)
         .map_err(|e| ApiError::bad_request(format!("json invalido: {e}")))?;
-    let db = Db::open(&state.cfg.db_path)?;
-    if db.get_listing(id)?.is_none() {
-        return Err(ApiError::not_found("oferta no encontrada"));
-    }
-    db.set_nota(id, &payload.nota).map_err(|e| {
+    let existe = Db::en_hilo(state.cfg.db_path.clone(), move |db| {
+        db.set_nota(id, &payload.nota)
+    })
+    .await
+    .map_err(|e| {
         let msg = e.to_string();
         if msg.starts_with("nota demasiado larga") {
             ApiError::bad_request(msg)
@@ -643,6 +655,9 @@ async fn set_nota(
             ApiError::from(e)
         }
     })?;
+    if !existe {
+        return Err(ApiError::not_found("oferta no encontrada"));
+    }
     Ok(Json(OkResponse { ok: true }))
 }
 
@@ -661,23 +676,24 @@ async fn set_postulacion(
         payload.entrevista_at.as_deref(),
     )
     .map_err(|e| ApiError::bad_request(e.to_string()))?;
-    let db = Db::open(&state.cfg.db_path)?;
-    if db.get_listing(id)?.is_none() {
+    let existe = Db::en_hilo(state.cfg.db_path.clone(), move |db| {
+        db.set_postulacion(
+            id,
+            p.cv_version.as_deref(),
+            p.carta,
+            p.contacto.as_deref(),
+            p.entrevista_at.as_deref(),
+        )
+    })
+    .await?;
+    if !existe {
         return Err(ApiError::not_found("oferta no encontrada"));
     }
-    db.set_postulacion(
-        id,
-        p.cv_version.as_deref(),
-        p.carta,
-        p.contacto.as_deref(),
-        p.entrevista_at.as_deref(),
-    )?;
     Ok(StatusCode::NO_CONTENT)
 }
 
 async fn get_empresas(State(state): State<AppState>) -> Result<Json<Vec<Empresa>>, ApiError> {
-    let db = Db::open(&state.cfg.db_path)?;
-    Ok(Json(db.empresas()?))
+    Ok(Json(Db::en_hilo(state.cfg.db_path.clone(), |db| db.empresas()).await?))
 }
 
 async fn post_empresa(
@@ -689,15 +705,13 @@ async fn post_empresa(
     let empresa = Empresa::nueva(&payload.nombre, &payload.lista)
         .map_err(|e| ApiError::bad_request(e.to_string()))?;
     let cfg = state.cfg.clone();
-    tokio::task::spawn_blocking(move || -> anyhow::Result<()> {
-        let db = Db::open(&cfg.db_path)?;
+    Db::en_hilo(cfg.db_path.clone(), move |db| {
         db.en_transaccion(|db| {
             db.guardar_empresa(&empresa)?;
             pipeline::refiltrar(&cfg, db, &cfg.ubicaciones_filtro()).map(|_| ())
         })
     })
-    .await
-    .map_err(|e| anyhow!("error en tarea de empresas: {e}"))??;
+    .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -707,8 +721,7 @@ async fn delete_empresa(
 ) -> Result<StatusCode, ApiError> {
     let Path(nombre_norm) = path.map_err(|e| ApiError::bad_request(e.to_string()))?;
     let cfg = state.cfg.clone();
-    let borrada = tokio::task::spawn_blocking(move || -> anyhow::Result<bool> {
-        let db = Db::open(&cfg.db_path)?;
+    let borrada = Db::en_hilo(cfg.db_path.clone(), move |db| {
         db.en_transaccion(|db| {
             if !db.borrar_empresa(&nombre_norm)? {
                 return Ok(false);
@@ -717,8 +730,7 @@ async fn delete_empresa(
             Ok(true)
         })
     })
-    .await
-    .map_err(|e| anyhow!("error en tarea de empresas: {e}"))??;
+    .await?;
     if !borrada {
         return Err(ApiError::not_found("empresa no encontrada"));
     }
@@ -730,25 +742,28 @@ async fn get_salud() -> Json<serde_json::Value> {
 }
 
 async fn get_stats(State(state): State<AppState>) -> Result<Json<Stats>, ApiError> {
-    let db = Db::open(&state.cfg.db_path)?;
-    Ok(Json(db.stats(
-        &state.cfg.sources,
-        state.cfg.fuente_alerta_corridas,
-    )?))
+    let cfg = state.cfg.clone();
+    let stats = Db::en_hilo(cfg.db_path.clone(), move |db| {
+        db.stats(&cfg.sources, cfg.fuente_alerta_corridas)
+    })
+    .await?;
+    Ok(Json(stats))
 }
 
 async fn get_pendientes(State(state): State<AppState>) -> Result<Json<Pendientes>, ApiError> {
-    let db = Db::open(&state.cfg.db_path)?;
-    Ok(Json(db.pendientes(
-        state.cfg.seguimiento_dias,
-        state.cfg.cierre_aviso_dias,
-    )?))
+    let (dias, aviso) = (state.cfg.seguimiento_dias, state.cfg.cierre_aviso_dias);
+    let pendientes =
+        Db::en_hilo(state.cfg.db_path.clone(), move |db| db.pendientes(dias, aviso)).await?;
+    Ok(Json(pendientes))
 }
 
 async fn get_exportar_csv(State(state): State<AppState>) -> Result<Response, ApiError> {
-    let db = Db::open(&state.cfg.db_path)?;
-    let mut csv = Vec::new();
-    exportar::csv(&db, &mut csv)?;
+    let csv = Db::en_hilo(state.cfg.db_path.clone(), |db| {
+        let mut csv = Vec::new();
+        exportar::csv(db, &mut csv)?;
+        Ok(csv)
+    })
+    .await?;
     let disposicion = format!(
         "attachment; filename=\"radar-{}.csv\"",
         chrono::Local::now().format("%Y%m%d")
@@ -764,8 +779,7 @@ async fn get_exportar_csv(State(state): State<AppState>) -> Result<Response, Api
 }
 
 async fn get_sources(State(state): State<AppState>) -> Result<Json<Vec<String>>, ApiError> {
-    let db = Db::open(&state.cfg.db_path)?;
-    Ok(Json(db.sources()?))
+    Ok(Json(Db::en_hilo(state.cfg.db_path.clone(), |db| db.sources()).await?))
 }
 
 async fn post_run(
@@ -791,19 +805,17 @@ async fn post_run(
 
     // Db wraps rusqlite::Connection (!Sync), so &Db cannot cross .await inside a Send axum future.
     let handle = tokio::runtime::Handle::current();
-    let summary = tokio::task::spawn_blocking(move || -> anyhow::Result<pipeline::RunSummary> {
+    let summary = Db::en_hilo(cfg.db_path.clone(), move |db| {
         let _bloqueo = bloqueo;
-        let db = Db::open(&cfg.db_path)?;
         handle.block_on(pipeline::run(
             &cfg,
-            &db,
+            db,
             "manual",
             &query,
             &cfg.ubicaciones_filtro(),
         ))
     })
-    .await
-    .map_err(|e| anyhow!("error en tarea de ejecucion: {e}"))??;
+    .await?;
 
     let por_fuente = summary
         .per_source
@@ -854,16 +866,13 @@ async fn post_agentes_buscar(
         });
         let cfg = state_bg.cfg.clone();
         let busqueda = async {
-            let db_path = cfg.db_path.clone();
-            let (conocidas, desde) = tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
-                let db = Db::open(&db_path)?;
+            let (conocidas, desde) = Db::en_hilo(cfg.db_path.clone(), |db| {
                 Ok((
                     db.conocidas_agente(agents::CONOCIDAS_DIAS, agents::CONOCIDAS_MAX)?,
                     db.ultima_busqueda_agente()?,
                 ))
             })
-            .await
-            .map_err(|e| anyhow!("error consultando conocidas: {e}"))??;
+            .await?;
             agents::buscar(&cfg, agente, &q, &conocidas, desde.as_deref(), log).await
         };
 
@@ -880,13 +889,12 @@ async fn post_agentes_buscar(
         let outcome = match encontradas {
             Some(Ok(listings)) => {
                 let started = inicio.clone();
-                let ingesta = tokio::task::spawn_blocking(move || -> anyhow::Result<(usize, usize)> {
-                    // Sin el bloqueo de corrida: la ingesta es una transaccion y espera a la otra.
-                    let db = Db::open(&cfg.db_path)?;
+                // Sin el bloqueo de corrida: la ingesta es una transaccion y espera a la otra.
+                let ingesta = Db::en_hilo(cfg.db_path.clone(), move |db| {
                     let origin = format!("agente-{}", agente.nombre());
                     let (total, nuevas, _) = pipeline::ingest(
                         &cfg,
-                        &db,
+                        db,
                         &origin,
                         "agente",
                         &cfg.ubicaciones_filtro(),
@@ -896,7 +904,7 @@ async fn post_agentes_buscar(
                     Ok((total, nuevas))
                 })
                 .await;
-                Some(ingesta.map_err(|e| anyhow!("error en tarea de ingesta: {e}")).and_then(|r| r))
+                Some(ingesta)
             }
             Some(Err(err)) => Some(Err(err)),
             None => None,
@@ -1411,6 +1419,13 @@ mod tests {
     #[tokio::test]
     async fn nota_en_oferta_inexistente_devuelve_404() {
         let (st, body) = post_json("/api/listings/1/nota", r#"{"nota":"hola"}"#).await;
+        assert_eq!(st, StatusCode::NOT_FOUND);
+        assert_eq!(body["error"], "oferta no encontrada");
+    }
+
+    #[tokio::test]
+    async fn estado_en_oferta_inexistente_devuelve_404() {
+        let (st, body) = post_json("/api/listings/1/estado", r#"{"estado":"vista"}"#).await;
         assert_eq!(st, StatusCode::NOT_FOUND);
         assert_eq!(body["error"], "oferta no encontrada");
     }

@@ -221,11 +221,7 @@ impl RadarMcp {
         if let Err(err) = query.lista_estados() {
             return format!("error: {err}");
         }
-        let db = match Db::open(&self.cfg.db_path) {
-            Ok(db) => db,
-            Err(err) => return format!("error: {err}"),
-        };
-        match db.search(&query) {
+        match Db::en_hilo(self.cfg.db_path.clone(), move |db| db.search(&query)).await {
             Ok(listings) => {
                 let items: Vec<CompactListing> =
                     listings.iter().map(CompactListing::from).collect();
@@ -240,24 +236,21 @@ impl RadarMcp {
         &self,
         Parameters(ListingIdParams { id }): Parameters<ListingIdParams>,
     ) -> String {
-        let db = match Db::open(&self.cfg.db_path) {
-            Ok(db) => db,
-            Err(err) => return format!("error: {err}"),
-        };
-        let mut listing = match db.get_listing(id) {
-            Ok(Some(listing)) => listing,
+        let leido = Db::en_hilo(self.cfg.db_path.clone(), move |db| {
+            let Some(listing) = db.get_listing(id)? else {
+                return Ok(None);
+            };
+            let previas = db.postulaciones_empresa(&listing)?;
+            let members = db.group_members(&listing.group_key, id)?;
+            Ok(Some((listing, previas, members)))
+        })
+        .await;
+        let (mut listing, postulaciones_empresa, members) = match leido {
+            Ok(Some(leido)) => leido,
             Ok(None) => return format!("no existe la oferta {id}"),
             Err(err) => return format!("error: {err}"),
         };
-        let postulaciones_empresa = match db.postulaciones_empresa(&listing) {
-            Ok(previas) => previas,
-            Err(err) => return format!("error: {err}"),
-        };
         listing.postulaste_empresa = !postulaciones_empresa.is_empty();
-        let members = match db.group_members(&listing.group_key, id) {
-            Ok(members) => members,
-            Err(err) => return format!("error: {err}"),
-        };
         let mut oferta = match serde_json::to_value(&listing) {
             Ok(val) => val,
             Err(err) => return format!("error: {err}"),
@@ -326,17 +319,13 @@ impl RadarMcp {
 
         // Db holds rusqlite::Connection (!Sync), so pipeline::run's future is !Send.
         let handle = tokio::runtime::Handle::current();
-        let summary = match tokio::task::spawn_blocking(move || {
+        let summary = match Db::en_hilo(run_cfg.db_path.clone(), move |db| {
             let _bloqueo = bloqueo;
-            handle.block_on(async move {
-                let db = Db::open(&run_cfg.db_path)?;
-                pipeline::run(&run_cfg, &db, "manual", &query, &ubicaciones).await
-            })
+            handle.block_on(pipeline::run(&run_cfg, db, "manual", &query, &ubicaciones))
         })
         .await
         {
-            Ok(Ok(summary)) => summary,
-            Ok(Err(err)) => return format!("error: {err}"),
+            Ok(summary) => summary,
             Err(err) => return format!("error: {err}"),
         };
 
@@ -369,16 +358,20 @@ impl RadarMcp {
                 return format!("nota demasiado larga (maximo {MAX_NOTA_CHARS} caracteres)");
             }
         }
-        let db = match Db::open(&self.cfg.db_path) {
-            Ok(db) => db,
-            Err(err) => return format!("error: {err}"),
-        };
-        let res = db.set_status(params.id, &params.estado).and_then(|()| match &params.nota {
-            Some(nota) => db.set_nota(params.id, nota),
-            None => Ok(()),
-        });
+        let id = params.id;
+        let res = Db::en_hilo(self.cfg.db_path.clone(), move |db| {
+            if !db.set_status(params.id, &params.estado)? {
+                return Ok(false);
+            }
+            match &params.nota {
+                Some(nota) => db.set_nota(params.id, nota),
+                None => Ok(true),
+            }
+        })
+        .await;
         match res {
-            Ok(()) => "ok".to_string(),
+            Ok(true) => "ok".to_string(),
+            Ok(false) => format!("no existe la oferta {id}"),
             Err(err) => err.to_string(),
         }
     }
@@ -399,18 +392,20 @@ impl RadarMcp {
             Ok(p) => p,
             Err(err) => return err.to_string(),
         };
-        let db = match Db::open(&self.cfg.db_path) {
-            Ok(db) => db,
-            Err(err) => return format!("error: {err}"),
-        };
-        match db.set_postulacion(
-            params.id,
-            p.cv_version.as_deref(),
-            p.carta,
-            p.contacto.as_deref(),
-            p.entrevista_at.as_deref(),
-        ) {
-            Ok(()) => "ok".to_string(),
+        let id = params.id;
+        let res = Db::en_hilo(self.cfg.db_path.clone(), move |db| {
+            db.set_postulacion(
+                id,
+                p.cv_version.as_deref(),
+                p.carta,
+                p.contacto.as_deref(),
+                p.entrevista_at.as_deref(),
+            )
+        })
+        .await;
+        match res {
+            Ok(true) => "ok".to_string(),
+            Ok(false) => format!("no existe la oferta {id}"),
             Err(err) => err.to_string(),
         }
     }
@@ -419,16 +414,15 @@ impl RadarMcp {
         description = "Resumen estadistico de las ofertas guardadas, ultima ejecucion, tasa de respuesta y pendientes (postulaciones sin respuesta, entrevistas proximas, avisos por cerrar y postulaciones que la fuente dejo de listar) con los 5 primeros de cada lista"
     )]
     async fn resumen(&self) -> String {
-        let db = match Db::open(&self.cfg.db_path) {
-            Ok(db) => db,
-            Err(err) => return format!("error: {err}"),
-        };
-        let stats = match db.stats(&self.cfg.sources, self.cfg.fuente_alerta_corridas) {
-            Ok(stats) => stats,
-            Err(err) => return format!("error: {err}"),
-        };
-        let p = match db.pendientes(self.cfg.seguimiento_dias, self.cfg.cierre_aviso_dias) {
-            Ok(p) => p,
+        let cfg = self.cfg.clone();
+        let leido = Db::en_hilo(cfg.db_path.clone(), move |db| {
+            let stats = db.stats(&cfg.sources, cfg.fuente_alerta_corridas)?;
+            let p = db.pendientes(cfg.seguimiento_dias, cfg.cierre_aviso_dias)?;
+            Ok((stats, p))
+        })
+        .await;
+        let (stats, p) = match leido {
+            Ok(leido) => leido,
             Err(err) => return format!("error: {err}"),
         };
         to_json(&Resumen {

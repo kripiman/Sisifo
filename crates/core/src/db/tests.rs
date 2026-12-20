@@ -951,10 +951,7 @@ fn set_status_applied_at_y_errores() {
         db.set_status(id, "foo").unwrap_err().to_string(),
         "estado invalido: foo"
     );
-    assert_eq!(
-        db.set_status(999_999, "vista").unwrap_err().to_string(),
-        "oferta no encontrada: 999999"
-    );
+    assert!(!db.set_status(999_999, "vista").unwrap());
 
     drop(db);
     cleanup_db(&path);
@@ -976,10 +973,7 @@ fn set_nota_limpia_valida_y_exige_oferta() {
 
     db.set_nota(id, &"ñ".repeat(4000)).unwrap();
     assert!(db.set_nota(id, &"x".repeat(4001)).is_err());
-    assert_eq!(
-        db.set_nota(999_999, "x").unwrap_err().to_string(),
-        "oferta no encontrada: 999999"
-    );
+    assert!(!db.set_nota(999_999, "x").unwrap());
 
     drop(db);
     cleanup_db(&path);
@@ -1429,8 +1423,7 @@ fn set_postulacion_persiste_y_upsert_no_la_pisa() {
     let l = db.get_listing(id).unwrap().unwrap();
     assert_eq!((l.cv_version, l.carta, l.contacto, l.entrevista_at), (None, false, None, None));
 
-    let err = db.set_postulacion(999, None, false, None, None).unwrap_err();
-    assert_eq!(err.to_string(), "oferta no encontrada: 999");
+    assert!(!db.set_postulacion(999, None, false, None, None).unwrap());
 }
 
 #[test]
@@ -2219,6 +2212,8 @@ fn en_transaccion_revierte_todo_si_falla() {
         db.set_status(id, "vista")
     })
     .unwrap();
+    assert!(db.existe(db.todas().unwrap()[0].id.unwrap()).unwrap());
+    assert!(!db.existe(999_999).unwrap());
     assert_eq!(db.todas().unwrap()[0].status, "vista");
     assert!(db.conn.is_autocommit());
 }

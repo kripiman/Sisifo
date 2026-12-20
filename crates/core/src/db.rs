@@ -413,6 +413,17 @@ impl Db {
         })
     }
 
+    /// Abre la base y corre `f` en un hilo de bloqueo: `open` puede esperar segundos al lock
+    /// y las consultas son sincronas, asi que no deben correr en un hilo del runtime async.
+    pub async fn en_hilo<T: Send + 'static>(
+        path: String,
+        f: impl FnOnce(&Db) -> Result<T> + Send + 'static,
+    ) -> Result<T> {
+        tokio::task::spawn_blocking(move || f(&Db::open(&path)?))
+            .await
+            .map_err(|e| anyhow!("tarea de base de datos interrumpida: {e}"))?
+    }
+
     /// Corre `f` en una sola transaccion `IMMEDIATE`: si falla, no queda ninguna de sus escrituras.
     pub fn en_transaccion<T>(&self, f: impl FnOnce(&Db) -> Result<T>) -> Result<T> {
         let tx = self.escritura()?;
@@ -885,6 +896,16 @@ impl Db {
     /// nuevo scrape la vuelvan a descartar. No cambia el estado: una copia que entro filtrada
     /// con el estado avanzado de su grupo vuelve a su vista. Repetirlo no cambia nada.
     /// `false` si la oferta no existe o no esta filtrada (ni ya rescatada).
+    pub fn existe(&self, id: i64) -> Result<bool> {
+        Ok(self
+            .conn
+            .query_row("SELECT 1 FROM listings WHERE id = ?1", params![id], |_| {
+                Ok(())
+            })
+            .optional()?
+            .is_some())
+    }
+
     pub fn rescatar(&self, id: i64) -> Result<bool> {
         let n = self.conn.execute(
             "UPDATE listings SET filtered = 0, filter_reason = NULL, rescatada = 1
@@ -899,19 +920,22 @@ impl Db {
     /// (asi se deshace un clic erroneo en todo el grupo sin bajar estados mas avanzados).
     /// Una copia `cerrada` es un aviso vencido de otra fuente: solo cambia si la objetivo
     /// tambien estaba `cerrada`.
-    pub fn set_status(&self, id: i64, status: &str) -> Result<()> {
+    /// `false` si la oferta no existe.
+    pub fn set_status(&self, id: i64, status: &str) -> Result<bool> {
         if !VALID_STATUSES.contains(&status) {
             return Err(anyhow!("estado invalido: {status}"));
         }
         let tx = self.escritura()?;
-        let (group_key, previo): (String, String) = tx
+        let Some((group_key, previo)): Option<(String, String)> = tx
             .query_row(
                 "SELECT group_key, status FROM listings WHERE id = ?1",
                 params![id],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()?
-            .ok_or_else(|| anyhow!("oferta no encontrada: {id}"))?;
+        else {
+            return Ok(false);
+        };
 
         let mut afectadas = vec![(id, previo.clone())];
         if !group_key.starts_with(SIN_EMPRESA) {
@@ -947,10 +971,11 @@ impl Db {
             )?;
         }
         tx.commit()?;
-        Ok(())
+        Ok(true)
     }
 
-    pub fn set_nota(&self, id: i64, nota: &str) -> Result<()> {
+    /// `false` si la oferta no existe.
+    pub fn set_nota(&self, id: i64, nota: &str) -> Result<bool> {
         let nota = nota.trim();
         if nota.chars().count() > MAX_NOTA_CHARS {
             return Err(anyhow!("nota demasiado larga (maximo {MAX_NOTA_CHARS} caracteres)"));
@@ -960,13 +985,11 @@ impl Db {
             "UPDATE listings SET notes = ?1 WHERE id = ?2",
             params![nota, id],
         )?;
-        if cambiadas == 0 {
-            return Err(anyhow!("oferta no encontrada: {id}"));
-        }
-        Ok(())
+        Ok(cambiadas == 1)
     }
 
     /// Reemplaza los cuatro datos de postulacion; los valores deben venir de `postulacion::validar`.
+    /// `false` si la oferta no existe.
     pub fn set_postulacion(
         &self,
         id: i64,
@@ -974,16 +997,13 @@ impl Db {
         carta: bool,
         contacto: Option<&str>,
         entrevista_at: Option<&str>,
-    ) -> Result<()> {
+    ) -> Result<bool> {
         let cambiadas = self.conn.execute(
             "UPDATE listings SET cv_version = ?1, carta = ?2, contacto = ?3, entrevista_at = ?4
              WHERE id = ?5",
             params![cv_version, i64::from(carta), contacto, entrevista_at, id],
         )?;
-        if cambiadas == 0 {
-            return Err(anyhow!("oferta no encontrada: {id}"));
-        }
-        Ok(())
+        Ok(cambiadas == 1)
     }
 
     pub fn historial(&self, id: i64) -> Result<Vec<CambioEstado>> {
