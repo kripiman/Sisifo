@@ -91,15 +91,34 @@ fn opt_non_empty(v: Option<String>) -> Option<String> {
     v.map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
 }
 
+/// El agente marca `remoto` sin respaldo y eso salta el filtro de zona. Con ciudad o región
+/// conocida, `remoto` solo vale si el lugar o la descripción lo dicen ("Santiago (remoto)",
+/// "100% remoto"); si no dicen nada queda sin modalidad.
+fn modalidad_agente(
+    declarada: Option<&str>,
+    lugar: &str,
+    descripcion: &str,
+) -> Option<&'static str> {
+    match declarada.and_then(filter::modalidad) {
+        Some("remoto") if !lugar.is_empty() => filter::modalidad(&format!("{lugar} {descripcion}")),
+        m => m,
+    }
+}
+
 pub fn a_listing(o: OfertaAgente) -> Listing {
     let raw_json = serde_json::to_string(&o).unwrap_or_default();
     let source = portal_desde(&o.fuente, &o.url);
     let source_job_id = source_job_id(&source, &o.url);
-    let modality = o
-        .modalidad
-        .as_deref()
-        .and_then(filter::modalidad)
-        .map(str::to_string);
+    let city = opt_non_empty(o.ciudad);
+    let region = opt_non_empty(o.region);
+    let description = o.descripcion.unwrap_or_default();
+    let lugar = [city.as_deref(), region.as_deref()]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let modality =
+        modalidad_agente(o.modalidad.as_deref(), &lugar, &description).map(str::to_string);
     let posted_at = opt_non_empty(o.publicado).filter(|s| {
         s.get(..10)
             .is_some_and(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").is_ok())
@@ -112,10 +131,10 @@ pub fn a_listing(o: OfertaAgente) -> Listing {
         is_original: true,
         title: o.titulo,
         company: filter::normalizar_empresa(o.empresa),
-        city: opt_non_empty(o.ciudad),
-        region: opt_non_empty(o.region),
+        city,
+        region,
         modality,
-        description: o.descripcion.unwrap_or_default(),
+        description,
         posted_at,
         raw_json,
         ..Listing::default()
@@ -339,5 +358,71 @@ mod tests {
         );
         assert_eq!(mk("Indeed", None, Some("hace 2 días")).posted_at, None);
         assert_eq!(mk("Indeed", None, Some("2026-02-30")).posted_at, None);
+    }
+
+    fn agente(ciudad: Option<&str>, modalidad: &str, descripcion: &str) -> Listing {
+        a_listing(OfertaAgente {
+            fuente: "LinkedIn".to_string(),
+            titulo: "Soporte TI".to_string(),
+            url: "https://www.linkedin.com/jobs/view/1".to_string(),
+            empresa: None,
+            ciudad: ciudad.map(str::to_string),
+            region: None,
+            modalidad: Some(modalidad.to_string()),
+            descripcion: Some(descripcion.to_string()),
+            publicado: None,
+        })
+    }
+
+    #[test]
+    fn remoto_del_agente_con_ciudad_exige_senal_en_la_descripcion() {
+        let sin_senal = agente(
+            Some("Santiago"),
+            "remoto",
+            "Soporte a usuarios en oficina central.",
+        );
+        assert_eq!(sin_senal.modality, None);
+
+        let con_senal = agente(
+            Some("Santiago"),
+            "remoto",
+            "Trabajo 100% remoto desde Chile.",
+        );
+        assert_eq!(con_senal.modality.as_deref(), Some("remoto"));
+
+        let hibrida = agente(
+            Some("Santiago"),
+            "Remote",
+            "Modalidad híbrida, 3 días en oficina.",
+        );
+        assert_eq!(hibrida.modality.as_deref(), Some("hibrido"));
+    }
+
+    #[test]
+    fn remoto_del_agente_sin_lugar_se_conserva() {
+        let l = agente(None, "remoto", "Soporte a usuarios.");
+        assert_eq!(l.modality.as_deref(), Some("remoto"));
+        for ciudad in ["Remoto (Chile)", "Santiago (remoto)"] {
+            let en_lugar = agente(Some(ciudad), "remoto", "Soporte a usuarios.");
+            assert_eq!(en_lugar.modality.as_deref(), Some("remoto"), "{ciudad}");
+        }
+        let presencial = agente(Some("Santiago"), "presencial", "");
+        assert_eq!(presencial.modality.as_deref(), Some("presencial"));
+    }
+
+    #[test]
+    fn remoto_sin_respaldo_cae_en_el_filtro_de_zona() {
+        let mut l = agente(Some("Santiago"), "remoto", "Soporte TI a usuarios.");
+        filter::apply(
+            &mut l,
+            &["soporte".to_string()],
+            &[],
+            None,
+            &["antofagasta".to_string()],
+            true,
+            &std::collections::HashSet::new(),
+        );
+        assert!(l.filtered);
+        assert_eq!(l.filter_reason.as_deref(), Some("fuera de zona: Santiago"));
     }
 }
