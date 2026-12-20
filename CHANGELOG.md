@@ -1,0 +1,47 @@
+# Changelog
+
+Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/). Aún no hay versiones publicadas: todo está en «Sin publicar» hasta la 1.0.0.
+
+## [Sin publicar]
+
+### Agregado
+
+- Fuentes nativas: Get on Board (API v0), páginas de empleo de empresas y Trabajando.cl con `obscura`, ChileTrabajos y Computrabajo por HTML, Empleos Públicos, Laborum vía Apify, BNE (API pública), portal de egresados UCN y portales ATS (Teamtailor, Workday y HiringRoom).
+- Búsqueda con agentes IA (`claude` o `agy`) para LinkedIn, Indeed y otros portales, incremental y con ID estable por portal; `radar canonicalizar` para fusionar ofertas antiguas.
+- Filtro por palabras clave completas y sin tildes, zona, años de experiencia, licencia de conducir excluyente y lista negra de empresas; las descartadas quedan visibles con su motivo y se pueden rescatar.
+- Orden por prioridad con puntaje y sueldo de referencia en CLP (conversión desde USD).
+- Agrupación de duplicados entre fuentes, con propagación de estados que nunca baja uno más avanzado.
+- Seguimiento de postulaciones: estados de `nueva` a `aceptada`, historial, ficha (CV, carta, contacto, entrevista), pendientes (sin respuesta, entrevistas, por cerrar, sin ver), recordatorios por Telegram y tasa de respuesta.
+- Cierre automático de avisos vencidos, salud de fuentes con alertas, respaldo diario rotativo y exportación CSV.
+- CLI `radar` con `run`, `serve`, `mcp`, `refiltrar`, `respaldar`, `exportar`, `recordar`, `canonicalizar` y `notify-test`; unidades de systemd para la corrida diaria.
+- API HTTP (axum) con la SPA SvelteKit embebida: pestañas por tramo, filtros en la URL, atajos de teclado, deshacer y panel de agentes.
+- Servidor MCP por stdio (`buscar_ofertas`, `ver_oferta`, `ejecutar_busqueda`, `marcar_estado`, `registrar_postulacion`, `resumen`).
+- App de escritorio Linux y cliente Android con Tauri 2 (este último abre `radar serve` por Tailscale).
+- Interfaz «Línea de metro nocturna» con tema claro y oscuro, transiciones entre vistas y movimiento reducido respetado.
+- Herramientas de desarrollo: `make ci`, rustfmt, clippy con `[workspace.lints]`, Prettier, ESLint, Vitest, pre-commit y workflow de CI.
+- Documentación: arquitectura, ERS, fuentes, configuración, uso, instalación, `CONTRIBUTING.md` y `SECURITY.md`.
+
+### Cambiado
+
+- Código reorganizado en módulos por tema (`db/`, `agents/`, `filter/`, rutas del servidor, subcomandos del CLI, `mcp/dto.rs`) y la página principal dividida en componentes y estado en `web/src/lib/`; ningún archivo supera las 400 líneas.
+- SQLite corre fuera de los hilos async; lecturas sin `raw_json`, índices nuevos y búsqueda sin tildes.
+- La paleta de colores vive en `web/src/tokens.css` y la comparten la SPA y el shell de Tauri.
+- La barra superior sigue al tema claro u oscuro.
+
+### Eliminado
+
+- Modo «desarrollar fuentes» de los agentes IA, costo de Apify por corrida y `ai_score` sin uso.
+
+### Corregido
+
+- Ingesta atómica y migraciones seguras ante aperturas concurrentes; un solo bloqueo de corrida por base.
+- Requisitos de estados, filtro, grupos y avisos detectados en revisiones cruzadas y auditorías.
+- Arranque de la app de escritorio, lanzador de Android y enlaces externos.
+- Herramientas MCP que marcan sus fallas con `isError` y rechazan fuentes desconocidas.
+
+### Seguridad
+
+- El servidor valida `Host`, `Origin`, `Sec-Fetch-Site` y `Content-Type`, envía cabeceras de seguridad y responde los errores 500 sin detalles.
+- CSP restrictiva en la app Tauri.
+- `obscura` y los agentes corren aislados; las URLs que devuelven se resuelven con un DNS que rechaza IPs locales o privadas.
+- `CAREER_PAGES` y `ATS_PAGES` se validan al cargar la configuración; el CSV neutraliza fórmulas.

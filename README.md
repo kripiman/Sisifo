@@ -70,6 +70,7 @@ radar serve             # interfaz en http://127.0.0.1:8787
 | [Diseño](DESIGN.md) | Sistema visual de la interfaz |
 | [Contribuir](CONTRIBUTING.md) | Entorno, `make ci`, estilo y convención de commits |
 | [Seguridad](SECURITY.md) | Modelo de amenaza y cómo reportar una vulnerabilidad |
+| [Cambios](CHANGELOG.md) | Historial de cambios |
 
 ## Seguridad
 
