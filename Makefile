@@ -1,0 +1,59 @@
+# Tareas del proyecto. `make ci` corre lo mismo que la integración continua.
+# El binario `radar` embebe web/build, así que la web se compila antes que Rust.
+
+CARGO_SCOPE ?= --workspace
+TEST_SCOPE ?= --workspace --exclude radar-app
+
+.PHONY: help deps web build install fmt fmt-check lint check test ci hooks
+
+help:
+	@echo "deps       instala las dependencias de la web (npm ci)"
+	@echo "web        compila la SPA en web/build"
+	@echo "build      web + binario radar en modo release"
+	@echo "install    web + cargo install del binario radar"
+	@echo "fmt        formatea Rust y la web"
+	@echo "fmt-check  revisa el formato sin escribir"
+	@echo "lint       clippy sin avisos y ESLint"
+	@echo "check      tipos de la web (svelte-check)"
+	@echo "test       tests de Rust y de la web"
+	@echo "ci         fmt-check, lint, check y test"
+	@echo "hooks      activa el pre-commit de .githooks"
+
+web/node_modules: web/package-lock.json
+	cd web && npm ci
+	@touch $@
+
+deps: web/node_modules
+
+web: deps
+	cd web && npm run build
+
+build: web
+	cargo build --release -p radar
+
+install: web
+	cargo install --path crates/radar
+
+fmt: deps
+	cargo fmt --all
+	cd web && npm run format
+
+fmt-check: deps
+	cargo fmt --all --check
+	cd web && npm run format:check
+
+lint: web
+	cargo clippy $(CARGO_SCOPE) --all-targets -- -D warnings
+	cd web && npm run lint
+
+check: deps
+	cd web && npm run check
+
+test: web
+	cargo test $(TEST_SCOPE)
+	cd web && npm test
+
+ci: fmt-check lint check test
+
+hooks:
+	git config core.hooksPath .githooks

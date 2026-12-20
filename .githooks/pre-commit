@@ -1,0 +1,29 @@
+#!/bin/sh
+# Revisa formato y lints de los archivos en stage. Se activa con `make hooks`.
+# Clippy y los tests quedan para `make ci`.
+set -eu
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -n "$staged" ] || exit 0
+
+if echo "$staged" | grep -q '\.rs$'; then
+	cargo fmt --all --check || {
+		echo "pre-commit: formato de Rust. Corre: cargo fmt --all" >&2
+		exit 1
+	}
+fi
+
+web=$(echo "$staged" | grep '^web/' | sed 's|^web/||' || true)
+if [ -n "$web" ]; then
+	cd web
+	# shellcheck disable=SC2086
+	npx prettier --check --ignore-unknown $web || {
+		echo "pre-commit: formato de la web. Corre: make fmt" >&2
+		exit 1
+	}
+	lintables=$(echo "$web" | grep -E '\.(ts|js|svelte)$' || true)
+	if [ -n "$lintables" ]; then
+		# shellcheck disable=SC2086
+		npx eslint $lintables
+	fi
+fi

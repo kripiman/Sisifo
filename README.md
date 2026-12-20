@@ -413,11 +413,15 @@ journalctl --user -u radar.service
 
 ## Desarrollo
 
-Pruebas en Rust:
+Todo pasa por `make` (`make help` lista las tareas):
 
 ```bash
-cargo test
+make ci      # formato, clippy sin avisos, ESLint, svelte-check y tests (lo mismo que la CI)
+make fmt     # formatea Rust (rustfmt) y la web (Prettier)
+make hooks   # activa el pre-commit de .githooks: formato y ESLint de lo que está en stage
 ```
+
+Para que `git blame` salte los commits que solo formatean: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
 Frontend en modo desarrollo (Vite redirige `/api` hacia `http://127.0.0.1:8787`, por lo que conviene tener `radar serve` corriendo en otra terminal):
 

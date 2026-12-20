@@ -1,0 +1,5 @@
+# Commits solo de formato. Para usarlo: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# style: formato de Rust con rustfmt
+221b70371ff561ff5cf07a47061198562208df85
+# style(web): formato con Prettier
+80d31e6dc3477d19a5b634201bdec710686fe3b1
