@@ -6,3 +6,6 @@ web/build
 web/.svelte-kit
 /graphify-out
 .hiring-panel/
+
+# Copia de web/src/tokens.css que hace crates/radar-app/build.rs
+crates/radar-app/shell/tokens.css

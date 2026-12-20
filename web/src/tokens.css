@@ -1,0 +1,121 @@
+/* Paleta primitiva (pares claro/oscuro). La comparten la SPA y el shell de Tauri,
+   que la copia en su build.rs: cambiar aquí cambia los dos. */
+:root {
+	/* Esmalte medianoche (oscuro) y azulejo porcelana (claro). */
+	--bg-light: oklch(97.6% 0.005 255);
+	--bg-dark: oklch(19% 0.055 264);
+	--surface-light: oklch(100% 0 0);
+	--surface-dark: oklch(23.5% 0.06 264);
+	--surface-subtle-light: oklch(94.5% 0.012 260);
+	--surface-subtle-dark: oklch(27.5% 0.062 264);
+	--border-light: oklch(87% 0.02 262);
+	--border-dark: oklch(33% 0.055 264);
+	--border-strong-light: oklch(72% 0.035 262);
+	--border-strong-dark: oklch(46% 0.06 264);
+
+	--text-light: oklch(22% 0.06 266);
+	--text-dark: oklch(95.5% 0.008 95);
+	--text-muted-light: oklch(44% 0.055 264);
+	--text-muted-dark: oklch(79% 0.035 262);
+
+	/* Tintas de línea: identidad de cada estado. */
+	--line-nueva-light: oklch(48% 0.2 264);
+	--line-nueva-dark: oklch(68% 0.16 262);
+	--line-vista-light: oklch(40% 0.04 264);
+	--line-vista-dark: oklch(86% 0.012 95);
+	--line-postulada-light: oklch(48% 0.13 152);
+	--line-postulada-dark: oklch(72% 0.16 152);
+	--line-entrevista-light: oklch(58% 0.14 68);
+	--line-entrevista-dark: oklch(83% 0.15 82);
+	--line-descartada-light: oklch(62% 0.02 262);
+	--line-descartada-dark: oklch(50% 0.035 264);
+	--line-oferta-light: oklch(48% 0.19 305);
+	--line-oferta-dark: oklch(72% 0.15 305);
+	--line-aceptada-light: oklch(48% 0.1 190);
+	--line-aceptada-dark: oklch(75% 0.12 190);
+	--line-rechazada-light: oklch(52% 0.1 355);
+	--line-rechazada-dark: oklch(72% 0.09 355);
+	--line-cerrada-light: oklch(54% 0.03 75);
+	--line-cerrada-dark: oklch(60% 0.03 75);
+	--scarlet-light: oklch(52% 0.2 27);
+	--scarlet-dark: oklch(63% 0.2 27);
+	--accent-light: var(--line-nueva-light);
+	--accent-dark: var(--line-nueva-dark);
+	--accent-hover-light: oklch(42% 0.2 264);
+	--accent-hover-dark: oklch(75% 0.14 262);
+	--accent-text-light: oklch(99% 0.003 264);
+	--accent-text-dark: oklch(17% 0.06 266);
+	--accent-soft-light: oklch(93% 0.035 262);
+	--accent-soft-dark: oklch(30% 0.08 264);
+
+	--nueva-bg-light: oklch(94% 0.035 262);
+	--nueva-bg-dark: oklch(29% 0.08 264);
+	--nueva-border-light: oklch(78% 0.09 262);
+	--nueva-border-dark: oklch(48% 0.12 262);
+	--nueva-fg-light: var(--line-nueva-light);
+	--nueva-fg-dark: oklch(82% 0.1 262);
+
+	--postulada-bg-light: oklch(94.5% 0.04 152);
+	--postulada-bg-dark: oklch(28% 0.06 160);
+	--postulada-border-light: oklch(78% 0.09 152);
+	--postulada-border-dark: oklch(46% 0.1 152);
+	--postulada-fg-light: oklch(38% 0.11 152);
+	--postulada-fg-dark: oklch(84% 0.12 152);
+
+	--descartada-bg-light: oklch(94% 0.008 262);
+	--descartada-bg-dark: oklch(26% 0.035 264);
+	--descartada-border-light: oklch(82% 0.014 262);
+	--descartada-border-dark: oklch(38% 0.04 264);
+	--descartada-fg-light: oklch(44% 0.025 262);
+	--descartada-fg-dark: oklch(74% 0.03 262);
+
+	--entrevista-bg-light: oklch(95% 0.05 85);
+	--entrevista-bg-dark: oklch(30% 0.06 75);
+	--entrevista-border-light: oklch(80% 0.12 80);
+	--entrevista-border-dark: oklch(52% 0.11 78);
+	--entrevista-fg-light: oklch(43% 0.11 62);
+	--entrevista-fg-dark: var(--line-entrevista-dark);
+
+	--oferta-bg-light: oklch(94.5% 0.035 305);
+	--oferta-bg-dark: oklch(29% 0.07 305);
+	--oferta-border-light: oklch(78% 0.09 305);
+	--oferta-border-dark: oklch(48% 0.12 305);
+	--oferta-fg-light: oklch(40% 0.15 305);
+	--oferta-fg-dark: oklch(84% 0.09 305);
+
+	--aceptada-bg-light: oklch(94.5% 0.035 190);
+	--aceptada-bg-dark: oklch(28% 0.055 200);
+	--aceptada-border-light: oklch(78% 0.08 190);
+	--aceptada-border-dark: oklch(46% 0.09 190);
+	--aceptada-fg-light: oklch(38% 0.09 190);
+	--aceptada-fg-dark: oklch(84% 0.1 190);
+
+	--rechazada-bg-light: oklch(94.5% 0.02 355);
+	--rechazada-bg-dark: oklch(27% 0.05 350);
+	--rechazada-border-light: oklch(80% 0.05 355);
+	--rechazada-border-dark: oklch(42% 0.07 350);
+	--rechazada-fg-light: oklch(44% 0.1 355);
+	--rechazada-fg-dark: oklch(80% 0.07 355);
+
+	--cerrada-bg-light: oklch(94.5% 0.01 80);
+	--cerrada-bg-dark: oklch(26% 0.025 80);
+	--cerrada-border-light: oklch(82% 0.02 80);
+	--cerrada-border-dark: oklch(38% 0.03 80);
+	--cerrada-fg-light: oklch(44% 0.03 80);
+	--cerrada-fg-dark: oklch(76% 0.03 80);
+
+	--risk-bg-light: oklch(95% 0.03 27);
+	--risk-bg-dark: oklch(28% 0.07 27);
+	--risk-border-light: oklch(78% 0.1 27);
+	--risk-border-dark: oklch(48% 0.14 27);
+	--risk-fg-light: oklch(44% 0.17 27);
+	--risk-fg-dark: oklch(84% 0.1 27);
+
+	--scrollbar-track-light: var(--bg-light);
+	--scrollbar-track-dark: var(--bg-dark);
+	--scrollbar-thumb-light: oklch(74% 0.035 262);
+	--scrollbar-thumb-dark: oklch(42% 0.06 264);
+	/* Barra superior: porcelana en claro, esmalte en oscuro. */
+	--barra-light: var(--surface-light);
+	--barra-dark: color-mix(in oklch, var(--bg-dark) 82%, black);
+}
