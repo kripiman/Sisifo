@@ -210,7 +210,9 @@ mod desktop {
         fn reconoce_solo_la_salud_de_radar() {
             let ok = "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n\r\n{\"app\":\"radar-empleo\"}";
             assert!(es_respuesta_radar(ok));
-            assert!(!es_respuesta_radar("HTTP/1.1 200 OK\r\n\r\n<html>otro</html>"));
+            assert!(!es_respuesta_radar(
+                "HTTP/1.1 200 OK\r\n\r\n<html>otro</html>"
+            ));
             assert!(!es_respuesta_radar(
                 "HTTP/1.1 404 Not Found\r\n\r\n{\"app\":\"radar-empleo\"}"
             ));

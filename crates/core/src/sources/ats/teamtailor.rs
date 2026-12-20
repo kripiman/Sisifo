@@ -271,10 +271,16 @@ mod tests {
     #[test]
     fn url_del_portal_exige_http_y_mismo_host() {
         let host = "tinet.teamtailor.com";
-        assert!(url_del_portal("https://tinet.teamtailor.com/jobs/1-x", host));
+        assert!(url_del_portal(
+            "https://tinet.teamtailor.com/jobs/1-x",
+            host
+        ));
         assert!(url_del_portal("http://TINET.teamtailor.com/jobs/1-x", host));
         assert!(!url_del_portal("https://evil.com/jobs/1-x", host));
-        assert!(!url_del_portal("https://tinet.teamtailor.com.evil.com/x", host));
+        assert!(!url_del_portal(
+            "https://tinet.teamtailor.com.evil.com/x",
+            host
+        ));
         assert!(!url_del_portal("javascript:alert(1)", host));
         assert!(!url_del_portal("ftp://tinet.teamtailor.com/x", host));
         assert!(!url_del_portal("/jobs/1-x", host));

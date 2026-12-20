@@ -178,7 +178,10 @@ pub fn aplicar_detalle(listing: &mut Listing, detalle: &Value) {
     let mut extras = String::new();
     for key in ["reqGeneralesPermCond1Nombre", "reqGeneralesPermCond2Nombre"] {
         if let Some(raw) = str_field(detalle, key) {
-            let clase = raw.split_once(" - ").map_or(raw.as_str(), |(c, _)| c).trim();
+            let clase = raw
+                .split_once(" - ")
+                .map_or(raw.as_str(), |(c, _)| c)
+                .trim();
             if !clase.is_empty() {
                 let _ = write!(extras, "\nLicencia de conducir {clase} (requisito)");
             }
@@ -261,14 +264,21 @@ mod tests {
 
         aplicar_detalle(&mut listing, &detalle);
 
-        assert_eq!(listing.contract_type.as_deref(), Some("Contrato indefinido"));
+        assert_eq!(
+            listing.contract_type.as_deref(),
+            Some("Contrato indefinido")
+        );
         assert_eq!(listing.expires_at.as_deref(), Some("2026-12-08"));
         assert!(
             listing
                 .description
                 .contains("Licencia de conducir CLASE B (requisito)")
         );
-        assert!(listing.description.contains("Experiencia requerida: 1 años"));
+        assert!(
+            listing
+                .description
+                .contains("Experiencia requerida: 1 años")
+        );
         assert_eq!(
             crate::filter::detect_requirements(&listing.description)
                 .driver_license

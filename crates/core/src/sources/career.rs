@@ -70,15 +70,15 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Cosecha> {
             let (title, description) = if is_pdf_url(&cand_url) {
                 (link_text.clone(), link_text.clone())
             } else {
-                let text =
-                    match run_obscura(&cfg.obscura_bin, &cand_url, "text", PAGE_TIMEOUT_SECS).await
-                    {
-                        Ok(t) => t,
-                        Err(err) => {
-                            eprintln!("career: {cand_url}: {err}");
-                            continue;
-                        }
-                    };
+                let text = match run_obscura(&cfg.obscura_bin, &cand_url, "text", PAGE_TIMEOUT_SECS)
+                    .await
+                {
+                    Ok(t) => t,
+                    Err(err) => {
+                        eprintln!("career: {cand_url}: {err}");
+                        continue;
+                    }
+                };
                 let title = if is_generic_link_text(&link_text) {
                     extract_title_from_text(&text, &link_text)
                 } else {
@@ -137,9 +137,7 @@ pub fn parse_links(output: &str, page_url: &str) -> Vec<(String, String)> {
         if !(url_lower.starts_with("http://") || url_lower.starts_with("https://")) {
             continue;
         }
-        if url_lower.ends_with('#')
-            || url_lower.ends_with("mailto:")
-            || url_lower.ends_with("tel:")
+        if url_lower.ends_with('#') || url_lower.ends_with("mailto:") || url_lower.ends_with("tel:")
         {
             continue;
         }

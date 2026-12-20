@@ -49,7 +49,11 @@ pub fn modalidad(texto: &str) -> Option<&'static str> {
     let presencial = ["presencial", "on site", "onsite", "on-site"]
         .iter()
         .any(|p| norm.contains(p));
-    if norm.contains("hibrid") || norm.contains("hybrid") || norm.contains("mixta") || (remoto && presencial) {
+    if norm.contains("hibrid")
+        || norm.contains("hybrid")
+        || norm.contains("mixta")
+        || (remoto && presencial)
+    {
         Some("hibrido")
     } else if remoto {
         Some("remoto")

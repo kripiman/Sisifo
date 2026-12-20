@@ -1,4 +1,3 @@
-
 use anyhow::{Result, anyhow, bail};
 
 use crate::sources::{SearchQuery, ats};
@@ -155,9 +154,9 @@ impl Config {
         }
 
         let http_bind = env_opt(get, "HTTP_BIND").unwrap_or_else(|| "127.0.0.1:8787".to_string());
-        http_bind
-            .parse::<std::net::SocketAddr>()
-            .map_err(|_| anyhow!("HTTP_BIND invalido: {http_bind} (se espera ip:puerto, p. ej. 127.0.0.1:8787)"))?;
+        http_bind.parse::<std::net::SocketAddr>().map_err(|_| {
+            anyhow!("HTTP_BIND invalido: {http_bind} (se espera ip:puerto, p. ej. 127.0.0.1:8787)")
+        })?;
         let career_pages = env_list(get, "CAREER_PAGES");
         for pagina in &career_pages {
             validar_pagina_career(pagina)?;
@@ -296,7 +295,10 @@ mod tests {
             ("https://empresa.buk.cl/trabaja", "proveedor no soportado"),
         ] {
             let err = validar_portal_ats(malo).unwrap_err().to_string();
-            assert!(err.starts_with(&format!("ATS_PAGES invalido: {malo}")), "{err}");
+            assert!(
+                err.starts_with(&format!("ATS_PAGES invalido: {malo}")),
+                "{err}"
+            );
             assert!(err.contains(motivo), "{err}");
         }
     }
@@ -317,7 +319,10 @@ mod tests {
             ("javascript:alert(1)", "esquema"),
         ] {
             let err = desde(&[("CAREER_PAGES", malo)]).unwrap_err().to_string();
-            assert!(err.starts_with(&format!("CAREER_PAGES invalido: {malo}")), "{err}");
+            assert!(
+                err.starts_with(&format!("CAREER_PAGES invalido: {malo}")),
+                "{err}"
+            );
             assert!(err.contains(motivo), "{err}");
         }
     }

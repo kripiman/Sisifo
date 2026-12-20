@@ -68,7 +68,8 @@ impl reqwest::dns::Resolve for DnsPublico {
     fn resolve(&self, nombre: reqwest::dns::Name) -> reqwest::dns::Resolving {
         Box::pin(async move {
             let host = nombre.as_str().to_string();
-            let addrs: Vec<SocketAddr> = tokio::net::lookup_host((host.as_str(), 0)).await?.collect();
+            let addrs: Vec<SocketAddr> =
+                tokio::net::lookup_host((host.as_str(), 0)).await?.collect();
             if addrs.is_empty() || addrs.iter().any(|a| !ip_publica(a.ip())) {
                 return Err(format!("{host} resuelve a una direccion no publica").into());
             }

@@ -56,9 +56,12 @@ fn fecha(s: &str) -> Result<String> {
         .ok_or_else(|| {
             anyhow!("entrevista_at invalida: use AAAA-MM-DD, AAAA-MM-DDTHH:MM o RFC 3339")
         })?;
-    let local = Local.from_local_datetime(&naive).earliest().ok_or_else(|| {
-        anyhow!("entrevista_at invalida: esa hora local no existe por cambio de horario")
-    })?;
+    let local = Local
+        .from_local_datetime(&naive)
+        .earliest()
+        .ok_or_else(|| {
+            anyhow!("entrevista_at invalida: esa hora local no existe por cambio de horario")
+        })?;
     Ok(local.to_rfc3339())
 }
 
@@ -113,10 +116,18 @@ mod tests {
 
     #[test]
     fn fecha_vacia_es_none_y_basura_falla() {
-        assert_eq!(validar(None, false, None, Some("  ")).unwrap().entrevista_at, None);
+        assert_eq!(
+            validar(None, false, None, Some("  "))
+                .unwrap()
+                .entrevista_at,
+            None
+        );
         for mala in ["manana", "2026-13-01", "2026-12-10 15:30", "10/12/2026"] {
             let err = validar(None, false, None, Some(mala)).unwrap_err();
-            assert!(err.to_string().starts_with("entrevista_at invalida"), "{mala}");
+            assert!(
+                err.to_string().starts_with("entrevista_at invalida"),
+                "{mala}"
+            );
         }
     }
 }

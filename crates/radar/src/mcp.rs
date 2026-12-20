@@ -55,7 +55,9 @@ impl RadarMcp {
         to_json(&items)
     }
 
-    #[tool(description = "Muestra el detalle completo de una oferta y sus duplicados en otras fuentes")]
+    #[tool(
+        description = "Muestra el detalle completo de una oferta y sus duplicados en otras fuentes"
+    )]
     async fn ver_oferta(
         &self,
         Parameters(ListingIdParams { id }): Parameters<ListingIdParams>,
@@ -92,10 +94,7 @@ impl RadarMcp {
     #[tool(
         description = "Ejecuta una busqueda en vivo en las fuentes configuradas y guarda nuevas ofertas. Falla si ya hay otra busqueda corriendo. Las ofertas fuera de las ubicaciones (las de locations, o las de todos los perfiles) quedan filtradas"
     )]
-    async fn ejecutar_busqueda(
-        &self,
-        Parameters(params): Parameters<RunSearchParams>,
-    ) -> Salida {
+    async fn ejecutar_busqueda(&self, Parameters(params): Parameters<RunSearchParams>) -> Salida {
         if let Some(mala) = params
             .sources
             .iter()
@@ -160,7 +159,9 @@ impl RadarMcp {
         })
     }
 
-    #[tool(description = "Cambia el estado de una oferta y opcionalmente guarda una nota (vacia la borra)")]
+    #[tool(
+        description = "Cambia el estado de una oferta y opcionalmente guarda una nota (vacia la borra)"
+    )]
     async fn marcar_estado(&self, Parameters(params): Parameters<SetStatusParams>) -> Salida {
         if let Some(nota) = &params.nota {
             if nota.trim().chars().count() > MAX_NOTA_CHARS {

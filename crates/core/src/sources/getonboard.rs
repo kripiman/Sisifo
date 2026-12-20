@@ -97,7 +97,11 @@ pub fn parse(json: &Value) -> Vec<Listing> {
 
     let mut out = Vec::with_capacity(items.len());
     for item in items {
-        let Some(id) = item.get("id").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
+        let Some(id) = item
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+        else {
             continue;
         };
         let attrs = item.get("attributes");
@@ -235,7 +239,11 @@ mod tests {
 
         assert_eq!(listings.len(), expected);
         assert!(!listings[0].title.is_empty());
-        assert!(listings[0].url.starts_with("https://www.getonbrd.com/jobs/"));
+        assert!(
+            listings[0]
+                .url
+                .starts_with("https://www.getonbrd.com/jobs/")
+        );
         let posted = listings[0].posted_at.as_deref().unwrap();
         assert!(DateTime::<FixedOffset>::parse_from_rfc3339(posted).is_ok());
 
@@ -261,7 +269,11 @@ mod tests {
 
         assert_eq!(listings.len(), expected);
         assert!(!listings[0].title.is_empty());
-        assert!(listings[0].url.starts_with("https://www.getonbrd.com/jobs/"));
+        assert!(
+            listings[0]
+                .url
+                .starts_with("https://www.getonbrd.com/jobs/")
+        );
         let posted = listings[0].posted_at.as_deref().unwrap();
         assert!(DateTime::<FixedOffset>::parse_from_rfc3339(posted).is_ok());
     }

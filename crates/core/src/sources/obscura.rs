@@ -79,7 +79,10 @@ mod tests {
         let bin = dir.join("obscura-falso");
         std::fs::write(
             &bin,
-            format!("#!/bin/sh\nsleep 30 &\necho $! > {}\nsleep 30\n", pid_hijo.display()),
+            format!(
+                "#!/bin/sh\nsleep 30 &\necho $! > {}\nsleep 30\n",
+                pid_hijo.display()
+            ),
         )
         .unwrap();
         std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();

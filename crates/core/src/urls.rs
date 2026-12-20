@@ -124,7 +124,10 @@ pub fn source_job_id(source: &str, url: &str) -> String {
 fn host_es_indeed(url: &str) -> bool {
     reqwest::Url::parse(url)
         .ok()
-        .and_then(|u| u.host_str().map(|h| h.to_ascii_lowercase().contains("indeed.")))
+        .and_then(|u| {
+            u.host_str()
+                .map(|h| h.to_ascii_lowercase().contains("indeed."))
+        })
         .unwrap_or(false)
 }
 
@@ -220,7 +223,10 @@ mod tests {
             "chiletrabajos"
         );
         assert_eq!(
-            portal_desde("Portal Desconocido", "https://www.laborum.cl/empleos/x-123456.html"),
+            portal_desde(
+                "Portal Desconocido",
+                "https://www.laborum.cl/empleos/x-123456.html"
+            ),
             "laborum"
         );
         assert_eq!(portal_desde("   ", "https://example.com/job/1"), "agente");
@@ -237,7 +243,11 @@ mod tests {
             Some("3938040")
         );
         assert_eq!(
-            id_portal("chiletrabajos", "https://www.chiletrabajos.cl/trabajo/3938040").as_deref(),
+            id_portal(
+                "chiletrabajos",
+                "https://www.chiletrabajos.cl/trabajo/3938040"
+            )
+            .as_deref(),
             Some("3938040")
         );
     }
@@ -253,7 +263,10 @@ mod tests {
             Some("1118675890")
         );
         assert_eq!(
-            id_portal("laborum", "https://www.laborum.cl/empleos/soporte-12345.html"),
+            id_portal(
+                "laborum",
+                "https://www.laborum.cl/empleos/soporte-12345.html"
+            ),
             None
         );
     }
@@ -292,7 +305,10 @@ mod tests {
             .as_deref(),
             Some("6158276")
         );
-        assert_eq!(id_portal("ucn", "https://egresadosucn.trabajando.cl/"), None);
+        assert_eq!(
+            id_portal("ucn", "https://egresadosucn.trabajando.cl/"),
+            None
+        );
         assert_eq!(
             portal_desde("x", "https://egresadosucn.trabajando.cl/trabajo/6158276"),
             "ucn"

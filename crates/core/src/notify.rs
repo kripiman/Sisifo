@@ -1,5 +1,5 @@
-use std::time::Duration;
 use std::fmt::Write as _;
+use std::time::Duration;
 
 use crate::config::Config;
 use crate::db::{AlertaFuente, Pendiente, Pendientes};
@@ -97,7 +97,11 @@ pub fn recordatorio_texto(
         .filter(|x| x.dias == cierre_aviso_dias || x.dias == 0)
         .collect();
     let secciones: [(&str, Vec<&Pendiente>, fn(i64) -> String); 3] = [
-        ("Entrevistas", p.entrevistas.iter().collect(), dias_entrevista),
+        (
+            "Entrevistas",
+            p.entrevistas.iter().collect(),
+            dias_entrevista,
+        ),
         ("Por cerrar", por_cerrar, dias_cierre),
         ("Sin respuesta", sin_respuesta, dias_sin_respuesta),
     ];
@@ -114,7 +118,12 @@ pub fn recordatorio_texto(
         lineas.push(format!("<b>{titulo}</b>"));
         for x in items {
             let mut linea = format!("• {}", escape_html(&x.title));
-            if let Some(c) = x.company.as_deref().map(str::trim).filter(|c| !c.is_empty()) {
+            if let Some(c) = x
+                .company
+                .as_deref()
+                .map(str::trim)
+                .filter(|c| !c.is_empty())
+            {
                 let _ = write!(linea, " — {}", escape_html(c));
             }
             let _ = write!(linea, " ({})", dias(x.dias));
@@ -327,7 +336,11 @@ pub fn telegram_text(new: &[Listing]) -> String {
 }
 
 fn format_desktop_line(l: &Listing) -> String {
-    let company = l.company.as_deref().map(str::trim).filter(|s| !s.is_empty());
+    let company = l
+        .company
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
     let city = l
         .city
         .as_deref()
@@ -351,7 +364,12 @@ fn format_telegram_line(l: &Listing) -> String {
     );
 
     let mut meta = Vec::new();
-    if let Some(c) = l.company.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+    if let Some(c) = l
+        .company
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
         meta.push(escape_html(c));
     }
     if let Some(ci) = l
@@ -463,7 +481,10 @@ mod tests {
         assert_eq!(summary, "radar-empleo: 7 ofertas nuevas");
         let lines: Vec<&str> = body.lines().collect();
         assert_eq!(lines.len(), DESKTOP_MAX_LINES + 1);
-        assert_eq!(lines[0], "Oferta 0 (también en laborum) — Acme & Co (Antofagasta)");
+        assert_eq!(
+            lines[0],
+            "Oferta 0 (también en laborum) — Acme & Co (Antofagasta)"
+        );
         assert_eq!(lines[DESKTOP_MAX_LINES], "…y 2 más");
 
         let (_, corto) = desktop_text(&agrupar(&new[..2]));
@@ -558,7 +579,10 @@ mod tests {
                 pendiente(1, "Soporte <N1>", Some("Acme & Co"), 11),
                 pendiente(2, "Repetido", None, 12),
             ],
-            entrevistas: vec![pendiente(3, "Mesa", None, 0), pendiente(4, "NOC", Some(" "), 2)],
+            entrevistas: vec![
+                pendiente(3, "Mesa", None, 0),
+                pendiente(4, "NOC", Some(" "), 2),
+            ],
             por_cerrar: vec![pendiente(5, "Help desk", Some("Beta"), 3)],
             sin_ver: vec![pendiente(6, "No va", None, 20)],
         };
@@ -582,20 +606,27 @@ mod tests {
     #[test]
     fn recordatorio_por_cerrar_solo_al_entrar_al_aviso_y_el_dia_del_cierre() {
         let p = Pendientes {
-            por_cerrar: (0..=3).map(|d| pendiente(d, &format!("C{d}"), None, d)).collect(),
+            por_cerrar: (0..=3)
+                .map(|d| pendiente(d, &format!("C{d}"), None, d))
+                .collect(),
             ..Pendientes::default()
         };
         let texto = recordatorio_texto(&p, 10, 3).unwrap();
         assert!(texto.contains("• C0 (cierra hoy)") && texto.contains("• C3 (cierra en 3 días)"));
         assert!(!texto.contains("C1") && !texto.contains("C2"));
-        let p = Pendientes { por_cerrar: vec![pendiente(1, "C1", None, 1)], ..Pendientes::default() };
+        let p = Pendientes {
+            por_cerrar: vec![pendiente(1, "C1", None, 1)],
+            ..Pendientes::default()
+        };
         assert_eq!(recordatorio_texto(&p, 10, 3), None);
     }
 
     #[test]
     fn recordatorio_texto_respeta_4000_caracteres() {
         let p = Pendientes {
-            por_cerrar: (0..50).map(|i| pendiente(i, &"X".repeat(200), None, 0)).collect(),
+            por_cerrar: (0..50)
+                .map(|i| pendiente(i, &"X".repeat(200), None, 0))
+                .collect(),
             ..Pendientes::default()
         };
         let texto = recordatorio_texto(&p, 10, 3).unwrap();

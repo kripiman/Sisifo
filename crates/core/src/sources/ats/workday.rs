@@ -87,17 +87,17 @@ pub async fn fetch(
 
     'queries: for query in queries {
         for p in 0..MAX_PAGES {
-            let (avisos, n) = match buscar_avisos(http, &portal, &facets, query, p * PAGE_SIZE).await
-            {
-                Ok(res) => res,
-                Err(err) => {
-                    eprintln!(
-                        "workday: {}: busqueda {query:?} pagina {p}: {err:#}",
-                        portal.host
-                    );
-                    break;
-                }
-            };
+            let (avisos, n) =
+                match buscar_avisos(http, &portal, &facets, query, p * PAGE_SIZE).await {
+                    Ok(res) => res,
+                    Err(err) => {
+                        eprintln!(
+                            "workday: {}: busqueda {query:?} pagina {p}: {err:#}",
+                            portal.host
+                        );
+                        break;
+                    }
+                };
 
             for aviso in avisos {
                 let mut listing = nuevo(&portal, &aviso, hoy);
@@ -530,8 +530,14 @@ mod tests {
 
     #[test]
     fn id_requisicion_casos() {
-        assert_eq!(id_requisicion("/job/Santiago/Soporte---Andina_14927106"), "14927106");
-        assert_eq!(id_requisicion("/job/Santiago/Tcnico_R00339436"), "R00339436");
+        assert_eq!(
+            id_requisicion("/job/Santiago/Soporte---Andina_14927106"),
+            "14927106"
+        );
+        assert_eq!(
+            id_requisicion("/job/Santiago/Tcnico_R00339436"),
+            "R00339436"
+        );
         assert_eq!(id_requisicion("/job/Santiago/sin-guion"), "sin-guion");
         assert_eq!(id_requisicion("/job/Santiago/X_1/"), "1");
         assert_eq!(id_requisicion("/job/Santiago/X_"), "X_");

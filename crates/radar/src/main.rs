@@ -59,7 +59,9 @@ enum Command {
     /// Copia la base en respaldos/radar-AAAAMMDD.db (una por dia) y rota las viejas
     Respaldar,
     /// Escribe todas las ofertas como CSV en <ruta> (`-` = stdout)
-    Exportar { ruta: String },
+    Exportar {
+        ruta: String,
+    },
     /// Avisa por Telegram de entrevistas, avisos por cerrar y postulaciones sin respuesta
     Recordar,
 }

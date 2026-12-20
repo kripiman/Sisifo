@@ -84,11 +84,7 @@ pub async fn fetch(
     })
 }
 
-async fn buscar(
-    http: &reqwest::Client,
-    query: &str,
-    pagina: u32,
-) -> Result<(Vec<Listing>, bool)> {
+async fn buscar(http: &reqwest::Client, query: &str, pagina: u32) -> Result<(Vec<Listing>, bool)> {
     let resp = http
         .get(SEARCH_URL)
         .query(&[

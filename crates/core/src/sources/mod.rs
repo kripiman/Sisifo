@@ -330,7 +330,10 @@ mod tests {
     #[test]
     fn html_a_texto_br_mayuscula_y_atributos() {
         assert_eq!(html_a_texto("a<BR>b"), "a\nb");
-        assert_eq!(html_a_texto("<p class=\"x\">uno</p><P ID=y>dos</P>"), "uno\ndos");
+        assert_eq!(
+            html_a_texto("<p class=\"x\">uno</p><P ID=y>dos</P>"),
+            "uno\ndos"
+        );
     }
 
     #[test]
@@ -371,6 +374,8 @@ mod tests {
             .await
             .unwrap_err();
         assert!(detalle_reintentable(&anyhow::Error::from(caido)));
-        assert!(!detalle_reintentable(&anyhow::anyhow!("detalle sin descripcion")));
+        assert!(!detalle_reintentable(&anyhow::anyhow!(
+            "detalle sin descripcion"
+        )));
     }
 }

@@ -27,9 +27,13 @@ pub fn ingest(
 ) -> Result<(usize, usize, Vec<Listing>)> {
     let total = listings.len();
     listings.retain(|l| {
-        let valida = reqwest::Url::parse(&l.url).is_ok_and(|u| matches!(u.scheme(), "http" | "https"));
+        let valida =
+            reqwest::Url::parse(&l.url).is_ok_and(|u| matches!(u.scheme(), "http" | "https"));
         if !valida {
-            eprintln!("ingest: {}: oferta descartada, url invalida: {:?}", l.source, l.url);
+            eprintln!(
+                "ingest: {}: oferta descartada, url invalida: {:?}",
+                l.source, l.url
+            );
         }
         valida
     });
@@ -64,14 +68,7 @@ pub fn ingest(
             }
         }
         let finished_at = Utc::now().to_rfc3339();
-        db.insert_run(
-            started_at,
-            &finished_at,
-            source_label,
-            total,
-            nuevas,
-            None,
-        )?;
+        db.insert_run(started_at, &finished_at, source_label, total, nuevas, None)?;
         Ok((total, nuevas, new_unfiltered))
     })
 }
@@ -112,7 +109,15 @@ pub async fn run(
         match sources::fetch(source, cfg, q, &http, &known).await {
             Ok(cosecha) => {
                 let guardado = db.en_transaccion(|db| {
-                    let r = ingest(cfg, db, origin, source, ubicaciones, &started_at, cosecha.ofertas)?;
+                    let r = ingest(
+                        cfg,
+                        db,
+                        origin,
+                        source,
+                        ubicaciones,
+                        &started_at,
+                        cosecha.ofertas,
+                    )?;
                     db.tocar_vistas(prefix, &cosecha.conocidas)?;
                     Ok(r)
                 });
@@ -279,14 +284,19 @@ mod tests {
     fn ingest_descarta_urls_que_no_son_http() {
         let cfg = config(&["soporte"]);
         let db = Db::open(":memory:").unwrap();
-        let mut ofertas: Vec<Listing> = ["javascript:alert(1)", "ftp://example.com/1", "/relativa", ""]
-            .iter()
-            .enumerate()
-            .map(|(i, url)| Listing {
-                url: url.to_string(),
-                ..oferta("bne", &format!("mala{i}"), "Acme")
-            })
-            .collect();
+        let mut ofertas: Vec<Listing> = [
+            "javascript:alert(1)",
+            "ftp://example.com/1",
+            "/relativa",
+            "",
+        ]
+        .iter()
+        .enumerate()
+        .map(|(i, url)| Listing {
+            url: url.to_string(),
+            ..oferta("bne", &format!("mala{i}"), "Acme")
+        })
+        .collect();
         ofertas.push(oferta("bne", "buena", "Acme"));
 
         let (total, nuevas, _) = ingest(&cfg, &db, "manual", "x", &[], "t", ofertas).unwrap();
@@ -300,15 +310,36 @@ mod tests {
     fn ingest_copia_nueva_hereda_estado_del_grupo() {
         let cfg = config(&["soporte"]);
         let db = Db::open(":memory:").unwrap();
-        ingest(&cfg, &db, "manual", "x", &[], "t", vec![oferta("bne", "1", "Acme")]).unwrap();
+        ingest(
+            &cfg,
+            &db,
+            "manual",
+            "x",
+            &[],
+            "t",
+            vec![oferta("bne", "1", "Acme")],
+        )
+        .unwrap();
         let id_a = db.todas().unwrap()[0].id.unwrap();
         db.set_status(id_a, Status::Postulada).unwrap();
 
-        let (_, nuevas, avisar) =
-            ingest(&cfg, &db, "manual", "x", &[], "t", vec![oferta("laborum", "9", "Acme")])
-                .unwrap();
+        let (_, nuevas, avisar) = ingest(
+            &cfg,
+            &db,
+            "manual",
+            "x",
+            &[],
+            "t",
+            vec![oferta("laborum", "9", "Acme")],
+        )
+        .unwrap();
         assert_eq!((nuevas, avisar.len()), (1, 0));
-        let copia = db.todas().unwrap().into_iter().find(|l| l.source == "laborum").unwrap();
+        let copia = db
+            .todas()
+            .unwrap()
+            .into_iter()
+            .find(|l| l.source == "laborum")
+            .unwrap();
         assert_eq!(copia.status, Status::Postulada);
     }
 
@@ -323,7 +354,14 @@ mod tests {
         assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 0);
 
         let filas = db.todas().unwrap();
-        let id = |job: &str| filas.iter().find(|l| l.source_job_id == job).unwrap().id.unwrap();
+        let id = |job: &str| {
+            filas
+                .iter()
+                .find(|l| l.source_job_id == job)
+                .unwrap()
+                .id
+                .unwrap()
+        };
         let (id_nueva, id_post) = (id("1"), id("2"));
         db.set_status(id_post, Status::Postulada).unwrap();
 
@@ -365,11 +403,17 @@ mod tests {
         refiltrar(&cfg, &db, &[]).unwrap();
         let id = db.todas().unwrap()[0].id.unwrap();
         db.set_status(id, Status::Postulada).unwrap();
-        assert_eq!(db.get_listing(id).unwrap().unwrap().salary_ref_clp, Some(950_000));
+        assert_eq!(
+            db.get_listing(id).unwrap().unwrap().salary_ref_clp,
+            Some(950_000)
+        );
 
         cfg.usd_clp = 1000.0;
         assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 1);
-        assert_eq!(db.get_listing(id).unwrap().unwrap().salary_ref_clp, Some(1_000_000));
+        assert_eq!(
+            db.get_listing(id).unwrap().unwrap().salary_ref_clp,
+            Some(1_000_000)
+        );
         assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 0);
     }
 
@@ -383,7 +427,16 @@ mod tests {
             salary_currency: Some("CLP".to_string()),
             ..oferta("bne", "1", "Acme")
         };
-        ingest(&cfg, &db, "manual", "x", &["antofagasta".to_string()], "t", vec![l]).unwrap();
+        ingest(
+            &cfg,
+            &db,
+            "manual",
+            "x",
+            &["antofagasta".to_string()],
+            "t",
+            vec![l],
+        )
+        .unwrap();
         let guardada = &db.todas().unwrap()[0];
         assert_eq!(guardada.salary_ref_clp, Some(900_000));
         assert_eq!(guardada.score, 10 + 15 + 5 + 10);
@@ -392,21 +445,39 @@ mod tests {
     #[test]
     fn lista_negra_filtra_nueva_y_no_toca_postulada() {
         let db = Db::open(":memory:").unwrap();
-        let otro_cargo = Listing { title: "Soporte N2".to_string(), ..oferta("bne", "2", "Mala SA") };
-        for l in [oferta("bne", "1", "Mala SA"), otro_cargo, oferta("bne", "3", "Buena")] {
+        let otro_cargo = Listing {
+            title: "Soporte N2".to_string(),
+            ..oferta("bne", "2", "Mala SA")
+        };
+        for l in [
+            oferta("bne", "1", "Mala SA"),
+            otro_cargo,
+            oferta("bne", "3", "Buena"),
+        ] {
             db.upsert_listing(&l).unwrap();
         }
         let cfg = config(&["soporte"]);
         refiltrar(&cfg, &db, &[]).unwrap();
         let filas = db.todas().unwrap();
-        let id = |job: &str| filas.iter().find(|l| l.source_job_id == job).unwrap().id.unwrap();
+        let id = |job: &str| {
+            filas
+                .iter()
+                .find(|l| l.source_job_id == job)
+                .unwrap()
+                .id
+                .unwrap()
+        };
         db.set_status(id("2"), Status::Postulada).unwrap();
 
-        db.guardar_empresa(&Empresa::nueva("  MALA  sa ", "negra").unwrap()).unwrap();
+        db.guardar_empresa(&Empresa::nueva("  MALA  sa ", "negra").unwrap())
+            .unwrap();
         assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 1);
         let nueva = db.get_listing(id("1")).unwrap().unwrap();
         assert!(nueva.filtered);
-        assert_eq!(nueva.filter_reason.as_deref(), Some("empresa en lista negra"));
+        assert_eq!(
+            nueva.filter_reason.as_deref(),
+            Some("empresa en lista negra")
+        );
         assert!(!db.get_listing(id("2")).unwrap().unwrap().filtered);
         assert!(!db.get_listing(id("3")).unwrap().unwrap().filtered);
 
@@ -424,12 +495,27 @@ mod tests {
         let id = db.todas().unwrap()[0].id.unwrap();
         let base = db.get_listing(id).unwrap().unwrap().score;
 
-        db.guardar_empresa(&Empresa::nueva("acme", "blanca").unwrap()).unwrap();
+        db.guardar_empresa(&Empresa::nueva("acme", "blanca").unwrap())
+            .unwrap();
         assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 1);
         assert_eq!(db.get_listing(id).unwrap().unwrap().score, base + 20);
 
-        ingest(&cfg, &db, "manual", "x", &[], "t", vec![oferta("laborum", "9", "ACME")]).unwrap();
-        let copia = db.todas().unwrap().into_iter().find(|l| l.source == "laborum").unwrap();
+        ingest(
+            &cfg,
+            &db,
+            "manual",
+            "x",
+            &[],
+            "t",
+            vec![oferta("laborum", "9", "ACME")],
+        )
+        .unwrap();
+        let copia = db
+            .todas()
+            .unwrap()
+            .into_iter()
+            .find(|l| l.source == "laborum")
+            .unwrap();
         assert_eq!(copia.score, base + 20);
     }
 
@@ -437,7 +523,10 @@ mod tests {
     fn ingest_reabre_cerrada_con_plazo_extendido_una_vez() {
         let cfg = config(&["soporte"]);
         let db = Db::open(":memory:").unwrap();
-        let vencida = Listing { expires_at: Some("2020-01-01".to_string()), ..oferta("bne", "1", "Acme") };
+        let vencida = Listing {
+            expires_at: Some("2020-01-01".to_string()),
+            ..oferta("bne", "1", "Acme")
+        };
         db.upsert_listing(&vencida).unwrap();
         let id = db.todas().unwrap()[0].id.unwrap();
         db.set_status(id, Status::Cerrada).unwrap();
@@ -445,12 +534,18 @@ mod tests {
         ingest(&cfg, &db, "manual", "x", &[], "t", vec![vencida.clone()]).unwrap();
         assert_eq!(db.get_listing(id).unwrap().unwrap().status, Status::Cerrada);
 
-        let extendida = Listing { expires_at: Some("2099-01-31".to_string()), ..vencida };
+        let extendida = Listing {
+            expires_at: Some("2099-01-31".to_string()),
+            ..vencida
+        };
         for _ in 0..2 {
             ingest(&cfg, &db, "manual", "x", &[], "t", vec![extendida.clone()]).unwrap();
         }
         let l = db.get_listing(id).unwrap().unwrap();
-        assert_eq!((l.status.as_str(), l.expires_at.as_deref()), ("nueva", Some("2099-01-31")));
+        assert_eq!(
+            (l.status.as_str(), l.expires_at.as_deref()),
+            ("nueva", Some("2099-01-31"))
+        );
         let h = db.historial(id).unwrap();
         assert_eq!(h.len(), 2);
         assert_eq!((h[1].de.as_str(), h[1].a.as_str()), ("cerrada", "nueva"));
@@ -458,7 +553,8 @@ mod tests {
 
     #[test]
     fn ingest_falla_sin_dejar_avisos_ni_corrida() {
-        let path = std::env::temp_dir().join(format!("radar_pipeline_revierte_{}.db", std::process::id()));
+        let path =
+            std::env::temp_dir().join(format!("radar_pipeline_revierte_{}.db", std::process::id()));
         let db = Db::open(&path).unwrap();
         rusqlite::Connection::open(&path)
             .unwrap()
@@ -492,7 +588,8 @@ mod tests {
 
     #[tokio::test]
     async fn run_cierra_avisos_vencidos_al_final() {
-        let path = std::env::temp_dir().join(format!("radar_pipeline_cierre_{}.db", std::process::id()));
+        let path =
+            std::env::temp_dir().join(format!("radar_pipeline_cierre_{}.db", std::process::id()));
         let db = Db::open(&path).unwrap();
         db.upsert_listing(&Listing {
             expires_at: Some("2020-01-01".to_string()),
@@ -502,7 +599,10 @@ mod tests {
         // Visto por ultima vez antes del vencimiento: la fuente ya no la lista.
         rusqlite::Connection::open(&path)
             .unwrap()
-            .execute("UPDATE listings SET last_seen = '2019-12-01T12:00:00+00:00'", [])
+            .execute(
+                "UPDATE listings SET last_seen = '2019-12-01T12:00:00+00:00'",
+                [],
+            )
             .unwrap();
         let cfg = config(&["soporte"]);
         let resumen = run(&cfg, &db, "manual", &SearchQuery::from_profiles(&[]), &[])
