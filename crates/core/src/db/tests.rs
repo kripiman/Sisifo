@@ -751,7 +751,7 @@ fn migracion_v2_quita_columnas_y_conserva_filas() {
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 7);
+    assert_eq!(version, 8);
     let columnas = |tabla: &str| -> Vec<String> {
         let mut stmt = db
             .conn
@@ -792,7 +792,7 @@ fn apertura_concurrente_de_base_nueva_migra_una_vez() {
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 7);
+    assert_eq!(version, 8);
 
     drop(db);
     cleanup_db(&path);
@@ -809,14 +809,14 @@ fn id_de(db: &Db, job_id: &str) -> i64 {
 }
 
 #[test]
-fn base_nueva_queda_en_v7_con_historial() {
+fn base_nueva_queda_en_v8_con_historial() {
     let path = temp_db_path("migracion_v3");
     let db = Db::open(&path).unwrap();
     let version: i32 = db
         .conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(version, 7);
+    assert_eq!(version, 8);
     let existe: i64 = db
         .conn
         .query_row(
@@ -1446,6 +1446,64 @@ fn busqueda_de_texto_incluye_notas_y_contacto() {
 }
 
 #[test]
+fn busqueda_ignora_tildes_y_toma_comodines_literales() {
+    let db = Db::open(":memory:").unwrap();
+    for (job, titulo, ciudad) in [
+        ("a", "Técnico de Soporte", "Concepción"),
+        ("b", "Soporte 100% remoto", "Antofagasta"),
+        ("c", "Soporte 100 personas", "Antofagasta"),
+        ("d", "Analista a_b", "Antofagasta"),
+        ("e", "Analista axb", "Antofagasta"),
+    ] {
+        let mut l = sample_listing(job, false);
+        l.title = titulo.to_string();
+        l.city = Some(ciudad.to_string());
+        db.upsert_listing(&l).unwrap();
+    }
+    let buscar = |text: Option<&str>, location: Option<&str>| {
+        let mut ids: Vec<_> = db
+            .search(&ListingQuery {
+                text: text.map(str::to_string),
+                location: location.map(str::to_string),
+                ..ListingQuery::default()
+            })
+            .unwrap()
+            .into_iter()
+            .map(|l| l.source_job_id)
+            .collect();
+        ids.sort();
+        ids
+    };
+    assert_eq!(buscar(Some("tecnico"), None), ["a"]);
+    assert_eq!(buscar(Some("TÉCNICO"), None), ["a"]);
+    assert_eq!(buscar(Some("100%"), None), ["b"]);
+    assert_eq!(buscar(Some("a_b"), None), ["d"]);
+    assert_eq!(buscar(None, Some("concepcion")), ["a"]);
+}
+
+#[test]
+fn patron_like_normaliza_y_escapa() {
+    assert_eq!(patron_like("  Técnico  "), "%tecnico%");
+    assert_eq!(patron_like(r"100%_\x"), r"%100\%\_\\x%");
+}
+
+#[test]
+fn lecturas_no_traen_raw_json() {
+    let db = Db::open(":memory:").unwrap();
+    let mut l = sample_listing("a", false);
+    l.raw_json = r#"{"grande":true}"#.to_string();
+    db.upsert_listing(&l).unwrap();
+    let guardado: String = db
+        .conn
+        .query_row("SELECT raw_json FROM listings", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(guardado, l.raw_json);
+    assert!(db.todas().unwrap()[0].raw_json.is_empty());
+    let json = serde_json::to_value(&db.todas().unwrap()[0]).unwrap();
+    assert!(json.get("raw_json").is_none());
+}
+
+#[test]
 fn postulaste_empresa_y_postulaciones_empresa() {
     let db = Db::open(":memory:").unwrap();
     for (job, empresa) in [("a", "Acme S.A."), ("b", "ACME S.A."), ("c", "Beta"), ("d", "Confidencial"), ("e", "Confidencial")] {
@@ -2040,7 +2098,7 @@ fn migracion_v6_limpia_applied_at_en_nueva_y_vista() {
     }
     let db = Db::open(&path).unwrap();
     let version: i32 = db.conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-    assert_eq!(version, 7);
+    assert_eq!(version, 8);
     let mut filas: Vec<_> = db
         .todas()
         .unwrap()
@@ -2157,7 +2215,7 @@ fn migracion_v7_agrega_rescatada_en_cero() {
     let empresas: Vec<String> = db.empresas().unwrap().into_iter().map(|e| e.nombre_norm).collect();
     assert_eq!(empresas, ["acme"]);
     let version: usize = db.conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-    assert_eq!(version, 7);
+    assert_eq!(version, 8);
     drop(db);
     cleanup_db(&path);
 }

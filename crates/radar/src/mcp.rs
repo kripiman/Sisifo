@@ -251,13 +251,10 @@ impl RadarMcp {
             Err(err) => return format!("error: {err}"),
         };
         listing.postulaste_empresa = !postulaciones_empresa.is_empty();
-        let mut oferta = match serde_json::to_value(&listing) {
+        let oferta = match serde_json::to_value(&listing) {
             Ok(val) => val,
             Err(err) => return format!("error: {err}"),
         };
-        if let Some(obj) = oferta.as_object_mut() {
-            obj.remove("raw_json");
-        }
         let otras_fuentes = members
             .into_iter()
             .map(|m| OtherSource {

@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Result, anyhow, bail};
 use chrono::{DateTime, Local, NaiveDate, NaiveTime, Utc};
+use rusqlite::functions::FunctionFlags;
 use rusqlite::types::Value;
 use rusqlite::{
     Connection, OptionalExtension, Row, TransactionBehavior, params, params_from_iter,
@@ -37,7 +38,8 @@ const SELECT_LISTING: &str = "SELECT id, source, source_job_id, url, is_original
      modality, shift, contract_type, salary_min, salary_max, salary_currency, salary_kind, \
      posted_at, expires_at, description, requirements, matched_keywords, filtered, \
      filter_reason, status, notes, applied_at, origin, group_key, first_seen, last_seen, \
-     raw_json, salary_ref_clp, score, cv_version, carta, contacto, entrevista_at, rescatada FROM listings";
+     '' AS raw_json, salary_ref_clp, score, cv_version, carta, contacto, entrevista_at, rescatada \
+     FROM listings";
 
 #[derive(Debug, Default, Clone, Deserialize)]
 pub struct ListingQuery {
@@ -328,6 +330,13 @@ DELETE FROM empresas WHERE nombre_norm LIKE 'importante empresa%'
 PRAGMA user_version = 7;
 ";
 
+const MIGRATION_V8: &str = "
+CREATE INDEX IF NOT EXISTS idx_runs_source_id ON runs(source, id DESC);
+CREATE INDEX IF NOT EXISTS idx_runs_finished_at ON runs(finished_at);
+CREATE INDEX IF NOT EXISTS idx_listings_applied ON listings(applied_at) WHERE applied_at IS NOT NULL;
+PRAGMA user_version = 8;
+";
+
 const MIGRACIONES: &[&str] = &[
     MIGRATION_V1,
     MIGRATION_V2,
@@ -336,7 +345,32 @@ const MIGRACIONES: &[&str] = &[
     MIGRATION_V5,
     MIGRATION_V6,
     MIGRATION_V7,
+    MIGRATION_V8,
 ];
+
+/// `norm(x)`: `filter::normalize` en SQL, para buscar sin distinguir tildes ni mayusculas.
+fn registrar_norm(conn: &Connection) -> Result<()> {
+    conn.create_scalar_function(
+        "norm",
+        1,
+        FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
+        |ctx| Ok(ctx.get::<Option<String>>(0)?.map(|t| filter::normalize(&t))),
+    )?;
+    Ok(())
+}
+
+/// Patron `LIKE` (con `ESCAPE '\'`) que busca `texto` normalizado como subcadena literal.
+fn patron_like(texto: &str) -> String {
+    let mut patron = String::from("%");
+    for c in filter::normalize(texto).chars() {
+        if matches!(c, '\\' | '%' | '_') {
+            patron.push('\\');
+        }
+        patron.push(c);
+    }
+    patron.push('%');
+    patron
+}
 
 /// Pasar a WAL necesita un bloqueo exclusivo y SQLite responde BUSY sin llamar a
 /// `busy_timeout` si otra conexion abre la misma base nueva al mismo tiempo.
@@ -442,6 +476,7 @@ impl Db {
         let mut conn = Connection::open(path)?;
         conn.busy_timeout(std::time::Duration::from_secs(10))?;
         conn.execute_batch("PRAGMA foreign_keys = ON;")?;
+        registrar_norm(&conn)?;
         activar_wal(&conn)?;
         let version: usize = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
         if version < MIGRACIONES.len() {
@@ -587,9 +622,11 @@ impl Db {
         if let Some(text) = q.text.as_deref() {
             let t = text.trim();
             if !t.is_empty() {
-                let pat = format!("%{t}%");
+                let pat = patron_like(t);
                 conds.push(
-                    "(LOWER(title) LIKE LOWER(?) OR LOWER(company) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?) OR LOWER(notes) LIKE LOWER(?) OR LOWER(contacto) LIKE LOWER(?))",
+                    "(norm(title) LIKE ? ESCAPE '\\' OR norm(company) LIKE ? ESCAPE '\\' \
+                     OR norm(description) LIKE ? ESCAPE '\\' OR norm(notes) LIKE ? ESCAPE '\\' \
+                     OR norm(contacto) LIKE ? ESCAPE '\\')",
                 );
                 for _ in 0..5 {
                     values.push(Value::Text(pat.clone()));
@@ -619,8 +656,8 @@ impl Db {
         if let Some(location) = q.location.as_deref() {
             let loc = location.trim();
             if !loc.is_empty() {
-                let pat = format!("%{loc}%");
-                conds.push("(LOWER(city) LIKE LOWER(?) OR LOWER(region) LIKE LOWER(?))");
+                let pat = patron_like(loc);
+                conds.push("(norm(city) LIKE ? ESCAPE '\\' OR norm(region) LIKE ? ESCAPE '\\')");
                 values.push(Value::Text(pat.clone()));
                 values.push(Value::Text(pat));
             }
@@ -1106,16 +1143,13 @@ impl Db {
                 let instante = DateTime::parse_from_rfc3339(&p.fecha).ok()?.with_timezone(&Local);
                 let dias = (instante.date_naive() - hoy).num_days();
                 let paso = instante < ahora && instante.time() != NaiveTime::MIN;
+                let pendiente = Pendiente { dias, ..p };
                 ((0..=ENTREVISTA_AVISO_DIAS).contains(&dias) && !paso)
-                    .then_some((g, Pendiente { dias, ..p }))
+                    .then_some((instante, g, pendiente))
             })
             .collect();
-        entrevistas.sort_by(|a, b| {
-            let instante = |p: &Pendiente| DateTime::parse_from_rfc3339(&p.fecha).ok();
-            instante(&a.1)
-                .cmp(&instante(&b.1))
-                .then(a.1.id.cmp(&b.1.id))
-        });
+        entrevistas.sort_by(|a, b| a.0.cmp(&b.0).then(a.2.id.cmp(&b.2.id)));
+        let entrevistas: Vec<_> = entrevistas.into_iter().map(|(_, g, p)| (g, p)).collect();
 
         let mut por_cerrar: Vec<_> = self
             .candidatas_pendiente(

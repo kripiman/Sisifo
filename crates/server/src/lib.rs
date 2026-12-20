@@ -548,10 +548,7 @@ async fn list_listings(
     }
     q.lista_estados()
         .map_err(|e| ApiError::bad_request(e.to_string()))?;
-    let mut listings = Db::en_hilo(state.cfg.db_path.clone(), move |db| db.search(&q)).await?;
-    for listing in &mut listings {
-        listing.raw_json.clear();
-    }
+    let listings = Db::en_hilo(state.cfg.db_path.clone(), move |db| db.search(&q)).await?;
     Ok(Json(listings))
 }
 
@@ -573,7 +570,6 @@ async fn get_listing(
         return Err(ApiError::not_found("oferta no encontrada"));
     };
     listing.postulaste_empresa = !postulaciones_empresa.is_empty();
-    listing.raw_json.clear();
     let otras_fuentes = others
         .into_iter()
         .map(|o| OtherSource {

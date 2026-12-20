@@ -190,7 +190,7 @@ La columna Verificación nombra la prueba automatizada (`modulo::tests::nombre`,
 - **CLIs `claude` y `agy`**: invocación como subprocesos en modo no interactivo (`-p`, prompt como argumento), con salida JSON estructurada (`--output-format json --json-schema`) en búsqueda. A `agy` se le pasa además `--model <AGY_MODEL>`, `--sandbox` y `--settings` con la lista de permisos de RF-43.
 - **Servidores MCP usados por `agy`**: `obscura` (local, `stdio`; herramientas `browser_navigate`, `browser_markdown`, `browser_links` y `browser_close`) y `apify` (remoto, HTTP en `https://mcp.apify.com?tools=valig/indeed-jobs-scraper`, autenticado con `Authorization: Bearer <APIFY_TOKEN>`; herramientas `valig--indeed-jobs-scraper` y `get-dataset-items`). Ambos se registran en la configuración de `agy` (`~/.gemini/config/mcp_config.json`), fuera del repositorio.
 - **Telegram Bot API**: peticiones HTTP `POST` a `https://api.telegram.org/bot<TOKEN>/sendMessage` con cuerpo JSON y `parse_mode: "HTML"`.
-- **SQLite (`rusqlite`)**: archivo local con esquema v7 (`PRAGMA user_version = 7`; tablas `listings`, `runs`, `status_history` y `empresas`) y modo WAL.
+- **SQLite (`rusqlite`)**: archivo local con esquema v8 (`PRAGMA user_version = 8`; tablas `listings`, `runs`, `status_history` y `empresas`) y modo WAL.
 - **Tailscale (`tailscale serve`)**: proxy inverso HTTPS local hacia el puerto de `radar serve` dentro de la tailnet.
 
 #### 3.3.3 Interfaces de comunicaciones

@@ -37,6 +37,8 @@ pub struct Listing {
     pub group_key: String,
     pub first_seen: Option<String>,
     pub last_seen: Option<String>,
+    /// Solo se escribe: las lecturas lo dejan vacio y la API no lo expone.
+    #[serde(skip_serializing, default)]
     pub raw_json: String,
     pub cv_version: Option<String>,
     pub carta: bool,
