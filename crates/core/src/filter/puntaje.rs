@@ -26,7 +26,18 @@ pub fn sueldo_ref_clp(l: &Listing, usd_clp: f64) -> Option<i64> {
         .as_str()
     {
         "CLP" => Some(monto),
-        "USD" => Some((monto as f64 * usd_clp).round() as i64),
+        "USD" => {
+            let clp = f64::from(i32::try_from(monto).ok()?) * usd_clp;
+            if !clp.is_finite() {
+                return None;
+            }
+            #[expect(
+                clippy::cast_possible_truncation,
+                reason = "monto acotado a i32 por un tipo de cambio; `as` satura"
+            )]
+            let n = clp.round() as i64;
+            Some(n)
+        }
         _ => None,
     }
 }
@@ -38,7 +49,9 @@ pub fn puntaje(
     salary_min_clp: Option<i64>,
     en_lista_blanca: bool,
 ) -> i64 {
-    let mut total = l.matched_keywords.len() as i64 * PESO_PALABRA_CLAVE;
+    let mut total = i64::try_from(l.matched_keywords.len())
+        .unwrap_or(i64::MAX)
+        .saturating_mul(PESO_PALABRA_CLAVE);
     if en_lista_blanca {
         total += PESO_LISTA_BLANCA;
     }

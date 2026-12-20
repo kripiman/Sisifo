@@ -68,7 +68,7 @@ impl Db {
 
         // Por grupo y no por fila: una postulacion repetida en tres portales es una sola. Un
         // grupo respondido lo sigue siendo aunque despues se descarte (p. ej. oferta declinada).
-        let (postulados, respondidos): (i64, i64) = self.conn.query_row(
+        let (postulados, respondidos): (u32, u32) = self.conn.query_row(
             "SELECT COUNT(*), COALESCE(SUM(respondido), 0) FROM (
                 SELECT MAX(l.status IN ('entrevista', 'oferta', 'aceptada', 'rechazada')
                     OR EXISTS (SELECT 1 FROM status_history h WHERE h.listing_id = l.id
@@ -80,7 +80,8 @@ impl Db {
             [],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )?;
-        let tasa_respuesta = (postulados > 0).then(|| respondidos as f64 / postulados as f64);
+        let tasa_respuesta =
+            (postulados > 0).then(|| f64::from(respondidos) / f64::from(postulados));
 
         let mut stmt = self.conn.prepare(
             "SELECT source, COUNT(*) FROM listings GROUP BY source ORDER BY COUNT(*) DESC, source ASC",

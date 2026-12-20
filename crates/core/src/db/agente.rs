@@ -62,7 +62,7 @@ impl Db {
              ORDER BY last_seen DESC
              LIMIT ?2",
         )?;
-        let rows = stmt.query_map(params![desde, max as i64], |r| {
+        let rows = stmt.query_map(params![desde, i64::try_from(max)?], |r| {
             Ok(Conocida {
                 source: r.get(0)?,
                 company: r.get(1)?,

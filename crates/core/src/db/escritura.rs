@@ -110,8 +110,8 @@ impl Db {
                 started_at,
                 finished_at,
                 source,
-                items as i64,
-                new_items as i64,
+                i64::try_from(items)?,
+                i64::try_from(new_items)?,
                 error,
             ],
         )?;

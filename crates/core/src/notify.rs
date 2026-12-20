@@ -1,4 +1,5 @@
 use std::time::Duration;
+use std::fmt::Write as _;
 
 use crate::config::Config;
 use crate::db::{AlertaFuente, Pendiente, Pendientes};
@@ -114,9 +115,9 @@ pub fn recordatorio_texto(
         for x in items {
             let mut linea = format!("• {}", escape_html(&x.title));
             if let Some(c) = x.company.as_deref().map(str::trim).filter(|c| !c.is_empty()) {
-                linea.push_str(&format!(" — {}", escape_html(c)));
+                let _ = write!(linea, " — {}", escape_html(c));
             }
-            linea.push_str(&format!(" ({})", dias(x.dias)));
+            let _ = write!(linea, " ({})", dias(x.dias));
             lineas.push(linea);
         }
     }
@@ -132,7 +133,7 @@ pub fn recordatorio_texto(
                 out.truncate(inicio);
             }
             let omitidas = lineas[i..].iter().filter(|l| l.starts_with('•')).count();
-            out.push_str(&format!("\n…y {omitidas} más"));
+            let _ = write!(out, "\n…y {omitidas} más");
             break;
         }
         if linea.is_empty() {
@@ -182,7 +183,7 @@ fn alertas_texto(alertas: &[&AlertaFuente]) -> String {
         let sep = if i == 0 { "" } else { "\n\n" };
         let largo = out.chars().count() + sep.len() + bloque.chars().count();
         if largo + RECORDATORIO_SUFIJO_CHARS > TELEGRAM_MAX_CHARS {
-            out.push_str(&format!("\n\n…y {} más", alertas.len() - i));
+            let _ = write!(out, "\n\n…y {} más", alertas.len() - i);
             break;
         }
         out.push_str(sep);
@@ -199,7 +200,7 @@ fn alerta_texto(a: &AlertaFuente) -> String {
     );
     if let Some(err) = &a.ultimo_error {
         let err: String = err.chars().take(ALERTA_MAX_ERROR_CHARS).collect();
-        out.push_str(&format!("\nÚltimo error: {}", escape_html(&err)));
+        let _ = write!(out, "\nÚltimo error: {}", escape_html(&err));
     }
     out
 }

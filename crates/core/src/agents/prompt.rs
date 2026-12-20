@@ -1,4 +1,5 @@
 use super::*;
+use std::fmt::Write as _;
 
 pub fn esquema_ofertas() -> Value {
     serde_json::json!({
@@ -127,13 +128,14 @@ browser_markdown antes de fijar modalidad y ciudad:",
                 prompt.push_str("\n- ");
                 prompt.push_str(&url_linkedin(&kw, ubicacion));
             }
-            prompt.push_str(&format!(
+            let _ = write!(
+                prompt,
                 "\nIndeed: por cada ubicacion ({}) llama la herramienta MCP de apify \
 `valig--indeed-jobs-scraper` con country \"cl\", title '{kw}', location = la ubicacion \
 (\"remoto\" = \"remote\") y limit 10; lee los avisos con `get-dataset-items`.\
 \nNo uses la terminal ni search_web.",
                 ubicaciones_agy.join(", ")
-            ));
+            );
         }
     }
     prompt.push_str(" No edites archivos.");
@@ -164,9 +166,10 @@ browser_markdown antes de fijar modalidad y ciudad:",
         }
     }
     if let Some(d) = desde {
-        prompt.push_str(&format!(
+        let _ = write!(
+            prompt,
             "\nPrioriza avisos publicados desde {d}; si no hay suficientes, incluye vigentes no listadas arriba."
-        ));
+        );
     }
     prompt
 }

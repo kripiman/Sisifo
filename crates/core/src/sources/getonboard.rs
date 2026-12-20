@@ -202,7 +202,15 @@ pub fn parse(json: &Value) -> Vec<Listing> {
 }
 
 fn json_to_i64(v: &Value) -> Option<i64> {
-    v.as_i64().or_else(|| v.as_f64().map(|f| f as i64))
+    v.as_i64().or_else(|| {
+        let f = v.as_f64().filter(|f| f.is_finite())?;
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "monto finito; `as` satura fuera de rango"
+        )]
+        let n = f.round() as i64;
+        Some(n)
+    })
 }
 
 #[cfg(test)]

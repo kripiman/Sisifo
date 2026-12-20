@@ -183,10 +183,11 @@ pub fn parse_listado(json: &str, host: &str) -> Result<(Vec<Listing>, usize)> {
         .get("htmlContent")
         .and_then(Value::as_str)
         .ok_or_else(|| anyhow!("hiringroom: respuesta sin htmlContent"))?;
-    let total =
-        data.get("total_vacancies")
-            .and_then(Value::as_u64)
-            .ok_or_else(|| anyhow!("hiringroom: respuesta sin total_vacancies"))? as usize;
+    let total = data
+        .get("total_vacancies")
+        .and_then(Value::as_u64)
+        .and_then(|n| usize::try_from(n).ok())
+        .ok_or_else(|| anyhow!("hiringroom: respuesta sin total_vacancies"))?;
 
     let doc = Html::parse_fragment(html);
     static CARD: LazyLock<Selector> = LazyLock::new(|| selector("a[href*=\"/jobs/get_vacancy/\"]"));

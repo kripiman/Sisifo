@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::fmt::Write as _;
 
 use anyhow::{Result, anyhow, bail};
 use serde_json::{Value, json};
@@ -179,7 +180,7 @@ pub fn aplicar_detalle(listing: &mut Listing, detalle: &Value) {
         if let Some(raw) = str_field(detalle, key) {
             let clase = raw.split_once(" - ").map_or(raw.as_str(), |(c, _)| c).trim();
             if !clase.is_empty() {
-                extras.push_str(&format!("\nLicencia de conducir {clase} (requisito)"));
+                let _ = write!(extras, "\nLicencia de conducir {clase} (requisito)");
             }
         }
     }
@@ -188,7 +189,7 @@ pub fn aplicar_detalle(listing: &mut Listing, detalle: &Value) {
         .and_then(Value::as_u64)
         .filter(|&n| n > 0)
     {
-        extras.push_str(&format!("\nExperiencia requerida: {anios} años"));
+        let _ = write!(extras, "\nExperiencia requerida: {anios} años");
     }
 
     if extras.is_empty() {
