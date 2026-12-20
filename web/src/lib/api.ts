@@ -158,7 +158,7 @@ export interface RunResponse {
 export type Agente = 'claude' | 'agy';
 
 export interface Trabajo {
-	tipo: 'buscar' | 'desarrollar';
+	tipo: 'buscar';
 	agente: Agente;
 	estado: 'corriendo' | 'ok' | 'error' | 'cancelado';
 	inicio: string;
@@ -166,17 +166,11 @@ export interface Trabajo {
 	resumen: string | null;
 	log: string;
 	nuevas: number | null;
-	rama: string | null;
-	ruta: string | null;
-	diff_stat: string | null;
-	tests_ok: boolean | null;
 }
 
 export interface AgentesInfo {
 	claude: boolean;
 	agy: boolean;
-	dev: boolean;
-	tareas: { id: string; titulo: string }[];
 	trabajo: Trabajo | null;
 }
 
@@ -314,14 +308,6 @@ export function buscarConAgente(agente: Agente, profile?: string): Promise<{ ok:
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
 		body: JSON.stringify(body)
-	});
-}
-
-export function desarrollarConAgente(agente: Agente, tarea: string): Promise<{ ok: boolean }> {
-	return request<{ ok: boolean }>('/api/agentes/desarrollar', {
-		method: 'POST',
-		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify({ agente, tarea })
 	});
 }
 

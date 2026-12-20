@@ -49,8 +49,6 @@ Las ofertas quedan con `source` igual al nombre del portal normalizado (`indeed`
 
 ### Pendientes como fuente nativa
 
-Se pueden generar con el botón "Desarrollar fuente faltante" cuando `REPO_DIR` está configurado.
-
 Sin portales pendientes.
 
 LinkedIn Jobs (429 en listado público) e Indeed Chile siguen solo vía agente IA. Fuera de alcance: portales freelance (Upwork, Workana).
@@ -109,7 +107,6 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 | `AGY_BIN` | Binario o ruta a la CLI `agy` (`agy` por defecto). |
 | `AGY_MODEL` | Modelo de agy en la búsqueda por agente (`gemini-4-neon-medium` por defecto; lista en `agy models`). |
 | `AGENTE_TIMEOUT_MIN` | Minutos máximos de la búsqueda por agente antes de cortarla (`15` por defecto, mínimo 1). |
-| `REPO_DIR` | Ruta local al clon git del repositorio para habilitar desarrollo con agentes en worktrees (opcional). |
 
 ### Perfiles y ubicaciones
 
@@ -312,16 +309,13 @@ Herramientas disponibles:
 
 ## Agentes IA
 
-Desde la interfaz web (`radar serve`) se pueden lanzar las CLIs externas `claude` o `agy` en dos modos (un solo trabajo a la vez, cancelable):
-
-- **Buscar**: con Claude consulta 8 portales (Indeed Chile, LinkedIn Jobs, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos, BNE y Empleos Públicos); con agy, LinkedIn Jobs e Indeed Chile por MCP. Verifica las URLs devueltas (descarta redirecciones a hosts no públicos, 404, 410, errores de conexión o DNS y respuestas 200 que dicen que el aviso cerró, por ejemplo "ya no está disponible" o "no longer accepting applications", leyendo los primeros 64 KB; conserva 403 y 429 porque LinkedIn bloquea bots aunque el aviso exista) y pasa las ofertas por el mismo filtro e ingesta SQLite.
-- **Desarrollar** (requiere `REPO_DIR`): crea un `git worktree` aparte (`radar-agente-<tarea>-<timestamp>` en la rama `agente/<tarea>-<timestamp>`), encarga al agente implementar una fuente pendiente con sus tests, ejecuta `cargo test --workspace --exclude radar-app` y muestra el `git diff --stat`.
+Desde la interfaz web (`radar serve`) se puede lanzar una búsqueda con las CLIs externas `claude` o `agy` (un solo trabajo a la vez, cancelable). Con Claude consulta 8 portales (Indeed Chile, LinkedIn Jobs, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos, BNE y Empleos Públicos); con agy, LinkedIn Jobs e Indeed Chile por MCP. Verifica las URLs devueltas (descarta redirecciones a hosts no públicos, 404, 410, errores de conexión o DNS y respuestas 200 que dicen que el aviso cerró, por ejemplo "ya no está disponible" o "no longer accepting applications", leyendo los primeros 64 KB; conserva 403 y 429 porque LinkedIn bloquea bots aunque el aviso exista) y pasa las ofertas por el mismo filtro e ingesta SQLite.
 
 La búsqueda es incremental: antes de lanzar el agente se envían en el prompt hasta 150 ofertas de agentes vistas en los últimos 30 días y la fecha de la última búsqueda sin error para evitar duplicados. Si ya tienes ofertas antiguas cargadas por agentes, ejecuta `radar canonicalizar` una vez desde `~/.config/radar-empleo` tras respaldar la base (`cp data/radar.db data/radar.db.bak`) para recalcular URLs e IDs por portal y fusionar repetidas sin perder estado ni notas.
 
 Nota para `systemd`: las unidades de usuario corren con un `PATH` mínimo; configura rutas absolutas en `CLAUDE_BIN` y `AGY_BIN` dentro de `~/.config/radar-empleo/.env`.
 
-Nota de seguridad: la API HTTP no tiene autenticación, así que cualquiera con acceso a tu tailnet puede iniciar trabajos que consumen cuota de `claude` o `agy`. El modo búsqueda se ejecuta sin herramientas ni shell de edición de archivos; el modo desarrollo escribe únicamente en un worktree nuevo separado y nunca hace commit.
+Nota de seguridad: la API HTTP no tiene autenticación, así que cualquiera con acceso a tu tailnet puede iniciar trabajos que consumen cuota de `claude` o `agy`. La búsqueda se ejecuta sin herramientas ni shell de edición de archivos.
 
 ## App de escritorio y Android
 

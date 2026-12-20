@@ -3,7 +3,6 @@
 	import {
 		buscarConAgente,
 		cancelarTrabajo,
-		desarrollarConAgente,
 		fetchAgentes,
 		fetchTrabajo,
 		type Agente,
@@ -21,7 +20,6 @@
 
 	let info = $state<AgentesInfo | null>(null);
 	let agente = $state<Agente>('claude');
-	let selectedTarea = $state('');
 	let trabajo = $state<Trabajo | null>(null);
 	let submitting = $state(false);
 	let cancelling = $state(false);
@@ -137,7 +135,6 @@
 				if (destroyed) return;
 				info = data;
 				agente = data.claude ? 'claude' : 'agy';
-				selectedTarea = data.tareas[0]?.id ?? '';
 				if (data.trabajo) {
 					trabajo = data.trabajo;
 					if (data.trabajo.estado === 'corriendo') {
@@ -174,26 +171,6 @@
 		} catch (err: unknown) {
 			if (destroyed) return;
 			actionError = err instanceof Error ? err.message : 'Error al iniciar la búsqueda con agente';
-		} finally {
-			submitting = false;
-		}
-	}
-
-	async function handleDesarrollar(): Promise<void> {
-		if (busy || !info || !selectedTarea) return;
-		if (!confirm('El agente escribirá código en una rama nueva. ¿Continuar?')) return;
-		submitting = true;
-		actionError = null;
-		try {
-			await desarrollarConAgente(agente, selectedTarea);
-			if (destroyed) return;
-			trackCompletion = true;
-			startTimers();
-			await pollOnce();
-		} catch (err: unknown) {
-			if (destroyed) return;
-			actionError =
-				err instanceof Error ? err.message : 'Error al iniciar el desarrollo con agente';
 		} finally {
 			submitting = false;
 		}
@@ -308,30 +285,6 @@
 			</button>
 		</div>
 
-		{#if info.dev && info.tareas.length > 0}
-			<div class="dev-controls">
-				<select
-					class="task-select"
-					aria-label="Tarea de desarrollo"
-					bind:value={selectedTarea}
-					disabled={busy}
-				>
-					{#each info.tareas as tarea (tarea.id)}
-						<option value={tarea.id}>{tarea.titulo}</option>
-					{/each}
-				</select>
-				<button
-					type="button"
-					class="dev-btn"
-					aria-busy={busy}
-					disabled={busy || !selectedTarea}
-					onclick={handleDesarrollar}
-				>
-					Desarrollar fuente faltante
-				</button>
-			</div>
-		{/if}
-
 		<div class="agent-status" class:empty={!hasOutput} role="status" aria-live="polite">
 			{#if actionError}
 				<p class="status-error">
@@ -346,7 +299,7 @@
 						<span class="status-row">
 							<span class="status-dot dot-running" aria-hidden="true"></span>
 							<span>
-								{trabajo.tipo === 'buscar' ? 'Buscando ofertas' : 'Desarrollando fuente'} con
+								Buscando ofertas con
 								{agentLabel(trabajo.agente)}
 							</span>
 							<span class="elapsed num">{elapsedText}</span>
@@ -372,7 +325,7 @@
 						<span class="status-dot dot-muted" aria-hidden="true"></span>
 						<span>{trabajo.resumen || 'Trabajo cancelado.'}</span>
 					</p>
-				{:else if trabajo.tipo === 'buscar'}
+				{:else}
 					<div class="result-line">
 						<span class="status-dot dot-ok" aria-hidden="true"></span>
 						{#if trabajo.nuevas !== null}
@@ -386,41 +339,6 @@
 					</div>
 				{/if}
 
-				{#if trabajo.tipo === 'desarrollar' && trabajo.estado !== 'corriendo'}
-					{#if trabajo.estado === 'ok' && trabajo.resumen}
-						<p class="result-summary">
-							<span class="status-dot dot-neutral" aria-hidden="true"></span>
-							<span>{trabajo.resumen}</span>
-						</p>
-					{/if}
-					{#if trabajo.rama || trabajo.ruta || trabajo.tests_ok !== null}
-						<dl class="dev-meta">
-							{#if trabajo.rama}
-								<div>
-									<dt>Rama</dt>
-									<dd>{trabajo.rama}</dd>
-								</div>
-							{/if}
-							{#if trabajo.ruta}
-								<div>
-									<dt>Ruta</dt>
-									<dd>{trabajo.ruta}</dd>
-								</div>
-							{/if}
-							{#if trabajo.tests_ok !== null}
-								<div>
-									<dt class="sr-only">Resultado</dt>
-									<dd class:tests-ok={trabajo.tests_ok} class:tests-fail={!trabajo.tests_ok}>
-										Tests: {trabajo.tests_ok ? 'pasan' : 'fallan'}
-									</dd>
-								</div>
-							{/if}
-						</dl>
-					{/if}
-					{#if trabajo.diff_stat}
-						<pre class="agent-diff">{trabajo.diff_stat}</pre>
-					{/if}
-				{/if}
 			{/if}
 		</div>
 	</section>
@@ -671,65 +589,6 @@
 		cursor: wait;
 	}
 
-	.dev-controls {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem;
-		padding-top: 0.65rem;
-		border-top: 1px solid var(--border);
-		min-width: 0;
-	}
-
-	.task-select {
-		flex: 1 1 11rem;
-		min-width: 0;
-		padding: 0.42rem 0.75rem;
-		background: var(--surface-subtle);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		font-size: var(--text-xs);
-		color: var(--text);
-		transition: border-color var(--dur-1) ease;
-	}
-
-	.task-select:hover:not(:disabled) {
-		border-color: var(--border-strong);
-	}
-
-	.task-select:disabled {
-		opacity: 0.55;
-		cursor: not-allowed;
-	}
-
-	.dev-btn {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		padding: 0.42rem 0.9rem;
-		background: transparent;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
-		color: var(--text);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		line-height: 1.2;
-		cursor: pointer;
-		transition:
-			border-color var(--dur-1) ease,
-			background-color var(--dur-1) ease;
-	}
-
-	.dev-btn:hover:not(:disabled) {
-		border-color: var(--border-strong);
-		background: var(--surface-subtle);
-	}
-
-	.dev-btn:disabled {
-		opacity: 0.55;
-		cursor: wait;
-	}
-
 	.agent-status {
 		display: flex;
 		flex-direction: column;
@@ -782,10 +641,6 @@
 		background: var(--line-nueva);
 	}
 
-	.dot-neutral {
-		background: var(--text);
-	}
-
 	.dot-error {
 		background: var(--risk-fg);
 	}
@@ -813,7 +668,6 @@
 		.agent-trigger:active,
 		.close-btn:active,
 		.run-btn:active:not(:disabled),
-		.dev-btn:active:not(:disabled),
 		.cancel-btn:active:not(:disabled) {
 			scale: 0.97;
 		}
@@ -849,8 +703,7 @@
 		cursor: wait;
 	}
 
-	.agent-log,
-	.agent-diff {
+	.agent-log {
 		margin: 0;
 		padding: 0.65rem 0.75rem;
 		background: var(--surface-subtle);
@@ -867,10 +720,6 @@
 
 	.agent-log {
 		max-height: calc(10 * 1.5em + 1.3rem);
-	}
-
-	.agent-diff {
-		max-height: 14rem;
 	}
 
 	.status-error {
@@ -903,14 +752,6 @@
 		color: var(--text);
 	}
 
-	.result-summary {
-		margin: 0;
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		color: var(--text);
-	}
-
 	.badge-ok {
 		padding: 0.16rem 0.6rem;
 		background: var(--nueva-bg);
@@ -921,51 +762,12 @@
 		font-weight: 600;
 	}
 
-	.dev-meta {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.45rem 1.25rem;
-		margin: 0;
-		padding: 0;
-	}
-
-	.dev-meta > div {
-		display: flex;
-		align-items: baseline;
-		gap: 0.4rem;
-		min-width: 0;
-	}
-
-	.dev-meta dt {
-		color: var(--text-muted);
-		font-size: var(--text-xs);
-		font-weight: 600;
-	}
-
-	.dev-meta dd {
-		margin: 0;
-		font-size: var(--text-sm);
-		font-weight: 500;
-		color: var(--text);
-		overflow-wrap: anywhere;
-	}
-
-	.tests-ok {
-		color: var(--text);
-	}
-
-	.tests-fail {
-		color: var(--risk-fg);
-	}
-
 	@media (pointer: coarse) {
 		.agent-trigger,
 		.close-btn,
 		.seg-option,
 		.run-btn,
-		.dev-btn,
-		.cancel-btn,
-		.task-select {
+		.cancel-btn {
 			min-block-size: 2.75rem;
 		}
 	}

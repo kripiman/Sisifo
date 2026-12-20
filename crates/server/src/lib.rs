@@ -10,7 +10,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use chrono::Utc;
-use radar_core::agents::{self, Agente, TAREAS};
+use radar_core::agents::{self, Agente};
 use radar_core::config::Config;
 use radar_core::bloqueo;
 use radar_core::exportar;
@@ -141,10 +141,6 @@ struct Trabajo {
     resumen: Option<String>,
     log: String,
     nuevas: Option<usize>,
-    rama: Option<String>,
-    ruta: Option<String>,
-    diff_stat: Option<String>,
-    tests_ok: Option<bool>,
 }
 
 struct ApiError {
@@ -293,17 +289,9 @@ struct RunResponse {
 }
 
 #[derive(Serialize)]
-struct TareaItem {
-    id: &'static str,
-    titulo: &'static str,
-}
-
-#[derive(Serialize)]
 struct AgentesResponse {
     claude: bool,
     agy: bool,
-    dev: bool,
-    tareas: Vec<TareaItem>,
     trabajo: Option<Trabajo>,
 }
 
@@ -312,12 +300,6 @@ struct AgentesResponse {
 struct BuscarAgenteBody {
     agente: Agente,
     profile: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct DesarrollarAgenteBody {
-    agente: Agente,
-    tarea: String,
 }
 
 pub async fn run(cfg: Config) -> anyhow::Result<()> {
@@ -351,7 +333,6 @@ pub fn router(cfg: Arc<Config>) -> Router {
         .route("/api/run", post(post_run))
         .route("/api/agentes", get(get_agentes))
         .route("/api/agentes/buscar", post(post_agentes_buscar))
-        .route("/api/agentes/desarrollar", post(post_agentes_desarrollar))
         .route("/api/agentes/trabajo", get(get_agentes_trabajo))
         .route("/api/agentes/cancelar", post(post_agentes_cancelar))
         .fallback(static_handler)
@@ -542,10 +523,6 @@ fn iniciar_trabajo(
         resumen: None,
         log: String::new(),
         nuevas: None,
-        rama: None,
-        ruta: None,
-        diff_stat: None,
-        tests_ok: None,
     };
     {
         let mut guard = state.trabajo.lock().unwrap_or_else(|e| e.into_inner());
@@ -851,18 +828,9 @@ async fn get_agentes(State(state): State<AppState>) -> Json<AgentesResponse> {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone();
-    let tareas = TAREAS
-        .iter()
-        .map(|t| TareaItem {
-            id: t.id,
-            titulo: t.titulo,
-        })
-        .collect();
     Json(AgentesResponse {
         claude: bin_existe(&state.cfg.claude_bin),
         agy: bin_existe(&state.cfg.agy_bin),
-        dev: state.cfg.repo_dir.is_some(),
-        tareas,
         trabajo,
     })
 }
@@ -943,77 +911,6 @@ async fn post_agentes_buscar(
                     t.estado = "ok".to_string();
                     t.resumen = Some(format!("{total} ofertas, {nuevas} nuevas"));
                     t.nuevas = Some(nuevas);
-                }
-                Some(Err(err)) => {
-                    t.estado = "error".to_string();
-                    t.resumen = Some(err.to_string());
-                }
-                None => {
-                    t.estado = "cancelado".to_string();
-                }
-            }
-        }
-    });
-
-    Ok((StatusCode::ACCEPTED, Json(OkResponse { ok: true })))
-}
-
-async fn post_agentes_desarrollar(
-    State(state): State<AppState>,
-    body: Bytes,
-) -> Result<(StatusCode, Json<OkResponse>), ApiError> {
-    let payload: DesarrollarAgenteBody = serde_json::from_slice(&body)
-        .map_err(|e| ApiError::bad_request(format!("json invalido: {e}")))?;
-    if state.cfg.repo_dir.is_none() {
-        return Err(ApiError::not_found("REPO_DIR no configurado"));
-    }
-    let Some(tarea) = TAREAS.iter().find(|t| t.id == payload.tarea) else {
-        return Err(ApiError::bad_request(format!(
-            "tarea desconocida: {}",
-            payload.tarea
-        )));
-    };
-    let (inicio, rx) = iniciar_trabajo(&state, "desarrollar", payload.agente)?;
-
-    let state_bg = state.clone();
-    let agente = payload.agente;
-    tokio::spawn(async move {
-        let log_slot = state_bg.trabajo.clone();
-        let log_inicio = inicio.clone();
-        let log: agents::Log = Arc::new(move |line: &str| {
-            append_log(&log_slot, &log_inicio, line);
-        });
-        let cfg = state_bg.cfg.clone();
-
-        let outcome = tokio::select! {
-            Ok(()) = rx => None,
-            res = agents::desarrollar(&cfg, agente, tarea, log) => Some(res),
-        };
-
-        {
-            let mut cancel_guard = state_bg.cancelar.lock().unwrap_or_else(|e| e.into_inner());
-            *cancel_guard = None;
-        }
-        let fin = Utc::now().to_rfc3339();
-        let mut guard = state_bg.trabajo.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(t) = guard.as_mut().filter(|t| t.inicio == inicio) {
-            t.fin = Some(fin);
-            match outcome {
-                Some(Ok(dev)) => {
-                    t.estado = "ok".to_string();
-                    t.resumen = Some(format!(
-                        "{} ({})",
-                        dev.rama,
-                        if dev.tests_ok {
-                            "tests ok"
-                        } else {
-                            "tests con fallos"
-                        }
-                    ));
-                    t.rama = Some(dev.rama);
-                    t.ruta = Some(dev.ruta.to_string_lossy().into_owned());
-                    t.diff_stat = Some(dev.diff_stat);
-                    t.tests_ok = Some(dev.tests_ok);
                 }
                 Some(Err(err)) => {
                     t.estado = "error".to_string();
@@ -1113,7 +1010,7 @@ mod tests {
 
     use super::*;
 
-    fn test_config(repo_dir: Option<PathBuf>) -> Config {
+    fn test_config() -> Config {
         Config {
             db_path: ":memory:".to_string(),
             http_bind: "127.0.0.1:0".to_string(),
@@ -1136,7 +1033,6 @@ mod tests {
             agy_bin: "agy".to_string(),
             agy_model: "gemini-4-neon-medium".to_string(),
             agente_timeout_min: 15,
-            repo_dir,
             fuente_alerta_corridas: 3,
             respaldos_max: 7,
             usd_clp: 950.0,
@@ -1147,7 +1043,7 @@ mod tests {
     }
 
     async fn enviar_crudo(req: Request<Body>) -> Response {
-        let mut cfg = test_config(None);
+        let mut cfg = test_config();
         cfg.http_bind = "127.0.0.1:8787".to_string();
         cfg.allowed_hosts = vec!["pc.tailnet.ts.net".to_string()];
         router(Arc::new(cfg)).oneshot(req).await.unwrap()
@@ -1232,7 +1128,7 @@ mod tests {
 
     #[tokio::test]
     async fn error_interno_no_expone_detalles() {
-        let mut cfg = test_config(None);
+        let mut cfg = test_config();
         cfg.http_bind = "127.0.0.1:8787".to_string();
         cfg.db_path = "/dev/null/radar.db".to_string();
         let resp = router(Arc::new(cfg))
@@ -1279,7 +1175,7 @@ mod tests {
 
     #[test]
     fn hosts_permitidos_permite_casos() {
-        let mut cfg = test_config(None);
+        let mut cfg = test_config();
         cfg.http_bind = "127.0.0.1:8787".to_string();
         cfg.allowed_hosts = vec![
             "pc.tailnet.ts.net".to_string(),
@@ -1526,19 +1422,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn desarrollar_tarea_desconocida_devuelve_400() {
-        let state = AppState::new(Arc::new(test_config(Some(std::env::temp_dir()))));
-        let body = Bytes::from_static(br#"{"agente":"claude","tarea":"inexistente"}"#);
-        let err = match post_agentes_desarrollar(State(state), body).await {
-            Ok(_) => panic!("debio fallar con 400"),
-            Err(e) => e,
-        };
-        assert_eq!(err.status, StatusCode::BAD_REQUEST);
-    }
-
-    #[tokio::test]
     async fn trabajo_corriendo_devuelve_409() {
-        let state = AppState::new(Arc::new(test_config(Some(std::env::temp_dir()))));
+        let state = AppState::new(Arc::new(test_config()));
         {
             let mut guard = state.trabajo.lock().unwrap();
             *guard = Some(Trabajo {
@@ -1550,10 +1435,6 @@ mod tests {
                 resumen: None,
                 log: String::new(),
                 nuevas: None,
-                rama: None,
-                ruta: None,
-                diff_stat: None,
-                tests_ok: None,
             });
         }
 
@@ -1568,11 +1449,11 @@ mod tests {
         };
         assert_eq!(err_buscar.status, StatusCode::CONFLICT);
 
-        let err_dev = match iniciar_trabajo(&state, "desarrollar", Agente::Agy) {
+        let err_otro = match iniciar_trabajo(&state, "buscar", Agente::Agy) {
             Ok(_) => panic!("debio fallar con 409"),
             Err(e) => e,
         };
-        assert_eq!(err_dev.status, StatusCode::CONFLICT);
+        assert_eq!(err_otro.status, StatusCode::CONFLICT);
     }
 
     struct Api {
@@ -1587,7 +1468,7 @@ mod tests {
                 std::process::id(),
                 Utc::now().timestamp_nanos_opt().unwrap()
             ));
-            let mut cfg = test_config(None);
+            let mut cfg = test_config();
             cfg.db_path = db_path.to_str().unwrap().to_string();
             cfg.http_bind = "127.0.0.1:8787".to_string();
             cfg.include_keywords = vec!["soporte".to_string()];

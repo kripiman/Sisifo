@@ -217,7 +217,6 @@ mod tests {
             agy_bin: String::new(),
             agy_model: "gemini-4-neon-medium".to_string(),
             agente_timeout_min: 15,
-            repo_dir: None,
             fuente_alerta_corridas: 3,
             respaldos_max: 7,
             usd_clp: 950.0,

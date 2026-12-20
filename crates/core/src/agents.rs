@@ -1,10 +1,8 @@
-use std::path::PathBuf;
-use std::process::{ExitStatus, Stdio};
 use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Result, anyhow, bail};
-use chrono::{NaiveDate, Utc};
+use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
@@ -45,15 +43,6 @@ impl Agente {
         }
     }
 }
-
-#[derive(Clone, Copy, Debug)]
-pub struct Tarea {
-    pub id: &'static str,
-    pub titulo: &'static str,
-    pub detalle: &'static str,
-}
-
-pub const TAREAS: &[Tarea] = &[];
 
 pub fn esquema_ofertas() -> Value {
     serde_json::json!({
@@ -449,14 +438,6 @@ pub async fn buscar(
     Ok(verificar_urls(&http, listings).await)
 }
 
-#[derive(Clone, Debug)]
-pub struct ResultadoDev {
-    pub rama: String,
-    pub ruta: PathBuf,
-    pub diff_stat: String,
-    pub tests_ok: bool,
-}
-
 /// Registra cada linea de stderr y devuelve las ultimas 15 para el mensaje de error.
 fn cola_stderr(stderr: ChildStderr, log: Log) -> JoinHandle<String> {
     tokio::spawn(async move {
@@ -473,194 +454,8 @@ fn cola_stderr(stderr: ChildStderr, log: Log) -> JoinHandle<String> {
     })
 }
 
-async fn run_logged(
-    cmd: &mut Command,
-    log: &Log,
-    timeout: Duration,
-    label: &str,
-) -> Result<(ExitStatus, String)> {
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| anyhow!("no se pudo lanzar {label}: {e}"))?;
-    let mut guard = GrupoGuard::new(child.id());
-    let stdout = child.stdout.take().ok_or_else(|| anyhow!("sin stdout"))?;
-    let stderr = child.stderr.take().ok_or_else(|| anyhow!("sin stderr"))?;
-
-    let log_out = log.clone();
-    let out_task = tokio::spawn(async move {
-        let mut lines = BufReader::new(stdout).lines();
-        while let Ok(Some(line)) = lines.next_line().await {
-            log_out(&line);
-        }
-    });
-
-    let err_task = cola_stderr(stderr, log.clone());
-
-    let wait_fut = async {
-        let status = child.wait().await?;
-        let _ = out_task.await;
-        let err_tail = err_task.await.unwrap_or_default();
-        Ok::<_, anyhow::Error>((status, err_tail))
-    };
-
-    let res = tokio::time::timeout(timeout, wait_fut)
-        .await
-        .map_err(|_| anyhow!("timeout ejecutando {label}"))??;
-    guard.desarmar();
-    Ok(res)
-}
-
-pub async fn desarrollar(
-    cfg: &Config,
-    agente: Agente,
-    tarea: &Tarea,
-    log: Log,
-) -> Result<ResultadoDev> {
-    let raw_repo = cfg
-        .repo_dir
-        .as_ref()
-        .ok_or_else(|| anyhow!("REPO_DIR no configurado"))?;
-    let repo_dir = std::fs::canonicalize(raw_repo).unwrap_or_else(|_| raw_repo.clone());
-    let parent = repo_dir
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .ok_or_else(|| anyhow!("REPO_DIR sin directorio padre: {}", repo_dir.display()))?;
-
-    let ts = Utc::now().format("%Y%m%d-%H%M%S");
-    let rama = format!("agente/{}-{ts}", tarea.id);
-    let ruta = parent.join(format!("radar-agente-{}-{ts}", tarea.id));
-
-    let wt_out = Command::new("git")
-        .arg("-C")
-        .arg(&repo_dir)
-        .args(["worktree", "add"])
-        .arg(&ruta)
-        .args(["-b", &rama, "HEAD"])
-        .stdin(Stdio::null())
-        .kill_on_drop(true)
-        .output()
-        .await?;
-    if !wt_out.status.success() {
-        bail!(
-            "git worktree add fallo: {}",
-            String::from_utf8_lossy(&wt_out.stderr).trim()
-        );
-    }
-
-    let mut prompt = format!(
-        "Implementa en este repo la fuente {}: {}. Sigue CLAUDE.md y el patron de crates/core/src/sources/mod.rs (modulo nuevo + brazo del match en fetch). Agrega tests con fixtures en tests/fixtures/ y documenta la fuente en la tabla del README. No hagas commit, no toques .env, no pongas datos personales ni tokens. Estilo anti-slop, cambios minimos.",
-        tarea.titulo, tarea.detalle
-    );
-    if agente == Agente::Agy {
-        // agy headless aborta el run entero ante cualquier comando no permitido.
-        prompt.push_str(" No ejecutes comandos de terminal: usa solo tus herramientas de leer, buscar y editar archivos. radar corre cargo test al terminar.");
-    }
-
-    let mut cmd = Command::new(agente.bin(cfg));
-    match agente {
-        Agente::Claude => {
-            cmd.args([
-                "-p",
-                &prompt,
-                "--permission-mode",
-                "acceptEdits",
-                "--allowedTools",
-                "Read Edit Write Glob Grep Bash(cargo build:*) Bash(cargo test:*) Bash(cargo fmt:*) Bash(cargo check:*)",
-            ]);
-        }
-        Agente::Agy => {
-            let ruta_str = ruta.to_string_lossy();
-            let settings = serde_json::json!({
-                "permissions": {
-                    "allow": [
-                        format!("write_file({ruta_str})"),
-                        format!("write_file({ruta_str}/**)"),
-                        "command(ls)",
-                        "command(cat)",
-                        "command(grep)",
-                        "command(find)",
-                        "command(cargo check)",
-                        "command(cargo build)",
-                        "command(cargo test)",
-                        "command(cargo fmt)",
-                    ]
-                }
-            })
-            .to_string();
-            cmd.args([
-                "-p",
-                &prompt,
-                "--mode",
-                "accept-edits",
-                "--sandbox",
-                "--settings",
-                &settings,
-            ]);
-        }
-    }
-    cmd.current_dir(&ruta);
-    aislar(&mut cmd);
-
-    let (status, err_tail) = run_logged(
-        &mut cmd,
-        &log,
-        Duration::from_secs(60 * 60),
-        agente.nombre(),
-    )
-    .await?;
-    if !status.success() {
-        let detail = err_tail.trim();
-        if detail.is_empty() {
-            bail!("{} salio con estado {status}", agente.nombre());
-        }
-        bail!("{} fallo ({status}): {detail}", agente.nombre());
-    }
-
-    let mut test_cmd = Command::new("cargo");
-    test_cmd
-        .args(["test", "--workspace", "--exclude", "radar-app"])
-        .current_dir(&ruta);
-    aislar(&mut test_cmd);
-    let (test_status, _) = run_logged(
-        &mut test_cmd,
-        &log,
-        Duration::from_secs(15 * 60),
-        "cargo test",
-    )
-    .await?;
-    let tests_ok = test_status.success();
-
-    let _ = Command::new("git")
-        .arg("-C")
-        .arg(&ruta)
-        .args(["add", "-N", "."])
-        .stdin(Stdio::null())
-        .kill_on_drop(true)
-        .status()
-        .await;
-
-    let diff_out = Command::new("git")
-        .arg("-C")
-        .arg(&ruta)
-        .args(["diff", "--stat"])
-        .stdin(Stdio::null())
-        .kill_on_drop(true)
-        .output()
-        .await?;
-    let diff_stat = String::from_utf8_lossy(&diff_out.stdout).trim().to_string();
-
-    Ok(ResultadoDev {
-        rama,
-        ruta,
-        diff_stat,
-        tests_ok,
-    })
-}
-
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
-
     use super::*;
 
     #[test]
@@ -755,16 +550,6 @@ mod tests {
         assert_eq!(a.source_job_id, b.source_job_id);
         assert_ne!(a.source_job_id, c.source_job_id);
         assert_eq!(a.source_job_id.len(), 16);
-    }
-
-    #[test]
-    fn tareas_ids_unicos() {
-        let mut vistos = HashSet::new();
-        for t in TAREAS {
-            assert!(!t.id.is_empty());
-            assert!(vistos.insert(t.id), "id duplicado: {}", t.id);
-        }
-        assert!(vistos.is_empty());
     }
 
     #[test]

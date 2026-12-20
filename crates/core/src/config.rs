@@ -1,4 +1,3 @@
-use std::path::PathBuf;
 
 use anyhow::{Result, anyhow, bail};
 
@@ -34,7 +33,6 @@ pub struct Config {
     pub agy_bin: String,
     pub agy_model: String,
     pub agente_timeout_min: u64,
-    pub repo_dir: Option<PathBuf>,
     pub fuente_alerta_corridas: u32,
     pub respaldos_max: usize,
     pub usd_clp: f64,
@@ -168,7 +166,6 @@ impl Config {
             agy_bin: env_opt("AGY_BIN").unwrap_or_else(|| "agy".to_string()),
             agy_model: env_opt("AGY_MODEL").unwrap_or_else(|| "gemini-4-neon-medium".to_string()),
             agente_timeout_min,
-            repo_dir: env_opt("REPO_DIR").map(PathBuf::from),
             fuente_alerta_corridas,
             respaldos_max,
             usd_clp,
