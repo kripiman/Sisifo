@@ -1,4 +1,5 @@
-use std::sync::{Arc, Mutex};
+use std::collections::VecDeque;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use axum::body::Bytes;
 use axum::extract::rejection::{PathRejection, QueryRejection};
@@ -25,6 +26,7 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::oneshot;
 
 const MAX_LOG_LINES: usize = 60;
+const MAX_LOG_LINE_CHARS: usize = 500;
 
 #[derive(Embed)]
 #[folder = "../../web/build"]
@@ -114,8 +116,22 @@ impl HostsPermitidos {
 pub struct AppState {
     cfg: Arc<Config>,
     hosts: Arc<HostsPermitidos>,
-    trabajo: Arc<Mutex<Option<Trabajo>>>,
-    cancelar: Arc<Mutex<Option<oneshot::Sender<()>>>>,
+    trabajo: Arc<Mutex<SlotTrabajo>>,
+}
+
+/// El trabajo y su canal de cancelacion cambian juntos, bajo el mismo lock.
+#[derive(Default)]
+struct SlotTrabajo {
+    actual: Option<Trabajo>,
+    cancelar: Option<oneshot::Sender<()>>,
+}
+
+impl SlotTrabajo {
+    fn corriendo(&self) -> bool {
+        self.actual
+            .as_ref()
+            .is_some_and(|t| t.estado == "corriendo")
+    }
 }
 
 impl AppState {
@@ -124,10 +140,17 @@ impl AppState {
         Self {
             cfg,
             hosts,
-            trabajo: Arc::new(Mutex::new(None)),
-            cancelar: Arc::new(Mutex::new(None)),
+            trabajo: Arc::new(Mutex::new(SlotTrabajo::default())),
         }
     }
+
+    fn slot(&self) -> MutexGuard<'_, SlotTrabajo> {
+        bloquear_slot(&self.trabajo)
+    }
+}
+
+fn bloquear_slot(slot: &Mutex<SlotTrabajo>) -> MutexGuard<'_, SlotTrabajo> {
+    slot.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 #[derive(Serialize, Clone)]
@@ -138,8 +161,14 @@ struct Trabajo {
     inicio: String,
     fin: Option<String>,
     resumen: Option<String>,
-    log: String,
+    #[serde(serialize_with = "unir_lineas")]
+    log: VecDeque<String>,
     nuevas: Option<usize>,
+}
+
+fn unir_lineas<S: serde::Serializer>(log: &VecDeque<String>, s: S) -> Result<S::Ok, S::Error> {
+    let lineas: Vec<&str> = log.iter().map(String::as_str).collect();
+    s.serialize_str(&lineas.join("\n"))
 }
 
 struct ApiError {
@@ -488,23 +517,16 @@ fn bin_existe(bin: &str) -> bool {
     }
 }
 
-fn append_log(slot: &Mutex<Option<Trabajo>>, inicio: &str, line: &str) {
-    let mut guard = slot.lock().unwrap_or_else(|e| e.into_inner());
-    let Some(t) = guard.as_mut() else {
+fn append_log(slot: &Mutex<SlotTrabajo>, inicio: &str, line: &str) {
+    let mut guard = bloquear_slot(slot);
+    let Some(t) = guard.actual.as_mut().filter(|t| t.inicio == inicio) else {
         return;
     };
-    if t.inicio != inicio {
-        return;
+    if t.log.len() == MAX_LOG_LINES {
+        t.log.pop_front();
     }
-    if !t.log.is_empty() {
-        t.log.push('\n');
-    }
-    t.log.push_str(line);
-    let total = t.log.lines().count();
-    if total > MAX_LOG_LINES {
-        let kept: Vec<&str> = t.log.lines().skip(total - MAX_LOG_LINES).collect();
-        t.log = kept.join("\n");
-    }
+    let corta = line.chars().take(MAX_LOG_LINE_CHARS).collect();
+    t.log.push_back(corta);
 }
 
 fn iniciar_trabajo(
@@ -520,21 +542,18 @@ fn iniciar_trabajo(
         inicio: inicio.clone(),
         fin: None,
         resumen: None,
-        log: String::new(),
+        log: VecDeque::new(),
         nuevas: None,
     };
-    {
-        let mut guard = state.trabajo.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.as_ref().is_some_and(|t| t.estado == "corriendo") {
-            return Err(ApiError::conflict("ya hay un trabajo corriendo"));
-        }
-        *guard = Some(nuevo);
+    let mut slot = state.slot();
+    if slot.corriendo() {
+        return Err(ApiError::conflict("ya hay un trabajo corriendo"));
     }
     let (tx, rx) = oneshot::channel();
-    {
-        let mut cancel_guard = state.cancelar.lock().unwrap_or_else(|e| e.into_inner());
-        *cancel_guard = Some(tx);
-    }
+    *slot = SlotTrabajo {
+        actual: Some(nuevo),
+        cancelar: Some(tx),
+    };
     Ok((inicio, rx))
 }
 
@@ -689,7 +708,8 @@ async fn set_postulacion(
 }
 
 async fn get_empresas(State(state): State<AppState>) -> Result<Json<Vec<Empresa>>, ApiError> {
-    Ok(Json(Db::en_hilo(state.cfg.db_path.clone(), |db| db.empresas()).await?))
+    let empresas = Db::en_hilo(state.cfg.db_path.clone(), |db| db.empresas()).await?;
+    Ok(Json(empresas))
 }
 
 async fn post_empresa(
@@ -775,7 +795,8 @@ async fn get_exportar_csv(State(state): State<AppState>) -> Result<Response, Api
 }
 
 async fn get_sources(State(state): State<AppState>) -> Result<Json<Vec<String>>, ApiError> {
-    Ok(Json(Db::en_hilo(state.cfg.db_path.clone(), |db| db.sources()).await?))
+    let fuentes = Db::en_hilo(state.cfg.db_path.clone(), |db| db.sources()).await?;
+    Ok(Json(fuentes))
 }
 
 async fn post_run(
@@ -831,11 +852,7 @@ async fn post_run(
 }
 
 async fn get_agentes(State(state): State<AppState>) -> Json<AgentesResponse> {
-    let trabajo = state
-        .trabajo
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone();
+    let trabajo = state.slot().actual.clone();
     Json(AgentesResponse {
         claude: bin_existe(&state.cfg.claude_bin),
         agy: bin_existe(&state.cfg.agy_bin),
@@ -878,10 +895,7 @@ async fn post_agentes_buscar(
         };
 
         // La ingesta no se cancela: el resumen debe decir lo que quedo guardado.
-        {
-            let mut cancel_guard = state_bg.cancelar.lock().unwrap_or_else(|e| e.into_inner());
-            *cancel_guard = None;
-        }
+        state_bg.slot().cancelar = None;
         let outcome = match encontradas {
             Some(Ok(listings)) => {
                 let started = inicio.clone();
@@ -907,8 +921,8 @@ async fn post_agentes_buscar(
         };
 
         let fin = Utc::now().to_rfc3339();
-        let mut guard = state_bg.trabajo.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(t) = guard.as_mut().filter(|t| t.inicio == inicio) {
+        let mut slot = state_bg.slot();
+        if let Some(t) = slot.actual.as_mut().filter(|t| t.inicio == inicio) {
             t.fin = Some(fin);
             match outcome {
                 Some(Ok((total, nuevas))) => {
@@ -931,22 +945,20 @@ async fn post_agentes_buscar(
 }
 
 async fn get_agentes_trabajo(State(state): State<AppState>) -> Json<Option<Trabajo>> {
-    let trabajo = state
-        .trabajo
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone();
-    Json(trabajo)
+    Json(state.slot().actual.clone())
 }
 
 async fn post_agentes_cancelar(
     State(state): State<AppState>,
 ) -> Result<Json<OkResponse>, ApiError> {
-    let sender = state
-        .cancelar
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .take();
+    let sender = {
+        let mut slot = state.slot();
+        if slot.corriendo() {
+            slot.cancelar.take()
+        } else {
+            None
+        }
+    };
     match sender {
         Some(tx) => {
             let _ = tx.send(());
@@ -1432,19 +1444,39 @@ mod tests {
         assert_eq!(st, StatusCode::BAD_REQUEST);
     }
 
+    #[test]
+    fn append_log_conserva_las_ultimas_lineas_y_las_acorta() {
+        let state = AppState::new(Arc::new(test_config()));
+        let Ok((inicio, _rx)) = iniciar_trabajo(&state, "buscar", Agente::Claude) else {
+            panic!("el slot debia estar libre");
+        };
+        for i in 0..MAX_LOG_LINES + 5 {
+            append_log(&state.trabajo, &inicio, &format!("linea {i}"));
+        }
+        append_log(&state.trabajo, &inicio, &"x".repeat(2 * MAX_LOG_LINE_CHARS));
+        append_log(&state.trabajo, "otro-inicio", "ajena");
+
+        let json = serde_json::to_value(state.slot().actual.clone().unwrap()).unwrap();
+        let log = json["log"].as_str().unwrap();
+        let lineas: Vec<&str> = log.lines().collect();
+        assert_eq!(lineas.len(), MAX_LOG_LINES);
+        assert_eq!(lineas[0], "linea 6");
+        assert_eq!(lineas[MAX_LOG_LINES - 1].len(), MAX_LOG_LINE_CHARS);
+        assert!(!log.contains("ajena"));
+    }
+
     #[tokio::test]
     async fn trabajo_corriendo_devuelve_409() {
         let state = AppState::new(Arc::new(test_config()));
         {
-            let mut guard = state.trabajo.lock().unwrap();
-            *guard = Some(Trabajo {
+            state.slot().actual = Some(Trabajo {
                 tipo: "buscar".to_string(),
                 agente: Agente::Claude,
                 estado: "corriendo".to_string(),
                 inicio: Utc::now().to_rfc3339(),
                 fin: None,
                 resumen: None,
-                log: String::new(),
+                log: VecDeque::new(),
                 nuevas: None,
             });
         }

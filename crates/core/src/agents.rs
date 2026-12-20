@@ -5,7 +5,7 @@ use anyhow::{Result, anyhow, bail};
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, BufReader};
 use tokio::process::{ChildStderr, Command};
 use tokio::task::JoinHandle;
 
@@ -20,6 +20,8 @@ use crate::urls::{portal_desde, source_job_id};
 
 pub const CONOCIDAS_DIAS: i64 = 30;
 pub const CONOCIDAS_MAX: usize = 150;
+/// Tope de la salida del agente: una respuesta valida trae a lo mas unas decenas de ofertas.
+const MAX_STDOUT_BYTES: usize = 4 * 1024 * 1024;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -399,8 +401,10 @@ pub async fn buscar(
     let stderr_task = cola_stderr(stderr, log.clone());
 
     let collect = async {
-        let mut out_bytes = Vec::new();
-        stdout.read_to_end(&mut out_bytes).await?;
+        // Si pasa el tope, el error suelta `guard` sin desarmar y mata al agente.
+        let out_bytes = leer_acotado(&mut stdout, MAX_STDOUT_BYTES)
+            .await
+            .map_err(|e| anyhow!("{}: {e}", agente.nombre()))?;
         let status = child.wait().await?;
         let stderr_tail = stderr_task.await.unwrap_or_default();
         Ok::<_, anyhow::Error>((status, out_bytes, stderr_tail))
@@ -436,6 +440,15 @@ pub async fn buscar(
     let listings: Vec<Listing> = ofertas.into_iter().map(a_listing).collect();
     let http = cliente_verificacion()?;
     Ok(verificar_urls(&http, listings).await)
+}
+
+async fn leer_acotado<R: AsyncRead + Unpin>(lector: R, max: usize) -> Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    lector.take(max as u64 + 1).read_to_end(&mut bytes).await?;
+    if bytes.len() > max {
+        bail!("la salida supera {} MiB", max / (1024 * 1024));
+    }
+    Ok(bytes)
 }
 
 /// Registra cada linea de stderr y devuelve las ultimas 15 para el mensaje de error.
@@ -550,6 +563,15 @@ mod tests {
         assert_eq!(a.source_job_id, b.source_job_id);
         assert_ne!(a.source_job_id, c.source_job_id);
         assert_eq!(a.source_job_id.len(), 16);
+    }
+
+    #[tokio::test]
+    async fn leer_acotado_corta_la_salida_que_pasa_el_tope() {
+        let dos_mib = vec![b'x'; 2 * 1024 * 1024];
+        let leido = leer_acotado(&dos_mib[..], dos_mib.len()).await.unwrap();
+        assert_eq!(leido.len(), dos_mib.len());
+        let err = leer_acotado(&dos_mib[..], 1024 * 1024).await.unwrap_err();
+        assert_eq!(err.to_string(), "la salida supera 1 MiB");
     }
 
     #[test]

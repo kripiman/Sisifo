@@ -99,7 +99,7 @@ Biblioteca de dominio compartida por el CLI, el servidor HTTP y la versión de e
 
 ### `crates/server` (`radar-server`)
 
-- `lib.rs`: construye el `Router` de Axum 0.8 (`router`, `serve`, `run`), mantiene `AppState` (`Config`, `HostsPermitidos`, ranura única `trabajo` protegida por `Mutex` y canal `oneshot` `cancelar`), aplica el middleware `validar_origen` sobre todo el router (incluido el fallback estático) para validar `Host` (`421`), `Sec-Fetch-Site` y `Origin` en métodos no seguros (`403`) y `Content-Type: application/json` en `POST` con cuerpo (`415`), implementa los endpoints `/api/*` y sirve los archivos estáticos de `../../web/build` embebidos con `rust-embed` (`static_handler` con fallback a `index.html`).
+- `lib.rs`: construye el `Router` de Axum 0.8 (`router`, `serve`, `run`), mantiene `AppState` (`Config`, `HostsPermitidos`, ranura única `SlotTrabajo` con el `trabajo` y su canal `oneshot` de cancelación bajo un mismo `Mutex`), aplica el middleware `validar_origen` sobre todo el router (incluido el fallback estático) para validar `Host` (`421`), `Sec-Fetch-Site` y `Origin` en métodos no seguros (`403`) y `Content-Type: application/json` en `POST` con cuerpo (`415`), implementa los endpoints `/api/*` y sirve los archivos estáticos de `../../web/build` embebidos con `rust-embed` (`static_handler` con fallback a `index.html`).
 
 ### `crates/radar` (binario `radar`)
 
@@ -314,7 +314,7 @@ El servidor permite lanzar las CLIs externas `claude` (`CLAUDE_BIN`) o `agy` (`A
 
 ### Concurrencia, cancelación y entorno
 
-- **Un trabajo a la vez**: `AppState` guarda una sola ranura `trabajo`; cualquier intento de iniciar una búsqueda mientras `estado == "corriendo"` responde HTTP `409 Conflict`.
+- **Un trabajo a la vez**: `AppState` guarda una sola ranura `trabajo`; cualquier intento de iniciar una búsqueda mientras `estado == "corriendo"` responde HTTP `409 Conflict`. El log guarda las últimas 60 líneas, de hasta 500 caracteres cada una, y la salida del agente se corta en 4 MiB (pasado el tope, la búsqueda falla y se mata el grupo de procesos).
 - **Una corrida a la vez por base**: `radar run`, `POST /api/run` y la herramienta MCP `ejecutar_busqueda` toman `bloqueo::tomar` sobre `<DB_PATH>.lock`. Si otra corrida lo tiene, `radar run` y `ejecutar_busqueda` devuelven `ya hay una busqueda corriendo` y `POST /api/run` responde `409 Conflict`. El sistema operativo libera el bloqueo si el proceso muere. La ranura `trabajo` de agentes no usa este bloqueo.
 - **Cancelación por grupo de procesos**: en Unix cada subproceso corre con `process_group(0)` y `kill_on_drop(true)`. Al cancelar por `POST /api/agentes/cancelar` (canal `oneshot` en `tokio::select!`) o vencer el timeout, `GrupoGuard::drop` ejecuta `kill -KILL -<pid>` para detener al agente y a cualquier subproceso derivado.
 - **Variables filtradas**: los subprocesos de agentes y `obscura` eliminan `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` y `APIFY_TOKEN` mediante `env_remove` en `aislar`.
@@ -341,7 +341,7 @@ Implementada en `crates/server/src/lib.rs`. Todas las rutas `/api/*` devuelven J
 | `POST` | `/api/run` | Ejecuta `pipeline::run` con origen `"manual"` (opcionalmente filtrado a un `profile` en el cuerpo JSON, que solo elige consultas) y retorna conteos por fuente y nuevas sin filtrar. `409` si ya hay una corrida. |
 | `GET` | `/api/agentes` | Informa si existen los binarios `claude` y `agy` y el último `trabajo`. |
 | `POST` | `/api/agentes/buscar` | Inicia `agents::buscar` e ingesta en segundo plano (`202 Accepted`; `409` si ya hay trabajo en curso). |
-| `GET` | `/api/agentes/trabajo` | Devuelve el estado actual o final del trabajo de agente (`Trabajo` o `null`), con las últimas 60 líneas de log. |
+| `GET` | `/api/agentes/trabajo` | Devuelve el estado actual o final del trabajo de agente (`Trabajo` o `null`), con las últimas 60 líneas de log (hasta 500 caracteres por línea). |
 | `POST` | `/api/agentes/cancelar` | Cancela el trabajo de agente en ejecución (`409` si no hay ninguno activo). |
 | `GET` | `/*` (fallback) | Sirve archivos estáticos embebidos de `web/build` o `index.html` para la SPA (`404` para rutas `/api/*` inexistentes, `503` si falta compilar el frontend). |
 
