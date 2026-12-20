@@ -40,7 +40,7 @@ struct SearchParams {
     min_salary_clp: Option<i64>,
     /// Fecha minima de deteccion en formato RFC3339
     since: Option<String>,
-    /// Orden: reciente, sueldo, publicacion o prioridad (puntaje menos antiguedad)
+    /// Orden: recientes (por defecto), sueldo, publicacion o prioridad (puntaje menos antiguedad)
     sort: Option<String>,
     /// Maximo de resultados (por defecto 30)
     limit: Option<u32>,
@@ -198,9 +198,9 @@ struct Resumen {
 #[tool_router]
 impl RadarMcp {
     #[tool(description = "Busca ofertas guardadas aplicando filtros opcionales")]
-    async fn buscar_ofertas(&self, Parameters(params): Parameters<SearchParams>) -> String {
+    async fn buscar_ofertas(&self, Parameters(params): Parameters<SearchParams>) -> Salida {
         if params.min_salary_clp.is_some_and(|m| m < 0) {
-            return "error: min_salary_clp invalido: minimo 0".to_string();
+            return Err("min_salary_clp invalido: minimo 0".to_string());
         }
         let query = ListingQuery {
             text: params.text,
@@ -217,24 +217,19 @@ impl RadarMcp {
             limit: Some(params.limit.unwrap_or(DEFAULT_SEARCH_LIMIT)),
             offset: None,
         };
-        if let Err(err) = query.lista_estados() {
-            return format!("error: {err}");
-        }
-        match Db::en_hilo(self.cfg.db_path.clone(), move |db| db.search(&query)).await {
-            Ok(listings) => {
-                let items: Vec<CompactListing> =
-                    listings.iter().map(CompactListing::from).collect();
-                to_json(&items)
-            }
-            Err(err) => format!("error: {err}"),
-        }
+        query.lista_estados().map_err(texto)?;
+        let listings = Db::en_hilo(self.cfg.db_path.clone(), move |db| db.search(&query))
+            .await
+            .map_err(texto)?;
+        let items: Vec<CompactListing> = listings.iter().map(CompactListing::from).collect();
+        to_json(&items)
     }
 
     #[tool(description = "Muestra el detalle completo de una oferta y sus duplicados en otras fuentes")]
     async fn ver_oferta(
         &self,
         Parameters(ListingIdParams { id }): Parameters<ListingIdParams>,
-    ) -> String {
+    ) -> Salida {
         let leido = Db::en_hilo(self.cfg.db_path.clone(), move |db| {
             let Some(listing) = db.get_listing(id)? else {
                 return Ok(None);
@@ -244,16 +239,10 @@ impl RadarMcp {
             Ok(Some((listing, previas, members)))
         })
         .await;
-        let (mut listing, postulaciones_empresa, members) = match leido {
-            Ok(Some(leido)) => leido,
-            Ok(None) => return format!("no existe la oferta {id}"),
-            Err(err) => return format!("error: {err}"),
-        };
+        let (mut listing, postulaciones_empresa, members) =
+            leido.map_err(texto)?.ok_or_else(|| no_existe(id))?;
         listing.postulaste_empresa = !postulaciones_empresa.is_empty();
-        let oferta = match serde_json::to_value(&listing) {
-            Ok(val) => val,
-            Err(err) => return format!("error: {err}"),
-        };
+        let oferta = serde_json::to_value(&listing).map_err(texto)?;
         let otras_fuentes = members
             .into_iter()
             .map(|m| OtherSource {
@@ -276,15 +265,12 @@ impl RadarMcp {
     async fn ejecutar_busqueda(
         &self,
         Parameters(params): Parameters<RunSearchParams>,
-    ) -> String {
-        let bloqueo = match bloqueo::tomar(&self.cfg.db_path) {
-            Ok(guard) => guard,
-            Err(err) => return err.to_string(),
-        };
-        let mut query = match self.cfg.query_de_perfil(params.profile.as_deref()) {
-            Ok(query) => query,
-            Err(err) => return err.to_string(),
-        };
+    ) -> Salida {
+        let bloqueo = bloqueo::tomar(&self.cfg.db_path).map_err(texto)?;
+        let mut query = self
+            .cfg
+            .query_de_perfil(params.profile.as_deref())
+            .map_err(texto)?;
 
         if let Some(queries) = params.queries {
             query.queries = queries;
@@ -304,15 +290,12 @@ impl RadarMcp {
 
         // Db holds rusqlite::Connection (!Sync), so pipeline::run's future is !Send.
         let handle = tokio::runtime::Handle::current();
-        let summary = match Db::en_hilo(run_cfg.db_path.clone(), move |db| {
+        let summary = Db::en_hilo(run_cfg.db_path.clone(), move |db| {
             let _bloqueo = bloqueo;
             handle.block_on(pipeline::run(&run_cfg, db, "manual", &query, &ubicaciones))
         })
         .await
-        {
-            Ok(summary) => summary,
-            Err(err) => return format!("error: {err}"),
-        };
+        .map_err(texto)?;
 
         let por_fuente = summary
             .per_source
@@ -337,10 +320,12 @@ impl RadarMcp {
     }
 
     #[tool(description = "Cambia el estado de una oferta y opcionalmente guarda una nota (vacia la borra)")]
-    async fn marcar_estado(&self, Parameters(params): Parameters<SetStatusParams>) -> String {
+    async fn marcar_estado(&self, Parameters(params): Parameters<SetStatusParams>) -> Salida {
         if let Some(nota) = &params.nota {
             if nota.trim().chars().count() > MAX_NOTA_CHARS {
-                return format!("nota demasiado larga (maximo {MAX_NOTA_CHARS} caracteres)");
+                return Err(format!(
+                    "nota demasiado larga (maximo {MAX_NOTA_CHARS} caracteres)"
+                ));
             }
         }
         let id = params.id;
@@ -354,11 +339,7 @@ impl RadarMcp {
             }
         })
         .await;
-        match res {
-            Ok(true) => "ok".to_string(),
-            Ok(false) => format!("no existe la oferta {id}"),
-            Err(err) => err.to_string(),
-        }
+        escrito(res, id)
     }
 
     #[tool(
@@ -367,16 +348,14 @@ impl RadarMcp {
     async fn registrar_postulacion(
         &self,
         Parameters(params): Parameters<PostulacionParams>,
-    ) -> String {
-        let p = match postulacion::validar(
+    ) -> Salida {
+        let p = postulacion::validar(
             params.cv_version.as_deref(),
             params.carta,
             params.contacto.as_deref(),
             params.entrevista_at.as_deref(),
-        ) {
-            Ok(p) => p,
-            Err(err) => return err.to_string(),
-        };
+        )
+        .map_err(texto)?;
         let id = params.id;
         let res = Db::en_hilo(self.cfg.db_path.clone(), move |db| {
             db.set_postulacion(
@@ -388,17 +367,13 @@ impl RadarMcp {
             )
         })
         .await;
-        match res {
-            Ok(true) => "ok".to_string(),
-            Ok(false) => format!("no existe la oferta {id}"),
-            Err(err) => err.to_string(),
-        }
+        escrito(res, id)
     }
 
     #[tool(
         description = "Resumen estadistico de las ofertas guardadas, ultima ejecucion, tasa de respuesta y pendientes (postulaciones sin respuesta, entrevistas proximas, avisos por cerrar y postulaciones que la fuente dejo de listar) con los 5 primeros de cada lista"
     )]
-    async fn resumen(&self) -> String {
+    async fn resumen(&self) -> Salida {
         let cfg = self.cfg.clone();
         let leido = Db::en_hilo(cfg.db_path.clone(), move |db| {
             let stats = db.stats(&cfg.sources, cfg.fuente_alerta_corridas)?;
@@ -406,10 +381,7 @@ impl RadarMcp {
             Ok((stats, p))
         })
         .await;
-        let (stats, p) = match leido {
-            Ok(leido) => leido,
-            Err(err) => return format!("error: {err}"),
-        };
+        let (stats, p) = leido.map_err(texto)?;
         to_json(&Resumen {
             stats,
             pendientes: PendientesResumen {
@@ -430,11 +402,27 @@ impl ServerHandler for RadarMcp {
     }
 }
 
-fn to_json<T: Serialize>(val: &T) -> String {
-    match serde_json::to_string(val) {
-        Ok(s) => s,
-        Err(err) => format!("error: {err}"),
+/// `Err` llega al cliente MCP como resultado con `isError: true`.
+type Salida = Result<String, String>;
+
+fn texto(err: impl std::fmt::Display) -> String {
+    err.to_string()
+}
+
+fn no_existe(id: i64) -> String {
+    format!("no existe la oferta {id}")
+}
+
+/// `ok` si escribio, error si la oferta no existe.
+fn escrito(res: anyhow::Result<bool>, id: i64) -> Salida {
+    match res.map_err(texto)? {
+        true => Ok("ok".to_string()),
+        false => Err(no_existe(id)),
     }
+}
+
+fn to_json<T: Serialize>(val: &T) -> Salida {
+    serde_json::to_string(val).map_err(texto)
 }
 
 fn format_salary(
@@ -463,7 +451,33 @@ fn format_salary(
 
 #[cfg(test)]
 mod tests {
-    use super::format_salary;
+    use super::*;
+    use rmcp::handler::server::tool::IntoCallToolResult;
+    use rmcp::model::CallToolResponse;
+
+    fn es_error(salida: Salida) -> Option<bool> {
+        match salida.into_call_tool_result() {
+            Ok(CallToolResponse::Complete(res)) => res.is_error,
+            _ => panic!("respuesta inesperada"),
+        }
+    }
+
+    #[tokio::test]
+    async fn oferta_inexistente_responde_con_is_error() {
+        let path = std::env::temp_dir().join(format!("radar-mcp-{}.db", std::process::id()));
+        let db_path = path.to_string_lossy().into_owned();
+        let cfg = Config::from_lookup(|k| (k == "DB_PATH").then(|| db_path.clone())).unwrap();
+        let mcp = RadarMcp { cfg };
+        let salida = mcp
+            .ver_oferta(Parameters(ListingIdParams { id: 999 }))
+            .await;
+        assert_eq!(salida, Err("no existe la oferta 999".to_string()));
+        assert_eq!(es_error(salida), Some(true));
+        assert_ne!(es_error(mcp.resumen().await), Some(true));
+        for sufijo in ["", "-wal", "-shm"] {
+            let _ = std::fs::remove_file(format!("{db_path}{sufijo}"));
+        }
+    }
 
     #[test]
     fn formats_salary_variants() {
