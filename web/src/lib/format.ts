@@ -147,20 +147,6 @@ export function normalizarEmpresa(nombre: string): string {
 		.replace(/\s+/g, ' ');
 }
 
-const EMPRESAS_NO_IDENTIFICABLES = new Set(['', 'confidencial', 'empresa confidencial']);
-const PREFIJOS_NO_IDENTIFICABLES = [
-	'importante empresa',
-	'empresa del sector',
-	'empresa lider'
-];
-
-export function empresaIdentificable(company: string | null | undefined): boolean {
-	if (!company) return false;
-	const norm = normalizarEmpresa(company);
-	if (EMPRESAS_NO_IDENTIFICABLES.has(norm)) return false;
-	return !PREFIJOS_NO_IDENTIFICABLES.some((prefijo) => norm.startsWith(prefijo));
-}
-
 const PRESENTATION_LABELS: Record<string, string> = {
 	linkedinjobs: 'LinkedIn',
 	getonboard: 'Get on Board',
@@ -210,6 +196,10 @@ export function formatSource(raw: string): string {
 	if (known) return known;
 	if (key.startsWith('ats:')) {
 		return formatAtsHost(key.slice(4)) ?? raw;
+	}
+	if (key.startsWith('career:')) {
+		const host = key.slice(7).replace(/^www\./, '');
+		return host ? `Página de ${host}` : raw;
 	}
 	return raw;
 }

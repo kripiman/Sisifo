@@ -88,6 +88,7 @@ export interface ListingDetail {
 	oferta: Listing;
 	otras_fuentes: OtherSource[];
 	postulaciones_empresa: PostulacionEmpresa[];
+	empresa_listable: boolean;
 }
 
 export interface DatosPostulacion {

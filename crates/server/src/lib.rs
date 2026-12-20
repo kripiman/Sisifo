@@ -14,6 +14,7 @@ use radar_core::agents::{self, Agente};
 use radar_core::config::Config;
 use radar_core::bloqueo;
 use radar_core::exportar;
+use radar_core::filter;
 use radar_core::db::{
     Db, Empresa, ListingQuery, Pendientes, PostulacionEmpresa, Stats, VALID_STATUSES,
 };
@@ -261,6 +262,8 @@ struct ListingDetail {
     oferta: Listing,
     otras_fuentes: Vec<OtherSource>,
     postulaciones_empresa: Vec<PostulacionEmpresa>,
+    /// La empresa identifica al empleador y puede ir a una lista.
+    empresa_listable: bool,
 }
 
 #[derive(Deserialize)]
@@ -586,10 +589,12 @@ async fn get_listing(
             title: o.title,
         })
         .collect();
+    let empresa_listable = filter::empresa_norm(listing.company.as_deref()).is_some();
     Ok(Json(ListingDetail {
         oferta: listing,
         otras_fuentes,
         postulaciones_empresa,
+        empresa_listable,
     }))
 }
 
@@ -1591,6 +1596,20 @@ mod tests {
         assert_eq!(st, StatusCode::NO_CONTENT);
         let l = api.db().get_listing(id).unwrap().unwrap();
         assert_eq!((l.cv_version, l.carta, l.contacto, l.entrevista_at), (None, false, None, None));
+    }
+
+    #[tokio::test]
+    async fn detalle_indica_si_la_empresa_es_listable() {
+        let api = Api::nueva("listable");
+        for (job, empresa, listable) in [
+            ("1", "Acme", true),
+            ("2", "Importante empresa del sector retail", false),
+        ] {
+            let id = api.oferta(job, empresa, "Soporte TI");
+            let (st, detalle) = api.pedir("GET", &format!("/api/listings/{id}"), None).await;
+            assert_eq!(st, StatusCode::OK);
+            assert_eq!(detalle["empresa_listable"], listable, "{empresa}");
+        }
     }
 
     #[tokio::test]

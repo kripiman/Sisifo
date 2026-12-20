@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { MediaQuery } from 'svelte/reactivity';
 	import type { FilterState } from './api.ts';
+	import { formatSource } from './format.ts';
 
 	interface Props {
 		filters: FilterState;
@@ -147,7 +148,7 @@
 							>
 								<option value="">Todas</option>
 								{#each sources as src (src)}
-									<option value={src}>{src}</option>
+									<option value={src}>{formatSource(src)}</option>
 								{/each}
 							</select>
 							<svg

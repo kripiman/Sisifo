@@ -424,7 +424,11 @@
 
 	onMount(() => {
 		escritorio = window.__RADAR_ESCRITORIO__ === true;
-		barraOculta = localStorage.getItem('radar.barraOculta') === '1';
+		try {
+			barraOculta = localStorage.getItem('radar.barraOculta') === '1';
+		} catch {
+			barraOculta = false;
+		}
 		if (initialUrl?.rewrite) {
 			syncUrl(activeTab, activeEstacion, filters);
 		}
@@ -443,7 +447,11 @@
 
 	function toggleBarra(): void {
 		barraOculta = !barraOculta;
-		localStorage.setItem('radar.barraOculta', barraOculta ? '1' : '0');
+		try {
+			localStorage.setItem('radar.barraOculta', barraOculta ? '1' : '0');
+		} catch {
+			// Sin almacenamiento la preferencia dura hasta recargar.
+		}
 	}
 
 	function selectTab(tab: TabId, idx: number): void {

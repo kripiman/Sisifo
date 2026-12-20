@@ -13,7 +13,6 @@
 	} from './api.ts';
 	import { abrirExterno } from './externo.ts';
 	import {
-		empresaIdentificable,
 		formatAbsoluteDate,
 		formatDriverLicense,
 		formatLocation,
@@ -148,7 +147,7 @@
 				oferta?.carta
 		)
 	);
-	const empresaListable = $derived(empresaIdentificable(oferta?.company));
+	let empresaListable = $state(false);
 
 	function finishClose(): void {
 		if (closeTimer) {
@@ -298,6 +297,7 @@
 		detail = null;
 		otherSources = [];
 		postulacionesEmpresa = [];
+		empresaListable = false;
 		errorMsg = null;
 		noteFeedback = null;
 		noteError = null;
@@ -321,6 +321,7 @@
 				detail = res.oferta;
 				otherSources = res.otras_fuentes;
 				postulacionesEmpresa = res.postulaciones_empresa;
+				empresaListable = res.empresa_listable;
 				status = res.oferta.status;
 				noteText = res.oferta.notes ?? '';
 				savedNote = (res.oferta.notes ?? '').trim();
