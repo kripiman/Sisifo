@@ -68,7 +68,7 @@ pub(crate) fn clean_description(text: &str) -> String {
 mod tests {
     use super::*;
 
-    #[cfg(unix)]
+    #[cfg(target_os = "linux")]
     #[tokio::test]
     async fn timeout_mata_tambien_los_hijos_del_navegador() {
         use std::os::unix::fs::PermissionsExt;
@@ -90,13 +90,18 @@ mod tests {
         assert!(err.to_string().starts_with("timeout"));
 
         let pid = std::fs::read_to_string(&pid_hijo).unwrap();
-        let vivo = std::process::Command::new("kill")
-            .args(["-0", pid.trim()])
-            .stderr(std::process::Stdio::null())
-            .status()
-            .unwrap()
-            .success();
-        assert!(!vivo, "el hijo {} sigue vivo", pid.trim());
+        let pid = pid.trim();
+        // El hijo muerto queda zombie hasta que init lo recoge.
+        let vivo = || {
+            std::fs::read_to_string(format!("/proc/{pid}/stat"))
+                .is_ok_and(|s| s.rsplit(") ").next().is_some_and(|r| !r.starts_with('Z')))
+        };
+        let mut intentos = 0;
+        while vivo() && intentos < 40 {
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            intentos += 1;
+        }
+        assert!(!vivo(), "el hijo {pid} sigue vivo");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
