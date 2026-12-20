@@ -154,9 +154,9 @@ impl Db {
         let rows = stmt.query_map(params_from_iter(values), row_to_listing)?;
         let mut listings = rows.collect::<rusqlite::Result<Vec<_>>>()?;
         if !listings.is_empty() {
-            let postuladas = self.postuladas_por_empresa()?;
+            let postuladas = self.ids_postulados_por_empresa()?;
             for l in &mut listings {
-                l.postulaste_empresa = !otras_postuladas(&postuladas, l).is_empty();
+                l.postulaste_empresa = postulaste_otra(&postuladas, l);
             }
         }
         Ok(listings)

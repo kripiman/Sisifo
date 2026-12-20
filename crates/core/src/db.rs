@@ -26,7 +26,7 @@ mod stats;
 use agente::un_grupo_por_lista;
 pub use agente::{Conocida, FilaAgente, Reasignacion};
 pub use consultas::{CambioEstado, ListingQuery};
-use empresas::otras_postuladas;
+use empresas::postulaste_otra;
 pub use empresas::{Empresa, ListaEmpresa, ListasEmpresas, PostulacionEmpresa};
 use esquema::{MIGRACIONES, activar_wal, recalcular_group_keys, registrar_norm};
 pub use estados::{MAX_NOTA_CHARS, NotaLarga};

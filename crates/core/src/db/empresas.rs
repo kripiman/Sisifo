@@ -87,7 +87,7 @@ pub struct PostulacionEmpresa {
     pub applied_at: String,
 }
 
-pub(super) fn otras_postuladas(
+fn otras_postuladas(
     mapa: &HashMap<String, Vec<PostulacionEmpresa>>,
     l: &Listing,
 ) -> Vec<PostulacionEmpresa> {
@@ -97,7 +97,30 @@ pub(super) fn otras_postuladas(
         .unwrap_or_default()
 }
 
+/// Si hay otra oferta postulada de la misma empresa, sin contar la propia.
+pub(super) fn postulaste_otra(mapa: &HashMap<String, Vec<i64>>, l: &Listing) -> bool {
+    filter::empresa_norm(l.company.as_deref())
+        .and_then(|clave| mapa.get(&clave))
+        .is_some_and(|ids| ids.iter().any(|&id| Some(id) != l.id))
+}
+
 impl Db {
+    /// Ids con `applied_at` por empresa normalizada; lo que necesita el listado.
+    pub(super) fn ids_postulados_por_empresa(&self) -> Result<HashMap<String, Vec<i64>>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, company FROM listings WHERE applied_at IS NOT NULL AND company IS NOT NULL",
+        )?;
+        let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
+        let mut mapa: HashMap<String, Vec<i64>> = HashMap::new();
+        for fila in rows {
+            let (id, company) = fila?;
+            if let Some(clave) = filter::empresa_norm(Some(&company)) {
+                mapa.entry(clave).or_default().push(id);
+            }
+        }
+        Ok(mapa)
+    }
+
     /// Otras ofertas de la misma empresa (normalizada) con `applied_at`, sin la propia.
     pub fn postulaciones_empresa(&self, l: &Listing) -> Result<Vec<PostulacionEmpresa>> {
         Ok(otras_postuladas(&self.postuladas_por_empresa()?, l))
