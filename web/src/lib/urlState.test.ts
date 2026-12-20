@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { FilterState } from './api.ts';
+import type { FilterState, ListingStatus, Stats } from './api.ts';
+import { STATUS_ORDER } from './format.ts';
 import {
 	buildQuery,
+	conteoEstacion,
+	conteoPestana,
+	ESTACIONES_VIAJE,
+	estadoEnPestana,
+	TABS,
+	type EstacionViaje,
 	paramsDeUrl,
 	parseMinSalary,
 	parseSort,
@@ -102,5 +109,52 @@ describe('buildQuery', () => {
 		const q = buildQuery('todas', '', { ...vacios, min_salary_clp: '700000' });
 		expect(q.min_salary_clp).toBe(700000);
 		expect(q.with_salary).toBeUndefined();
+	});
+});
+
+describe('estadoEnPestana', () => {
+	const admite = (q: ReturnType<typeof buildQuery>, status: ListingStatus) =>
+		q.status ? q.status === status : q.estados ? q.estados.includes(status) : true;
+
+	it('coincide con el filtro de estado de buildQuery en cada pestaña y estación', () => {
+		for (const tab of TABS) {
+			const estaciones: EstacionViaje[] =
+				tab.id === 'en-viaje' ? ESTACIONES_VIAJE.map((e) => e.id) : [''];
+			for (const estacion of estaciones) {
+				const q = buildQuery(tab.id, estacion, vacios);
+				for (const status of STATUS_ORDER) {
+					expect(estadoEnPestana(tab.id, estacion, status), `${tab.id}/${estacion}/${status}`).toBe(
+						admite(q, status)
+					);
+				}
+			}
+		}
+	});
+});
+
+describe('conteos', () => {
+	const stats = {
+		total: 120,
+		nuevas: 10,
+		filtradas: 100,
+		vistas: 2,
+		postuladas: 3,
+		entrevistas: 1,
+		ofertas: 1,
+		cerradas: 4
+	} as Stats;
+
+	it('por pestaña y por estación', () => {
+		expect(conteoPestana('en-viaje', stats)).toBe(7);
+		expect(conteoPestana('todas', stats)).toBe(20);
+		expect(conteoPestana('filtradas', stats)).toBe(100);
+		expect(conteoPestana('nuevas', null)).toBeNull();
+		expect(conteoEstacion('', stats)).toBe(7);
+		expect(conteoEstacion('postulada', stats)).toBe(3);
+		expect(conteoEstacion('oferta', null)).toBeNull();
+	});
+
+	it('todas no baja de cero', () => {
+		expect(conteoPestana('todas', { ...stats, total: 5 })).toBe(0);
 	});
 });

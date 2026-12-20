@@ -23,7 +23,7 @@
 		type SortOption,
 		type Stats
 	} from '#lib/api.ts';
-	import { formatAbsoluteDate, formatNumber, formatRelativeDate } from '#lib/format.ts';
+	import { formatAbsoluteDate, formatRelativeDate } from '#lib/format.ts';
 	import Filters from '#lib/Filters.svelte';
 	import JobCard from '#lib/JobCard.svelte';
 	import DetailDrawer from '#lib/DetailDrawer.svelte';
@@ -31,10 +31,13 @@
 	import Topbar from '#lib/Topbar.svelte';
 	import TabsBar from '#lib/TabsBar.svelte';
 	import AvisosInferiores from '#lib/AvisosInferiores.svelte';
+	import EstacionFilter from '#lib/EstacionFilter.svelte';
+	import ListToolbar from '#lib/ListToolbar.svelte';
 	import {
 		buildQuery,
-		EN_VIAJE_ESTADOS,
-		ESTACIONES_VIAJE,
+		conteoEstacion,
+		conteoPestana,
+		estadoEnPestana,
 		paramsDeUrl,
 		readFiltersFromUrl,
 		type EstacionViaje,
@@ -350,21 +353,6 @@
 		openPreview = null;
 	}
 
-	function matchesCurrentTab(status: ListingStatus): boolean {
-		if (activeTab === 'nuevas') return status === 'nueva';
-		if (activeTab === 'en-viaje') {
-			if (activeEstacion === 'vista') return status === 'vista';
-			if (activeEstacion === 'postulada') return status === 'postulada';
-			if (activeEstacion === 'entrevista') return status === 'entrevista';
-			if (activeEstacion === 'oferta') return status === 'oferta' || status === 'aceptada';
-			return EN_VIAJE_ESTADOS.includes(status);
-		}
-		if (activeTab === 'cerradas') {
-			return status === 'rechazada' || status === 'cerrada' || status === 'descartada';
-		}
-		return true;
-	}
-
 	async function focusCardAt(index: number): Promise<void> {
 		await tick();
 		if (listings.length === 0) {
@@ -389,7 +377,7 @@
 		const idx = listings.findIndex((item) => item.id === id);
 		if (idx === -1) return;
 
-		if (!matchesCurrentTab(status)) {
+		if (!estadoEnPestana(activeTab, activeEstacion, status)) {
 			const shouldRefocus = focusedIndex === idx;
 			listings = listings.filter((item) => item.id !== id);
 			if (shouldRefocus) {
@@ -437,7 +425,7 @@
 				!entry.reloaded &&
 				entry.tab === activeTab &&
 				entry.estacion === activeEstacion &&
-				matchesCurrentTab(entry.previousStatus) &&
+				estadoEnPestana(activeTab, activeEstacion, entry.previousStatus) &&
 				!listings.some((item) => item.id === entry.id)
 			) {
 				const restored: Listing = { ...entry.listing, status: entry.previousStatus };
@@ -464,7 +452,8 @@
 		if (listing.status === nextStatus) return;
 		const previousStatus = listing.status;
 		const prevIndex = listings.findIndex((item) => item.id === listing.id);
-		const removesCard = prevIndex !== -1 && !matchesCurrentTab(nextStatus);
+		const removesCard =
+			prevIndex !== -1 && !estadoEnPestana(activeTab, activeEstacion, nextStatus);
 		const snapTab = activeTab;
 		const snapEstacion = activeEstacion;
 
@@ -624,38 +613,6 @@
 		}
 	}
 
-	function tabCount(tab: TabId): number | null {
-		if (!stats) return null;
-		switch (tab) {
-			case 'nuevas':
-				return stats.nuevas;
-			case 'en-viaje':
-				return stats.vistas + stats.postuladas + stats.entrevistas + stats.ofertas;
-			case 'cerradas':
-				return stats.cerradas;
-			case 'todas':
-				return Math.max(0, stats.total - stats.filtradas);
-			case 'filtradas':
-				return stats.filtradas;
-		}
-	}
-
-	function estacionCount(estacion: EstacionViaje): number | null {
-		if (!stats) return null;
-		switch (estacion) {
-			case '':
-				return stats.vistas + stats.postuladas + stats.entrevistas + stats.ofertas;
-			case 'vista':
-				return stats.vistas;
-			case 'postulada':
-				return stats.postuladas;
-			case 'entrevista':
-				return stats.entrevistas;
-			case 'oferta':
-				return stats.ofertas;
-		}
-	}
-
 	const activeFilterCount = $derived(
 		(filters.text.trim() ? 1 : 0) +
 			(filters.source ? 1 : 0) +
@@ -719,7 +676,7 @@
 	/>
 
 	<main class="workspace">
-		<TabsBar {activeTab} {activeEstacion} conteo={tabCount} onselect={selectTab} />
+		<TabsBar {activeTab} {activeEstacion} conteo={(tab) => conteoPestana(tab, stats)} onselect={selectTab} />
 
 		{#if errorMessage}
 			<div class="error-banner" role="alert">
@@ -764,91 +721,25 @@
 				aria-busy={loadingList}
 			>
 				{#if activeTab === 'en-viaje'}
-					<div class="estacion-filter" role="group" aria-label="Filtrar por estación">
-						{#each ESTACIONES_VIAJE as est (est.id)}
-							{@const selected = activeEstacion === est.id}
-							{@const count = estacionCount(est.id)}
-							<button
-								type="button"
-								class="estacion-pill"
-								data-estacion={est.id || 'todas'}
-								aria-pressed={selected}
-								onclick={() => selectEstacion(est.id)}
-							>
-								{#if est.id}
-									<span class="estacion-dot" aria-hidden="true"></span>
-								{/if}
-								<span>{est.label}</span>
-								{#if count !== null}
-									<span class="estacion-count num">{formatNumber(count)}</span>
-								{/if}
-							</button>
-						{/each}
-					</div>
+					<EstacionFilter
+						{activeEstacion}
+						conteo={(estacion) => conteoEstacion(estacion, stats)}
+						onselect={selectEstacion}
+					/>
 				{/if}
 
 				{#snippet listPanel()}
-					<div class="list-toolbar">
-						<div class="toolbar-left">
-							<span class="count-label num">
-								{#if !hasLoadedOnce && loadingList}
-									Cargando...
-								{:else if hasMore}
-									{formatNumber(listings.length)}
-									{listings.length === 1 ? 'oferta mostrada' : 'ofertas mostradas'}
-								{:else}
-									{formatNumber(listings.length)} {listings.length === 1 ? 'oferta' : 'ofertas'}
-								{/if}
-							</span>
-							<div class="sort-control">
-								<label for={`list-sort-${vistaClave}`}>Ordenar por</label>
-								<div class="sort-select-wrap">
-									<select
-										id={`list-sort-${vistaClave}`}
-										value={filters.sort}
-										onchange={(e) => handleSortChange(e.currentTarget.value as SortOption)}
-									>
-										<option value="recientes">Recientes</option>
-										<option value="sueldo">Sueldo</option>
-										<option value="publicacion">Publicación</option>
-										<option value="prioridad">Prioridad</option>
-									</select>
-									<svg
-										class="sort-chevron"
-										viewBox="0 0 16 16"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="1.5"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										aria-hidden="true"
-									>
-										<path d="m4 6 4 4 4-4" />
-									</svg>
-								</div>
-							</div>
-							<a class="export-link" href="/api/exportar.csv" download>Exportar CSV</a>
-						</div>
-						{#if listings.length > 0}
-							<ul class="shortcuts-hint" aria-hidden="true">
-								<li><kbd>j</kbd> <kbd>k</kbd> mover</li>
-								<li><kbd>Enter</kbd> detalle</li>
-								{#if showQuickStatusShortcuts}
-									<li><kbd>p</kbd> postulada</li>
-								{/if}
-								{#if showDiscardShortcut}
-									<li><kbd>d</kbd> descartada</li>
-								{/if}
-								{#if showQuickStatusShortcuts}
-									<li><kbd>v</kbd> vista</li>
-								{/if}
-								{#if pendingUndo}
-									<li><kbd>u</kbd> deshacer</li>
-								{/if}
-								<li><kbd>/</kbd> buscar</li>
-							</ul>
-						{/if}
-					</div>
+					<ListToolbar
+						total={listings.length}
+						cargando={!hasLoadedOnce && loadingList}
+						{hasMore}
+						sort={filters.sort}
+						idSort={`list-sort-${vistaClave}`}
+						mostrarRapidos={showQuickStatusShortcuts}
+						mostrarDescartar={showDiscardShortcut}
+						hayDeshacer={pendingUndo !== null}
+						onsort={handleSortChange}
+					/>
 
 					{#if hasLoadedOnce && listings.length === 0}
 						<div class="empty-state">
@@ -959,8 +850,6 @@
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		.export-link:active,
-		.estacion-pill:active,
 		.dismiss-btn:active,
 		.empty-btn:active,
 		.load-more-btn:active:not(:disabled) {
@@ -1050,215 +939,6 @@
 		flex-direction: column;
 		gap: 0.75rem;
 		min-width: 0;
-	}
-
-	.estacion-filter {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.4rem;
-	}
-
-	.estacion-pill {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-		padding: 0.35rem 0.8rem;
-		background: transparent;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		color: var(--text-muted);
-		cursor: pointer;
-		white-space: nowrap;
-		transition:
-			border-color var(--dur-1) ease,
-			color var(--dur-1) ease,
-			background-color var(--dur-1) ease;
-	}
-
-	.estacion-pill:hover {
-		border-color: var(--border-strong);
-		color: var(--text);
-	}
-
-	.estacion-pill[aria-pressed='true'] {
-		background: var(--est-bg, var(--surface));
-		border-color: var(--est-border, var(--border-strong));
-		color: var(--est-fg, var(--text));
-	}
-
-	.estacion-pill[data-estacion='vista'] {
-		--est-dot: var(--line-vista);
-	}
-
-	.estacion-pill[data-estacion='postulada'] {
-		--est-dot: var(--line-postulada);
-		--est-bg: var(--postulada-bg);
-		--est-border: var(--postulada-border);
-		--est-fg: var(--postulada-fg);
-	}
-
-	.estacion-pill[data-estacion='entrevista'] {
-		--est-dot: var(--line-entrevista);
-		--est-bg: var(--entrevista-bg);
-		--est-border: var(--entrevista-border);
-		--est-fg: var(--entrevista-fg);
-	}
-
-	.estacion-pill[data-estacion='oferta'] {
-		--est-dot: var(--line-oferta);
-		--est-bg: var(--oferta-bg);
-		--est-border: var(--oferta-border);
-		--est-fg: var(--oferta-fg);
-	}
-
-	.estacion-dot {
-		inline-size: 0.48rem;
-		block-size: 0.48rem;
-		border-radius: 50%;
-		background: var(--est-dot);
-		flex: none;
-	}
-
-	.estacion-count {
-		color: var(--text-muted);
-		font-weight: 500;
-	}
-
-	.estacion-pill[aria-pressed='true'] .estacion-count {
-		color: inherit;
-		opacity: 0.85;
-	}
-
-	.list-toolbar {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem 1.25rem;
-		flex-wrap: wrap;
-	}
-
-	.toolbar-left {
-		display: inline-flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 0.5rem 0.9rem;
-	}
-
-	.count-label {
-		font-size: var(--text-sm);
-		font-weight: 600;
-		color: var(--text-muted);
-	}
-
-	.sort-control {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.45rem;
-	}
-
-	.sort-control label {
-		font-size: var(--text-xs);
-		font-weight: 600;
-		color: var(--text-muted);
-		white-space: nowrap;
-	}
-
-	.sort-select-wrap {
-		position: relative;
-		display: inline-flex;
-		align-items: center;
-	}
-
-	.sort-control select {
-		appearance: none;
-		min-block-size: 2rem;
-		padding: 0.25rem 1.85rem 0.25rem 0.65rem;
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		color: var(--text);
-		cursor: pointer;
-		transition: border-color var(--dur-1) ease;
-	}
-
-	.sort-control select:hover {
-		border-color: var(--border-strong);
-	}
-
-	.sort-control select:focus {
-		border-color: var(--accent);
-	}
-
-	.sort-control select option {
-		background: var(--surface);
-		color: var(--text);
-	}
-
-	.sort-chevron {
-		position: absolute;
-		inset-inline-end: 0.5rem;
-		width: 0.9rem;
-		height: 0.9rem;
-		color: var(--text-muted);
-		pointer-events: none;
-	}
-
-	.export-link {
-		display: inline-flex;
-		align-items: center;
-		padding: 0.25rem 0.7rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
-		color: var(--text-muted);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		text-decoration: none;
-		white-space: nowrap;
-		transition:
-			border-color var(--dur-1) ease,
-			color var(--dur-1) ease,
-			background-color var(--dur-1) ease;
-	}
-
-	.export-link:hover {
-		border-color: var(--border-strong);
-		color: var(--text);
-		background: var(--surface);
-	}
-
-	.shortcuts-hint {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.35rem 0.9rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		font-size: var(--text-xs);
-		color: var(--text-muted);
-	}
-
-	.shortcuts-hint li {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3rem;
-	}
-
-	.shortcuts-hint kbd {
-		font-family: var(--font-sans);
-		font-variant-numeric: tabular-nums;
-		font-size: 0.72rem;
-		line-height: 1;
-		padding: 0.22rem 0.4rem;
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		color: var(--text);
 	}
 
 	.cards {
@@ -1370,10 +1050,6 @@
 			grid-template-columns: minmax(0, 1fr);
 			gap: 1.25rem;
 		}
-
-		.shortcuts-hint {
-			display: none;
-		}
 	}
 
 	@media (max-width: 639px) {
@@ -1383,9 +1059,6 @@
 	}
 
 	@media (pointer: coarse) {
-		.export-link,
-		.sort-control select,
-		.estacion-pill,
 		.dismiss-btn,
 		.empty-btn,
 		.load-more-btn {

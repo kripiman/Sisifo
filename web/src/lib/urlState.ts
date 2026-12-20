@@ -1,4 +1,4 @@
-import type { FilterState, ListingQuery, ListingStatus, SortOption } from './api.ts';
+import type { FilterState, ListingQuery, ListingStatus, SortOption, Stats } from './api.ts';
 
 export type TabId = 'nuevas' | 'en-viaje' | 'cerradas' | 'todas' | 'filtradas';
 export type EstacionViaje = '' | 'vista' | 'postulada' | 'entrevista' | 'oferta';
@@ -139,4 +139,52 @@ export function paramsDeUrl(tab: TabId, estacion: EstacionViaje, f: FilterState)
 	if (f.min_salary_clp) params.set('min_salary_clp', f.min_salary_clp);
 	if (f.sort !== 'recientes') params.set('sort', f.sort);
 	return params;
+}
+
+/** Si una oferta en `status` sigue visible en la pestaña; mismo criterio que `buildQuery`. */
+export function estadoEnPestana(tab: TabId, estacion: EstacionViaje, status: ListingStatus): boolean {
+	if (tab === 'nuevas') return status === 'nueva';
+	if (tab === 'en-viaje') {
+		if (estacion === 'vista') return status === 'vista';
+		if (estacion === 'postulada') return status === 'postulada';
+		if (estacion === 'entrevista') return status === 'entrevista';
+		if (estacion === 'oferta') return status === 'oferta' || status === 'aceptada';
+		return EN_VIAJE_ESTADOS.includes(status);
+	}
+	if (tab === 'cerradas') {
+		return status === 'rechazada' || status === 'cerrada' || status === 'descartada';
+	}
+	return true;
+}
+
+export function conteoPestana(tab: TabId, stats: Stats | null): number | null {
+	if (!stats) return null;
+	switch (tab) {
+		case 'nuevas':
+			return stats.nuevas;
+		case 'en-viaje':
+			return stats.vistas + stats.postuladas + stats.entrevistas + stats.ofertas;
+		case 'cerradas':
+			return stats.cerradas;
+		case 'todas':
+			return Math.max(0, stats.total - stats.filtradas);
+		case 'filtradas':
+			return stats.filtradas;
+	}
+}
+
+export function conteoEstacion(estacion: EstacionViaje, stats: Stats | null): number | null {
+	if (!stats) return null;
+	switch (estacion) {
+		case '':
+			return stats.vistas + stats.postuladas + stats.entrevistas + stats.ofertas;
+		case 'vista':
+			return stats.vistas;
+		case 'postulada':
+			return stats.postuladas;
+		case 'entrevista':
+			return stats.entrevistas;
+		case 'oferta':
+			return stats.ofertas;
+	}
 }
