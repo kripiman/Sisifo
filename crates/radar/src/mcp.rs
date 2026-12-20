@@ -1,7 +1,9 @@
 use radar_core::bloqueo;
 use radar_core::config::Config;
-use radar_core::db::{Db, ListingQuery, MAX_NOTA_CHARS, Pendiente, PostulacionEmpresa, Stats};
-use radar_core::model::Listing;
+use radar_core::db::{
+    Db, ListingQuery, MAX_NOTA_CHARS, NotaLarga, Pendiente, PostulacionEmpresa, Stats,
+};
+use radar_core::model::{Listing, Status};
 use radar_core::pipeline;
 use radar_core::postulacion;
 use rmcp::handler::server::wrapper::Parameters;
@@ -100,7 +102,7 @@ struct CompactListing {
     salario: String,
     source: String,
     url: String,
-    status: String,
+    status: Status,
     filtered: bool,
     filter_reason: Option<String>,
     posted_at: Option<String>,
@@ -125,7 +127,7 @@ impl From<&Listing> for CompactListing {
             ),
             source: l.source.clone(),
             url: l.url.clone(),
-            status: l.status.clone(),
+            status: l.status,
             filtered: l.filtered,
             filter_reason: l.filter_reason.clone(),
             posted_at: l.posted_at.clone(),
@@ -323,14 +325,13 @@ impl RadarMcp {
     async fn marcar_estado(&self, Parameters(params): Parameters<SetStatusParams>) -> Salida {
         if let Some(nota) = &params.nota {
             if nota.trim().chars().count() > MAX_NOTA_CHARS {
-                return Err(format!(
-                    "nota demasiado larga (maximo {MAX_NOTA_CHARS} caracteres)"
-                ));
+                return Err(NotaLarga.to_string());
             }
         }
+        let estado: Status = params.estado.parse().map_err(texto)?;
         let id = params.id;
         let res = Db::en_hilo(self.cfg.db_path.clone(), move |db| {
-            if !db.set_status(params.id, &params.estado)? {
+            if !db.set_status(params.id, estado)? {
                 return Ok(false);
             }
             match &params.nota {

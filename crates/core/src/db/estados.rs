@@ -2,36 +2,35 @@ use super::*;
 
 pub const MAX_NOTA_CHARS: usize = 4000;
 
-pub const VALID_STATUSES: &[&str] = &[
-    "nueva",
-    "vista",
-    "postulada",
-    "entrevista",
-    "oferta",
-    "aceptada",
-    "descartada",
-    "rechazada",
-    "cerrada",
-];
-
-/// Orden para propagar al grupo. `oferta` y `rechazada` comparten rango para no pisarse.
-pub(super) fn rango_estado(status: &str) -> u8 {
-    match status {
-        "nueva" => 0,
-        "vista" => 1,
-        "cerrada" | "descartada" => 2,
-        "postulada" => 3,
-        "entrevista" => 4,
-        "rechazada" | "oferta" => 5,
-        "aceptada" => 6,
-        // Inalcanzable: toda escritura de `status` pasa por VALID_STATUSES. El rango minimo
-        // hace que un valor ajeno nunca bloquee una propagacion.
-        otro => {
-            debug_assert!(false, "estado fuera de VALID_STATUSES: {otro}");
-            0
-        }
+impl ToSql for Status {
+    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
+        Ok(ToSqlOutput::from(self.as_str()))
     }
 }
+
+impl FromSql for Status {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        value
+            .as_str()?
+            .parse()
+            .map_err(|e: anyhow::Error| FromSqlError::Other(e.into()))
+    }
+}
+
+/// Nota sobre `MAX_NOTA_CHARS`; los adaptadores la responden como entrada invalida.
+#[derive(Debug)]
+pub struct NotaLarga;
+
+impl std::fmt::Display for NotaLarga {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "nota demasiado larga (maximo {MAX_NOTA_CHARS} caracteres)"
+        )
+    }
+}
+
+impl std::error::Error for NotaLarga {}
 
 impl Db {
     /// Cambia el estado de la oferta y propaga al grupo de duplicados en una sola transaccion.
@@ -40,12 +39,9 @@ impl Db {
     /// Una copia `cerrada` es un aviso vencido de otra fuente: solo cambia si la objetivo
     /// tambien estaba `cerrada`.
     /// `false` si la oferta no existe.
-    pub fn set_status(&self, id: i64, status: &str) -> Result<bool> {
-        if !VALID_STATUSES.contains(&status) {
-            return Err(anyhow!("estado invalido: {status}"));
-        }
+    pub fn set_status(&self, id: i64, status: Status) -> Result<bool> {
         let tx = self.escritura()?;
-        let Some((group_key, previo)): Option<(String, String)> = tx
+        let Some((group_key, previo)): Option<(String, Status)> = tx
             .query_row(
                 "SELECT group_key, status FROM listings WHERE id = ?1",
                 params![id],
@@ -56,22 +52,22 @@ impl Db {
             return Ok(false);
         };
 
-        let mut afectadas = vec![(id, previo.clone())];
+        let mut afectadas = vec![(id, previo)];
         if !group_key.starts_with(SIN_EMPRESA) {
             let mut stmt =
                 tx.prepare("SELECT id, status FROM listings WHERE group_key = ?1 AND id != ?2")?;
             let otras = stmt.query_map(params![group_key, id], |r| Ok((r.get(0)?, r.get(1)?)))?;
             for fila in otras {
-                let (otra, actual): (i64, String) = fila?;
-                let propaga = rango_estado(&actual) < rango_estado(status) || actual == previo;
-                if propaga && (actual != "cerrada" || previo == "cerrada") {
+                let (otra, actual): (i64, Status) = fila?;
+                let propaga = actual.rango() < status.rango() || actual == previo;
+                if propaga && (actual != Status::Cerrada || previo == Status::Cerrada) {
                     afectadas.push((otra, actual));
                 }
             }
         }
 
         let now = Utc::now().to_rfc3339();
-        for (fila, actual) in afectadas.iter().filter(|(_, actual)| actual != status) {
+        for (fila, actual) in afectadas.iter().filter(|(_, actual)| *actual != status) {
             tx.execute(
                 "INSERT INTO status_history (listing_id, de, a, at) VALUES (?1, ?2, ?3, ?4)",
                 params![fila, actual, status, now],
@@ -106,9 +102,7 @@ impl Db {
     pub fn set_nota(&self, id: i64, nota: &str) -> Result<bool> {
         let nota = nota.trim();
         if nota.chars().count() > MAX_NOTA_CHARS {
-            return Err(anyhow!(
-                "nota demasiado larga (maximo {MAX_NOTA_CHARS} caracteres)"
-            ));
+            return Err(NotaLarga.into());
         }
         let nota = (!nota.is_empty()).then_some(nota);
         let cambiadas = self.conn.execute(
@@ -151,7 +145,7 @@ impl Db {
 
     /// Estado de mayor rango entre las copias del grupo; `None` si no hay copias. En el empate
     /// de rango 5 gana `oferta` sobre `rechazada`.
-    pub fn estado_grupo(&self, group_key: &str) -> Result<Option<String>> {
+    pub fn estado_grupo(&self, group_key: &str) -> Result<Option<Status>> {
         if group_key.starts_with(SIN_EMPRESA) {
             return Ok(None);
         }
@@ -159,11 +153,11 @@ impl Db {
         let mut stmt = self.conn.prepare(
             "SELECT DISTINCT status FROM listings WHERE group_key = ?1 AND status != 'cerrada'",
         )?;
-        let estados = stmt.query_map(params![group_key], |r| r.get::<_, String>(0))?;
+        let estados = stmt.query_map(params![group_key], |r| r.get::<_, Status>(0))?;
         let estados = estados.collect::<rusqlite::Result<Vec<_>>>()?;
         Ok(estados
             .into_iter()
-            .max_by_key(|e| (rango_estado(e), e == "oferta")))
+            .max_by_key(|e| (e.rango(), *e == Status::Oferta)))
     }
 
     /// Pasa a `cerrada` los avisos `nueva`/`vista` que pasan el filtro y cuyo `expires_at` es

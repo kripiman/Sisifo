@@ -58,7 +58,7 @@ async fn lista_negra_refiltra_nuevas_y_no_toca_postuladas() {
     let api = Api::nueva("negra_refiltro");
     let nueva = api.oferta("1", "Mala SA", "Soporte TI");
     let post = api.oferta("2", "Mala SA", "Soporte N2");
-    api.db().set_status(post, "postulada").unwrap();
+    api.db().set_status(post, Status::Postulada).unwrap();
 
     let (st, _) = api
         .pedir(

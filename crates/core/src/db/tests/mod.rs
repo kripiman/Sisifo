@@ -102,7 +102,7 @@ fn forzar_estado(db: &Db, id: i64, estado: &str) {
         .unwrap();
 }
 
-fn estado_de(db: &Db, id: i64) -> String {
+fn estado_de(db: &Db, id: i64) -> Status {
     db.get_listing(id).unwrap().unwrap().status
 }
 

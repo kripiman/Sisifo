@@ -4,12 +4,14 @@ use std::path::{Path, PathBuf};
 use anyhow::{Result, anyhow, bail};
 use chrono::{DateTime, Local, NaiveDate, NaiveTime, Utc};
 use rusqlite::functions::FunctionFlags;
-use rusqlite::types::Value;
-use rusqlite::{Connection, OptionalExtension, Row, TransactionBehavior, params, params_from_iter};
+use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ToSqlOutput, Value, ValueRef};
+use rusqlite::{
+    Connection, OptionalExtension, Row, ToSql, TransactionBehavior, params, params_from_iter,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::filter::{self, SIN_EMPRESA};
-use crate::model::{Listing, Requirements};
+use crate::model::{Listing, Requirements, Status};
 
 mod agente;
 mod consultas;
@@ -25,10 +27,9 @@ use agente::un_grupo_por_lista;
 pub use agente::{Conocida, FilaAgente, Reasignacion};
 pub use consultas::{CambioEstado, ListingQuery};
 use empresas::otras_postuladas;
-pub use empresas::{Empresa, LISTAS_EMPRESA, ListasEmpresas, PostulacionEmpresa};
+pub use empresas::{Empresa, ListaEmpresa, ListasEmpresas, PostulacionEmpresa};
 use esquema::{MIGRACIONES, activar_wal, recalcular_group_keys, registrar_norm};
-use estados::rango_estado;
-pub use estados::{MAX_NOTA_CHARS, VALID_STATUSES};
+pub use estados::{MAX_NOTA_CHARS, NotaLarga};
 pub use pendientes::{Pendiente, Pendientes, SIN_VER_DIAS};
 use pendientes::{dia_cierre, dia_local};
 pub use respaldo::respaldar;

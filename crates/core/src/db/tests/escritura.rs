@@ -13,17 +13,17 @@ fn upsert_and_status_persistence() {
     assert_eq!(rows.len(), 1);
     let id = rows[0].id.unwrap();
 
-    db.set_status(id, "postulada").unwrap();
+    db.set_status(id, Status::Postulada).unwrap();
     db.set_nota(id, "cv enviado").unwrap();
 
     listing.title = "Soporte TI Actualizado".to_string();
-    listing.status = "nueva".to_string();
+    listing.status = Status::Nueva;
     listing.notes = None;
     assert!(!db.upsert_listing(&listing).unwrap());
 
     let rows = db.search(&ListingQuery::default()).unwrap();
     assert_eq!(rows[0].title, "Soporte TI Actualizado");
-    assert_eq!(rows[0].status, "postulada");
+    assert_eq!(rows[0].status, Status::Postulada);
     assert_eq!(rows[0].notes.as_deref(), Some("cv enviado"));
     assert!(rows[0].applied_at.is_some());
 }
@@ -37,7 +37,7 @@ fn upsert_no_cambia_filtro_fuera_de_nueva() {
     db.upsert_listing(&sample_listing("nueva", false)).unwrap();
     let id_post = id_de(&db, "post");
     let id_nueva = id_de(&db, "nueva");
-    db.set_status(id_post, "postulada").unwrap();
+    db.set_status(id_post, Status::Postulada).unwrap();
 
     db.upsert_listing(&sample_listing("post", true)).unwrap();
     db.upsert_listing(&sample_listing("nueva", true)).unwrap();

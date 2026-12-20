@@ -13,12 +13,10 @@ use chrono::Utc;
 use radar_core::agents::{self, Agente};
 use radar_core::bloqueo;
 use radar_core::config::Config;
-use radar_core::db::{
-    Db, Empresa, ListingQuery, Pendientes, PostulacionEmpresa, Stats, VALID_STATUSES,
-};
+use radar_core::db::{Db, Empresa, ListingQuery, NotaLarga, Pendientes, PostulacionEmpresa, Stats};
 use radar_core::exportar;
 use radar_core::filter;
-use radar_core::model::Listing;
+use radar_core::model::{Listing, Status};
 use radar_core::pipeline;
 use radar_core::postulacion;
 use radar_core::sources::SearchQuery;

@@ -197,7 +197,7 @@ fn reasignar_id_fusiona_duplicados() {
     let id_nueva = filas[1].id;
 
     db.set_nota(id_vieja, "nota vieja").unwrap();
-    db.set_status(id_nueva, "postulada").unwrap();
+    db.set_status(id_nueva, Status::Postulada).unwrap();
     db.set_nota(id_nueva, "nota nueva").unwrap();
     db.conn
         .execute(
@@ -228,7 +228,7 @@ fn reasignar_id_fusiona_duplicados() {
         kept.url,
         "https://cl.indeed.com/viewjob?jk=8e4d84a5e8f35a4d"
     );
-    assert_eq!(kept.status, "postulada");
+    assert_eq!(kept.status, Status::Postulada);
     assert_eq!(kept.notes.as_deref(), Some("nota vieja\nnota nueva"));
     assert!(kept.applied_at.is_some());
     assert_eq!(kept.first_seen.as_deref(), Some("2026-04-01T10:00:00Z"));
@@ -256,8 +256,8 @@ fn reasignar_id_fusiona_status_por_rango_y_conserva_url_vieja() {
     let filas = db.filas_agente().unwrap();
     let id_v1 = filas[0].id;
     let id_n1 = filas[1].id;
-    db.set_status(id_v1, "descartada").unwrap();
-    db.set_status(id_n1, "postulada").unwrap();
+    db.set_status(id_v1, Status::Descartada).unwrap();
+    db.set_status(id_n1, Status::Postulada).unwrap();
     db.conn
         .execute(
             "UPDATE listings SET first_seen = '2026-04-01T10:00:00Z' WHERE id = ?1",
@@ -281,7 +281,7 @@ fn reasignar_id_fusiona_status_por_rango_y_conserva_url_vieja() {
         Reasignacion::Fusionada
     );
     let kept = db.get_listing(id_v1).unwrap().unwrap();
-    assert_eq!(kept.status, "postulada");
+    assert_eq!(kept.status, Status::Postulada);
     assert_eq!(
         kept.url,
         "https://cl.linkedin.com/jobs/view/slug-4493214405"
@@ -303,8 +303,8 @@ fn reasignar_id_fusiona_status_por_rango_y_conserva_url_vieja() {
     let filas = db.filas_agente().unwrap();
     let id_v2 = filas.iter().find(|f| f.url == v2.url).unwrap().id;
     let id_n2 = filas.iter().find(|f| f.url == n2.url).unwrap().id;
-    db.set_status(id_v2, "postulada").unwrap();
-    db.set_status(id_n2, "entrevista").unwrap();
+    db.set_status(id_v2, Status::Postulada).unwrap();
+    db.set_status(id_n2, Status::Entrevista).unwrap();
     db.conn
         .execute(
             "UPDATE listings SET first_seen = '2026-04-01T10:00:00Z' WHERE id = ?1",
@@ -328,7 +328,7 @@ fn reasignar_id_fusiona_status_por_rango_y_conserva_url_vieja() {
         Reasignacion::Fusionada
     );
     let kept2 = db.get_listing(id_v2).unwrap().unwrap();
-    assert_eq!(kept2.status, "entrevista");
+    assert_eq!(kept2.status, Status::Entrevista);
     assert_eq!(kept2.url, "https://cl.indeed.com/viewjob?jk=aaaa1111");
 }
 

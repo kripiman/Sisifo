@@ -55,7 +55,7 @@ fn celdas(l: &Listing) -> [String; 19] {
         numero(l.salary_min),
         numero(l.salary_max),
         opcion(&l.salary_currency),
-        celda(&l.status),
+        celda(l.status.as_str()),
         opcion(&l.applied_at),
         opcion(&l.posted_at),
         opcion(&l.first_seen),

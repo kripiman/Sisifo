@@ -44,7 +44,7 @@ fn pendientes_sin_respuesta_borde_del_dia_y_un_grupo() {
         p.sin_respuesta.iter().map(|x| x.dias).collect::<Vec<_>>(),
         vec![32, 23, 11]
     );
-    assert_eq!(p.sin_respuesta[2].status, "postulada");
+    assert_eq!(p.sin_respuesta[2].status, Status::Postulada);
     assert!(p.sin_respuesta[2].fecha.starts_with("2026-11-2"));
     assert!(p.entrevistas.is_empty() && p.por_cerrar.is_empty());
 }

@@ -21,7 +21,7 @@ pub struct ListingQuery {
 impl ListingQuery {
     /// Estados de `estados` (vacio o solo espacios cuenta como ausente); falla si alguno no
     /// existe o si tambien viene `status`.
-    pub fn lista_estados(&self) -> Result<Vec<&str>> {
+    pub fn lista_estados(&self) -> Result<Vec<Status>> {
         let estados = self
             .estados
             .as_deref()
@@ -29,13 +29,7 @@ impl ListingQuery {
             .split(',')
             .map(str::trim)
             .filter(|e| !e.is_empty())
-            .map(|e| {
-                if VALID_STATUSES.contains(&e) {
-                    Ok(e)
-                } else {
-                    Err(anyhow!("estado invalido: {e}"))
-                }
-            })
+            .map(str::parse)
             .collect::<Result<Vec<_>>>()?;
         if !estados.is_empty() && self.status.as_deref().is_some_and(|s| !s.is_empty()) {
             bail!("usa status o estados, no ambos");
@@ -100,7 +94,7 @@ impl Db {
         }
         if !estados.is_empty() {
             conds.push(&cond_estados);
-            values.extend(estados.iter().map(|e| Value::Text(e.to_string())));
+            values.extend(estados.iter().map(|e| Value::Text(e.as_str().to_string())));
         }
         if let Some(filtered) = q.filtered {
             conds.push("filtered = ?");

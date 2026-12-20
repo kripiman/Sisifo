@@ -1,4 +1,81 @@
+use std::fmt;
+use std::str::FromStr;
+
 use serde::{Deserialize, Serialize};
+
+/// Estado de seguimiento de una oferta. En JSON y SQLite se guarda en minusculas.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Status {
+    #[default]
+    Nueva,
+    Vista,
+    Postulada,
+    Entrevista,
+    Oferta,
+    Aceptada,
+    Descartada,
+    Rechazada,
+    Cerrada,
+}
+
+impl Status {
+    pub const ALL: [Status; 9] = [
+        Status::Nueva,
+        Status::Vista,
+        Status::Postulada,
+        Status::Entrevista,
+        Status::Oferta,
+        Status::Aceptada,
+        Status::Descartada,
+        Status::Rechazada,
+        Status::Cerrada,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Status::Nueva => "nueva",
+            Status::Vista => "vista",
+            Status::Postulada => "postulada",
+            Status::Entrevista => "entrevista",
+            Status::Oferta => "oferta",
+            Status::Aceptada => "aceptada",
+            Status::Descartada => "descartada",
+            Status::Rechazada => "rechazada",
+            Status::Cerrada => "cerrada",
+        }
+    }
+
+    /// Orden para propagar al grupo. `oferta` y `rechazada` comparten rango para no pisarse.
+    pub fn rango(self) -> u8 {
+        match self {
+            Status::Nueva => 0,
+            Status::Vista => 1,
+            Status::Cerrada | Status::Descartada => 2,
+            Status::Postulada => 3,
+            Status::Entrevista => 4,
+            Status::Rechazada | Status::Oferta => 5,
+            Status::Aceptada => 6,
+        }
+    }
+}
+
+impl fmt::Display for Status {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromStr for Status {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> anyhow::Result<Status> {
+        Status::ALL
+            .into_iter()
+            .find(|e| e.as_str() == s)
+            .ok_or_else(|| anyhow::anyhow!("estado invalido: {s}"))
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Listing {
@@ -30,7 +107,7 @@ pub struct Listing {
     /// Rescatada a mano desde `Descartadas por filtro`: el filtro ya no la vuelve a descartar.
     #[serde(default)]
     pub rescatada: bool,
-    pub status: String,
+    pub status: Status,
     pub notes: Option<String>,
     pub applied_at: Option<String>,
     pub origin: String,
@@ -77,7 +154,7 @@ impl Default for Listing {
             filtered: false,
             filter_reason: None,
             rescatada: false,
-            status: "nueva".to_string(),
+            status: Status::Nueva,
             notes: None,
             applied_at: None,
             origin: "manual".to_string(),

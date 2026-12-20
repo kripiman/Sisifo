@@ -45,8 +45,8 @@ fn stats_and_sources() {
         .unwrap()
         .id
         .unwrap();
-    db.set_status(id_s2, "postulada").unwrap();
-    db.set_status(id_s4, "vista").unwrap();
+    db.set_status(id_s2, Status::Postulada).unwrap();
+    db.set_status(id_s4, Status::Vista).unwrap();
 
     let now = Utc::now().to_rfc3339();
     db.insert_run(&now, "2026-01-01T10:00:00Z", "getonboard", 10, 2, None)
@@ -152,7 +152,8 @@ fn stats_cuenta_filas_en_ofertas_y_cerradas_y_grupos_en_tasa() {
             db.upsert_listing(&l).unwrap();
         }
         for estado in estados {
-            db.set_status(id_de(&db, jobs[0]), estado).unwrap();
+            db.set_status(id_de(&db, jobs[0]), estado.parse().unwrap())
+                .unwrap();
         }
     }
 
@@ -168,16 +169,16 @@ fn tasa_respuesta_conserva_grupo_respondido_aunque_se_descarte() {
     let db = Db::open(":memory:").unwrap();
     let a = oferta_pendiente(&db, "a", "nueva", None);
     for estado in ["postulada", "entrevista", "oferta", "descartada"] {
-        db.set_status(a, estado).unwrap();
+        db.set_status(a, estado.parse().unwrap()).unwrap();
     }
     assert_eq!(db.stats(&[], 3).unwrap().tasa_respuesta, Some(1.0));
 
     let b = oferta_pendiente(&db, "b", "nueva", None);
-    db.set_status(b, "postulada").unwrap();
+    db.set_status(b, Status::Postulada).unwrap();
     assert_eq!(db.stats(&[], 3).unwrap().tasa_respuesta, Some(0.5));
 
     let c = oferta_pendiente(&db, "c", "nueva", None);
-    db.set_status(c, "entrevista").unwrap();
-    db.set_status(c, "nueva").unwrap();
+    db.set_status(c, Status::Entrevista).unwrap();
+    db.set_status(c, Status::Nueva).unwrap();
     assert_eq!(db.stats(&[], 3).unwrap().tasa_respuesta, Some(0.5));
 }

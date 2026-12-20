@@ -44,7 +44,7 @@ fn migracion_v2_quita_columnas_y_conserva_filas() {
 
     let filas = db.search(&ListingQuery::default()).unwrap();
     assert_eq!(filas.len(), 1);
-    assert_eq!(filas[0].status, "postulada");
+    assert_eq!(filas[0].status, Status::Postulada);
     assert_eq!(
         db.stats(&[], 3).unwrap().ultima_ejecucion.as_deref(),
         Some("2026-01-01")
@@ -344,7 +344,7 @@ fn en_transaccion_revierte_todo_si_falla() {
     let res: Result<()> = db.en_transaccion(|db| {
         db.upsert_listing(&sample_listing("job-1", false))?;
         let id = db.todas()?[0].id.unwrap();
-        db.set_status(id, "vista")?;
+        db.set_status(id, Status::Vista)?;
         db.insert_run("t0", "t1", "x", 1, 1, None)?;
         bail!("falla a mitad")
     });
@@ -359,12 +359,12 @@ fn en_transaccion_revierte_todo_si_falla() {
     db.en_transaccion(|db| {
         db.upsert_listing(&sample_listing("job-2", false))?;
         let id = db.todas()?[0].id.unwrap();
-        db.set_status(id, "vista")
+        db.set_status(id, Status::Vista)
     })
     .unwrap();
     assert!(db.existe(db.todas().unwrap()[0].id.unwrap()).unwrap());
     assert!(!db.existe(999_999).unwrap());
-    assert_eq!(db.todas().unwrap()[0].status, "vista");
+    assert_eq!(db.todas().unwrap()[0].status, Status::Vista);
     assert!(db.conn.is_autocommit());
 }
 

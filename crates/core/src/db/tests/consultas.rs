@@ -38,7 +38,7 @@ fn search_filtra_por_estado_y_filtered() {
         .unwrap()
         .id
         .unwrap();
-    db.set_status(target_id, "postulada").unwrap();
+    db.set_status(target_id, Status::Postulada).unwrap();
 
     let contar = |filtered, status: Option<&str>, limit| {
         let q = ListingQuery {

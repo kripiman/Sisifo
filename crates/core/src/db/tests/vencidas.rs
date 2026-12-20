@@ -29,19 +29,21 @@ fn cerrar_vencidas_por_aviso_idempotente_y_con_historial() {
 
     assert_eq!(
         (estado_de(&db, a), estado_de(&db, b)),
-        ("cerrada".into(), "cerrada".into())
+        (Status::Cerrada, Status::Cerrada)
     );
     for id in [c, e, f, g] {
-        assert_eq!(estado_de(&db, id), "nueva");
+        assert_eq!(estado_de(&db, id), Status::Nueva);
     }
-    assert_eq!(estado_de(&db, d), "postulada");
+    assert_eq!(estado_de(&db, d), Status::Postulada);
     let h = db.historial(b).unwrap();
     assert_eq!(h.len(), 1);
     assert_eq!((h[0].de.as_str(), h[0].a.as_str()), ("vista", "cerrada"));
     assert!(db.historial(f).unwrap().is_empty());
 
     assert_eq!(
-        db.estado_grupo("acme|cierre|x").unwrap().as_deref(),
+        db.estado_grupo("acme|cierre|x")
+            .unwrap()
+            .map(Status::as_str),
         Some("nueva")
     );
     assert_eq!(
@@ -68,12 +70,12 @@ fn cerrar_vencidas_respeta_reapertura_manual_y_fuente_que_la_sigue_listando() {
     assert_eq!(db.cerrar_vencidas(hoy).unwrap(), 2);
     assert_eq!(
         (estado_de(&db, a), estado_de(&db, b), estado_de(&db, c)),
-        ("cerrada".into(), "nueva".into(), "cerrada".into())
+        (Status::Cerrada, Status::Nueva, Status::Cerrada)
     );
 
-    db.set_status(a, "vista").unwrap();
+    db.set_status(a, Status::Vista).unwrap();
     assert_eq!(db.cerrar_vencidas(hoy).unwrap(), 0);
-    assert_eq!(estado_de(&db, a), "vista");
+    assert_eq!(estado_de(&db, a), Status::Vista);
 }
 
 #[test]
@@ -96,13 +98,13 @@ fn reabrir_si_extendida_vuelve_a_nueva_una_vez_y_luego_vence_de_nuevo() {
         l.expires_at = expires.map(str::to_string);
         assert!(!db.reabrir_si_extendida(&l, hoy).unwrap(), "{expires:?}");
     }
-    assert_eq!(estado_de(&db, id), "cerrada");
+    assert_eq!(estado_de(&db, id), Status::Cerrada);
 
     l.expires_at = Some("2099-01-31".to_string());
     assert!(db.reabrir_si_extendida(&l, hoy).unwrap());
     db.upsert_listing(&l).unwrap();
     assert!(!db.reabrir_si_extendida(&l, hoy).unwrap());
-    assert_eq!(estado_de(&db, id), "nueva");
+    assert_eq!(estado_de(&db, id), Status::Nueva);
     let h = db.historial(id).unwrap();
     assert_eq!(h.len(), 2);
     assert_eq!((h[1].de.as_str(), h[1].a.as_str()), ("cerrada", "nueva"));

@@ -536,7 +536,7 @@ mod tests {
             title: title.to_string(),
             company: company.map(str::to_string),
             source: "bne".to_string(),
-            status: "postulada".to_string(),
+            status: crate::model::Status::Postulada,
             fecha: "2026-12-01".to_string(),
             dias,
         }

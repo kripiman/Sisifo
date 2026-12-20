@@ -28,11 +28,14 @@ fn set_status_rejects_invalid() {
     db.upsert_listing(&sample_listing("job-1", false)).unwrap();
     let id = db.search(&ListingQuery::default()).unwrap()[0].id.unwrap();
 
-    let err = db.set_status(id, "foo").unwrap_err();
+    let err = "foo".parse::<Status>().unwrap_err();
     assert_eq!(err.to_string(), "estado invalido: foo");
 
-    db.set_status(id, "entrevista").unwrap();
-    assert_eq!(db.get_listing(id).unwrap().unwrap().status, "entrevista");
+    db.set_status(id, Status::Entrevista).unwrap();
+    assert_eq!(
+        db.get_listing(id).unwrap().unwrap().status,
+        Status::Entrevista
+    );
 }
 
 #[test]
@@ -55,10 +58,10 @@ fn set_status_historial_y_propagacion_al_grupo() {
     }
     let (id_a, id_b, id_c) = (id_de(&db, "a"), id_de(&db, "b"), id_de(&db, "c"));
 
-    db.set_status(id_a, "postulada").unwrap();
+    db.set_status(id_a, Status::Postulada).unwrap();
     let estado = |id| db.get_listing(id).unwrap().unwrap().status;
-    assert_eq!(estado(id_b), "postulada");
-    assert_eq!(estado(id_c), "nueva");
+    assert_eq!(estado(id_b), Status::Postulada);
+    assert_eq!(estado(id_c), Status::Nueva);
     for id in [id_a, id_b] {
         let h = db.historial(id).unwrap();
         assert_eq!(h.len(), 1);
@@ -66,9 +69,9 @@ fn set_status_historial_y_propagacion_al_grupo() {
     }
     assert!(db.historial(id_c).unwrap().is_empty());
 
-    db.set_status(id_de(&db, "d"), "vista").unwrap();
-    assert_eq!(estado(id_de(&db, "d")), "vista");
-    assert_eq!(estado(id_de(&db, "e")), "nueva");
+    db.set_status(id_de(&db, "d"), Status::Vista).unwrap();
+    assert_eq!(estado(id_de(&db, "d")), Status::Vista);
+    assert_eq!(estado(id_de(&db, "e")), Status::Nueva);
 }
 
 #[test]
@@ -80,26 +83,22 @@ fn set_status_applied_at_y_errores() {
     let id = id_de(&db, "a");
     let applied_at = || db.get_listing(id).unwrap().unwrap().applied_at;
 
-    db.set_status(id, "postulada").unwrap();
+    db.set_status(id, Status::Postulada).unwrap();
     db.conn
         .execute(
             "UPDATE listings SET applied_at = '2026-01-01T00:00:00Z' WHERE id = ?1",
             params![id],
         )
         .unwrap();
-    db.set_status(id, "entrevista").unwrap();
-    db.set_status(id, "postulada").unwrap();
+    db.set_status(id, Status::Entrevista).unwrap();
+    db.set_status(id, Status::Postulada).unwrap();
     assert_eq!(applied_at().as_deref(), Some("2026-01-01T00:00:00Z"));
     assert_eq!(db.historial(id).unwrap().len(), 3);
 
-    db.set_status(id, "vista").unwrap();
+    db.set_status(id, Status::Vista).unwrap();
     assert_eq!(applied_at(), None);
 
-    assert_eq!(
-        db.set_status(id, "foo").unwrap_err().to_string(),
-        "estado invalido: foo"
-    );
-    assert!(!db.set_status(999_999, "vista").unwrap());
+    assert!(!db.set_status(999_999, Status::Vista).unwrap());
 }
 
 #[test]
@@ -153,17 +152,17 @@ fn set_status_no_baja_estado_mas_avanzado_del_grupo() {
     };
 
     forzar(id_a, "entrevista");
-    db.set_status(id_b, "descartada").unwrap();
-    assert_eq!(estado(id_b), "descartada");
-    assert_eq!(estado(id_a), "entrevista");
+    db.set_status(id_b, Status::Descartada).unwrap();
+    assert_eq!(estado(id_b), Status::Descartada);
+    assert_eq!(estado(id_a), Status::Entrevista);
     assert!(db.historial(id_a).unwrap().is_empty());
 
     forzar(id_a, "nueva");
     forzar(id_b, "nueva");
-    db.set_status(id_a, "postulada").unwrap();
+    db.set_status(id_a, Status::Postulada).unwrap();
     forzar(id_b, "nueva");
-    db.set_status(id_b, "vista").unwrap();
-    assert_eq!(estado(id_a), "postulada");
+    db.set_status(id_b, Status::Vista).unwrap();
+    assert_eq!(estado(id_a), Status::Postulada);
     assert!(db.get_listing(id_a).unwrap().unwrap().applied_at.is_some());
 }
 
@@ -174,18 +173,15 @@ fn set_status_deshace_en_todo_el_grupo() {
     let (id_a, id_b) = par_en_grupo(&db);
     let estado = |id| db.get_listing(id).unwrap().unwrap().status;
 
-    db.set_status(id_a, "vista").unwrap();
-    assert_eq!(estado(id_b), "vista");
-    db.set_status(id_a, "postulada").unwrap();
+    db.set_status(id_a, Status::Vista).unwrap();
+    assert_eq!(estado(id_b), Status::Vista);
+    db.set_status(id_a, Status::Postulada).unwrap();
     assert_eq!(
         (estado(id_a), estado(id_b)),
-        ("postulada".into(), "postulada".into())
+        (Status::Postulada, Status::Postulada)
     );
-    db.set_status(id_a, "vista").unwrap();
-    assert_eq!(
-        (estado(id_a), estado(id_b)),
-        ("vista".into(), "vista".into())
-    );
+    db.set_status(id_a, Status::Vista).unwrap();
+    assert_eq!((estado(id_a), estado(id_b)), (Status::Vista, Status::Vista));
     assert_eq!(db.historial(id_b).unwrap().len(), 3);
 }
 
@@ -201,7 +197,7 @@ fn set_status_no_duplica_historial_en_copia_igual() {
         )
         .unwrap();
 
-    db.set_status(id_b, "postulada").unwrap();
+    db.set_status(id_b, Status::Postulada).unwrap();
     assert!(db.historial(id_a).unwrap().is_empty());
     assert_eq!(db.historial(id_b).unwrap().len(), 1);
 }
@@ -214,7 +210,7 @@ fn grupo_existe_ignora_filas_filtradas_nuevas() {
     db.upsert_listing(&a).unwrap();
     assert!(!db.grupo_existe(&a.group_key).unwrap());
 
-    db.set_status(id_de(&db, "a"), "vista").unwrap();
+    db.set_status(id_de(&db, "a"), Status::Vista).unwrap();
     assert!(db.grupo_existe(&a.group_key).unwrap());
 }
 
@@ -231,10 +227,7 @@ fn estado_grupo_devuelve_el_de_mayor_rango() {
         )
         .unwrap();
 
-    assert_eq!(
-        db.estado_grupo(&clave).unwrap().as_deref(),
-        Some("entrevista")
-    );
+    assert_eq!(db.estado_grupo(&clave).unwrap(), Some(Status::Entrevista));
     assert_eq!(db.estado_grupo("otra|cosa|lugar").unwrap(), None);
     assert_eq!(db.estado_grupo(&format!("{SIN_EMPRESA}x")).unwrap(), None);
 }
@@ -274,22 +267,24 @@ fn set_postulacion_persiste_y_upsert_no_la_pisa() {
 }
 
 #[test]
-fn rango_estado_cubre_todos_los_estados() {
-    for estado in VALID_STATUSES {
-        rango_estado(estado);
+fn status_ida_y_vuelta_por_texto() {
+    for estado in Status::ALL {
+        assert_eq!(estado.as_str().parse::<Status>().unwrap(), estado);
+        assert_eq!(serde_json::to_value(estado).unwrap(), estado.as_str());
     }
+    assert!("Nueva".parse::<Status>().is_err());
 }
 
 #[test]
 fn rechazada_sube_postulada_y_entrevista_del_grupo() {
     let db = Db::open(":memory:").unwrap();
     let (id_a, id_b, id_c) = grupo_de_tres(&db);
-    db.set_status(id_a, "postulada").unwrap();
+    db.set_status(id_a, Status::Postulada).unwrap();
     forzar_estado(&db, id_b, "entrevista");
 
-    db.set_status(id_a, "rechazada").unwrap();
+    db.set_status(id_a, Status::Rechazada).unwrap();
     for id in [id_a, id_b, id_c] {
-        assert_eq!(estado_de(&db, id), "rechazada");
+        assert_eq!(estado_de(&db, id), Status::Rechazada);
     }
     assert!(db.get_listing(id_b).unwrap().unwrap().applied_at.is_some());
 }
@@ -299,16 +294,16 @@ fn oferta_y_rechazada_no_se_pisan() {
     let db = Db::open(":memory:").unwrap();
     let (id_a, id_b) = par_en_grupo(&db);
     forzar_estado(&db, id_a, "oferta");
-    db.set_status(id_b, "rechazada").unwrap();
+    db.set_status(id_b, Status::Rechazada).unwrap();
     assert_eq!(
         (estado_de(&db, id_a), estado_de(&db, id_b)),
-        ("oferta".into(), "rechazada".into())
+        (Status::Oferta, Status::Rechazada)
     );
 
-    db.set_status(id_b, "oferta").unwrap();
+    db.set_status(id_b, Status::Oferta).unwrap();
     forzar_estado(&db, id_a, "rechazada");
-    db.set_status(id_b, "oferta").unwrap();
-    assert_eq!(estado_de(&db, id_a), "rechazada");
+    db.set_status(id_b, Status::Oferta).unwrap();
+    assert_eq!(estado_de(&db, id_a), Status::Rechazada);
     assert!(db.historial(id_a).unwrap().is_empty());
 }
 
@@ -319,9 +314,9 @@ fn aceptada_sube_todo_lo_menor() {
     forzar_estado(&db, id_b, "rechazada");
     forzar_estado(&db, id_c, "oferta");
 
-    db.set_status(id_c, "aceptada").unwrap();
+    db.set_status(id_c, Status::Aceptada).unwrap();
     for id in [id_a, id_b, id_c] {
-        assert_eq!(estado_de(&db, id), "aceptada");
+        assert_eq!(estado_de(&db, id), Status::Aceptada);
     }
 }
 
@@ -336,7 +331,7 @@ fn set_status_fija_applied_at_al_saltar_a_estados_de_postulacion() {
     ] {
         db.upsert_listing(&sample_listing(job, false)).unwrap();
         let id = id_de(&db, job);
-        db.set_status(id, estado).unwrap();
+        db.set_status(id, estado.parse().unwrap()).unwrap();
         assert!(
             db.get_listing(id).unwrap().unwrap().applied_at.is_some(),
             "{estado}"
@@ -345,15 +340,15 @@ fn set_status_fija_applied_at_al_saltar_a_estados_de_postulacion() {
     db.upsert_listing(&sample_listing("e", false)).unwrap();
     let e = id_de(&db, "e");
     let applied_at = || db.get_listing(e).unwrap().unwrap().applied_at;
-    db.set_status(e, "descartada").unwrap();
-    db.set_status(e, "cerrada").unwrap();
+    db.set_status(e, Status::Descartada).unwrap();
+    db.set_status(e, Status::Cerrada).unwrap();
     assert_eq!(applied_at(), None);
-    db.set_status(e, "entrevista").unwrap();
+    db.set_status(e, Status::Entrevista).unwrap();
     let fecha = applied_at().unwrap();
-    db.set_status(e, "descartada").unwrap();
-    db.set_status(e, "oferta").unwrap();
+    db.set_status(e, Status::Descartada).unwrap();
+    db.set_status(e, Status::Oferta).unwrap();
     assert_eq!(applied_at(), Some(fecha));
-    db.set_status(e, "nueva").unwrap();
+    db.set_status(e, Status::Nueva).unwrap();
     assert_eq!(applied_at(), None);
     assert_eq!(db.stats(&[], 3).unwrap().tasa_respuesta, Some(1.0));
 }
@@ -364,17 +359,17 @@ fn set_status_no_saca_de_cerrada_a_copias_salvo_desde_cerrada() {
     let (id_a, id_b, id_c) = grupo_de_tres(&db);
     forzar_estado(&db, id_a, "cerrada");
 
-    db.set_status(id_b, "postulada").unwrap();
-    db.set_status(id_b, "vista").unwrap();
-    assert_eq!(estado_de(&db, id_a), "cerrada");
+    db.set_status(id_b, Status::Postulada).unwrap();
+    db.set_status(id_b, Status::Vista).unwrap();
+    assert_eq!(estado_de(&db, id_a), Status::Cerrada);
     assert!(db.historial(id_a).unwrap().is_empty());
-    assert_eq!(estado_de(&db, id_c), "vista");
+    assert_eq!(estado_de(&db, id_c), Status::Vista);
 
     forzar_estado(&db, id_c, "cerrada");
-    db.set_status(id_a, "nueva").unwrap();
+    db.set_status(id_a, Status::Nueva).unwrap();
     assert_eq!(
         (estado_de(&db, id_a), estado_de(&db, id_c)),
-        ("nueva".into(), "nueva".into())
+        (Status::Nueva, Status::Nueva)
     );
 }
 
@@ -388,7 +383,10 @@ fn estado_grupo_prefiere_oferta_sobre_rechazada() {
         for (n, estado) in orden.iter().enumerate() {
             oferta_pendiente(&db, &format!("{grupo}{n}"), estado, Some(grupo));
         }
-        assert_eq!(db.estado_grupo(grupo).unwrap().as_deref(), Some("oferta"));
+        assert_eq!(
+            db.estado_grupo(grupo).unwrap().map(Status::as_str),
+            Some("oferta")
+        );
     }
 }
 
@@ -424,7 +422,7 @@ fn rescatar_vuelve_a_nuevas_y_resiste_nuevo_scrape() {
     assert!(!db.rescatar(9999).unwrap());
 
     let mut copia = sample_listing("job-c", true);
-    copia.status = "vista".to_string();
+    copia.status = Status::Vista;
     db.upsert_listing(&copia).unwrap();
     let id_c = db
         .todas()

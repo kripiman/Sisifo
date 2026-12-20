@@ -96,14 +96,12 @@ pub(crate) async fn set_estado(
     let Path(id) = path.map_err(|e| ApiError::bad_request(e.to_string()))?;
     let payload: EstadoBody = serde_json::from_slice(&body)
         .map_err(|e| ApiError::bad_request(format!("json invalido: {e}")))?;
-    if !VALID_STATUSES.contains(&payload.estado.as_str()) {
-        return Err(ApiError::bad_request(format!(
-            "estado invalido: {}",
-            payload.estado
-        )));
-    }
+    let estado: Status = payload
+        .estado
+        .parse()
+        .map_err(|e: anyhow::Error| ApiError::bad_request(e.to_string()))?;
     let existe = Db::en_hilo(state.cfg.db_path.clone(), move |db| {
-        db.set_status(id, &payload.estado)
+        db.set_status(id, estado)
     })
     .await?;
     if !existe {
@@ -146,9 +144,8 @@ pub(crate) async fn set_nota(
     })
     .await
     .map_err(|e| {
-        let msg = e.to_string();
-        if msg.starts_with("nota demasiado larga") {
-            ApiError::bad_request(msg)
+        if e.downcast_ref::<NotaLarga>().is_some() {
+            ApiError::bad_request(e.to_string())
         } else {
             ApiError::from(e)
         }

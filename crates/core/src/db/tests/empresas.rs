@@ -22,7 +22,7 @@ fn postulaste_empresa_y_postulaciones_empresa() {
         db.upsert_listing(&con_empresa(job, empresa)).unwrap();
     }
     for job in ["a", "d"] {
-        db.set_status(id_de(&db, job), "postulada").unwrap();
+        db.set_status(id_de(&db, job), Status::Postulada).unwrap();
     }
 
     let todas = db.search(&ListingQuery::default()).unwrap();
@@ -42,7 +42,7 @@ fn postulaste_empresa_y_postulaciones_empresa() {
     let previas = db.postulaciones_empresa(&b).unwrap();
     assert_eq!(previas.len(), 1);
     assert_eq!(previas[0].id, id_de(&db, "a"));
-    assert_eq!(previas[0].status, "postulada");
+    assert_eq!(previas[0].status, Status::Postulada);
     assert!(previas[0].applied_at.len() > 10);
 
     let a = db.get_listing(id_de(&db, "a")).unwrap().unwrap();
@@ -65,7 +65,7 @@ fn empresas_upsert_lista_y_borrado() {
     assert_eq!(todas.len(), 2);
     assert_eq!(todas[0].nombre_norm, "acme sa");
     assert_eq!(todas[0].nombre, "ACME sa");
-    assert_eq!(todas[0].lista, "blanca");
+    assert_eq!(todas[0].lista, ListaEmpresa::Blanca);
     let listas = db.listas_empresas().unwrap();
     assert!(listas.negra.is_empty());
     assert_eq!(listas.blanca.len(), 2);

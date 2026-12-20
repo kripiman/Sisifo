@@ -175,7 +175,7 @@ async fn detalle_y_listado_marcan_postulaciones_de_la_empresa() {
     let api = Api::nueva("misma_empresa");
     let a = api.oferta("1", "Acme", "Soporte TI");
     let b = api.oferta("2", "ACME", "Soporte N2");
-    api.db().set_status(a, "postulada").unwrap();
+    api.db().set_status(a, Status::Postulada).unwrap();
 
     let (_, detalle) = api.pedir("GET", &format!("/api/listings/{b}"), None).await;
     assert_eq!(detalle["oferta"]["postulaste_empresa"], true);
@@ -238,7 +238,7 @@ async fn listings_filtra_por_estados_y_valida() {
     let api = Api::nueva("estados");
     let a = api.oferta("1", "Acme", "Soporte TI");
     api.oferta("2", "Beta", "Mesa de ayuda");
-    api.db().set_status(a, "rechazada").unwrap();
+    api.db().set_status(a, Status::Rechazada).unwrap();
 
     let (st, body) = api
         .pedir("GET", "/api/listings?estados=rechazada,oferta", None)

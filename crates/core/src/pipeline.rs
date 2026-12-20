@@ -7,7 +7,7 @@ use chrono::{Local, Utc};
 use crate::config::Config;
 use crate::db::Db;
 use crate::filter;
-use crate::model::Listing;
+use crate::model::{Listing, Status};
 use crate::sources::{self, SearchQuery};
 
 #[derive(Debug)]
@@ -171,7 +171,7 @@ pub fn refiltrar(cfg: &Config, db: &Db, ubicaciones: &[String]) -> Result<usize>
             );
             valorar(cfg, &mut l, ubicaciones, &listas.blanca);
             // guardar_refiltro no toca el veredicto fuera de `nueva`: compararlo daria falsos cambios.
-            let veredicto_cambia = original.status == "nueva"
+            let veredicto_cambia = original.status == Status::Nueva
                 && !original.rescatada
                 && (l.filtered != original.filtered || l.filter_reason != original.filter_reason);
             if veredicto_cambia
@@ -302,14 +302,14 @@ mod tests {
         let db = Db::open(":memory:").unwrap();
         ingest(&cfg, &db, "manual", "x", &[], "t", vec![oferta("bne", "1", "Acme")]).unwrap();
         let id_a = db.todas().unwrap()[0].id.unwrap();
-        db.set_status(id_a, "postulada").unwrap();
+        db.set_status(id_a, Status::Postulada).unwrap();
 
         let (_, nuevas, avisar) =
             ingest(&cfg, &db, "manual", "x", &[], "t", vec![oferta("laborum", "9", "Acme")])
                 .unwrap();
         assert_eq!((nuevas, avisar.len()), (1, 0));
         let copia = db.todas().unwrap().into_iter().find(|l| l.source == "laborum").unwrap();
-        assert_eq!(copia.status, "postulada");
+        assert_eq!(copia.status, Status::Postulada);
     }
 
     #[test]
@@ -325,7 +325,7 @@ mod tests {
         let filas = db.todas().unwrap();
         let id = |job: &str| filas.iter().find(|l| l.source_job_id == job).unwrap().id.unwrap();
         let (id_nueva, id_post) = (id("1"), id("2"));
-        db.set_status(id_post, "postulada").unwrap();
+        db.set_status(id_post, Status::Postulada).unwrap();
 
         let cfg = config(&["redes"]);
         assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 2);
@@ -364,7 +364,7 @@ mod tests {
         let mut cfg = config(&["soporte"]);
         refiltrar(&cfg, &db, &[]).unwrap();
         let id = db.todas().unwrap()[0].id.unwrap();
-        db.set_status(id, "postulada").unwrap();
+        db.set_status(id, Status::Postulada).unwrap();
         assert_eq!(db.get_listing(id).unwrap().unwrap().salary_ref_clp, Some(950_000));
 
         cfg.usd_clp = 1000.0;
@@ -400,7 +400,7 @@ mod tests {
         refiltrar(&cfg, &db, &[]).unwrap();
         let filas = db.todas().unwrap();
         let id = |job: &str| filas.iter().find(|l| l.source_job_id == job).unwrap().id.unwrap();
-        db.set_status(id("2"), "postulada").unwrap();
+        db.set_status(id("2"), Status::Postulada).unwrap();
 
         db.guardar_empresa(&Empresa::nueva("  MALA  sa ", "negra").unwrap()).unwrap();
         assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 1);
@@ -440,10 +440,10 @@ mod tests {
         let vencida = Listing { expires_at: Some("2020-01-01".to_string()), ..oferta("bne", "1", "Acme") };
         db.upsert_listing(&vencida).unwrap();
         let id = db.todas().unwrap()[0].id.unwrap();
-        db.set_status(id, "cerrada").unwrap();
+        db.set_status(id, Status::Cerrada).unwrap();
 
         ingest(&cfg, &db, "manual", "x", &[], "t", vec![vencida.clone()]).unwrap();
-        assert_eq!(db.get_listing(id).unwrap().unwrap().status, "cerrada");
+        assert_eq!(db.get_listing(id).unwrap().unwrap().status, Status::Cerrada);
 
         let extendida = Listing { expires_at: Some("2099-01-31".to_string()), ..vencida };
         for _ in 0..2 {
@@ -509,7 +509,7 @@ mod tests {
             .await
             .unwrap();
         assert!(resumen.per_source.is_empty());
-        assert_eq!(db.todas().unwrap()[0].status, "cerrada");
+        assert_eq!(db.todas().unwrap()[0].status, Status::Cerrada);
         drop(db);
         for sufijo in ["", "-wal", "-shm"] {
             let _ = std::fs::remove_file(format!("{}{sufijo}", path.display()));

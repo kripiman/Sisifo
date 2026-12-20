@@ -11,7 +11,7 @@ pub struct Pendiente {
     pub title: String,
     pub company: Option<String>,
     pub source: String,
-    pub status: String,
+    pub status: Status,
     pub fecha: String,
     pub dias: i64,
 }

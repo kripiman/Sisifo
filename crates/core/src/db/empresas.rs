@@ -1,12 +1,53 @@
 use super::*;
 
-pub const LISTAS_EMPRESA: &[&str] = &["negra", "blanca"];
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ListaEmpresa {
+    Negra,
+    Blanca,
+}
+
+impl ListaEmpresa {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ListaEmpresa::Negra => "negra",
+            ListaEmpresa::Blanca => "blanca",
+        }
+    }
+}
+
+impl std::str::FromStr for ListaEmpresa {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> Result<ListaEmpresa> {
+        match s {
+            "negra" => Ok(ListaEmpresa::Negra),
+            "blanca" => Ok(ListaEmpresa::Blanca),
+            otra => bail!("lista invalida: {otra}"),
+        }
+    }
+}
+
+impl ToSql for ListaEmpresa {
+    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
+        Ok(ToSqlOutput::from(self.as_str()))
+    }
+}
+
+impl FromSql for ListaEmpresa {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        value
+            .as_str()?
+            .parse()
+            .map_err(|e: anyhow::Error| FromSqlError::Other(e.into()))
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Empresa {
     pub nombre_norm: String,
     pub nombre: String,
-    pub lista: String,
+    pub lista: ListaEmpresa,
 }
 
 impl Empresa {
@@ -22,13 +63,10 @@ impl Empresa {
                 crate::postulacion::MAX_CAMPO_CHARS
             );
         }
-        if !LISTAS_EMPRESA.contains(&lista) {
-            bail!("lista invalida: {lista}");
-        }
         Ok(Empresa {
             nombre_norm,
             nombre: nombre.to_string(),
-            lista: lista.to_string(),
+            lista: lista.parse()?,
         })
     }
 }
@@ -45,7 +83,7 @@ pub struct PostulacionEmpresa {
     pub id: i64,
     pub title: String,
     pub source: String,
-    pub status: String,
+    pub status: Status,
     pub applied_at: String,
 }
 
@@ -111,9 +149,9 @@ impl Db {
     pub fn listas_empresas(&self) -> Result<ListasEmpresas> {
         let mut listas = ListasEmpresas::default();
         for e in self.empresas()? {
-            match e.lista.as_str() {
-                "negra" => listas.negra.insert(e.nombre_norm),
-                _ => listas.blanca.insert(e.nombre_norm),
+            match e.lista {
+                ListaEmpresa::Negra => listas.negra.insert(e.nombre_norm),
+                ListaEmpresa::Blanca => listas.blanca.insert(e.nombre_norm),
             };
         }
         Ok(listas)

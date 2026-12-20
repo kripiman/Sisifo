@@ -30,7 +30,7 @@ struct FilaReasignar {
     source: String,
     source_job_id: String,
     url: String,
-    status: String,
+    status: Status,
     notes: Option<String>,
     applied_at: Option<String>,
     first_seen: String,
@@ -165,10 +165,10 @@ impl Db {
                 (otra, actual)
             };
 
-        let status = if rango_estado(&nueva.status) > rango_estado(&vieja.status) {
+        let status = if nueva.status.rango() > vieja.status.rango() {
             nueva.status
         } else {
-            vieja.status.clone()
+            vieja.status
         };
         let url = if vieja.source_job_id == nuevo_id {
             vieja.url.as_str()
