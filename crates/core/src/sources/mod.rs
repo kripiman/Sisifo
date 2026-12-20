@@ -99,6 +99,35 @@ pub(crate) fn detalle_reintentable(err: &anyhow::Error) -> bool {
     }
 }
 
+/// Con el detalle caido en tantos avisos se deja de pedirlo: cada intento puede tardar 30 s.
+pub(crate) const MAX_DETALLE_CAIDO: usize = 5;
+
+/// Cuenta los detalles caidos de una cosecha.
+#[derive(Default)]
+pub(crate) struct DetalleCaido {
+    caidos: usize,
+}
+
+impl DetalleCaido {
+    /// Registra una caida. `Ok(true)`: seguir con el proximo aviso; `Ok(false)`: dejar de pedir
+    /// detalle y quedarse con lo guardado; error si llego al tope sin guardar ningun aviso.
+    pub(crate) fn registrar(
+        &mut self,
+        fuente: &str,
+        guardados: usize,
+        err: &anyhow::Error,
+    ) -> Result<bool> {
+        self.caidos += 1;
+        if self.caidos < MAX_DETALLE_CAIDO {
+            return Ok(true);
+        }
+        if guardados == 0 {
+            bail!("{fuente}: detalle caido en {} avisos: {err}", self.caidos);
+        }
+        Ok(false)
+    }
+}
+
 const ETIQUETAS_BLOQUE: &[&str] = &[
     "p",
     "div",
@@ -203,6 +232,23 @@ fn salto_de_linea(buf: &mut String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn detalle_caido_sigue_hasta_el_tope() {
+        let err = anyhow::anyhow!("HTTP 503");
+        let mut caidas = DetalleCaido::default();
+        for _ in 1..MAX_DETALLE_CAIDO {
+            assert!(caidas.registrar("bne", 0, &err).unwrap());
+        }
+        let mut con_guardados = DetalleCaido {
+            caidos: caidas.caidos,
+        };
+        assert!(!con_guardados.registrar("bne", 3, &err).unwrap());
+        assert_eq!(
+            caidas.registrar("bne", 0, &err).unwrap_err().to_string(),
+            "bne: detalle caido en 5 avisos: HTTP 503"
+        );
+    }
 
     #[test]
     fn html_a_texto_bloques_y_entidades() {

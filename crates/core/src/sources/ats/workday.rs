@@ -7,8 +7,8 @@ use serde_json::{Value, json};
 use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
-    Cosecha, MAX_DESC_CHARS, MAX_TITLE_CHARS, SearchQuery, detalle_reintentable, html_a_texto,
-    truncate_chars,
+    Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_TITLE_CHARS, SearchQuery, detalle_reintentable,
+    html_a_texto, truncate_chars,
 };
 
 const SUFIJO_HOST: &str = ".myworkdayjobs.com";
@@ -95,6 +95,7 @@ pub async fn fetch(
     let mut seen = HashSet::new();
     let mut listings = Vec::new();
     let mut conocidas = Vec::new();
+    let mut caidas = DetalleCaido::default();
 
     'queries: for query in queries {
         for p in 0..MAX_PAGES {
@@ -129,7 +130,10 @@ pub async fn fetch(
                             "workday: {}: detalle caido, se reintenta: {err}",
                             listing.url
                         );
-                        continue;
+                        if caidas.registrar("workday", listings.len(), &err)? {
+                            continue;
+                        }
+                        break 'queries;
                     }
                     eprintln!("workday: {}: {err}", listing.url);
                 }

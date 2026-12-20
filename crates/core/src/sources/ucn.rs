@@ -6,8 +6,8 @@ use serde_json::Value;
 use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
-    Cosecha, MAX_DESC_CHARS, MAX_TITLE_CHARS, SearchQuery, detalle_reintentable, html_a_texto,
-    truncate_chars,
+    Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_TITLE_CHARS, SearchQuery, detalle_reintentable,
+    html_a_texto, truncate_chars,
 };
 
 const SEARCH_URL: &str = "https://egresadosucn.trabajando.cl/api/searchjob";
@@ -41,6 +41,7 @@ pub async fn fetch(
     let mut listings = Vec::new();
     let mut conocidas = Vec::new();
     let mut primera = true;
+    let mut caidas = DetalleCaido::default();
 
     'queries: for query in queries {
         for pagina in 1..=MAX_PAGES {
@@ -69,7 +70,10 @@ pub async fn fetch(
                         Ok(detalle) => aplicar_detalle(&mut listing, &detalle),
                         Err(err) if detalle_reintentable(&err) => {
                             eprintln!("ucn: {}: detalle caido, se reintenta: {err}", listing.url);
-                            continue;
+                            if caidas.registrar("ucn", listings.len(), &err)? {
+                                continue;
+                            }
+                            break 'queries;
                         }
                         Err(err) => eprintln!("ucn: {}: {err}", listing.url),
                     }

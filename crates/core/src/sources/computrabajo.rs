@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::sync::LazyLock;
 
 use anyhow::Result;
 use reqwest::header::USER_AGENT;
@@ -108,15 +109,20 @@ async fn fetch_html(http: &reqwest::Client, url: &str) -> Result<String> {
 
 pub fn parse_listado(html: &str) -> Vec<Aviso> {
     let doc = Html::parse_document(html);
-    let item_sel = Selector::parse("article.box_offer").unwrap();
-    let title_sel = Selector::parse("h2 a.js-o-link").unwrap();
-    let company_link_sel = Selector::parse("a[offer-grid-article-company-url]").unwrap();
-    let company_p_sel = Selector::parse("p.dFlex").unwrap();
-    let city_sel = Selector::parse("p.fs16:not(.dFlex)").unwrap();
+    static ITEM_SEL: LazyLock<Selector> =
+        LazyLock::new(|| Selector::parse("article.box_offer").unwrap());
+    static TITLE_SEL: LazyLock<Selector> =
+        LazyLock::new(|| Selector::parse("h2 a.js-o-link").unwrap());
+    static COMPANY_LINK_SEL: LazyLock<Selector> =
+        LazyLock::new(|| Selector::parse("a[offer-grid-article-company-url]").unwrap());
+    static COMPANY_P_SEL: LazyLock<Selector> =
+        LazyLock::new(|| Selector::parse("p.dFlex").unwrap());
+    static CITY_SEL: LazyLock<Selector> =
+        LazyLock::new(|| Selector::parse("p.fs16:not(.dFlex)").unwrap());
 
     let mut out = Vec::new();
-    for item in doc.select(&item_sel) {
-        let Some(link) = item.select(&title_sel).next() else {
+    for item in doc.select(&ITEM_SEL) {
+        let Some(link) = item.select(&TITLE_SEL).next() else {
             continue;
         };
         let Some(href) = link.value().attr("href").map(str::trim) else {
@@ -136,12 +142,12 @@ pub fn parse_listado(html: &str) -> Vec<Aviso> {
         }
 
         let company = item
-            .select(&company_link_sel)
+            .select(&COMPANY_LINK_SEL)
             .next()
             .map(collect_text)
             .filter(|s| !s.is_empty())
             .or_else(|| {
-                let p = item.select(&company_p_sel).next()?;
+                let p = item.select(&COMPANY_P_SEL).next()?;
                 let mut raw = String::new();
                 for child in p.children() {
                     if let Node::Text(t) = child.value() {
@@ -154,7 +160,7 @@ pub fn parse_listado(html: &str) -> Vec<Aviso> {
             });
 
         let city = item
-            .select(&city_sel)
+            .select(&CITY_SEL)
             .next()
             .map(collect_text)
             .filter(|s| !s.is_empty());
@@ -171,13 +177,16 @@ pub fn parse_listado(html: &str) -> Vec<Aviso> {
 
 pub fn parse_detalle(html: &str) -> String {
     let doc = Html::parse_document(html);
-    for selector_str in [
-        r#"div[div-link="oferta"] p.mbB:not(.fc_aux), div[div-link="oferta"] ul.disc li"#,
-        r#"div[div-link="oferta"]"#,
-    ] {
-        let sel = Selector::parse(selector_str).unwrap();
+    static DETALLE: LazyLock<[Selector; 2]> = LazyLock::new(|| {
+        [
+            r#"div[div-link="oferta"] p.mbB:not(.fc_aux), div[div-link="oferta"] ul.disc li"#,
+            r#"div[div-link="oferta"]"#,
+        ]
+        .map(|css| Selector::parse(css).unwrap())
+    });
+    for sel in DETALLE.iter() {
         let mut parts = Vec::new();
-        for el in doc.select(&sel) {
+        for el in doc.select(sel) {
             let text = collect_text(el);
             if !text.is_empty() {
                 parts.push(text);

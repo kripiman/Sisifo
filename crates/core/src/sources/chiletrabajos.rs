@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::sync::LazyLock;
 
 use anyhow::Result;
 use scraper::{ElementRef, Html, Node, Selector};
@@ -108,14 +109,15 @@ async fn fetch_detail(http: &reqwest::Client, url: &str) -> Result<String> {
 
 pub fn parse_listado(html: &str) -> Vec<Aviso> {
     let doc = Html::parse_document(html);
-    let item_sel = Selector::parse("div.job-item").unwrap();
-    let title_sel = Selector::parse("h2.title a").unwrap();
-    let meta_sel = Selector::parse("h3.meta").unwrap();
-    let a_sel = Selector::parse("a").unwrap();
+    static ITEM_SEL: LazyLock<Selector> =
+        LazyLock::new(|| Selector::parse("div.job-item").unwrap());
+    static TITLE_SEL: LazyLock<Selector> = LazyLock::new(|| Selector::parse("h2.title a").unwrap());
+    static META_SEL: LazyLock<Selector> = LazyLock::new(|| Selector::parse("h3.meta").unwrap());
+    static A_SEL: LazyLock<Selector> = LazyLock::new(|| Selector::parse("a").unwrap());
 
     let mut out = Vec::new();
-    for item in doc.select(&item_sel) {
-        let Some(link) = item.select(&title_sel).next() else {
+    for item in doc.select(&ITEM_SEL) {
+        let Some(link) = item.select(&TITLE_SEL).next() else {
             continue;
         };
         let Some(href) = link.value().attr("href").map(str::trim) else {
@@ -134,7 +136,7 @@ pub fn parse_listado(html: &str) -> Vec<Aviso> {
             continue;
         }
 
-        let (company, city) = match item.select(&meta_sel).next() {
+        let (company, city) = match item.select(&META_SEL).next() {
             Some(meta) => {
                 let mut raw = String::new();
                 for child in meta.children() {
@@ -147,7 +149,7 @@ pub fn parse_listado(html: &str) -> Vec<Aviso> {
                 let comp = comp.trim_end_matches(',').trim();
                 let company = (!comp.is_empty()).then(|| comp.to_string());
                 let city = meta
-                    .select(&a_sel)
+                    .select(&A_SEL)
                     .next()
                     .map(collect_text)
                     .filter(|s| !s.is_empty());
@@ -168,10 +170,13 @@ pub fn parse_listado(html: &str) -> Vec<Aviso> {
 
 pub fn parse_detalle(html: &str) -> String {
     let doc = Html::parse_document(html);
-    for selector_str in ["div.detalle p.mb-0", "div.detalle p", "div.detalle"] {
-        let sel = Selector::parse(selector_str).unwrap();
+    static DETALLE: LazyLock<[Selector; 3]> = LazyLock::new(|| {
+        ["div.detalle p.mb-0", "div.detalle p", "div.detalle"]
+            .map(|css| Selector::parse(css).unwrap())
+    });
+    for sel in DETALLE.iter() {
         let mut parts = Vec::new();
-        for el in doc.select(&sel) {
+        for el in doc.select(sel) {
             let text = collect_text(el);
             if !text.is_empty() {
                 parts.push(text);

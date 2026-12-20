@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::sync::LazyLock;
 
 use anyhow::Result;
 use reqwest::header::USER_AGENT;
@@ -122,15 +123,18 @@ pub fn parse_links(output: &str) -> Vec<(String, String)> {
 
 pub fn parse_detalle(html: &str) -> Detalle {
     let doc = Html::parse_document(html);
-    let inst_sel = Selector::parse("#lblInstitucion").unwrap();
-    let meta_item_sel =
-        Selector::parse("dl.detail-template__meta div.detail-template__meta-item").unwrap();
-    let dt_sel = Selector::parse("dt").unwrap();
-    let dd_sel = Selector::parse("dd").unwrap();
-    let module_sel = Selector::parse("section.detail-template__module").unwrap();
+    static INST_SEL: LazyLock<Selector> =
+        LazyLock::new(|| Selector::parse("#lblInstitucion").unwrap());
+    static META_ITEM_SEL: LazyLock<Selector> = LazyLock::new(|| {
+        Selector::parse("dl.detail-template__meta div.detail-template__meta-item").unwrap()
+    });
+    static DT_SEL: LazyLock<Selector> = LazyLock::new(|| Selector::parse("dt").unwrap());
+    static DD_SEL: LazyLock<Selector> = LazyLock::new(|| Selector::parse("dd").unwrap());
+    static MODULE_SEL: LazyLock<Selector> =
+        LazyLock::new(|| Selector::parse("section.detail-template__module").unwrap());
 
     let institucion = doc
-        .select(&inst_sel)
+        .select(&INST_SEL)
         .next()
         .map(collect_text)
         .filter(|s| !s.is_empty());
@@ -138,12 +142,12 @@ pub fn parse_detalle(html: &str) -> Detalle {
     let mut region = None;
     let mut city = None;
     let mut tipo = None;
-    for item in doc.select(&meta_item_sel) {
-        let Some(label) = item.select(&dt_sel).next().map(collect_text) else {
+    for item in doc.select(&META_ITEM_SEL) {
+        let Some(label) = item.select(&DT_SEL).next().map(collect_text) else {
             continue;
         };
         let Some(val) = item
-            .select(&dd_sel)
+            .select(&DD_SEL)
             .next()
             .map(collect_text)
             .filter(|s| !s.is_empty())
@@ -160,7 +164,7 @@ pub fn parse_detalle(html: &str) -> Detalle {
 
     let mut prioritarios = Vec::new();
     let mut otros = Vec::new();
-    for sec in doc.select(&module_sel) {
+    for sec in doc.select(&MODULE_SEL) {
         let text = collect_text(sec);
         if text.is_empty() {
             continue;

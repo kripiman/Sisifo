@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::sync::LazyLock;
 
 use anyhow::{Context, Result, anyhow, bail};
 use scraper::{ElementRef, Html, Selector};
@@ -7,7 +8,8 @@ use serde_json::{Value, json};
 use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
-    Cosecha, MAX_DESC_CHARS, SearchQuery, detalle_reintentable, elemento_a_texto, truncate_chars,
+    Cosecha, DetalleCaido, MAX_DESC_CHARS, SearchQuery, detalle_reintentable, elemento_a_texto,
+    truncate_chars,
 };
 
 const SUFIJO_HOST: &str = ".hiringroom.com";
@@ -47,6 +49,7 @@ pub async fn fetch(
     let mut listings = Vec::new();
     let mut conocidas = Vec::new();
     let mut primera = true;
+    let mut caidas = DetalleCaido::default();
 
     'queries: for query in queries {
         for page in 1..=MAX_PAGES {
@@ -82,7 +85,10 @@ pub async fn fetch(
                             "hiringroom: {}: detalle caido, se reintenta: {err}",
                             listing.url
                         );
-                        continue;
+                        if caidas.registrar("hiringroom", listings.len(), &err)? {
+                            continue;
+                        }
+                        break 'queries;
                     }
                     Err(err) => eprintln!("hiringroom: {}: {err}", listing.url),
                 }
@@ -192,17 +198,17 @@ pub fn parse_listado(json: &str, host: &str) -> Result<(Vec<Listing>, usize)> {
             .ok_or_else(|| anyhow!("hiringroom: respuesta sin total_vacancies"))? as usize;
 
     let doc = Html::parse_fragment(html);
-    let card_sel = selector("a[href*=\"/jobs/get_vacancy/\"]");
-    let titulo_sel = selector(".name__vacancy");
-    let tag_sel = selector("span.tag-vacancy");
+    static CARD: LazyLock<Selector> = LazyLock::new(|| selector("a[href*=\"/jobs/get_vacancy/\"]"));
+    static TITULO: LazyLock<Selector> = LazyLock::new(|| selector(".name__vacancy"));
+    static TAG: LazyLock<Selector> = LazyLock::new(|| selector("span.tag-vacancy"));
 
     let mut out = Vec::new();
-    for card in doc.select(&card_sel) {
+    for card in doc.select(&CARD) {
         let Some(id) = card.value().attr("href").and_then(id_de_href) else {
             continue;
         };
         let Some(title) = card
-            .select(&titulo_sel)
+            .select(&TITULO)
             .next()
             .map(texto_plano)
             .filter(|t| !t.is_empty())
@@ -216,7 +222,7 @@ pub fn parse_listado(json: &str, host: &str) -> Result<(Vec<Listing>, usize)> {
         let nivel = texto_con_icono(card, "hr-Campus");
         let area = texto_con_icono(card, "hr-Work-area");
         let modality = card
-            .select(&tag_sel)
+            .select(&TAG)
             .map(texto_plano)
             .find_map(|t| parse_modalidad(&t));
         let shift = tipo
@@ -254,20 +260,18 @@ pub fn parse_listado(json: &str, host: &str) -> Result<(Vec<Listing>, usize)> {
 
 /// Falla si el aviso no trae descripcion: es la unica parte que el filtro necesita.
 fn parse_detalle(html: &str) -> Result<Detalle> {
+    static TITLE: LazyLock<Selector> = LazyLock::new(|| selector("title"));
+    static DESCRIPCION: LazyLock<Selector> = LazyLock::new(|| selector(".job-description-content"));
     let doc = Html::parse_document(html);
 
-    let empresa = doc
-        .select(&selector("title"))
-        .next()
-        .map(texto_plano)
-        .and_then(|t| {
-            let resto = t.strip_prefix(PREFIJO_TITULO)?;
-            let (_, empresa) = resto.rsplit_once(" en ")?;
-            Some(empresa.to_string())
-        });
+    let empresa = doc.select(&TITLE).next().map(texto_plano).and_then(|t| {
+        let resto = t.strip_prefix(PREFIJO_TITULO)?;
+        let (_, empresa) = resto.rsplit_once(" en ")?;
+        Some(empresa.to_string())
+    });
 
     let bloques: Vec<String> = doc
-        .select(&selector(".job-description-content"))
+        .select(&DESCRIPCION)
         .map(elemento_a_texto)
         .filter(|t| !t.is_empty())
         .collect();
@@ -310,9 +314,11 @@ fn selector(css: &str) -> Selector {
 }
 
 fn texto_con_icono(card: ElementRef<'_>, icono: &str) -> Option<String> {
-    let icono_sel = selector(&format!("i.{icono}"));
-    card.select(&selector("span"))
-        .find(|span| span.select(&icono_sel).next().is_some())
+    static SPAN: LazyLock<Selector> = LazyLock::new(|| selector("span"));
+    static ICONO: LazyLock<Selector> = LazyLock::new(|| selector("i"));
+    let tiene_icono = |i: ElementRef<'_>| i.value().classes().any(|c| c == icono);
+    card.select(&SPAN)
+        .find(|span| span.select(&ICONO).any(tiene_icono))
         .map(texto_plano)
         .filter(|t| !t.is_empty())
 }
