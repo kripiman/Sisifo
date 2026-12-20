@@ -60,12 +60,25 @@ Los hallazgos de seguridad de `tech-debt-audit` conviene confirmarlos con `secur
 
 Pendiente de la Fase 2: probar la app de escritorio y el APK con la CSP nueva (la IPC de Tauri no se prueba automáticamente) y correr `/security-review` sobre el diff.
 
+### Fase 3: rendimiento, DB y estado del agente (resuelta)
+
+- F15: se borró el modo `desarrollar` (endpoint, `TAREAS`, `REPO_DIR`, UI y documentación).
+- F01 / F02: `Db::en_hilo` abre la base y consulta en `spawn_blocking`; lo usan todos los handlers HTTP y MCP.
+- F30: `set_status`, `set_nota` y `set_postulacion` devuelven `false` si la oferta no existe; `rescatar` usa `Db::existe`. Los handlers ya no releen la oferta.
+- F05: `SELECT_LISTING` lee `raw_json` vacío y `Listing` no lo serializa.
+- F28 / F29: `MIGRATION_V8` con `idx_runs_source_id`, `idx_runs_finished_at` e `idx_listings_applied` (parcial).
+- F33: `pendientes_en` parsea `entrevista_at` una vez.
+- F45: `search` compara con la función SQL `norm` (`filter::normalize`) y escapa `%`, `_` y `\` con `ESCAPE`.
+- Revisión cruzada: `SlotTrabajo` guarda el trabajo y su canal de cancelación bajo un solo lock.
+- F36: log en cola de 60 líneas de hasta 500 caracteres; stdout del agente con tope de 4 MiB.
+- `DetalleCaido`: `ucn`, `workday` y `hiringroom` dejan de pedir detalle tras 5 caídas, como `bne`.
+- F32: selectores CSS fijos en `LazyLock`; `hiringroom` compara la clase del ícono.
+- Descartados: F34 (cada corrida manda 1–2 mensajes de Telegram) y F35 (`canonicalizar` es manual y raro).
+
 Resuelto antes de esta fase: F52 / 2026-12-18 #5 (`marcar_estado` valida la nota antes de `set_status`).
 
 ### Pendiente
 
-- Fase 3, rendimiento y DB: F01/F02 (resto de handlers y MCP, con un helper único de `spawn_blocking`), F05, F28, F29, F45, F30, F32–F36. `ucn`, `workday` y `hiringroom` reintentan el detalle sin tope, como lo hacía `bne`.
-- Estado del trabajo de agente: `trabajo` y `cancelar` van en mutex separados; unificarlos (revisión cruzada).
-- Fase 4, limpieza: borrar `desarrollar` (F15, decidido), F39, F38, F26, F40 / 2026-12-18 #6, F42, F43–F50, F54, F58, F60, F61.
+- Fase 4, limpieza: F39, F38, F26, F40 / 2026-12-18 #6, F42, F43–F50, F54, F58, F60, F61.
 - Fase 5, `/eng-refactor`: partir `db.rs`, `server/src/lib.rs`, `+page.svelte`, `DetailDrawer.svelte`, `agents.rs`, `filter.rs`, `main.rs::run`; F55, F56, F57.
 - 2026-12-18 #2: exigir señal explícita cuando el agente marca `remoto`. Por ahora solo se ajustó el prompt.
