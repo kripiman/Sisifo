@@ -2,6 +2,8 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use super::consultas::patron_like;
+use super::esquema::*;
 use super::*;
 
 static COUNTER: AtomicU64 = AtomicU64::new(0);

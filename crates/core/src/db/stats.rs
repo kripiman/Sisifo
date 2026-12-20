@@ -1,0 +1,141 @@
+use super::*;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Stats {
+    pub total: i64,
+    pub nuevas: i64,
+    pub filtradas: i64,
+    pub postuladas: i64,
+    pub vistas: i64,
+    pub entrevistas: i64,
+    /// Filas en `oferta` o `aceptada`.
+    pub ofertas: i64,
+    /// Filas en `rechazada`, `cerrada` o `descartada`.
+    pub cerradas: i64,
+    /// Grupos postulados alguna vez que recibieron respuesta, sobre los postulados; `None` sin postulados.
+    pub tasa_respuesta: Option<f64>,
+    pub por_fuente: Vec<(String, i64)>,
+    pub ultima_ejecucion: Option<String>,
+    pub alertas_fuentes: Vec<AlertaFuente>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AlertaFuente {
+    pub fuente: String,
+    pub corridas: u32,
+    pub ultimo_error: Option<String>,
+}
+
+impl Db {
+    pub fn stats(&self, fuentes: &[String], alerta_corridas: u32) -> Result<Stats> {
+        let (total, nuevas, filtradas, postuladas, vistas, entrevistas, ofertas, cerradas): (
+            i64,
+            i64,
+            i64,
+            i64,
+            i64,
+            i64,
+            i64,
+            i64,
+        ) = self.conn.query_row(
+            "SELECT
+                COUNT(*),
+                COALESCE(SUM(CASE WHEN status = 'nueva' AND filtered = 0 THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN filtered != 0 THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN status = 'postulada' THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN status = 'vista' THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN status = 'entrevista' THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN status IN ('oferta', 'aceptada') THEN 1 ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN status IN ('rechazada', 'cerrada', 'descartada')
+                    THEN 1 ELSE 0 END), 0)
+             FROM listings",
+            [],
+            |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                    r.get(6)?,
+                    r.get(7)?,
+                ))
+            },
+        )?;
+
+        // Por grupo y no por fila: una postulacion repetida en tres portales es una sola. Un
+        // grupo respondido lo sigue siendo aunque despues se descarte (p. ej. oferta declinada).
+        let (postulados, respondidos): (i64, i64) = self.conn.query_row(
+            "SELECT COUNT(*), COALESCE(SUM(respondido), 0) FROM (
+                SELECT MAX(l.status IN ('entrevista', 'oferta', 'aceptada', 'rechazada')
+                    OR EXISTS (SELECT 1 FROM status_history h WHERE h.listing_id = l.id
+                        AND h.a IN ('entrevista', 'oferta', 'aceptada', 'rechazada'))) AS respondido
+                FROM listings l
+                GROUP BY l.group_key
+                HAVING MAX(l.applied_at IS NOT NULL) = 1
+            )",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        let tasa_respuesta = (postulados > 0).then(|| respondidos as f64 / postulados as f64);
+
+        let mut stmt = self.conn.prepare(
+            "SELECT source, COUNT(*) FROM listings GROUP BY source ORDER BY COUNT(*) DESC, source ASC",
+        )?;
+        let por_fuente_rows =
+            stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?;
+        let por_fuente = por_fuente_rows.collect::<rusqlite::Result<Vec<_>>>()?;
+
+        let ultima_ejecucion: Option<String> =
+            self.conn
+                .query_row("SELECT MAX(finished_at) FROM runs", [], |r| r.get(0))?;
+
+        Ok(Stats {
+            total,
+            nuevas,
+            filtradas,
+            postuladas,
+            vistas,
+            entrevistas,
+            ofertas,
+            cerradas,
+            tasa_respuesta,
+            por_fuente,
+            ultima_ejecucion,
+            alertas_fuentes: self.alertas_fuentes(fuentes, alerta_corridas)?,
+        })
+    }
+
+    /// Fuentes cuyas corridas mas recientes, seguidas, trajeron 0 ofertas o error.
+    pub fn alertas_fuentes(&self, fuentes: &[String], n: u32) -> Result<Vec<AlertaFuente>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT items, error FROM runs WHERE source = ?1 ORDER BY id DESC")?;
+        let mut alertas = Vec::new();
+        for fuente in fuentes {
+            let mut rows = stmt.query(params![fuente])?;
+            let mut corridas = 0u32;
+            let mut ultimo_error: Option<String> = None;
+            while let Some(row) = rows.next()? {
+                let items: i64 = row.get(0)?;
+                let error: Option<String> = row.get(1)?;
+                if items != 0 && error.is_none() {
+                    break;
+                }
+                if corridas == 0 {
+                    ultimo_error = error;
+                }
+                corridas += 1;
+            }
+            if corridas >= n {
+                alertas.push(AlertaFuente {
+                    fuente: fuente.clone(),
+                    corridas,
+                    ultimo_error,
+                });
+            }
+        }
+        Ok(alertas)
+    }
+}

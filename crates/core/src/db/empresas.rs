@@ -1,0 +1,140 @@
+use super::*;
+
+pub const LISTAS_EMPRESA: &[&str] = &["negra", "blanca"];
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Empresa {
+    pub nombre_norm: String,
+    pub nombre: String,
+    pub lista: String,
+}
+
+impl Empresa {
+    /// Falla si el nombre no identifica una empresa (vacio, "Confidencial" o de relleno como
+    /// "Importante empresa del sector") o la lista no existe.
+    pub fn nueva(nombre: &str, lista: &str) -> Result<Empresa> {
+        let nombre = nombre.trim();
+        let nombre_norm = filter::empresa_norm(Some(nombre))
+            .ok_or_else(|| anyhow!("nombre de empresa invalido"))?;
+        if nombre.chars().count() > crate::postulacion::MAX_CAMPO_CHARS {
+            bail!(
+                "nombre de empresa demasiado largo (maximo {} caracteres)",
+                crate::postulacion::MAX_CAMPO_CHARS
+            );
+        }
+        if !LISTAS_EMPRESA.contains(&lista) {
+            bail!("lista invalida: {lista}");
+        }
+        Ok(Empresa {
+            nombre_norm,
+            nombre: nombre.to_string(),
+            lista: lista.to_string(),
+        })
+    }
+}
+
+#[derive(Debug, Default, Clone)]
+pub struct ListasEmpresas {
+    pub negra: HashSet<String>,
+    pub blanca: HashSet<String>,
+}
+
+/// Otra oferta de la misma empresa a la que ya se postulo.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PostulacionEmpresa {
+    pub id: i64,
+    pub title: String,
+    pub source: String,
+    pub status: String,
+    pub applied_at: String,
+}
+
+pub(super) fn otras_postuladas(
+    mapa: &HashMap<String, Vec<PostulacionEmpresa>>,
+    l: &Listing,
+) -> Vec<PostulacionEmpresa> {
+    filter::empresa_norm(l.company.as_deref())
+        .and_then(|clave| mapa.get(&clave))
+        .map(|v| v.iter().filter(|p| Some(p.id) != l.id).cloned().collect())
+        .unwrap_or_default()
+}
+
+impl Db {
+    /// Otras ofertas de la misma empresa (normalizada) con `applied_at`, sin la propia.
+    pub fn postulaciones_empresa(&self, l: &Listing) -> Result<Vec<PostulacionEmpresa>> {
+        Ok(otras_postuladas(&self.postuladas_por_empresa()?, l))
+    }
+
+    pub(super) fn postuladas_por_empresa(
+        &self,
+    ) -> Result<HashMap<String, Vec<PostulacionEmpresa>>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, company, title, source, status, applied_at FROM listings
+             WHERE applied_at IS NOT NULL AND company IS NOT NULL ORDER BY applied_at DESC, id DESC",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(1)?,
+                PostulacionEmpresa {
+                    id: r.get(0)?,
+                    title: r.get(2)?,
+                    source: r.get(3)?,
+                    status: r.get(4)?,
+                    applied_at: r.get(5)?,
+                },
+            ))
+        })?;
+        let mut mapa: HashMap<String, Vec<PostulacionEmpresa>> = HashMap::new();
+        for fila in rows {
+            let (company, p) = fila?;
+            if let Some(clave) = filter::empresa_norm(Some(&company)) {
+                mapa.entry(clave).or_default().push(p);
+            }
+        }
+        Ok(mapa)
+    }
+
+    pub fn empresas(&self) -> Result<Vec<Empresa>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT nombre_norm, nombre, lista FROM empresas ORDER BY lista ASC, nombre_norm ASC",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok(Empresa {
+                nombre_norm: r.get(0)?,
+                nombre: r.get(1)?,
+                lista: r.get(2)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    }
+
+    pub fn listas_empresas(&self) -> Result<ListasEmpresas> {
+        let mut listas = ListasEmpresas::default();
+        for e in self.empresas()? {
+            match e.lista.as_str() {
+                "negra" => listas.negra.insert(e.nombre_norm),
+                _ => listas.blanca.insert(e.nombre_norm),
+            };
+        }
+        Ok(listas)
+    }
+
+    /// Upsert por nombre normalizado: repetir el nombre cambia la lista.
+    pub fn guardar_empresa(&self, e: &Empresa) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO empresas (nombre_norm, nombre, lista) VALUES (?1, ?2, ?3)
+             ON CONFLICT(nombre_norm) DO UPDATE SET nombre = excluded.nombre, lista = excluded.lista",
+            params![e.nombre_norm, e.nombre, e.lista],
+        )?;
+        Ok(())
+    }
+
+    /// `false` si no existia.
+    pub fn borrar_empresa(&self, nombre_norm: &str) -> Result<bool> {
+        let n = self.conn.execute(
+            "DELETE FROM empresas WHERE nombre_norm = ?1",
+            params![nombre_norm],
+        )?;
+        Ok(n > 0)
+    }
+}
