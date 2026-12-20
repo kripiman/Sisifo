@@ -158,6 +158,10 @@ impl Config {
         http_bind
             .parse::<std::net::SocketAddr>()
             .map_err(|_| anyhow!("HTTP_BIND invalido: {http_bind} (se espera ip:puerto, p. ej. 127.0.0.1:8787)"))?;
+        let career_pages = env_list(get, "CAREER_PAGES");
+        for pagina in &career_pages {
+            validar_pagina_career(pagina)?;
+        }
         let ats_pages = env_list(get, "ATS_PAGES");
         for portal in &ats_pages {
             validar_portal_ats(portal)?;
@@ -178,7 +182,7 @@ impl Config {
             telegram_chat_id: env_opt(get, "TELEGRAM_CHAT_ID"),
             desktop_notify: env_bool(get, "DESKTOP_NOTIFY", true)?,
             apify_max_items: env_parse(get, "APIFY_MAX_ITEMS", 5)?,
-            career_pages: env_list(get, "CAREER_PAGES"),
+            career_pages,
             ats_pages,
             obscura_bin: env_opt(get, "OBSCURA_BIN").unwrap_or_else(|| "obscura".to_string()),
             claude_bin: env_opt(get, "CLAUDE_BIN").unwrap_or_else(|| "claude".to_string()),
@@ -194,6 +198,19 @@ impl Config {
             cierre_aviso_dias,
         })
     }
+}
+
+// Cada página va como argumento a `obscura`: solo URLs http(s) con host.
+fn validar_pagina_career(pagina: &str) -> Result<()> {
+    let url = reqwest::Url::parse(pagina)
+        .map_err(|e| anyhow!("CAREER_PAGES invalido: {pagina} (url invalida: {e})"))?;
+    if !matches!(url.scheme(), "http" | "https") {
+        bail!("CAREER_PAGES invalido: {pagina} (el esquema debe ser http o https)");
+    }
+    if url.host_str().is_none_or(str::is_empty) {
+        bail!("CAREER_PAGES invalido: {pagina} (falta el host)");
+    }
+    Ok(())
 }
 
 fn validar_portal_ats(portal: &str) -> Result<()> {
@@ -280,6 +297,27 @@ mod tests {
         ] {
             let err = validar_portal_ats(malo).unwrap_err().to_string();
             assert!(err.starts_with(&format!("ATS_PAGES invalido: {malo}")), "{err}");
+            assert!(err.contains(motivo), "{err}");
+        }
+    }
+
+    #[test]
+    fn career_pages_valida_al_cargar() {
+        let cfg = desde(&[(
+            "CAREER_PAGES",
+            "https://www.ucn.cl/trabaja-con-nosotros/,http://empresa.cl/empleos",
+        )])
+        .unwrap();
+        assert_eq!(cfg.career_pages.len(), 2);
+
+        for (malo, motivo) in [
+            ("www.ucn.cl/trabaja", "url invalida"),
+            ("--dump-dom", "url invalida"),
+            ("file:///etc/passwd", "esquema"),
+            ("javascript:alert(1)", "esquema"),
+        ] {
+            let err = desde(&[("CAREER_PAGES", malo)]).unwrap_err().to_string();
+            assert!(err.starts_with(&format!("CAREER_PAGES invalido: {malo}")), "{err}");
             assert!(err.contains(motivo), "{err}");
         }
     }

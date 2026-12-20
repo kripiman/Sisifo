@@ -29,7 +29,7 @@ Todo en `.env` (copiar de `.env.example`). El CLI `radar` lee el `.env` del dire
 
 - Valores con espacios van entre comillas dobles (dotenvy falla si no).
 - Perfiles: `PROFILES=a,b` más `PROFILE_<A>_QUERIES` y `PROFILE_<A>_LOCATIONS`.
-- Fuentes: `SOURCES=getonboard,career,chiletrabajos,computrabajo,trabajandocl,empleospublicos,laborum,bne,ucn,ats`. `CAREER_PAGES` para `career`; `ATS_PAGES` (URLs completas `*.teamtailor.com`, `*.myworkdayjobs.com`, `*.hiringroom.com`; se validan al cargar) para `ats`; `OBSCURA_BIN` para `career`, `trabajandocl` y `empleospublicos`; `APIFY_TOKEN` y `APIFY_MAX_ITEMS` para `laborum`.
+- Fuentes: `SOURCES=getonboard,career,chiletrabajos,computrabajo,trabajandocl,empleospublicos,laborum,bne,ucn,ats`. `CAREER_PAGES` (URLs `http`/`https`; se validan al cargar) para `career`; `ATS_PAGES` (URLs completas `*.teamtailor.com`, `*.myworkdayjobs.com`, `*.hiringroom.com`; se validan al cargar) para `ats`; `OBSCURA_BIN` para `career`, `trabajandocl` y `empleospublicos`; `APIFY_TOKEN` y `APIFY_MAX_ITEMS` para `laborum`.
 - Agentes IA: `CLAUDE_BIN` (`claude`) y `AGY_BIN` (`agy`).
 - La lista completa de variables está en `.env.example` y la tabla del README.
 - Variable nueva: agregarla a `config.rs`, `.env.example` y la tabla del README.

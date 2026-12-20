@@ -94,7 +94,7 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 | `MAX_YEARS_EXPERIENCE` | Máximo de años de experiencia aceptados (opcional). |
 | `SOURCES` | Fuentes activas separadas por coma (`getonboard`, `career`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `empleospublicos`, `laborum`, `bne`, `ats`, `ucn`). |
 | `APIFY_MAX_ITEMS` | Avisos por consulta en `laborum` vía Apify (≈US$0,003 c/u; `5` por defecto). |
-| `CAREER_PAGES` | URLs de páginas de empleo de empresas separadas por coma para la fuente `career`. |
+| `CAREER_PAGES` | URLs de páginas de empleo de empresas separadas por coma para la fuente `career`. Solo `http` o `https`; se validan al cargar. |
 | `ATS_PAGES` | URLs de páginas de empleo separadas por coma para la fuente `ats`. Cada host debe ser de Teamtailor (`*.teamtailor.com`), Workday (`*.myworkdayjobs.com`) o HiringRoom (`*.hiringroom.com`); otro host o una URL inválida impide arrancar. |
 | `OBSCURA_BIN` | Binario o ruta a `obscura` (`obscura` por defecto). |
 | `USD_CLP` | Tipo de cambio para convertir sueldos en USD a CLP (`950` por defecto, mayor que `0`). |
