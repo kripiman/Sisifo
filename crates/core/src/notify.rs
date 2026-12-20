@@ -55,23 +55,21 @@ pub async fn avisar_fuentes(cfg: &Config, alertas: &[AlertaFuente]) -> Vec<Strin
     if nuevas.is_empty() {
         return Vec::new();
     }
-    let text = nuevas
-        .iter()
-        .map(|a| alerta_texto(a))
-        .collect::<Vec<_>>()
-        .join("\n\n");
-    match send_telegram(token, chat_id, &text).await {
+    match send_telegram(token, chat_id, &alertas_texto(&nuevas)).await {
         Ok(()) => Vec::new(),
         Err(err) => vec![err],
     }
 }
 
 /// Envia `text` por Telegram. `Ok(false)` si Telegram no esta configurado.
-pub async fn enviar_telegram(cfg: &Config, text: &str) -> Result<bool, String> {
+pub async fn enviar_telegram(cfg: &Config, text: &str) -> anyhow::Result<bool> {
     let (Some(token), Some(chat_id)) = (&cfg.telegram_bot_token, &cfg.telegram_chat_id) else {
         return Ok(false);
     };
-    send_telegram(token, chat_id, text).await.map(|()| true)
+    send_telegram(token, chat_id, text)
+        .await
+        .map(|()| true)
+        .map_err(anyhow::Error::msg)
 }
 
 /// `sin_respuesta` solo entra el dia en que cruza el umbral y luego cada 7 dias, para no
@@ -125,12 +123,22 @@ pub fn recordatorio_texto(
 
     let mut out = String::new();
     let mut largo = 0usize;
+    // Inicio de la seccion abierta que aun no tiene items: si el corte cae ahi, se quita el titulo.
+    let mut seccion_vacia: Option<usize> = None;
     for (i, linea) in lineas.iter().enumerate() {
         let n = 1 + linea.chars().count();
         if largo + n + RECORDATORIO_SUFIJO_CHARS > TELEGRAM_MAX_CHARS {
+            if let Some(inicio) = seccion_vacia {
+                out.truncate(inicio);
+            }
             let omitidas = lineas[i..].iter().filter(|l| l.starts_with('•')).count();
             out.push_str(&format!("\n…y {omitidas} más"));
             break;
+        }
+        if linea.is_empty() {
+            seccion_vacia = Some(out.len());
+        } else if linea.starts_with('•') {
+            seccion_vacia = None;
         }
         if i > 0 {
             out.push('\n');
@@ -164,6 +172,23 @@ fn dias_sin_respuesta(d: i64) -> String {
 /// Solo las que cruzan el umbral en esta corrida: avisar en cada corrida repetiria el mensaje.
 fn alertas_nuevas(alertas: &[AlertaFuente], n: u32) -> Vec<&AlertaFuente> {
     alertas.iter().filter(|a| a.corridas == n).collect()
+}
+
+/// Alertas separadas por linea en blanco, cortadas en una alerta completa antes de `TELEGRAM_MAX_CHARS`.
+fn alertas_texto(alertas: &[&AlertaFuente]) -> String {
+    let mut out = String::new();
+    for (i, a) in alertas.iter().enumerate() {
+        let bloque = alerta_texto(a);
+        let sep = if i == 0 { "" } else { "\n\n" };
+        let largo = out.chars().count() + sep.len() + bloque.chars().count();
+        if largo + RECORDATORIO_SUFIJO_CHARS > TELEGRAM_MAX_CHARS {
+            out.push_str(&format!("\n\n…y {} más", alertas.len() - i));
+            break;
+        }
+        out.push_str(sep);
+        out.push_str(&bloque);
+    }
+    out
 }
 
 fn alerta_texto(a: &AlertaFuente) -> String {
@@ -577,5 +602,36 @@ mod tests {
         assert!(texto.ends_with(" más"));
         let mostradas = texto.lines().filter(|l| l.starts_with('•')).count();
         assert!(texto.ends_with(&format!("…y {} más", 50 - mostradas)));
+    }
+
+    #[test]
+    fn recordatorio_texto_no_deja_titulo_sin_items() {
+        let p = Pendientes {
+            entrevistas: vec![pendiente(1, "Mesa", None, 0)],
+            por_cerrar: vec![pendiente(2, &"X".repeat(3990), None, 0)],
+            ..Pendientes::default()
+        };
+        assert_eq!(
+            recordatorio_texto(&p, 10, 3).unwrap(),
+            "<b>Recordatorios de radar</b>\n\n<b>Entrevistas</b>\n• Mesa (hoy)\n…y 1 más"
+        );
+    }
+
+    #[test]
+    fn alertas_texto_respeta_4000_caracteres() {
+        let error = "E".repeat(ALERTA_MAX_ERROR_CHARS);
+        let alertas: Vec<AlertaFuente> = (0..20)
+            .map(|i| alerta(&format!("f{i}"), 3, Some(&error)))
+            .collect();
+        let refs: Vec<&AlertaFuente> = alertas.iter().collect();
+        let texto = alertas_texto(&refs);
+        assert!(texto.chars().count() <= TELEGRAM_MAX_CHARS);
+        let mostradas = texto.matches("Fuente f").count();
+        assert!(mostradas > 0 && mostradas < 20);
+        assert!(texto.ends_with(&format!("\n\n…y {} más", 20 - mostradas)));
+        assert_eq!(
+            alertas_texto(&refs[..2]),
+            format!("{}\n\n{}", alerta_texto(refs[0]), alerta_texto(refs[1]))
+        );
     }
 }

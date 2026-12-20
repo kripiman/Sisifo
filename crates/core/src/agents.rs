@@ -315,10 +315,22 @@ pub fn parsear_salida(stdout: &str) -> Result<Vec<OfertaAgente>> {
                 other => other.clone(),
             };
             if let Some(items) = obj.get("ofertas").and_then(Value::as_array) {
-                let ofertas = items
-                    .iter()
-                    .filter_map(|v| serde_json::from_value::<OfertaAgente>(v.clone()).ok())
-                    .collect();
+                let mut ofertas = Vec::with_capacity(items.len());
+                let mut descartadas = 0usize;
+                for item in items {
+                    match serde_json::from_value::<OfertaAgente>(item.clone()) {
+                        Ok(oferta) => ofertas.push(oferta),
+                        Err(err) => {
+                            descartadas += 1;
+                            if descartadas == 1 {
+                                eprintln!("agente: oferta descartada, formato invalido: {err}");
+                            }
+                        }
+                    }
+                }
+                if descartadas > 1 {
+                    eprintln!("agente: {descartadas} ofertas descartadas por formato invalido");
+                }
                 return Some(ofertas);
             }
         }

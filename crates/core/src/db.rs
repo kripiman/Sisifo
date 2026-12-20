@@ -1676,14 +1676,27 @@ fn es_respaldo(p: &Path) -> bool {
         .is_some_and(|f| f.len() == 8 && f.bytes().all(|b| b.is_ascii_digit()))
 }
 
+/// Un JSON danado no impide leer la oferta: queda el valor por defecto y un aviso en stderr.
+fn json_o_defecto<T: serde::de::DeserializeOwned + Default>(
+    json: &str,
+    id: Option<i64>,
+    campo: &str,
+) -> T {
+    serde_json::from_str(json).unwrap_or_else(|err| {
+        eprintln!("db: oferta {id:?}: {campo} invalido: {err}");
+        T::default()
+    })
+}
+
 fn row_to_listing(row: &Row<'_>) -> rusqlite::Result<Listing> {
     let req_json: String = row.get(19)?;
     let kw_json: String = row.get(20)?;
-    let requirements: Requirements = serde_json::from_str(&req_json).unwrap_or_default();
-    let matched_keywords: Vec<String> = serde_json::from_str(&kw_json).unwrap_or_default();
+    let id: Option<i64> = row.get(0)?;
+    let requirements: Requirements = json_o_defecto(&req_json, id, "requirements");
+    let matched_keywords: Vec<String> = json_o_defecto(&kw_json, id, "matched_keywords");
 
     Ok(Listing {
-        id: row.get(0)?,
+        id,
         source: row.get(1)?,
         source_job_id: row.get(2)?,
         url: row.get(3)?,
