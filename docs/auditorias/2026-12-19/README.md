@@ -137,7 +137,7 @@ Se corrió al cerrar, sobre worktrees en `8bb20db` (base) y `035cdc1` (último c
   - `mcp.rs` no baja en código de producción: el conteo ya excluía los tests, que es lo único que se movió. Las dos líneas de más son `#[cfg(test)] mod tests;`.
 - Dependientes (`graphify-out/graph.json`, aristas entrantes por archivo cambiado): fuera del alcance solo están `agents.rs → salida.rs` y `main.rs → mcp.rs` (`RadarMcp`). Ninguno cambió de contrato: `a_listing` conserva su firma, `modalidad_agente` es privada y `RadarMcp` no cambió.
   - El grafo no resuelve los imports `#lib/...`. Por grep, los componentes nuevos solo los importan `+page.svelte` (`Topbar`, `TabsBar`, `AvisosInferiores`, `EstacionFilter`, `ListToolbar`) y `DetailDrawer.svelte` (`DrawerShell`, `DetalleMeta`).
-- Siguen sobre el límite de 400: `+page.svelte` (844), `DetailDrawer.svelte` (469) y `mcp.rs` (454). Para bajarlos habría que sacar la máquina de deshacer y la carga de listas de la página, y separar las herramientas de MCP en módulos. Queda como deuda; hoy no traba cambios.
+- Siguen sobre el límite de 400: `+page.svelte` (844), `DetailDrawer.svelte` (469) y `mcp.rs` (454). Se resolvió en la Fase 6.
 
 #### Desvíos respecto del plan
 
@@ -149,6 +149,22 @@ Se corrió al cerrar, sobre worktrees en `8bb20db` (base) y `035cdc1` (último c
 - #2: el plan buscaba la señal solo en la descripción. Los datos mostraron que el agente escribe "Remoto" o "Santiago (remoto)" en la ciudad, así que también se lee el lugar.
 - `refiltrar` no recalcula la modalidad, así que la comparación prevista con `refiltrar` sobre una copia no podía mostrar el efecto de #2. En su lugar se aplicó la regla nueva a una copia de la base en uso y luego se corrió `refiltrar`.
 
+### Fase 6: parciales, sin tocar y barra en tema claro (resuelta)
+
+- F23: `FichaPostulacion` toma los datos del detalle cuando llega para la misma oferta, si no hay cambios sin guardar; no pisa el aviso "Guardado".
+- F37 (resto): `DrawerShell` limpia `closeTimer` al desmontarse; las estadísticas descartan respuestas de llamadas anteriores (contador de generación, también en la carga inicial).
+- F29 (resto): `search` lee solo los ids postulados por empresa (`ids_postulados_por_empresa`).
+- F41: la paleta primitiva está en `web/src/tokens.css`; `crates/radar-app/build.rs` la copia a `shell/tokens.css` (ignorado en git) y el shell la enlaza.
+- F59: sin casts con pérdida (`try_from`, `f64::from`; los dos `f64 → i64` que quedan comprueban que el valor sea finito y llevan `#[expect]` con el motivo) y `write!` en vez de `push_str(&format!(..))`. Sin `[workspace.lints]`: el resto de `pedantic` es documentación y estilo.
+- eng-audit P2 `Config`: `CAREER_PAGES` se valida al cargar (URL `http`/`https` con host), como `ATS_PAGES`.
+- eng-audit P2 MCP: `ejecutar_busqueda` rechaza fuentes fuera de `sources::FUENTES` antes de correr; un test compara la lista con el `match` de `fetch`.
+- Archivos sobre 400 líneas (refactor, sin cambio de comportamiento):
+  - `+page.svelte` 792 → 147 líneas de código: el estado y las acciones pasan a `tablero.svelte.ts`, `listado`, `meta`, `deshacer`, `aviso` y `focoTarjetas`; la vista, a `ErrorBanner`, `ListaVacia` y `ListaOfertas`.
+  - `DetailDrawer.svelte` 469 → 337: `Bitacora` y `DetalleFooter`.
+  - `mcp.rs` 454 → 269: `mcp/dto.rs`. `tools/list` responde igual byte a byte.
+  - Verificación: firma de DOM y estilos calculados igual antes y después en las cuatro pestañas y en el drawer con la bitácora abierta, y mismo resultado al cambiar de estado, deshacer, mover el foco con `j`, cargar más y rescatar (POST interceptados). `eng-metrics diff --mode refactor` en PASS.
+- Fuera de las auditorías: en tema claro la barra superior ya no queda en esmalte oscuro; usa `--barra` (porcelana en claro, esmalte en oscuro) en la SPA y en el shell. `DESIGN.md` al día.
+
 ### Pendiente
 
-- Probar la app de escritorio y el APK con la CSP nueva (Fase 2).
+- Probar la app de escritorio y el APK con la CSP nueva (Fase 2) y con la barra clara (Fase 6). La IPC de Tauri y la WebView no se prueban automáticamente.
