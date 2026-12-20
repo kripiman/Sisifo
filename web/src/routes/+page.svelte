@@ -18,7 +18,6 @@
 		updateListingStatus,
 		type FilterState,
 		type Listing,
-		type ListingQuery,
 		type ListingStatus,
 		type Pendientes,
 		type SortOption,
@@ -39,9 +38,17 @@
 	import AgentPanel from '#lib/AgentPanel.svelte';
 	import VentanaControles from '#lib/VentanaControles.svelte';
 	import SubirArriba from '#lib/SubirArriba.svelte';
+	import {
+		buildQuery,
+		EN_VIAJE_ESTADOS,
+		ESTACIONES_VIAJE,
+		paramsDeUrl,
+		readFiltersFromUrl,
+		TABS,
+		type EstacionViaje,
+		type TabId
+	} from '#lib/urlState.ts';
 
-	type TabId = 'nuevas' | 'en-viaje' | 'cerradas' | 'todas' | 'filtradas';
-	type EstacionViaje = '' | 'vista' | 'postulada' | 'entrevista' | 'oferta';
 	type ColorScheme = 'light' | 'dark';
 
 	interface PendingUndo {
@@ -56,98 +63,6 @@
 	}
 
 	const PAGE = 50;
-
-	const TABS: readonly { id: TabId; label: string; code: string; branch?: boolean }[] = [
-		{ id: 'nuevas', label: 'Nuevas', code: 'N' },
-		{ id: 'en-viaje', label: 'En viaje', code: 'P' },
-		{ id: 'cerradas', label: 'Cerradas', code: 'C' },
-		{ id: 'todas', label: 'Todas', code: 'T' },
-		{ id: 'filtradas', label: 'Filtradas', code: 'D', branch: true }
-	];
-
-	const ESTACIONES_VIAJE: readonly { id: EstacionViaje; label: string }[] = [
-		{ id: '', label: 'Todas' },
-		{ id: 'vista', label: 'Vista' },
-		{ id: 'postulada', label: 'Postulada' },
-		{ id: 'entrevista', label: 'Entrevista' },
-		{ id: 'oferta', label: 'Oferta' }
-	];
-
-	const EN_VIAJE_ESTADOS: readonly ListingStatus[] = [
-		'vista',
-		'postulada',
-		'entrevista',
-		'oferta',
-		'aceptada'
-	];
-
-	function parseEstacion(raw: string | null): EstacionViaje {
-		if (raw === 'vista' || raw === 'postulada' || raw === 'entrevista' || raw === 'oferta') {
-			return raw;
-		}
-		return '';
-	}
-
-	function parseTabAndEstacion(
-		rawTab: string | null,
-		rawEstacion: string | null
-	): { tab: TabId; estacion: EstacionViaje; rewrite: boolean } {
-		switch (rawTab) {
-			case 'vistas':
-				return { tab: 'en-viaje', estacion: 'vista', rewrite: true };
-			case 'postuladas':
-				return { tab: 'en-viaje', estacion: 'postulada', rewrite: true };
-			case 'entrevistas':
-				return { tab: 'en-viaje', estacion: 'entrevista', rewrite: true };
-			case 'ofertas':
-				return { tab: 'en-viaje', estacion: 'oferta', rewrite: true };
-			case 'descartadas':
-				return { tab: 'filtradas', estacion: '', rewrite: true };
-			case 'en-viaje': {
-				const estacion = parseEstacion(rawEstacion);
-				return { tab: 'en-viaje', estacion, rewrite: Boolean(rawEstacion && !estacion) };
-			}
-			case 'nuevas':
-			case 'cerradas':
-			case 'todas':
-			case 'filtradas':
-				return { tab: rawTab, estacion: '', rewrite: Boolean(rawEstacion) };
-			default:
-				return { tab: 'nuevas', estacion: '', rewrite: Boolean(rawTab || rawEstacion) };
-		}
-	}
-
-	function parseSort(raw: string | null): SortOption {
-		if (raw === 'sueldo' || raw === 'publicacion' || raw === 'prioridad') return raw;
-		return 'recientes';
-	}
-
-	function parseMinSalary(raw: string | null): string {
-		return raw && /^\d+$/.test(raw) ? raw : '';
-	}
-
-	function readFiltersFromUrl(sp: URLSearchParams): {
-		tab: TabId;
-		estacion: EstacionViaje;
-		rewrite: boolean;
-		filters: FilterState;
-	} {
-		const { tab, estacion, rewrite } = parseTabAndEstacion(sp.get('tab'), sp.get('estacion'));
-		return {
-			tab,
-			estacion,
-			rewrite,
-			filters: {
-				text: sp.get('text') ?? '',
-				source: sp.get('source') ?? '',
-				location: sp.get('location') ?? '',
-				modality: sp.get('modality') ?? '',
-				with_salary: sp.get('with_salary') === 'true',
-				min_salary_clp: parseMinSalary(sp.get('min_salary_clp')),
-				sort: parseSort(sp.get('sort'))
-			}
-		};
-	}
 
 	const initialUrl =
 		typeof window !== 'undefined'
@@ -207,50 +122,8 @@
 	let listController: AbortController | null = null;
 	let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-	function buildQuery(tab: TabId, estacion: EstacionViaje, f: FilterState): ListingQuery {
-		const q: ListingQuery = {
-			text: f.text,
-			source: f.source,
-			location: f.location,
-			modality: f.modality,
-			with_salary: f.with_salary || undefined,
-			min_salary_clp: f.min_salary_clp ? Number(f.min_salary_clp) : undefined,
-			sort: f.sort
-		};
-		if (tab === 'nuevas') {
-			q.status = 'nueva';
-			q.filtered = false;
-		} else if (tab === 'en-viaje') {
-			if (estacion === 'vista' || estacion === 'postulada' || estacion === 'entrevista') {
-				q.status = estacion;
-			} else if (estacion === 'oferta') {
-				q.estados = ['oferta', 'aceptada'];
-			} else {
-				q.estados = [...EN_VIAJE_ESTADOS];
-			}
-		} else if (tab === 'cerradas') {
-			q.estados = ['rechazada', 'cerrada', 'descartada'];
-		} else if (tab === 'todas') {
-			q.filtered = false;
-		} else if (tab === 'filtradas') {
-			q.filtered = true;
-		}
-		return q;
-	}
-
 	function syncUrl(tab: TabId, estacion: EstacionViaje, f: FilterState): void {
-		const params = new URLSearchParams();
-		if (tab !== 'nuevas') params.set('tab', tab);
-		if (tab === 'en-viaje' && estacion) params.set('estacion', estacion);
-		if (f.text.trim()) params.set('text', f.text.trim());
-		if (f.source) params.set('source', f.source);
-		if (f.location.trim()) params.set('location', f.location.trim());
-		if (f.modality) params.set('modality', f.modality);
-		if (f.with_salary) params.set('with_salary', 'true');
-		if (f.min_salary_clp) params.set('min_salary_clp', f.min_salary_clp);
-		if (f.sort !== 'recientes') params.set('sort', f.sort);
-
-		const qs = params.toString();
+		const qs = paramsDeUrl(tab, estacion, f).toString();
 		const target = qs ? `${page.url.pathname}?${qs}` : page.url.pathname;
 		const current = `${page.url.pathname}${page.url.search}`;
 		if (target !== current) {

@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import type { FilterState } from './api.ts';
+import {
+	buildQuery,
+	paramsDeUrl,
+	parseMinSalary,
+	parseSort,
+	parseTabAndEstacion,
+	readFiltersFromUrl
+} from './urlState.ts';
+
+const vacios: FilterState = {
+	text: '',
+	source: '',
+	location: '',
+	modality: '',
+	with_salary: false,
+	min_salary_clp: '',
+	sort: 'recientes'
+};
+
+describe('readFiltersFromUrl y paramsDeUrl', () => {
+	it('ida y vuelta conserva pestaña, estación y filtros', () => {
+		const qs =
+			'tab=en-viaje&estacion=postulada&text=soporte&source=bne&location=calama&modality=remoto&with_salary=true&min_salary_clp=900000&sort=sueldo';
+		const leido = readFiltersFromUrl(new URLSearchParams(qs));
+		expect(leido.rewrite).toBe(false);
+		expect(paramsDeUrl(leido.tab, leido.estacion, leido.filters).toString()).toBe(qs);
+	});
+
+	it('los valores por defecto no van en la URL', () => {
+		expect(paramsDeUrl('nuevas', '', vacios).toString()).toBe('');
+		expect(paramsDeUrl('cerradas', 'vista', { ...vacios, text: '  ' }).toString()).toBe(
+			'tab=cerradas'
+		);
+	});
+
+	it('valores inválidos caen al defecto', () => {
+		const leido = readFiltersFromUrl(new URLSearchParams('sort=raro&min_salary_clp=-5'));
+		expect(leido.tab).toBe('nuevas');
+		expect(leido.filters.sort).toBe('recientes');
+		expect(leido.filters.min_salary_clp).toBe('');
+	});
+});
+
+describe('parseTabAndEstacion', () => {
+	it('migra las pestañas antiguas y pide reescribir', () => {
+		expect(parseTabAndEstacion('postuladas', null)).toEqual({
+			tab: 'en-viaje',
+			estacion: 'postulada',
+			rewrite: true
+		});
+		expect(parseTabAndEstacion('ofertas', null).estacion).toBe('oferta');
+		expect(parseTabAndEstacion('descartadas', null)).toEqual({
+			tab: 'filtradas',
+			estacion: '',
+			rewrite: true
+		});
+	});
+
+	it('estación inválida o fuera de en-viaje se descarta', () => {
+		expect(parseTabAndEstacion('en-viaje', 'nope')).toEqual({
+			tab: 'en-viaje',
+			estacion: '',
+			rewrite: true
+		});
+		expect(parseTabAndEstacion('todas', 'vista')).toEqual({
+			tab: 'todas',
+			estacion: '',
+			rewrite: true
+		});
+		expect(parseTabAndEstacion(null, null)).toEqual({ tab: 'nuevas', estacion: '', rewrite: false });
+		expect(parseTabAndEstacion('otra', null).rewrite).toBe(true);
+	});
+
+	it('parseSort y parseMinSalary', () => {
+		expect(parseSort('prioridad')).toBe('prioridad');
+		expect(parseSort(null)).toBe('recientes');
+		expect(parseMinSalary('800000')).toBe('800000');
+		expect(parseMinSalary('8e5')).toBe('');
+	});
+});
+
+describe('buildQuery', () => {
+	it('cada pestaña arma su filtro de estado', () => {
+		expect(buildQuery('nuevas', '', vacios)).toMatchObject({ status: 'nueva', filtered: false });
+		expect(buildQuery('en-viaje', '', vacios).estados).toEqual([
+			'vista',
+			'postulada',
+			'entrevista',
+			'oferta',
+			'aceptada'
+		]);
+		expect(buildQuery('en-viaje', 'entrevista', vacios).status).toBe('entrevista');
+		expect(buildQuery('en-viaje', 'oferta', vacios).estados).toEqual(['oferta', 'aceptada']);
+		expect(buildQuery('cerradas', '', vacios).estados).toEqual(['rechazada', 'cerrada', 'descartada']);
+		expect(buildQuery('todas', '', vacios)).toMatchObject({ filtered: false });
+		expect(buildQuery('filtradas', '', vacios)).toMatchObject({ filtered: true });
+	});
+
+	it('convierte el sueldo mínimo y omite with_salary falso', () => {
+		const q = buildQuery('todas', '', { ...vacios, min_salary_clp: '700000' });
+		expect(q.min_salary_clp).toBe(700000);
+		expect(q.with_salary).toBeUndefined();
+	});
+});
