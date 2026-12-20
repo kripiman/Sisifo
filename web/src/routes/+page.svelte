@@ -48,8 +48,8 @@
 		type EstacionViaje,
 		type TabId
 	} from '#lib/urlState.ts';
-
-	type ColorScheme = 'light' | 'dark';
+	import { handleStorage, toggleTheme } from '#lib/theme.ts';
+	import { accionTecla, isEditableTarget } from '#lib/shortcuts.ts';
 
 	interface PendingUndo {
 		id: number;
@@ -250,49 +250,6 @@
 			.catch((err: unknown) => {
 				errorMessage = err instanceof Error ? err.message : 'Error al cargar estadísticas';
 			});
-	}
-
-	function getSystemScheme(): ColorScheme {
-		return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-	}
-
-	function getColorSchemeMeta(): HTMLMetaElement | null {
-		return document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
-	}
-
-	function readStoredScheme(): ColorScheme | null {
-		try {
-			const value = localStorage.getItem('color-scheme');
-			return value === 'light' || value === 'dark' ? value : null;
-		} catch {
-			return null;
-		}
-	}
-
-	function applyColorScheme(scheme: ColorScheme | null): void {
-		const meta = getColorSchemeMeta();
-		if (meta) meta.content = scheme ?? 'light dark';
-	}
-
-	function toggleTheme(): void {
-		const system = getSystemScheme();
-		const metaContent = getColorSchemeMeta()?.content;
-		const rendered: ColorScheme =
-			metaContent === 'light' || metaContent === 'dark'
-				? metaContent
-				: (readStoredScheme() ?? system);
-		const target: ColorScheme = rendered === 'dark' ? 'light' : 'dark';
-		const stored: ColorScheme | null = target === system ? null : target;
-		try {
-			if (stored === null) localStorage.removeItem('color-scheme');
-			else localStorage.setItem('color-scheme', stored);
-		} catch {}
-		applyColorScheme(stored);
-	}
-
-	function handleStorage(event: StorageEvent): void {
-		if (event.key !== null && event.key !== 'color-scheme') return;
-		applyColorScheme(readStoredScheme());
 	}
 
 	onMount(() => {
@@ -659,74 +616,36 @@
 		}, 4000);
 	}
 
-	function isEditableTarget(target: EventTarget | null): boolean {
-		if (!(target instanceof HTMLElement)) return false;
-		const tag = target.tagName;
-		return (
-			tag === 'INPUT' ||
-			tag === 'TEXTAREA' ||
-			tag === 'SELECT' ||
-			target.isContentEditable
-		);
-	}
-
 	function handleWindowKeydown(event: KeyboardEvent): void {
-		if (event.metaKey || event.ctrlKey || event.altKey) return;
-		if (openListingId !== null) return;
-		if (isEditableTarget(event.target)) return;
-
-		if (event.key === 'u' && pendingUndo) {
-			event.preventDefault();
-			void handleUndo();
-			return;
-		}
-
-		if (event.key === '/') {
-			event.preventDefault();
-			focusSearchTick += 1;
-			return;
-		}
-
-		if (listings.length === 0) return;
-
-		if (event.key === 'j') {
-			event.preventDefault();
-			const next = focusedIndex < 0 ? 0 : Math.min(focusedIndex + 1, listings.length - 1);
-			void focusCardAt(next);
-			return;
-		}
-
-		if (event.key === 'k') {
-			event.preventDefault();
-			const next = focusedIndex <= 0 ? 0 : focusedIndex - 1;
-			void focusCardAt(next);
-			return;
-		}
-
-		if (focusedIndex < 0 || focusedIndex >= listings.length) return;
-		const current = listings[focusedIndex];
-
-		if (current.filtered && (event.key === 'p' || event.key === 'd' || event.key === 'v')) {
-			event.preventDefault();
-			avisar('Está apartada por filtro: incorpórala a Nuevas primero');
-			return;
-		}
-
-		if ((event.key === 'p' || event.key === 'v') && avanzados.includes(current.status)) {
-			event.preventDefault();
-			avisar(`Ya está en ${STATUS_LABELS[current.status]}: cámbiala desde la línea de estaciones`);
-			return;
-		}
-
-		if (event.key === 'p') {
-			event.preventDefault();
-			void handleStatusChange(current, 'postulada');
-		} else if (event.key === 'd') {
-			event.preventDefault();
-			void handleStatusChange(current, 'descartada');
-		} else if (event.key === 'v') {
-			event.preventDefault();
-			void handleStatusChange(current, 'vista');
+		const accion = accionTecla({
+			key: event.key,
+			modificador: event.metaKey || event.ctrlKey || event.altKey,
+			drawerAbierto: openListingId !== null,
+			editable: isEditableTarget(event.target),
+			hayDeshacer: pendingUndo !== null,
+			total: listings.length,
+			enfocado: focusedIndex,
+			actual: listings[focusedIndex] ?? null,
+			avanzados
+		});
+		if (accion.tipo === 'nada') return;
+		event.preventDefault();
+		switch (accion.tipo) {
+			case 'deshacer':
+				void handleUndo();
+				break;
+			case 'buscar':
+				focusSearchTick += 1;
+				break;
+			case 'foco':
+				void focusCardAt(accion.indice);
+				break;
+			case 'aviso':
+				avisar(accion.texto);
+				break;
+			case 'estado':
+				void handleStatusChange(listings[focusedIndex], accion.estado);
+				break;
 		}
 	}
 
