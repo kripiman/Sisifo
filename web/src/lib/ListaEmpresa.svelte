@@ -211,7 +211,7 @@
 
 	button {
 		padding: 0.4rem 0.9rem;
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		background: transparent;
 		border: 1px solid var(--border);
 		color: var(--text-muted);

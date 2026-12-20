@@ -55,7 +55,7 @@
 		padding: 0.3rem 0.85rem;
 		background: transparent;
 		border: 1px solid var(--risk-border);
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		color: var(--risk-fg);
 		font-size: var(--text-xs);
 		font-weight: 600;

@@ -439,7 +439,7 @@
 		font-size: var(--text-xs);
 		font-weight: 500;
 		line-height: 1.35;
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		background: var(--surface-subtle);
 		border: 1px solid var(--border);
 		color: var(--text);
@@ -504,7 +504,7 @@
 		padding: 0.12rem 0.6rem;
 		font-size: var(--text-xs);
 		font-weight: 600;
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		background: var(--postulada-bg);
 		border: 1px solid var(--postulada-border);
 		color: var(--postulada-fg);

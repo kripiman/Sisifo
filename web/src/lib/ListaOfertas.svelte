@@ -100,7 +100,7 @@
 		padding: 0.5rem 1.35rem;
 		background: var(--surface);
 		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		font-size: var(--text-sm);
 		font-weight: 600;
 		color: var(--text);

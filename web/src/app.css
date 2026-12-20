@@ -80,15 +80,20 @@
 	--font-sans: 'Overpass Variable', 'Overpass', system-ui, sans-serif;
 	--font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', monospace;
 
-	--text-xs: 0.8125rem;
-	--text-sm: 0.875rem;
-	--text-md: 1rem;
-	--text-lg: 1.3125rem;
-	--text-xl: 1.6875rem;
+	/* Escala 12/13/15/18/24 px. */
+	--text-xs: 0.75rem;
+	--text-sm: 0.8125rem;
+	--text-md: 0.9375rem;
+	--text-lg: 1.125rem;
+	--text-xl: 1.5rem;
 
-	--radius: 10px;
-	--radius-sm: 6px;
+	/* 2 etiquetas de datos, 4 controles, 8 paneles; la píldora solo en contadores. */
+	--radius-xs: 2px;
+	--radius-sm: 4px;
+	--radius: 8px;
 	--radius-pill: 999px;
+
+	--control-h: 2rem;
 
 	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 	--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
@@ -286,6 +291,83 @@ a {
 :focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+	:root {
+		--control-h: 2.75rem;
+	}
+}
+
+/* Botones: principal (relleno), secundario (borde), texto y peligro. */
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.375rem;
+	min-block-size: var(--control-h);
+	padding: 0 0.75rem;
+	border: 1px solid transparent;
+	border-radius: var(--radius-sm);
+	background: none;
+	color: var(--text);
+	font-size: var(--text-sm);
+	font-weight: 500;
+	line-height: 1;
+	white-space: nowrap;
+	cursor: pointer;
+	text-decoration: none;
+	transition:
+		background-color var(--dur-1) ease,
+		border-color var(--dur-1) ease,
+		color var(--dur-1) ease;
+}
+
+.btn:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.btn-primary {
+	background: var(--action-bg);
+	color: var(--action-fg);
+}
+
+.btn-primary:hover:not(:disabled) {
+	background: color-mix(in oklch, var(--action-bg) 86%, var(--bg));
+}
+
+.btn-secondary {
+	background: var(--surface);
+	border-color: var(--border-strong);
+}
+
+.btn-secondary:hover:not(:disabled) {
+	background: var(--surface-subtle);
+}
+
+.btn-ghost {
+	color: var(--text-muted);
+}
+
+.btn-ghost:hover:not(:disabled) {
+	background: var(--surface-subtle);
+	color: var(--text);
+}
+
+.btn-danger {
+	color: var(--risk-fg);
+	border-color: var(--risk-border);
+	background: var(--surface);
+}
+
+.btn-danger:hover:not(:disabled) {
+	background: var(--risk-bg);
+}
+
+.btn-icon {
+	inline-size: var(--control-h);
+	padding: 0;
 }
 
 /* Cifras de datos: misma familia, alineación tabular. */

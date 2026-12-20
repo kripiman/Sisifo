@@ -369,7 +369,7 @@
 		inline-size: 2.25rem;
 		block-size: 2.25rem;
 		padding: 0;
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		background: transparent;
 		border: 1px solid var(--border);
 		color: var(--text);
@@ -391,7 +391,7 @@
 		justify-content: center;
 		gap: 0.4rem;
 		padding: 0.45rem 0.95rem;
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		background: var(--action-bg);
 		border: 1px solid transparent;
 		color: var(--action-fg);
@@ -493,7 +493,7 @@
 		gap: 0.4rem;
 		min-block-size: 2.75rem;
 		padding: 0.45rem 1rem;
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		background: transparent;
 		border: 1px solid var(--border-strong);
 		color: var(--text);

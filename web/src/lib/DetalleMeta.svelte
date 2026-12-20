@@ -290,7 +290,7 @@
 		font-size: var(--text-xs);
 		font-weight: 500;
 		line-height: 1.3;
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		background: var(--surface-subtle);
 		border: 1px solid var(--border);
 		color: var(--text);

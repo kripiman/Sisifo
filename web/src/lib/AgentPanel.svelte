@@ -347,7 +347,7 @@
 		padding: 0.4rem 0.95rem;
 		background: transparent;
 		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		color: var(--text-muted);
 		font-size: var(--text-xs);
 		font-weight: 600;
@@ -472,7 +472,7 @@
 		padding: 0.3rem 0.8rem;
 		background: transparent;
 		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		color: var(--text-muted);
 		font-size: var(--text-xs);
 		font-weight: 600;
@@ -501,7 +501,7 @@
 		margin: 0;
 		padding: 2px;
 		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		background: var(--surface-subtle);
 		gap: 2px;
 	}
@@ -513,7 +513,7 @@
 		justify-content: center;
 		padding: 0.35rem 0.8rem;
 		border: 1px solid transparent;
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		font-size: var(--text-xs);
 		font-weight: 600;
 		color: var(--text-muted);
@@ -563,7 +563,7 @@
 		padding: 0.45rem 1rem;
 		background: transparent;
 		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		color: var(--text);
 		font-size: var(--text-sm);
 		font-weight: 700;
@@ -624,7 +624,7 @@
 		flex: none;
 		inline-size: 0.55rem;
 		block-size: 0.55rem;
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 	}
 
 	.dot-running {
@@ -680,7 +680,7 @@
 		padding: 0.32rem 0.8rem;
 		background: transparent;
 		border: 1px solid var(--risk-border);
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		color: var(--risk-fg);
 		font-size: var(--text-xs);
 		font-weight: 600;
@@ -750,7 +750,7 @@
 		padding: 0.16rem 0.6rem;
 		background: var(--nueva-bg);
 		border: 1px solid var(--nueva-border);
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		color: var(--nueva-fg);
 		font-size: var(--text-xs);
 		font-weight: 600;

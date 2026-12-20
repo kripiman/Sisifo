@@ -164,7 +164,7 @@
 		padding: 0.45rem 0.9rem;
 		background: transparent;
 		border: 0;
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		font-size: var(--text-sm);
 		font-weight: 600;
 		color: var(--text-muted);

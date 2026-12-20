@@ -133,7 +133,7 @@
 		flex: none;
 		background: transparent;
 		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		color: var(--text-muted);
 		cursor: pointer;
 		transition:
@@ -216,7 +216,7 @@
 		padding: 0.3rem 0.85rem;
 		background: var(--surface-subtle);
 		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		color: var(--text);
 		font-size: var(--text-xs);
 		font-weight: 700;

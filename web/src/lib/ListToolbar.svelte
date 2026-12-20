@@ -175,7 +175,7 @@
 		align-items: center;
 		padding: 0.25rem 0.7rem;
 		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		color: var(--text-muted);
 		font-size: var(--text-xs);
 		font-weight: 600;

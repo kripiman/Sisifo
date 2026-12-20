@@ -248,7 +248,7 @@
 		min-inline-size: 1.35rem;
 		block-size: 1.35rem;
 		padding-inline: 0.35rem;
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		background: var(--nueva-bg);
 		color: var(--nueva-fg);
 		font-size: var(--text-xs);
@@ -350,7 +350,7 @@
 		padding: 0.3rem 0.65rem;
 		background: var(--surface);
 		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		font-size: var(--text-xs);
 		font-weight: 600;
 		color: var(--text-muted);
@@ -497,7 +497,7 @@
 		padding: 0.4rem 0.9rem;
 		background: transparent;
 		border: 1px solid var(--border);
-		border-radius: var(--radius-pill);
+		border-radius: var(--radius-sm);
 		font-size: var(--text-xs);
 		font-weight: 600;
 		color: var(--text-muted);
