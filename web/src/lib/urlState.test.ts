@@ -5,6 +5,7 @@ import {
 	buildQuery,
 	conteoEstacion,
 	conteoPestana,
+	contarFiltrosActivos,
 	ESTACIONES_VIAJE,
 	estadoEnPestana,
 	TABS,
@@ -156,5 +157,25 @@ describe('conteos', () => {
 
 	it('todas no baja de cero', () => {
 		expect(conteoPestana('todas', { ...stats, total: 5 })).toBe(0);
+	});
+});
+
+describe('contarFiltrosActivos', () => {
+	it('no cuenta el orden ni los textos en blanco', () => {
+		expect(contarFiltrosActivos({ ...vacios, text: '  ', sort: 'sueldo' })).toBe(0);
+	});
+
+	it('cuenta cada filtro con valor', () => {
+		expect(
+			contarFiltrosActivos({
+				text: 'soporte',
+				source: 'bne',
+				location: 'Antofagasta',
+				modality: 'remoto',
+				with_salary: true,
+				min_salary_clp: '800000',
+				sort: 'recientes'
+			})
+		).toBe(6);
 	});
 });

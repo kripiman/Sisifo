@@ -95,6 +95,18 @@ export function readFiltersFromUrl(sp: URLSearchParams): {
 	};
 }
 
+/** Filtros que acotan la lista (el orden no cuenta). */
+export function contarFiltrosActivos(f: FilterState): number {
+	return [
+		f.text.trim(),
+		f.source,
+		f.location.trim(),
+		f.modality,
+		f.with_salary,
+		f.min_salary_clp
+	].filter(Boolean).length;
+}
+
 export function buildQuery(tab: TabId, estacion: EstacionViaje, f: FilterState): ListingQuery {
 	const q: ListingQuery = {
 		text: f.text,
