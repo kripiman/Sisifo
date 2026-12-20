@@ -194,8 +194,7 @@
 		position: sticky;
 		top: 0;
 		z-index: 10;
-		color-scheme: dark;
-		background: color-mix(in oklch, var(--bg) 82%, black);
+		background: var(--barra);
 		color: var(--text);
 		padding-bottom: 4px;
 		overflow-x: clip;

@@ -134,12 +134,12 @@ components:
 
 Cada oferta es un viaje por una línea con seis estaciones: Nueva, Vista, Postulada, Entrevista, Oferta, Aceptada. Decidir es avanzar de estación; descartar, ser rechazado o que la convocatoria cierre saca la oferta de la línea (fin del recorrido). La interfaz se lee como un tablero de servicio: esmalte azul medianoche de fondo, texto porcelana, tintas de línea saturadas que identifican estado, y una sola franja escarlata como firma de la red.
 
-Densidad de herramienta de trabajo: columna de filtros de 248px, cola de tarjetas a la derecha, cifras tabulares en todas partes. La decoración es el propio diagrama (tramos, anillos, puntos de línea); no hay ilustración ni gradientes. El tema claro es azulejo porcelana con las mismas tintas oscurecidas; la barra superior sigue siendo esmalte oscuro en ambos temas.
+Densidad de herramienta de trabajo: columna de filtros de 248px, cola de tarjetas a la derecha, cifras tabulares en todas partes. La decoración es el propio diagrama (tramos, anillos, puntos de línea); no hay ilustración ni gradientes. El tema claro es azulejo porcelana con las mismas tintas oscurecidas; la barra superior sigue al tema: porcelana en claro, esmalte en oscuro.
 
 **Key Characteristics:**
 - Estado = tinta de línea. Cobalto nueva, porcelana vista, verde postulada, ámbar entrevista, violeta oferta, turquesa aceptada, gris acero descartada, rosa polvo rechazada, beige gris cerrada.
 - Línea de estaciones como control de estado, no como decoración.
-- Barra superior de esmalte fija con franja escarlata de 4px debajo.
+- Barra superior fija con franja escarlata de 4px debajo; esmalte en oscuro, porcelana en claro.
 - Una sola familia, Overpass, con cifras tabulares.
 - Planos sin sombra; profundidad por tono de esmalte y borde de 1px.
 - Botones y pestañas en píldora; superficies con esquina de 10px.
@@ -165,7 +165,7 @@ Esmalte nocturno con nueve tintas de línea (una por estado) y un escarlata de s
 - **Escarlata de señal** (`signal-scarlet`): solo la franja de 4px bajo la barra superior (y su animación de búsqueda en curso) y alertas de riesgo (licencia excluyente, errores) vía la familia `--risk-*`.
 
 ### Neutral
-- **Esmalte medianoche** (`enamel-midnight`): fondo oscuro. La barra superior lo mezcla 18% con negro.
+- **Esmalte medianoche** (`enamel-midnight`): fondo oscuro. En oscuro la barra superior lo mezcla 18% con negro (`--barra`); en claro usa la superficie porcelana.
 - **Esmalte elevado** (`enamel-raised`): tarjetas, inputs, pestaña activa, drawer.
 - **Esmalte sutil** (`enamel-subtle`): chips, caja de filtros en móvil, logs.
 - **Bordes de esmalte** (`enamel-border`, `enamel-border-strong`): borde de reposo y de hover. `border-strong` es también la vía apagada (`--line-off`).
@@ -276,7 +276,7 @@ Cambio de vista troncal con SSGOI (`@ssgoi/svelte`, `web/src/lib/ssgoi.ts`): la 
 - **Do** asignar color de estado solo vía `--line-*` y los tríos por estado (`--nueva-bg`, `--nueva-border`, `--nueva-fg`, y así con `vista`, `postulada`, `entrevista`, `oferta`, `cerrada` y `descartada`).
 - **Do** mostrar el estado de una oferta con la línea de estaciones, no con chips ni selects.
 - **Do** usar cifras tabulares para sueldos, contadores y fechas.
-- **Do** mantener la barra superior en esmalte oscuro (`color-scheme: dark`) también en tema claro, con la franja escarlata de 4px.
+- **Do** dejar que la barra superior siga al tema (`--barra`) y conservar la franja escarlata de 4px en ambos. Un bloque oscuro sobre la lista porcelana corta la pantalla en dos.
 - **Do** dar 2.75rem de alto mínimo a todo control con `pointer: coarse`.
 - **Do** expresar hover con cambio de borde y color, no con sombra.
 

@@ -394,7 +394,6 @@
 	}
 
 	.agent-popover {
-		color-scheme: dark;
 		flex-direction: column;
 		gap: 0.75rem;
 		padding: 0.9rem 1rem;

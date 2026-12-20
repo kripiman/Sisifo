@@ -55,6 +55,8 @@
 				--scrollbar-track-dark: var(--bg-dark);
 				--scrollbar-thumb-light: oklch(74% 0.035 262);
 				--scrollbar-thumb-dark: oklch(42% 0.06 264);
+				--barra-light: var(--surface-light);
+				--barra-dark: color-mix(in oklch, var(--bg-dark) 82%, black);
 
 				--bg: var(--bg-light);
 				--surface: var(--surface-light);
@@ -71,6 +73,7 @@
 				--risk-fg: var(--risk-fg-light);
 				--scrollbar-track: var(--scrollbar-track-light);
 				--scrollbar-thumb: var(--scrollbar-thumb-light);
+				--barra: var(--barra-light);
 
 				--line-off: var(--border-strong);
 				--accent: var(--line-nueva);
@@ -117,6 +120,7 @@
 					--risk-fg: var(--risk-fg-dark);
 					--scrollbar-track: var(--scrollbar-track-dark);
 					--scrollbar-thumb: var(--scrollbar-thumb-dark);
+					--barra: var(--barra-dark);
 				}
 			}
 
@@ -136,6 +140,7 @@
 				--risk-fg: var(--risk-fg-light);
 				--scrollbar-track: var(--scrollbar-track-light);
 				--scrollbar-thumb: var(--scrollbar-thumb-light);
+				--barra: var(--barra-light);
 			}
 
 			:root[data-theme='dark'] {
@@ -154,6 +159,7 @@
 				--risk-fg: var(--risk-fg-dark);
 				--scrollbar-track: var(--scrollbar-track-dark);
 				--scrollbar-thumb: var(--scrollbar-thumb-dark);
+				--barra: var(--barra-dark);
 			}
 
 			@supports (color: light-dark(white, black)) {
@@ -175,6 +181,7 @@
 					--risk-fg: light-dark(var(--risk-fg-light), var(--risk-fg-dark));
 					--scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
 					--scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+					--barra: light-dark(var(--barra-light), var(--barra-dark));
 				}
 			}
 
@@ -211,13 +218,7 @@
 				position: sticky;
 				inset-block-start: 0;
 				z-index: 10;
-				color-scheme: dark;
-				/* Explicit dark tokens keep enamel chrome consistent even without light-dark(). */
-				--bg: var(--bg-dark);
-				--text: var(--text-dark);
-				--scarlet: var(--scarlet-dark);
-				background: var(--bg-dark);
-				background: color-mix(in oklch, var(--bg) 82%, black);
+				background: var(--barra);
 				color: var(--text);
 				padding-block-start: env(safe-area-inset-top, 0px);
 				padding-block-end: 4px;
