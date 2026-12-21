@@ -23,7 +23,8 @@ pub enum Reasignacion {
 }
 
 const SELECT_REASIGNAR: &str = "SELECT id, source, source_job_id, url, status, notes, applied_at, \
-     first_seen, last_seen, cv_version, carta, contacto, entrevista_at, rescatada FROM listings";
+     first_seen, last_seen, cv_version, carta, contacto, entrevista_at, rescatada, \
+     filtered, filter_reason, motivo_descarte FROM listings";
 
 struct FilaReasignar {
     id: i64,
@@ -40,6 +41,45 @@ struct FilaReasignar {
     contacto: Option<String>,
     entrevista_at: Option<String>,
     rescatada: bool,
+    filtered: bool,
+    filter_reason: Option<String>,
+    motivo_descarte: Option<MotivoDescarte>,
+}
+
+impl FilaReasignar {
+    fn no_aplica(&self) -> bool {
+        self.status == Status::Descartada && self.filter_reason.as_deref() == Some(NO_APLICA)
+    }
+}
+
+/// Veredicto del filtro que queda al fusionar dos copias.
+struct Veredicto {
+    status: Status,
+    filtered: bool,
+    filter_reason: Option<String>,
+    motivo_descarte: Option<MotivoDescarte>,
+    rescatada: bool,
+}
+
+/// El filtro y el motivo salen de la copia que aporta el estado (la de mayor rango; en el empate,
+/// la mas antigua). Entre dos descartadas gana «No aplica»; si no, una rescatada sigue visible.
+fn fusionar_veredicto(vieja: &FilaReasignar, nueva: &FilaReasignar) -> Veredicto {
+    let gana = if nueva.status.rango() > vieja.status.rango()
+        || (nueva.no_aplica() && vieja.status == Status::Descartada)
+    {
+        nueva
+    } else {
+        vieja
+    };
+    let rescatada = vieja.rescatada || nueva.rescatada;
+    let visible = rescatada && !gana.no_aplica();
+    Veredicto {
+        status: gana.status,
+        filtered: gana.filtered && !visible,
+        filter_reason: gana.filter_reason.clone().filter(|_| !visible),
+        motivo_descarte: gana.motivo_descarte,
+        rescatada,
+    }
 }
 
 /// Conserva la primera fila de cada grupo; la lista ya viene ordenada por urgencia.
@@ -118,6 +158,9 @@ impl Db {
                 contacto: r.get(11)?,
                 entrevista_at: r.get(12)?,
                 rescatada: r.get::<_, i64>(13)? != 0,
+                filtered: r.get::<_, i64>(14)? != 0,
+                filter_reason: r.get(15)?,
+                motivo_descarte: r.get(16)?,
             })
         };
 
@@ -165,11 +208,8 @@ impl Db {
                 (otra, actual)
             };
 
-        let status = if nueva.status.rango() > vieja.status.rango() {
-            nueva.status
-        } else {
-            vieja.status
-        };
+        let veredicto = fusionar_veredicto(&vieja, &nueva);
+        let status = veredicto.status;
         let url = if vieja.source_job_id == nuevo_id {
             vieja.url.as_str()
         } else {
@@ -194,7 +234,6 @@ impl Db {
         let carta = vieja.carta || nueva.carta;
         let contacto = vieja.contacto.or(nueva.contacto);
         let entrevista_at = vieja.entrevista_at.or(nueva.entrevista_at);
-        let rescatada = vieja.rescatada || nueva.rescatada;
 
         tx.execute(
             "UPDATE status_history SET listing_id = ?1 WHERE listing_id = ?2",
@@ -220,8 +259,9 @@ impl Db {
                  contacto = ?10,
                  entrevista_at = ?11,
                  rescatada = ?12,
-                 filtered = CASE WHEN ?12 = 1 THEN 0 ELSE filtered END,
-                 filter_reason = CASE WHEN ?12 = 1 THEN NULL ELSE filter_reason END
+                 filtered = ?13,
+                 filter_reason = ?14,
+                 motivo_descarte = ?15
              WHERE id = ?7",
             params![
                 nuevo_id,
@@ -235,7 +275,10 @@ impl Db {
                 i64::from(carta),
                 contacto,
                 entrevista_at,
-                i64::from(rescatada),
+                i64::from(veredicto.rescatada),
+                i64::from(veredicto.filtered),
+                veredicto.filter_reason,
+                veredicto.motivo_descarte,
             ],
         )?;
         tx.commit()?;

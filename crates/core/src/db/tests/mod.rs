@@ -13,6 +13,7 @@ mod empresas;
 mod escritura;
 mod esquema;
 mod estados;
+mod fusion;
 mod pendientes;
 mod respaldo;
 mod stats;
