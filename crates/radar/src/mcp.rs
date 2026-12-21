@@ -92,7 +92,7 @@ impl RadarMcp {
     }
 
     #[tool(
-        description = "Ejecuta una busqueda en vivo en las fuentes configuradas y guarda nuevas ofertas. Falla si ya hay otra busqueda corriendo. Las ofertas fuera de las ubicaciones (las de locations, o las de todos los perfiles) quedan filtradas"
+        description = "Ejecuta una busqueda en vivo en las fuentes configuradas y guarda nuevas ofertas. Falla si ya hay otra busqueda corriendo. Las ofertas fuera de las ubicaciones de los perfiles quedan filtradas, salvo las que la fuente informa como remotas si algun perfil incluye remoto"
     )]
     async fn ejecutar_busqueda(&self, Parameters(params): Parameters<RunSearchParams>) -> Salida {
         if let Some(mala) = params
@@ -106,6 +106,11 @@ impl RadarMcp {
                 sources::FUENTES.join(", ")
             ));
         }
+        for fuente in params.sources.iter().flatten() {
+            if let Some(variable) = sources::sin_configurar(fuente, &self.cfg) {
+                return Err(format!("{fuente} sin configurar: falta {variable} en .env"));
+            }
+        }
         let bloqueo = bloqueo::tomar(&self.cfg.db_path).map_err(texto)?;
         let mut query = self
             .cfg
@@ -115,13 +120,6 @@ impl RadarMcp {
         if let Some(queries) = params.queries {
             query.queries = queries;
         }
-        let ubicaciones = match params.locations {
-            Some(locations) => {
-                query.locations = locations.clone();
-                locations
-            }
-            None => self.cfg.ubicaciones_filtro(),
-        };
 
         let mut run_cfg = self.cfg.clone();
         if let Some(sources) = params.sources {
@@ -132,7 +130,7 @@ impl RadarMcp {
         let handle = tokio::runtime::Handle::current();
         let summary = Db::en_hilo(run_cfg.db_path.clone(), move |db| {
             let _bloqueo = bloqueo;
-            handle.block_on(pipeline::run(&run_cfg, db, "manual", &query, &ubicaciones))
+            handle.block_on(pipeline::run(&run_cfg, db, "manual", &query))
         })
         .await
         .map_err(texto)?;
@@ -235,7 +233,7 @@ impl RadarMcp {
     async fn resumen(&self) -> Salida {
         let cfg = self.cfg.clone();
         let leido = Db::en_hilo(cfg.db_path.clone(), move |db| {
-            let stats = db.stats(&cfg.sources, cfg.fuente_alerta_corridas)?;
+            let stats = db.stats(&sources::activas(&cfg), cfg.fuente_alerta_corridas)?;
             let p = db.pendientes(cfg.seguimiento_dias, cfg.cierre_aviso_dias)?;
             Ok((stats, p))
         })

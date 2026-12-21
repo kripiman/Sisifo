@@ -19,7 +19,7 @@ use radar_core::filter;
 use radar_core::model::{Listing, MotivoDescarte, Status};
 use radar_core::pipeline;
 use radar_core::postulacion;
-use radar_core::sources::SearchQuery;
+use radar_core::sources::{self, SearchQuery};
 use rust_embed::Embed;
 use serde::{Deserialize, Serialize};
 use tokio::sync::oneshot;

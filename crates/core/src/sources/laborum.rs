@@ -8,7 +8,7 @@ use crate::config::Config;
 use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
-    Cosecha, DEFAULT_QUERY, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, SearchQuery, str_field,
+    Consultas, Cosecha, DEFAULT_QUERY, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, SearchQuery, str_field,
     truncate_chars,
 };
 use crate::urls;
@@ -17,55 +17,64 @@ const APIFY_ENDPOINT: &str = "https://api.apify.com/v2/acts/jobsapi~laborum-jobs
 const REQUEST_TIMEOUT_SECS: u64 = 300;
 
 pub async fn fetch(cfg: &Config, q: &SearchQuery, http: &reqwest::Client) -> Result<Cosecha> {
-    let Some(token) = cfg
+    let token = cfg
         .apify_token
         .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-    else {
-        eprintln!("laborum: APIFY_TOKEN vacío, se omite");
-        return Ok(Cosecha::default());
-    };
+        .ok_or_else(|| anyhow!("laborum: falta APIFY_TOKEN"))?;
 
     let queries = q.consultas(DEFAULT_QUERY);
 
     let mut seen = HashSet::new();
     let mut listings = Vec::new();
+    let mut consultas = Consultas::default();
 
     for query in queries {
-        let resp = http
-            .post(APIFY_ENDPOINT)
-            .bearer_auth(token)
-            .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS))
-            .json(&serde_json::json!({
-                "mode": "search",
-                "query": query,
-                "maxItems": cfg.apify_max_items,
-                "maxPages": 1,
-            }))
-            .send()
-            .await?;
-
-        let status = resp.status();
-        let body = resp.text().await?;
-        if !status.is_success() {
-            bail!(
-                "laborum: apify HTTP {status}: {}",
-                truncate_chars(&body, MAX_ERR_BODY_CHARS)
-            );
-        }
-
-        for listing in parse_dataset(&body)? {
+        let res = buscar(http, token, query, cfg.apify_max_items).await;
+        // Con Apify caido cada intento espera hasta 300 s con la corrida bloqueada: no se insiste.
+        let Some(encontradas) = consultas.anotar("laborum", query, res) else {
+            break;
+        };
+        for listing in encontradas {
             if seen.insert(listing.url.clone()) {
                 listings.push(listing);
             }
         }
     }
 
-    Ok(Cosecha {
+    consultas.cerrar(Cosecha {
         ofertas: listings,
-        conocidas: Vec::new(),
+        ..Cosecha::default()
     })
+}
+
+async fn buscar(
+    http: &reqwest::Client,
+    token: &str,
+    query: &str,
+    max_items: u32,
+) -> Result<Vec<Listing>> {
+    let resp = http
+        .post(APIFY_ENDPOINT)
+        .bearer_auth(token)
+        .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS))
+        .json(&serde_json::json!({
+            "mode": "search",
+            "query": query,
+            "maxItems": max_items,
+            "maxPages": 1,
+        }))
+        .send()
+        .await?;
+
+    let status = resp.status();
+    let body = resp.text().await?;
+    if !status.is_success() {
+        bail!(
+            "laborum: apify HTTP {status}: {}",
+            truncate_chars(&body, MAX_ERR_BODY_CHARS)
+        );
+    }
+    parse_dataset(&body)
 }
 
 pub fn parse_dataset(json: &str) -> Result<Vec<Listing>> {

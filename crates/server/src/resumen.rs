@@ -7,7 +7,7 @@ pub(crate) async fn get_salud() -> Json<serde_json::Value> {
 pub(crate) async fn get_stats(State(state): State<AppState>) -> Result<Json<Stats>, ApiError> {
     let cfg = state.cfg.clone();
     let stats = Db::en_hilo(cfg.db_path.clone(), move |db| {
-        db.stats(&cfg.sources, cfg.fuente_alerta_corridas)
+        db.stats(&sources::activas(&cfg), cfg.fuente_alerta_corridas)
     })
     .await?;
     Ok(Json(stats))

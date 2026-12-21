@@ -246,6 +246,24 @@ async fn ejecutar_busqueda_rechaza_fuentes_desconocidas_sin_correr() {
     );
     let stats = t.db().stats(&[], 3).unwrap();
     assert_eq!(stats.ultima_ejecucion, None, "no deja filas en runs");
+
+    let sin_token = t
+        .mcp
+        .ejecutar_busqueda(params(serde_json::json!({"sources": ["laborum"]})))
+        .await;
+    assert_eq!(
+        sin_token.unwrap_err(),
+        "laborum sin configurar: falta APIFY_TOKEN en .env"
+    );
+}
+
+#[test]
+fn ejecutar_busqueda_rechaza_locations() {
+    let err = serde_json::from_value::<RunSearchParams>(
+        serde_json::json!({"queries": ["soporte"], "locations": ["Santiago"]}),
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("unknown field `locations`"));
 }
 
 #[test]

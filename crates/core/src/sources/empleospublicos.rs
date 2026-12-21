@@ -87,6 +87,7 @@ pub async fn fetch(
     Ok(Cosecha {
         ofertas: listings,
         conocidas,
+        ..Cosecha::default()
     })
 }
 

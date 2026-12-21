@@ -6,7 +6,8 @@ use scraper::{Html, Node, Selector};
 
 use crate::model::Listing;
 use crate::sources::{
-    Cosecha, DEFAULT_QUERY, MAX_DESC_CHARS, SearchQuery, collapse_ws, collect_text, truncate_chars,
+    Consultas, Cosecha, DEFAULT_QUERY, MAX_DESC_CHARS, SearchQuery, collapse_ws, collect_text,
+    truncate_chars,
 };
 use crate::urls;
 
@@ -32,16 +33,13 @@ pub async fn fetch(
     let mut seen = HashSet::new();
     let mut listings = Vec::new();
     let mut conocidas = Vec::new();
+    let mut consultas = Consultas::default();
 
     'queries: for query in queries {
-        let html = http
-            .get(SEARCH_URL)
-            .query(&[("2", query)])
-            .send()
-            .await?
-            .error_for_status()?
-            .text()
-            .await?;
+        let res = buscar(http, query).await;
+        let Some(html) = consultas.anotar("chiletrabajos", query, res) else {
+            continue;
+        };
 
         for aviso in parse_listado(&html) {
             if listings.len() >= MAX_NEW {
@@ -82,10 +80,23 @@ pub async fn fetch(
         }
     }
 
-    Ok(Cosecha {
+    consultas.cerrar(Cosecha {
         ofertas: listings,
         conocidas,
+        ..Cosecha::default()
     })
+}
+
+async fn buscar(http: &reqwest::Client, query: &str) -> Result<String> {
+    let html = http
+        .get(SEARCH_URL)
+        .query(&[("2", query)])
+        .send()
+        .await?
+        .error_for_status()?
+        .text()
+        .await?;
+    Ok(html)
 }
 
 async fn fetch_detail(http: &reqwest::Client, url: &str) -> Result<String> {

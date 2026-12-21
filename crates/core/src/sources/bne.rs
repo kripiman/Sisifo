@@ -7,8 +7,8 @@ use serde_json::{Value, json};
 use crate::filter::normalizar_empresa;
 use crate::model::Listing;
 use crate::sources::{
-    Cosecha, DEFAULT_QUERY, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, SearchQuery,
-    detalle_reintentable, str_field, truncate_chars,
+    Consultas, Cosecha, DEFAULT_QUERY, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS,
+    SearchQuery, detalle_reintentable, str_field, truncate_chars,
 };
 use crate::urls;
 
@@ -30,26 +30,14 @@ pub async fn fetch(
     let mut listings = Vec::new();
     let mut conocidas = Vec::new();
     let mut caidas = DetalleCaido::default();
+    let mut consultas = Consultas::default();
 
     'queries: for query in queries {
         for p in 0..MAX_PAGES {
-            let resp = http
-                .post(SEARCH_URL)
-                .query(&[("page", p), ("size", PAGE_SIZE)])
-                .json(&json!({ "textoBusqueda": query }))
-                .send()
-                .await?;
-
-            let status = resp.status();
-            let body = resp.text().await?;
-            if !status.is_success() {
-                bail!(
-                    "bne: HTTP {status}: {}",
-                    truncate_chars(&body, MAX_ERR_BODY_CHARS)
-                );
-            }
-
-            let (items, last) = parse_busqueda(&body)?;
+            let res = buscar(http, query, p).await;
+            let Some((items, last)) = consultas.anotar("bne", query, res) else {
+                break;
+            };
             for mut listing in items {
                 if !seen.insert(listing.url.clone()) {
                     continue;
@@ -82,10 +70,30 @@ pub async fn fetch(
         }
     }
 
-    Ok(Cosecha {
+    consultas.cerrar(Cosecha {
         ofertas: listings,
         conocidas,
+        ..Cosecha::default()
     })
+}
+
+async fn buscar(http: &reqwest::Client, query: &str, pagina: u32) -> Result<(Vec<Listing>, bool)> {
+    let resp = http
+        .post(SEARCH_URL)
+        .query(&[("page", pagina), ("size", PAGE_SIZE)])
+        .json(&json!({ "textoBusqueda": query }))
+        .send()
+        .await?;
+
+    let status = resp.status();
+    let body = resp.text().await?;
+    if !status.is_success() {
+        bail!(
+            "bne: HTTP {status}: {}",
+            truncate_chars(&body, MAX_ERR_BODY_CHARS)
+        );
+    }
+    parse_busqueda(&body)
 }
 
 async fn fetch_detalle(http: &reqwest::Client, id: &str) -> Result<Value> {

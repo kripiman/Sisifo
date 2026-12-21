@@ -7,8 +7,8 @@ use scraper::{Html, Node, Selector};
 
 use crate::model::Listing;
 use crate::sources::{
-    BROWSER_UA, Cosecha, DEFAULT_QUERY, MAX_DESC_CHARS, SearchQuery, collapse_ws, collect_text,
-    truncate_chars,
+    BROWSER_UA, Consultas, Cosecha, DEFAULT_QUERY, MAX_DESC_CHARS, SearchQuery, collapse_ws,
+    collect_text, truncate_chars,
 };
 use crate::urls;
 
@@ -33,6 +33,7 @@ pub async fn fetch(
     let mut seen = HashSet::new();
     let mut listings = Vec::new();
     let mut conocidas = Vec::new();
+    let mut consultas = Consultas::default();
 
     'queries: for query in queries {
         let slug = query
@@ -41,7 +42,10 @@ pub async fn fetch(
             .collect::<Vec<_>>()
             .join("-");
         let search_url = format!("{BASE_URL}/trabajo-de-{slug}");
-        let html = fetch_html(http, &search_url).await?;
+        let res = fetch_html(http, &search_url).await;
+        let Some(html) = consultas.anotar("computrabajo", query, res) else {
+            continue;
+        };
 
         for aviso in parse_listado(&html) {
             if listings.len() >= MAX_NEW {
@@ -82,9 +86,10 @@ pub async fn fetch(
         }
     }
 
-    Ok(Cosecha {
+    consultas.cerrar(Cosecha {
         ofertas: listings,
         conocidas,
+        ..Cosecha::default()
     })
 }
 

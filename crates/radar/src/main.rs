@@ -14,6 +14,7 @@ use radar_core::model::Listing;
 use radar_core::notify;
 use radar_core::pipeline;
 use radar_core::red;
+use radar_core::sources;
 use radar_core::urls;
 use rmcp::{ServiceExt, transport::stdio};
 
@@ -108,14 +109,7 @@ async fn cmd_run(
 
     let query = cfg.query_de_perfil(profile)?;
 
-    let summary = pipeline::run(
-        cfg,
-        &db,
-        origin.como_str(),
-        &query,
-        &cfg.ubicaciones_filtro(),
-    )
-    .await?;
+    let summary = pipeline::run(cfg, &db, origin.como_str(), &query).await?;
 
     for (source, items, new_items, err) in &summary.per_source {
         match err {
@@ -132,7 +126,7 @@ async fn cmd_run(
         for err in notify::notify(cfg, &summary.new_unfiltered).await {
             eprintln!("aviso: {err}");
         }
-        let alertas = db.alertas_fuentes(&cfg.sources, cfg.fuente_alerta_corridas)?;
+        let alertas = db.alertas_fuentes(&sources::activas(cfg), cfg.fuente_alerta_corridas)?;
         for err in notify::avisar_fuentes(cfg, &alertas).await {
             eprintln!("aviso: {err}");
         }

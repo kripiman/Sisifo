@@ -6,8 +6,9 @@ use serde_json::Value;
 use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
-    Cosecha, DEFAULT_QUERY, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, MAX_TITLE_CHARS,
-    SearchQuery, collapse_ws, detalle_reintentable, html_a_texto, str_field, truncate_chars,
+    Consultas, Cosecha, DEFAULT_QUERY, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS,
+    MAX_TITLE_CHARS, SearchQuery, collapse_ws, detalle_reintentable, html_a_texto, str_field,
+    truncate_chars,
 };
 
 const SEARCH_URL: &str = "https://egresadosucn.trabajando.cl/api/searchjob";
@@ -28,20 +29,15 @@ pub async fn fetch(
     let mut seen = HashSet::new();
     let mut listings = Vec::new();
     let mut conocidas = Vec::new();
-    let mut primera = true;
+    let mut consultas = Consultas::default();
     let mut caidas = DetalleCaido::default();
 
     'queries: for query in queries {
         for pagina in 1..=MAX_PAGES {
-            let (items, hay_mas) = match buscar(http, query, pagina).await {
-                Ok(res) => res,
-                Err(err) if primera => return Err(err),
-                Err(err) => {
-                    eprintln!("ucn: busqueda {query:?} pagina {pagina}: {err:#}");
-                    break;
-                }
+            let res = buscar(http, query, pagina).await;
+            let Some((items, hay_mas)) = consultas.anotar("ucn", query, res) else {
+                break;
             };
-            primera = false;
 
             for mut listing in items {
                 if !seen.insert(listing.source_job_id.clone()) {
@@ -78,9 +74,10 @@ pub async fn fetch(
         }
     }
 
-    Ok(Cosecha {
+    consultas.cerrar(Cosecha {
         ofertas: listings,
         conocidas,
+        ..Cosecha::default()
     })
 }
 

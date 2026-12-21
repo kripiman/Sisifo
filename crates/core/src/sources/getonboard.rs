@@ -5,7 +5,7 @@ use chrono::{DateTime, Utc};
 use serde_json::Value;
 
 use crate::model::Listing;
-use crate::sources::{Cosecha, SearchQuery, html_a_texto};
+use crate::sources::{Consultas, Cosecha, SearchQuery, html_a_texto};
 
 const BASE_URL: &str = "https://www.getonbrd.com/api/v0";
 const MAX_PAGES: u64 = 5;
@@ -13,11 +13,14 @@ const MAX_PAGES: u64 = 5;
 pub async fn fetch(q: &SearchQuery, http: &reqwest::Client) -> Result<Cosecha> {
     let mut seen = HashSet::new();
     let mut all = Vec::new();
+    let mut consultas = Consultas::default();
 
     for category in ["technical-support", "sysadmin-devops-qa"] {
         let url = format!("{BASE_URL}/categories/{category}/jobs");
-        let items = fetch_paginated(http, &url, None).await?;
-        push_unique(&mut all, &mut seen, items);
+        let res = fetch_paginated(http, &url, None).await;
+        if let Some(items) = consultas.anotar("getonboard", category, res) {
+            push_unique(&mut all, &mut seen, items);
+        }
     }
 
     let search_url = format!("{BASE_URL}/search/jobs");
@@ -26,13 +29,15 @@ pub async fn fetch(q: &SearchQuery, http: &reqwest::Client) -> Result<Cosecha> {
         if trimmed.is_empty() {
             continue;
         }
-        let items = fetch_paginated(http, &search_url, Some(("query", trimmed))).await?;
-        push_unique(&mut all, &mut seen, items);
+        let res = fetch_paginated(http, &search_url, Some(("query", trimmed))).await;
+        if let Some(items) = consultas.anotar("getonboard", trimmed, res) {
+            push_unique(&mut all, &mut seen, items);
+        }
     }
 
-    Ok(Cosecha {
+    consultas.cerrar(Cosecha {
         ofertas: all,
-        conocidas: Vec::new(),
+        ..Cosecha::default()
     })
 }
 
@@ -42,6 +47,18 @@ fn push_unique(all: &mut Vec<Listing>, seen: &mut HashSet<String>, items: Vec<Li
             all.push(item);
         }
     }
+}
+
+async fn pedir(http: &reqwest::Client, url: &str, params: &[(&str, &str)]) -> Result<Value> {
+    let body = http
+        .get(url)
+        .query(params)
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+    Ok(body)
 }
 
 async fn fetch_paginated(
@@ -65,14 +82,14 @@ async fn fetch_paginated(
             params.push(extra);
         }
 
-        let body: Value = http
-            .get(url)
-            .query(&params)
-            .send()
-            .await?
-            .error_for_status()?
-            .json()
-            .await?;
+        let body = match pedir(http, url, &params).await {
+            Ok(body) => body,
+            Err(err) if page > 1 => {
+                eprintln!("getonboard: {url} pagina {page}: {err:#}");
+                break;
+            }
+            Err(err) => return Err(err),
+        };
 
         let total_pages = body
             .pointer("/meta/total_pages")

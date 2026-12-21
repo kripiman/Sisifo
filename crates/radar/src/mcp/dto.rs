@@ -37,11 +37,10 @@ pub(super) struct ListingIdParams {
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub(super) struct RunSearchParams {
     /// Consultas de busqueda; reemplazan las del perfil
     pub(super) queries: Option<Vec<String>>,
-    /// Ubicaciones de busqueda y de filtro; si se omiten, se busca con las del perfil y se filtra con la union de las ubicaciones de todos los perfiles
-    pub(super) locations: Option<Vec<String>>,
     /// Fuentes a consultar; reemplazan la configuracion
     pub(super) sources: Option<Vec<String>>,
     /// Nombre de un perfil configurado

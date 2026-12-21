@@ -118,6 +118,7 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Cosecha> {
     Ok(Cosecha {
         ofertas: listings,
         conocidas,
+        ..Cosecha::default()
     })
 }
 

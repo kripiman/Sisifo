@@ -1,8 +1,10 @@
+mod activas;
 pub mod ats;
 pub mod bne;
 pub mod career;
 pub mod chiletrabajos;
 pub mod computrabajo;
+mod consultas;
 pub mod empleospublicos;
 pub mod getonboard;
 pub mod laborum;
@@ -21,16 +23,30 @@ use serde_json::Value;
 use crate::config::{Config, Profile};
 use crate::model::Listing;
 
+pub use activas::{activas, sin_configurar};
+pub(crate) use consultas::Consultas;
+
 pub(crate) const MAX_TITLE_CHARS: usize = 120;
 pub(crate) const MAX_DESC_CHARS: usize = 6000;
 /// Computrabajo y Empleos Públicos responden 403 al user-agent del cliente.
 pub(crate) const BROWSER_UA: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 
 /// `conocidas`: URLs ya guardadas que la fuente volvio a listar sin bajar su detalle.
+/// `error_parcial`: ultima consulta que fallo aunque otras respondieron; queda en `runs`.
 #[derive(Debug, Default)]
 pub struct Cosecha {
     pub ofertas: Vec<Listing>,
     pub conocidas: Vec<String>,
+    pub error_parcial: Option<String>,
+}
+
+impl From<Vec<Listing>> for Cosecha {
+    fn from(ofertas: Vec<Listing>) -> Self {
+        Self {
+            ofertas,
+            ..Self::default()
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default)]

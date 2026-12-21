@@ -45,13 +45,7 @@ pub(crate) async fn post_run(
     let handle = tokio::runtime::Handle::current();
     let summary = Db::en_hilo(cfg.db_path.clone(), move |db| {
         let _bloqueo = bloqueo;
-        handle.block_on(pipeline::run(
-            &cfg,
-            db,
-            "manual",
-            &query,
-            &cfg.ubicaciones_filtro(),
-        ))
+        handle.block_on(pipeline::run(&cfg, db, "manual", &query))
     })
     .await?;
 

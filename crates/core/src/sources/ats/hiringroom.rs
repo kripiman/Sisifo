@@ -8,8 +8,8 @@ use serde_json::{Value, json};
 use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
-    Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, SearchQuery, detalle_reintentable,
-    elemento_a_texto, truncate_chars,
+    Consultas, Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, SearchQuery,
+    detalle_reintentable, elemento_a_texto, truncate_chars,
 };
 
 const SUFIJO_HOST: &str = ".hiringroom.com";
@@ -39,20 +39,15 @@ pub async fn fetch(
     let mut seen = HashSet::new();
     let mut listings = Vec::new();
     let mut conocidas = Vec::new();
-    let mut primera = true;
+    let mut consultas = Consultas::default();
     let mut caidas = DetalleCaido::default();
 
     'queries: for query in queries {
         for page in 1..=MAX_PAGES {
-            let (items, total) = match buscar(http, &host, page, query).await {
-                Ok(res) => res,
-                Err(err) if primera => return Err(err),
-                Err(err) => {
-                    eprintln!("hiringroom: {host}: busqueda {query:?} pagina {page}: {err:#}");
-                    break;
-                }
+            let res = buscar(http, &host, page, query).await;
+            let Some((items, total)) = consultas.anotar("hiringroom", query, res) else {
+                break;
             };
-            primera = false;
             let mut ids_nuevos = 0usize;
 
             for mut listing in items {
@@ -98,9 +93,10 @@ pub async fn fetch(
         }
     }
 
-    Ok(Cosecha {
+    consultas.cerrar(Cosecha {
         ofertas: listings,
         conocidas,
+        ..Cosecha::default()
     })
 }
 

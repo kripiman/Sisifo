@@ -27,6 +27,7 @@ pub async fn fetch(
                 ok += 1;
                 total.ofertas.extend(cosecha.ofertas);
                 total.conocidas.extend(cosecha.conocidas);
+                total.error_parcial = cosecha.error_parcial.or(total.error_parcial);
             }
             Err(err) => {
                 eprintln!("ats: {portal}: {err:#}");

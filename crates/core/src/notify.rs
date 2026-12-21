@@ -206,7 +206,7 @@ fn alertas_texto(alertas: &[&AlertaFuente]) -> String {
 
 fn alerta_texto(a: &AlertaFuente) -> String {
     let mut out = format!(
-        "Fuente {} sin ofertas en las últimas {} corridas",
+        "Fuente {} sin ofertas o con errores en las últimas {} corridas",
         escape_html(&a.fuente),
         a.corridas
     );
@@ -522,11 +522,11 @@ mod tests {
     fn alerta_texto_incluye_error_escapado() {
         assert_eq!(
             alerta_texto(&alerta("bne", 3, None)),
-            "Fuente bne sin ofertas en las últimas 3 corridas"
+            "Fuente bne sin ofertas o con errores en las últimas 3 corridas"
         );
         assert_eq!(
             alerta_texto(&alerta("bne", 3, Some("HTTP <500>"))),
-            "Fuente bne sin ofertas en las últimas 3 corridas\nÚltimo error: HTTP &lt;500&gt;"
+            "Fuente bne sin ofertas o con errores en las últimas 3 corridas\nÚltimo error: HTTP &lt;500&gt;"
         );
     }
 

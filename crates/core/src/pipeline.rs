@@ -8,7 +8,7 @@ use crate::config::Config;
 use crate::db::{Db, NO_APLICA};
 use crate::filter;
 use crate::model::{Listing, Status};
-use crate::sources::{self, SearchQuery};
+use crate::sources::{self, Cosecha, SearchQuery};
 
 #[derive(Debug)]
 pub struct RunSummary {
@@ -23,9 +23,15 @@ pub fn ingest(
     source_label: &str,
     locations: &[String],
     started_at: &str,
-    mut listings: Vec<Listing>,
+    cosecha: impl Into<Cosecha>,
 ) -> Result<(usize, usize, Vec<Listing>)> {
-    let total = listings.len();
+    let Cosecha {
+        ofertas: mut listings,
+        conocidas,
+        error_parcial,
+    } = cosecha.into();
+    // Una fuente que solo listo avisos ya guardados respondio bien: no es una corrida vacia.
+    let total = listings.len() + conocidas.len();
     listings.retain(|l| {
         let valida =
             reqwest::Url::parse(&l.url).is_ok_and(|u| matches!(u.scheme(), "http" | "https"));
@@ -72,7 +78,14 @@ pub fn ingest(
             }
         }
         let finished_at = Utc::now().to_rfc3339();
-        db.insert_run(started_at, &finished_at, source_label, total, nuevas, None)?;
+        db.insert_run(
+            started_at,
+            &finished_at,
+            source_label,
+            total,
+            nuevas,
+            error_parcial.as_deref(),
+        )?;
         Ok((total, nuevas, new_unfiltered))
     })
 }
@@ -87,13 +100,8 @@ fn valorar(cfg: &Config, l: &mut Listing, ubicaciones: &[String], lista_blanca: 
     );
 }
 
-pub async fn run(
-    cfg: &Config,
-    db: &Db,
-    origin: &str,
-    q: &SearchQuery,
-    ubicaciones: &[String],
-) -> Result<RunSummary> {
+pub async fn run(cfg: &Config, db: &Db, origin: &str, q: &SearchQuery) -> Result<RunSummary> {
+    let ubicaciones = cfg.ubicaciones_filtro();
     let http = reqwest::Client::builder()
         .timeout(Duration::from_secs(30))
         .user_agent("radar-empleo-cl/0.1")
@@ -103,6 +111,10 @@ pub async fn run(
     let mut new_unfiltered = Vec::new();
 
     for source in &cfg.sources {
+        if let Some(variable) = sources::sin_configurar(source, cfg) {
+            eprintln!("{source}: {variable} vacío, se omite");
+            continue;
+        }
         let started_at = Utc::now().to_rfc3339();
         let prefix = match source.as_str() {
             "career" => "career:",
@@ -113,17 +125,8 @@ pub async fn run(
         match sources::fetch(source, cfg, q, &http, &known).await {
             Ok(cosecha) => {
                 let guardado = db.en_transaccion(|db| {
-                    let r = ingest(
-                        cfg,
-                        db,
-                        origin,
-                        source,
-                        ubicaciones,
-                        &started_at,
-                        cosecha.ofertas,
-                    )?;
                     db.tocar_vistas(prefix, &cosecha.conocidas)?;
-                    Ok(r)
+                    ingest(cfg, db, origin, source, &ubicaciones, &started_at, cosecha)
                 });
                 match guardado {
                     Ok((total, new_count, new_unf)) => {
@@ -147,7 +150,7 @@ pub async fn run(
         }
     }
     // Las ofertas ya guardadas deben notificarse aunque falle el refiltro.
-    if let Err(err) = refiltrar(cfg, db, ubicaciones) {
+    if let Err(err) = refiltrar(cfg, db, &ubicaciones) {
         per_source.push(("refiltrar".to_string(), 0, 0, Some(err.to_string())));
     }
     if let Err(err) = db.cerrar_vencidas(Local::now().date_naive()) {
@@ -202,6 +205,7 @@ pub fn refiltrar(cfg: &Config, db: &Db, ubicaciones: &[String]) -> Result<usize>
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::Profile;
     use crate::db::Empresa;
 
     fn config(include: &[&str]) -> Config {
@@ -612,7 +616,7 @@ mod tests {
             )
             .unwrap();
         let cfg = config(&["soporte"]);
-        let resumen = run(&cfg, &db, "manual", &SearchQuery::from_profiles(&[]), &[])
+        let resumen = run(&cfg, &db, "manual", &SearchQuery::from_profiles(&[]))
             .await
             .unwrap();
         assert!(resumen.per_source.is_empty());
@@ -621,5 +625,113 @@ mod tests {
         for sufijo in ["", "-wal", "-shm"] {
             let _ = std::fs::remove_file(format!("{}{sufijo}", path.display()));
         }
+    }
+
+    #[test]
+    fn corrida_con_solo_conocidas_no_deja_la_fuente_en_alerta() {
+        let cfg = config(&["soporte"]);
+        let db = Db::open(":memory:").unwrap();
+        for _ in 0..3 {
+            let cosecha = Cosecha {
+                ofertas: Vec::new(),
+                conocidas: vec!["https://example.com/bne/1".to_string()],
+                ..Cosecha::default()
+            };
+            let (total, nuevas, _) = ingest(&cfg, &db, "timer", "bne", &[], "t", cosecha).unwrap();
+            assert_eq!((total, nuevas), (1, 0));
+        }
+        let fuentes = ["bne".to_string()];
+        assert!(db.alertas_fuentes(&fuentes, 3).unwrap().is_empty());
+
+        for _ in 0..3 {
+            ingest(&cfg, &db, "timer", "bne", &[], "t", Vec::new()).unwrap();
+        }
+        assert_eq!(db.alertas_fuentes(&fuentes, 3).unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn fuente_sin_configurar_se_omite_sin_corrida_ni_alerta() {
+        let db = Db::open(":memory:").unwrap();
+        let mut cfg = config(&["soporte"]);
+        cfg.sources = ["laborum", "career", "ats"].map(String::from).to_vec();
+        // Corridas vacias que dejaron versiones anteriores.
+        for _ in 0..3 {
+            db.insert_run("t", "t", "laborum", 0, 0, None).unwrap();
+        }
+
+        let resumen = run(&cfg, &db, "timer", &SearchQuery::default())
+            .await
+            .unwrap();
+        assert!(resumen.per_source.is_empty());
+        assert_eq!(db.alertas_fuentes(&cfg.sources, 1).unwrap().len(), 1);
+        assert!(sources::activas(&cfg).is_empty());
+
+        cfg.apify_token = Some("t".to_string());
+        assert_eq!(sources::activas(&cfg), ["laborum"]);
+    }
+
+    #[tokio::test]
+    async fn run_filtra_con_los_perfiles_aunque_la_busqueda_pida_otra_ciudad() {
+        let db = Db::open(":memory:").unwrap();
+        let mut cfg = config(&["soporte"]);
+        cfg.profiles = vec![Profile {
+            name: "soporte".to_string(),
+            queries: Vec::new(),
+            locations: vec!["Antofagasta".to_string(), "remoto".to_string()],
+        }];
+        let en = |job: &str, ciudad: &str, modalidad: &str| Listing {
+            city: Some(ciudad.to_string()),
+            modality: Some(modalidad.to_string()),
+            ..oferta("bne", job, job)
+        };
+        let ofertas = vec![
+            en("local", "Antofagasta", "presencial"),
+            en("remota", "Santiago", "remoto"),
+            en("presencial", "Santiago", "presencial"),
+            en("hibrida", "Santiago", "hibrido"),
+        ];
+        ingest(
+            &cfg,
+            &db,
+            "manual",
+            "bne",
+            &cfg.ubicaciones_filtro(),
+            "t",
+            ofertas,
+        )
+        .unwrap();
+
+        let q = SearchQuery {
+            queries: Vec::new(),
+            locations: vec!["Santiago".to_string()],
+        };
+        run(&cfg, &db, "manual", &q).await.unwrap();
+
+        let mut visibles: Vec<String> = db
+            .todas()
+            .unwrap()
+            .into_iter()
+            .filter(|l| !l.filtered)
+            .map(|l| l.source_job_id)
+            .collect();
+        visibles.sort();
+        assert_eq!(visibles, ["local", "remota"]);
+    }
+
+    #[test]
+    fn consulta_que_falla_siempre_guarda_lo_demas_y_termina_en_alerta() {
+        let cfg = config(&["soporte"]);
+        let db = Db::open(":memory:").unwrap();
+        for _ in 0..3 {
+            let cosecha = Cosecha {
+                ofertas: vec![oferta("bne", "1", "Acme")],
+                error_parcial: Some("HTTP 403".to_string()),
+                ..Cosecha::default()
+            };
+            ingest(&cfg, &db, "timer", "bne", &[], "t", cosecha).unwrap();
+        }
+        assert_eq!(db.todas().unwrap().len(), 1);
+        let alertas = db.alertas_fuentes(&["bne".to_string()], 3).unwrap();
+        assert_eq!(alertas[0].ultimo_error.as_deref(), Some("HTTP 403"));
     }
 }
