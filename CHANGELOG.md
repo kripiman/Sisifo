@@ -45,6 +45,9 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Alertas de fuentes sin falsos positivos: cuentan los avisos ya guardados y se ignoran las fuentes sin configurar.
 - El filtro de zona usa siempre los perfiles; `ejecutar_busqueda` (MCP) ya no acepta `locations`, que refiltraba toda la base.
 - Deshacer «No aplica» conserva la fecha de postulación, el motivo y la marca de rescatada; `radar canonicalizar` ya no mezcla el estado de una copia con el filtro de otra.
+- Guardar en el detalle ya no afecta a otra oferta abierta mientras tanto, y la nota escrita durante la carga no se borra.
+- «Ya postulaste aquí» ignora las copias de la misma oferta en otros portales.
+- La verificación de avisos de agentes busca frases de cierre solo en el texto visible.
 - Herramientas MCP que marcan sus fallas con `isError` y rechazan fuentes desconocidas.
 
 ### Seguridad

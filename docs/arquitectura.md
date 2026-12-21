@@ -94,7 +94,7 @@ Biblioteca de dominio compartida por el CLI, el servidor HTTP y la versión de e
 - `sources/computrabajo.rs`: consulta `cl.computrabajo.com/trabajo-de-<consulta>` con `reqwest` + `scraper` usando `BROWSER_UA`, y descarga el detalle por aviso nuevo (tope 30).
 - `sources/trabajando.rs`: consulta `trabajando.cl/trabajo-empleo/<consulta>` con `obscura` (`--dump links` para listado y `--dump text` para detalle), extrae empresa, región y ciudad del texto (tope 20).
 - `sources/empleospublicos.rs`: obtiene convocatorias de la portada (~12 únicas) con `obscura`, filtra con `filter.rs` y extrae institución, región, ciudad y tipo de vacante del detalle con `reqwest` + `scraper` y `BROWSER_UA` (tope 30).
-- `sources/consultas.rs`: `Consultas` anota el resultado de cada consulta en `getonboard`, `chiletrabajos`, `computrabajo`, `bne`, `laborum`, `ucn` y `hiringroom`: la que falla se avisa por `stderr` y se salta (`laborum` corta ahí, porque cada intento puede tardar 300 s); la fuente falla solo si no respondió ninguna. Si no, el error va en `Cosecha::error_parcial` y queda en `runs`.
+- `sources/consultas.rs`: `Consultas` anota el resultado de cada consulta en `getonboard`, `chiletrabajos`, `computrabajo`, `bne`, `laborum`, `ucn` y `hiringroom`: la que falla se avisa por `stderr` y se salta (`laborum` corta ahí, porque cada intento puede tardar 300 s); la fuente falla solo si no respondió ninguna. Si no, el error va en `Cosecha::error_parcial` y queda en `runs`; `trabajando.rs`, `career.rs` y `ats/mod.rs` llevan su propio conteo y hacen lo mismo.
 - `sources/activas.rs`: fuentes de `SOURCES` con su variable obligatoria. `pipeline::run` omite las demás sin registrar corrida, y las alertas miran solo las activas.
 - `sources/laborum.rs`: consulta el actor Apify `jobsapi/laborum-jobs-search-scraper`; requiere `APIFY_TOKEN` (sin token se omite), usa `APIFY_MAX_ITEMS` avisos por consulta y no salta avisos ya vistos.
 - `sources/bne.rs`: consulta la API JSON pública de BNE (`bne.gob.cl/api/ofertas/busqueda` y detalle `publica/{id}`, hasta 3 páginas de 100 resultados por consulta y tope 40 avisos nuevos), omite `empresario.logotipo` en `raw_json` y agrega licencia y experiencia del detalle a la descripción.
@@ -313,7 +313,7 @@ El servidor permite lanzar las CLIs externas `claude` (`CLAUDE_BIN`) o `agy` (`A
   | 3xx (la política de redirección se detuvo en un host no público) | Descarta |
   | `404`, `410` | Descarta |
   | Error de conexión o de construcción de URL | Descarta |
-  | 2xx cuyos primeros 64 KB contienen una frase de cierre (`FRASES_CIERRE`, por ejemplo "ya no está disponible", "oferta finalizada", "no longer accepting applications", "this job has expired") | Descarta |
+  | 2xx cuyo texto visible (sin scripts, estilos, plantillas ni elementos `hidden`), en los primeros 64 KB, contiene una frase de cierre (`FRASES_CIERRE`, por ejemplo "ya no está disponible", "oferta finalizada", "no longer accepting applications", "this job has expired") | Descarta |
   | `403`, `429` | Conserva: LinkedIn y otros bloquean bots aunque el aviso exista |
   | Otros códigos o errores (timeout) | Conserva |
 

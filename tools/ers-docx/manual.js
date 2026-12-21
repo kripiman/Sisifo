@@ -296,7 +296,7 @@ add(H(2, '4.1. Estrategia de Pruebas'));
 add(H(2, '4.2. Resultados de Ejecución'));
 add(P(`Ejecución del ${fechaCl(fechaIso)} sobre la rama de desarrollo. \`make ci\` terminó sin errores ni advertencias.`));
 add(tabla(['Suite', 'Comando', 'Pruebas', 'Resultado'], [
-  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '256', '256 pasan, 0 fallan'],
+  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '257', '257 pasan, 0 fallan'],
   ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '29', '29 pasan, 0 fallan'],
   ['`radar` (CLI y MCP)', '`cargo test --workspace --exclude radar-app`', '12', '12 pasan, 0 fallan'],
   ['Frontend', '`cd web && npm test`', '76', '76 pasan, 0 fallan'],

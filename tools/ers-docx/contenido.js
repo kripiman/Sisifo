@@ -13,6 +13,7 @@ const CAMBIOS_SIN_RF = {
   '1.12': 'Documento alineado con el código; agrega RNF-17.',
   '1.13': 'Imagen Docker (RNF-18) y publicación automática (RNF-19).',
   '1.14': 'Corrección de seis comportamientos en fuentes, alertas, filtro de zona, «No aplica» y fusión de duplicados (RNF-08, RF-15, RF-28, RF-31, RF-32, RF-44).',
+  '1.15': 'Corrección de guardados en el detalle, copias en «Ya postulaste aquí» y detección de avisos cerrados (RF-16, RF-23, RF-36).',
 };
 
 const NOMBRES = {

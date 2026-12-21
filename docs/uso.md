@@ -121,7 +121,7 @@ Cada oferta guarda cuatro datos tuyos: `cv_version` (versión del CV enviada), `
 
 El cuerpo es completo y reemplaza los cuatro valores (`null` o texto vacío los borra). Los textos se recortan y admiten hasta 200 caracteres. `entrevista_at` acepta RFC 3339, `AAAA-MM-DDTHH:MM` (hora local) o `AAAA-MM-DD` (00:00 local) y se guarda en RFC 3339 con el offset local; una hora que no existe por cambio de horario se rechaza. Responde `204`; `400` si algo no valida y `404` si la oferta no existe. Una búsqueda nueva o `radar refiltrar` no tocan estos datos. El buscador de texto también mira las notas y el contacto.
 
-Cada oferta lleva `postulaste_empresa`: es `true` si otra oferta de la misma empresa (sin acentos ni mayúsculas; vacía, `Confidencial` o un nombre de relleno como `Importante empresa del sector` nunca cuenta) ya tiene `applied_at`. `GET /api/listings/{id}` agrega `postulaciones_empresa` (`id`, `title`, `source`, `status`, `applied_at` de esas otras ofertas) y `empresa_listable`, falso si la empresa es vacía, `Confidencial` o de relleno.
+Cada oferta lleva `postulaste_empresa`: es `true` si otra oferta de la misma empresa, sin contar sus copias en otros portales (sin acentos ni mayúsculas; vacía, `Confidencial` o un nombre de relleno como `Importante empresa del sector` nunca cuenta) ya tiene `applied_at`. `GET /api/listings/{id}` agrega `postulaciones_empresa` (`id`, `title`, `source`, `status`, `applied_at` de esas otras ofertas) y `empresa_listable`, falso si la empresa es vacía, `Confidencial` o de relleno.
 
 ## Pendientes y recordatorios
 
