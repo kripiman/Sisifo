@@ -4,7 +4,7 @@
 CARGO_SCOPE ?= --workspace
 TEST_SCOPE ?= --workspace --exclude radar-app
 
-.PHONY: help deps web build install fmt fmt-check lint check test ci hooks
+.PHONY: help deps web build install fmt fmt-check lint check test ci hooks docker docker-prueba
 
 help:
 	@echo "deps       instala las dependencias de la web (npm ci)"
@@ -17,6 +17,8 @@ help:
 	@echo "check      tipos de la web (svelte-check)"
 	@echo "test       tests de Rust y de la web"
 	@echo "ci         fmt-check, lint, check y test"
+	@echo "docker     construye la imagen radar-empleo-cl"
+	@echo "docker-prueba  arranca la imagen y revisa que responda"
 	@echo "hooks      activa el pre-commit de .githooks"
 
 web/node_modules: web/package-lock.json
@@ -57,3 +59,21 @@ ci: fmt-check lint check test
 
 hooks:
 	git config core.hooksPath .githooks
+
+docker:
+	docker build -t radar-empleo-cl .
+
+# Sin -p: revisa desde dentro del contenedor, así no choca con un radar serve del equipo.
+docker-prueba:
+	@id=$$(docker run -d --rm radar-empleo-cl) && \
+	trap 'docker stop "$$id" >/dev/null' EXIT && \
+	for i in 1 2 3 4 5 6 7 8 9 10; do \
+		docker exec "$$id" curl -fsS http://127.0.0.1:8787/api/salud 2>/dev/null && break; sleep 1; \
+	done && echo && \
+	docker exec "$$id" curl -fsS -o /dev/null http://127.0.0.1:8787/ && \
+	docker exec "$$id" curl -fsS -o /dev/null http://127.0.0.1:8787/api/stats && \
+	codigo=$$(docker exec "$$id" curl -s -o /dev/null -w '%{http_code}' -H 'Host: ajeno.example' http://127.0.0.1:8787/api/stats) && \
+	test "$$codigo" = 421 && \
+	test "$$(docker exec "$$id" id -u)" = 1000 && \
+	docker exec "$$id" obscura --version && \
+	echo "imagen OK"

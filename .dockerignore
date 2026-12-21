@@ -1,0 +1,12 @@
+# Solo entra lo que compila la imagen. Nunca .env ni data/.
+*
+!Cargo.toml
+!Cargo.lock
+!crates
+!web
+crates/radar-app/gen
+crates/radar-app/icons
+web/node_modules
+web/build
+web/.svelte-kit
+**/.env*

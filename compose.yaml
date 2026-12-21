@@ -1,0 +1,43 @@
+# Interfaz:       docker compose up -d --build
+# Corrida diaria: docker compose run --rm corrida   (prográmala con cron o systemd)
+name: radar-empleo
+
+x-radar: &radar
+  build: .
+  image: radar-empleo-cl
+  env_file: .env
+  environment:
+    DB_PATH: /data/radar.db
+    HTTP_BIND: 0.0.0.0:${RADAR_PUERTO:-8787}
+    DESKTOP_NOTIFY: "false"
+    OBSCURA_BIN: /usr/local/bin/obscura
+  volumes:
+    - datos:/data
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  radar:
+    <<: *radar
+    restart: unless-stopped
+    # La API no tiene autenticación: no quites 127.0.0.1. Para otro equipo, usa `tailscale serve`.
+    ports:
+      - "127.0.0.1:${RADAR_PUERTO:-8787}:${RADAR_PUERTO:-8787}"
+
+  corrida:
+    <<: *radar
+    profiles: [corrida]
+    # Igual que contrib/systemd/radar.service: el respaldo y el recordatorio no hacen fallar la corrida.
+    entrypoint: ["tini", "--", "sh", "-c"]
+    command:
+      - |
+        radar respaldar
+        radar run --notify --origin timer
+        estado=$$?
+        radar recordar
+        exit $$estado
+    healthcheck:
+      disable: true
+
+volumes:
+  datos:
