@@ -353,6 +353,11 @@
 
 		.meta {
 			margin: 0;
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			white-space: normal;
 		}
 
 		.solo-desktop {

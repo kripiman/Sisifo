@@ -14,6 +14,21 @@
 
 	let tablistEl: HTMLDivElement | null = $state(null);
 
+	// En móvil la pestaña activa puede quedar fuera de la franja desplazable al cargar;
+	// los contadores llegan después y cambian el ancho, por eso se leen aquí.
+	$effect(() => {
+		for (const tab of TABS) conteo(tab.id);
+		const lista = tablistEl;
+		const activa = lista?.querySelector<HTMLButtonElement>(`#tab-${activeTab}`);
+		if (!lista || !activa) return;
+		const frame = requestAnimationFrame(() => {
+			const fin = activa.offsetLeft + activa.offsetWidth;
+			if (fin > lista.scrollLeft + lista.clientWidth) lista.scrollLeft = fin - lista.clientWidth;
+			else if (activa.offsetLeft < lista.scrollLeft) lista.scrollLeft = activa.offsetLeft;
+		});
+		return () => cancelAnimationFrame(frame);
+	});
+
 	function selectTab(tab: TabId, idx: number): void {
 		if (activeTab !== tab) {
 			const tabs = tablistEl?.querySelectorAll<HTMLButtonElement>('[role="tab"]');

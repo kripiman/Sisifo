@@ -29,13 +29,16 @@
 		{/if}
 	{:else if vistaClave === 'filtradas'}
 		<p class="empty-title">Sin ofertas descartadas por filtro</p>
+		<p class="empty-meta">Las ofertas que descarta el filtro aparecen aquí con su motivo.</p>
 	{:else if vistaClave === 'cerradas'}
 		<p class="empty-title">No hay ofertas cerradas</p>
+		<p class="empty-meta">Aquí quedan las descartadas, rechazadas y cerradas.</p>
 	{:else if vistaClave === 'todas'}
 		<p class="empty-title">Todavía no hay ofertas</p>
 		<p class="empty-meta">Usa Buscar ahora para traer las primeras.</p>
 	{:else}
 		<p class="empty-title">No hay ofertas en este estado</p>
+		<p class="empty-meta">Cambia el estado de una oferta desde la lista o el detalle.</p>
 	{/if}
 </div>
 

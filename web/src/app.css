@@ -56,23 +56,9 @@
 	--scrollbar-thumb: var(--scrollbar-thumb-light);
 	--barra: var(--barra-light);
 
-	/* Discos de línea 20px: par fondo/tinta verificado ≥4.5:1 en ambos temas. */
-	--badge-nueva-bg: var(--line-nueva-light);
-	--badge-nueva-fg: var(--surface-light);
+	/* Capa al deslizar para marcar vista: par fondo/tinta ≥4.5:1 en ambos temas. */
 	--badge-vista-bg: var(--line-vista-light);
 	--badge-vista-fg: var(--surface-light);
-	--badge-postulada-bg: var(--line-postulada-light);
-	--badge-postulada-fg: var(--surface-light);
-	--badge-entrevista-bg: var(--entrevista-fg-light);
-	--badge-entrevista-fg: var(--surface-light);
-	--badge-oferta-bg: var(--line-oferta-light);
-	--badge-oferta-fg: var(--surface-light);
-	--badge-cerrada-bg: var(--cerrada-fg-light);
-	--badge-cerrada-fg: var(--surface-light);
-	--badge-todas-bg: var(--text-muted-light);
-	--badge-todas-fg: var(--surface-light);
-	--badge-descartada-bg: var(--descartada-fg-light);
-	--badge-descartada-fg: var(--surface-light);
 
 	--action-bg: var(--text);
 	--action-fg: var(--bg);
@@ -157,22 +143,8 @@
 		--scrollbar-track: var(--scrollbar-track-dark);
 		--scrollbar-thumb: var(--scrollbar-thumb-dark);
 		--barra: var(--barra-dark);
-		--badge-nueva-bg: var(--line-nueva-dark);
-		--badge-nueva-fg: var(--bg-dark);
 		--badge-vista-bg: var(--line-vista-dark);
 		--badge-vista-fg: var(--bg-dark);
-		--badge-postulada-bg: var(--line-postulada-dark);
-		--badge-postulada-fg: var(--bg-dark);
-		--badge-entrevista-bg: var(--line-entrevista-dark);
-		--badge-entrevista-fg: var(--bg-dark);
-		--badge-oferta-bg: var(--line-oferta-dark);
-		--badge-oferta-fg: var(--bg-dark);
-		--badge-cerrada-bg: var(--cerrada-fg-dark);
-		--badge-cerrada-fg: var(--bg-dark);
-		--badge-todas-bg: var(--text-muted-dark);
-		--badge-todas-fg: var(--bg-dark);
-		--badge-descartada-bg: var(--line-descartada-dark);
-		--badge-descartada-fg: var(--surface-light);
 	}
 }
 
@@ -220,22 +192,8 @@
 		--scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
 		--scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
 		--barra: light-dark(var(--barra-light), var(--barra-dark));
-		--badge-nueva-bg: light-dark(var(--line-nueva-light), var(--line-nueva-dark));
-		--badge-nueva-fg: light-dark(var(--surface-light), var(--bg-dark));
 		--badge-vista-bg: light-dark(var(--line-vista-light), var(--line-vista-dark));
 		--badge-vista-fg: light-dark(var(--surface-light), var(--bg-dark));
-		--badge-postulada-bg: light-dark(var(--line-postulada-light), var(--line-postulada-dark));
-		--badge-postulada-fg: light-dark(var(--surface-light), var(--bg-dark));
-		--badge-entrevista-bg: light-dark(var(--entrevista-fg-light), var(--line-entrevista-dark));
-		--badge-entrevista-fg: light-dark(var(--surface-light), var(--bg-dark));
-		--badge-oferta-bg: light-dark(var(--line-oferta-light), var(--line-oferta-dark));
-		--badge-oferta-fg: light-dark(var(--surface-light), var(--bg-dark));
-		--badge-cerrada-bg: light-dark(var(--cerrada-fg-light), var(--cerrada-fg-dark));
-		--badge-cerrada-fg: light-dark(var(--surface-light), var(--bg-dark));
-		--badge-todas-bg: light-dark(var(--text-muted-light), var(--text-muted-dark));
-		--badge-todas-fg: light-dark(var(--surface-light), var(--bg-dark));
-		--badge-descartada-bg: light-dark(var(--descartada-fg-light), var(--line-descartada-dark));
-		--badge-descartada-fg: var(--surface-light);
 	}
 }
 
@@ -451,9 +409,11 @@ select.input option {
 	margin: 0;
 	padding: 0;
 	min-inline-size: 0;
-	background: var(--surface);
+	gap: 1px;
+	background: var(--border);
 	border: 1px solid var(--border-strong);
 	border-radius: var(--radius-sm);
+	overflow: clip;
 }
 
 .seg-item {
@@ -464,7 +424,7 @@ select.input option {
 	gap: 0.375rem;
 	min-block-size: calc(var(--seg-h, var(--control-h)) - 2px);
 	padding: 0 0.625rem;
-	background: none;
+	background: var(--surface);
 	border: 0;
 	color: var(--text-muted);
 	font-size: var(--text-sm);
@@ -478,20 +438,6 @@ select.input option {
 		color var(--dur-1) ease;
 }
 
-.seg-item + .seg-item {
-	border-inline-start: 1px solid var(--border);
-}
-
-.seg-item:first-child {
-	border-start-start-radius: calc(var(--radius-sm) - 1px);
-	border-end-start-radius: calc(var(--radius-sm) - 1px);
-}
-
-.seg-item:last-child {
-	border-start-end-radius: calc(var(--radius-sm) - 1px);
-	border-end-end-radius: calc(var(--radius-sm) - 1px);
-}
-
 .seg-item:hover {
 	color: var(--text);
 }
@@ -499,6 +445,7 @@ select.input option {
 .seg-item.is-on {
 	background: var(--surface-subtle);
 	color: var(--text);
+	font-weight: 600;
 }
 
 .seg-item:focus-visible,
