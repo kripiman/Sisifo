@@ -27,7 +27,7 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 | `OBSCURA_BIN` | Binario o ruta a `obscura` (`obscura` por defecto). |
 | `USD_CLP` | Tipo de cambio para convertir sueldos en USD a CLP (`950` por defecto, mayor que `0`). |
 | `SALARY_MIN_CLP` | Sueldo mínimo de referencia en CLP (opcional): las ofertas que lo alcanzan suman puntaje de prioridad. |
-| `FUENTE_ALERTA_CORRIDAS` | Corridas seguidas con 0 ofertas o error tras las cuales una fuente de `SOURCES` queda en alerta (`3` por defecto, mínimo `1`). |
+| `FUENTE_ALERTA_CORRIDAS` | Corridas seguidas con 0 ofertas o error tras las cuales una fuente de `SOURCES` ya configurada queda en alerta (`3` por defecto, mínimo `1`). |
 | `RESPALDOS_MAX` | Respaldos diarios que conserva `radar respaldar` (`7` por defecto, mínimo `1`). |
 | `SEGUIMIENTO_DIAS` | Días sin cambio de estado tras los cuales una postulación queda `sin_respuesta` en pendientes (`10` por defecto, mínimo `1`). |
 | `CIERRE_AVISO_DIAS` | Días antes del cierre (`expires_at`) en que un aviso `nueva` o `vista` aparece en `por_cerrar` (`3` por defecto, mínimo `0`). |

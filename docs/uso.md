@@ -17,7 +17,7 @@ radar run --notify --origin timer
 
 Solo corre una búsqueda a la vez sobre la misma base. `radar run`, `radar refiltrar`, `radar canonicalizar`, `POST /api/run` y la herramienta MCP `ejecutar_busqueda` toman el bloqueo `<DB_PATH>.lock`; si otra corrida lo tiene, el comando falla con `ya hay una busqueda corriendo` y la API responde HTTP `409`.
 
-Cada `radar run` termina reaplicando el filtro a toda la base, con las mismas ubicaciones de la corrida (si el MCP recibe `locations` explícitas, las respeta), y luego cierra los avisos vencidos (ver [Cierre automático](#cierre-automático)). Si alguno de esos pasos falla, la corrida no se aborta: el error aparece como `refiltrar` o `cerrar_vencidas` en el resumen por fuente. Tras cambiar `INCLUDE_KEYWORDS`, `EXCLUDE_KEYWORDS`, `MAX_YEARS_EXPERIENCE` o las ubicaciones, puedes hacerlo sin buscar:
+Cada `radar run` termina reaplicando el filtro a toda la base, con las ubicaciones de todos los perfiles, y luego cierra los avisos vencidos (ver [Cierre automático](#cierre-automático)). Si alguno de esos pasos falla, la corrida no se aborta: el error aparece como `refiltrar` o `cerrar_vencidas` en el resumen por fuente. Tras cambiar `INCLUDE_KEYWORDS`, `EXCLUDE_KEYWORDS`, `MAX_YEARS_EXPERIENCE` o las ubicaciones, puedes hacerlo sin buscar:
 
 ```bash
 radar refiltrar
@@ -40,7 +40,7 @@ El sueldo de referencia es el tope del rango (o el mínimo si falta), en CLP: un
 
 ## Salud de las fuentes
 
-Una fuente de `SOURCES` queda en alerta cuando sus últimas `FUENTE_ALERTA_CORRIDAS` corridas, seguidas, trajeron 0 ofertas o terminaron con error. `GET /api/stats` y la herramienta MCP `resumen` la listan en `alertas_fuentes` (`fuente`, `corridas`, `ultimo_error`). `radar run --notify` avisa por Telegram solo cuando la fuente cruza el umbral, no en cada corrida siguiente; sin Telegram configurado no avisa.
+Una fuente de `SOURCES` queda en alerta cuando sus últimas `FUENTE_ALERTA_CORRIDAS` corridas, seguidas, trajeron 0 ofertas o terminaron con error. Los avisos que la fuente vuelve a listar y ya estaban guardados cuentan como ofertas. Una fuente sin su variable obligatoria (`laborum` sin `APIFY_TOKEN`, `career` sin `CAREER_PAGES`, `ats` sin `ATS_PAGES`) se omite: no aparece en el resumen ni queda en alerta. Si falla una consulta y otras responden, las ofertas se guardan y el error queda en la corrida; si se repite, la fuente termina en alerta con ese error. `GET /api/stats` y la herramienta MCP `resumen` la listan en `alertas_fuentes` (`fuente`, `corridas`, `ultimo_error`). `radar run --notify` avisa por Telegram solo cuando la fuente cruza el umbral, no en cada corrida siguiente; sin Telegram configurado no avisa.
 
 ## Respaldo y exportación
 
@@ -107,7 +107,7 @@ Cambiar el estado:
 Descartar tiene dos formas:
 
 - Del rubro pero no calza: `POST /api/listings/{id}/estado` con `{"estado":"descartada","motivo":"fuera-de-zona"}` (`motivo` es opcional y solo vale con `descartada`; otro valor responde `400`). Queda en `Cerradas` con su motivo; salir de `descartada` lo borra.
-- Fuera del rubro: `POST /api/listings/{id}/no-aplica` la deja en `descartada` con `filtered = 1` y `filter_reason = "no aplica (marcada a mano)"`, junto a su grupo. Queda en `Filtradas`, no en `Cerradas`, y el refiltrado no la toca. Una copia nueva del mismo grupo entra igual. Responde `204` o `404`.
+- Fuera del rubro: `POST /api/listings/{id}/no-aplica` la deja en `descartada` con `filtered = 1` y `filter_reason = "no aplica (marcada a mano)"`, junto a su grupo. Queda en `Filtradas`, no en `Cerradas`, y el refiltrado no la toca. `Deshacer` la devuelve al estado anterior con su fecha de postulación, y descartarla con un motivo la pasa a `Cerradas`. Una copia nueva del mismo grupo entra igual. Responde `204` o `404`.
 
 `POST /api/listings/{id}/rescatar` saca una oferta de las descartadas por filtro (falso positivo); conserva su estado, así que una `nueva` vuelve a `Nuevas`. Queda marcada `rescatada`: ni `radar refiltrar` ni una nueva corrida la vuelven a descartar. Una marcada «No aplica» vuelve además a `nueva`. Responde `204`, `404` si la oferta no existe y `409` si no está filtrada.
 
@@ -189,7 +189,7 @@ Herramientas disponibles:
 
 - `buscar_ofertas`: busca ofertas guardadas por texto, fuente, estado (`status`) o varios estados (`estados`, separados por coma), filtro, ubicación, modalidad, sueldo, sueldo mínimo en CLP (`min_salary_clp`), fecha y orden (`prioridad` incluido).
 - `ver_oferta`: devuelve el detalle completo de una oferta por ID y sus duplicados en otras fuentes.
-- `ejecutar_busqueda`: ejecuta una búsqueda en vivo con perfil, consultas, ubicaciones o fuentes opcionales y guarda las nuevas. Falla si ya hay otra búsqueda corriendo.
+- `ejecutar_busqueda`: ejecuta una búsqueda en vivo con perfil, consultas o fuentes opcionales y guarda las nuevas. El filtro de zona usa siempre las ubicaciones de los perfiles: de otras ciudades solo quedan visibles las ofertas que la fuente informa como remotas, si algún perfil incluye `remoto`. Pedir una fuente sin configurar responde con error. Falla si ya hay otra búsqueda corriendo.
 - `marcar_estado`: cambia el estado de una oferta (`nueva`, `vista`, `postulada`, `entrevista`, `oferta`, `aceptada`, `descartada`, `no-aplica`, `rechazada`, `cerrada`), con `motivo` opcional para `descartada`, y guarda una nota opcional (una nota vacía la borra).
 - `registrar_postulacion`: guarda la ficha de postulación de una oferta (`cv_version`, `carta`, `contacto`, `entrevista_at`) con las mismas reglas que la API; reemplaza los cuatro valores.
 - `resumen`: entrega totales por estado y fuente, fecha de la última ejecución, `ofertas`, `cerradas`, `tasa_respuesta` y `pendientes` (por lista, `total` y las 5 `primeras`).

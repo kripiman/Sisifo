@@ -41,6 +41,10 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Ingesta atómica y migraciones seguras ante aperturas concurrentes; un solo bloqueo de corrida por base.
 - Requisitos de estados, filtro, grupos y avisos detectados en revisiones cruzadas y auditorías.
 - Arranque de la app de escritorio, lanzador de Android y enlaces externos.
+- Una consulta que falla ya no bota lo que la fuente reunió con las demás; si se repite, la fuente queda en alerta con ese error.
+- Alertas de fuentes sin falsos positivos: cuentan los avisos ya guardados y se ignoran las fuentes sin configurar.
+- El filtro de zona usa siempre los perfiles; `ejecutar_busqueda` (MCP) ya no acepta `locations`, que refiltraba toda la base.
+- Deshacer «No aplica» conserva la fecha de postulación, el motivo y la marca de rescatada; `radar canonicalizar` ya no mezcla el estado de una copia con el filtro de otra.
 - Herramientas MCP que marcan sus fallas con `isError` y rechazan fuentes desconocidas.
 
 ### Seguridad

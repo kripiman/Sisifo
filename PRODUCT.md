@@ -12,17 +12,18 @@ Una persona que busca trabajo de mesa de ayuda o soporte TI en Chile. Revisa ofe
 
 ## Product Purpose
 
-Juntar en una sola cola las ofertas de soporte TI de varios portales chilenos (Get on Board, ChileTrabajos, Computrabajo, Trabajando, Empleos Públicos, Laborum y páginas de empresas) para no depender de las alertas por correo de cada portal, que filtran mal. El éxito es revisar todo lo nuevo en pocos minutos y no perder ofertas que calzan.
+Juntar en una sola cola las ofertas de soporte TI de varios portales chilenos (Get on Board, ChileTrabajos, Computrabajo, Trabajando.cl, Empleos Públicos, Laborum, BNE, el portal de egresados UCN y páginas de empresas, propias o en Teamtailor, Workday y HiringRoom) para no depender de las alertas por correo de cada portal, que filtran mal. El éxito es revisar todo lo nuevo en pocos minutos y no perder ofertas que calzan.
 
 ## Positioning
 
-El filtro es propio y explica sus decisiones: descarta por palabra excluida, licencia de conducir excluyente, experiencia sobre el tope configurado o zona, y guarda el motivo. Las ofertas duplicadas entre portales se agrupan en vez de repetirse. Un agente IA puede buscar en portales sin fuente directa o desarrollar una fuente faltante.
+El filtro es propio y explica sus decisiones: descarta por palabra excluida, licencia de conducir excluyente, experiencia sobre el tope configurado o zona, y guarda el motivo. Las ofertas duplicadas entre portales se agrupan en vez de repetirse. Un agente IA puede buscar en portales sin fuente directa, como LinkedIn e Indeed.
 
 ## Operating Context
 
-- Escritorio: sesiones con teclado (j/k mover, Enter detalle, p postulada, d descartada, v vista, / buscar).
+- Escritorio: sesiones con teclado (j/k mover, Enter detalle, p postulada, d descartada, n no aplica, v vista, u deshacer, / buscar).
 - Android: revisión táctil por la misma SPA servida por `radar serve`.
-- Estados de una oferta: nueva, vista, postulada, entrevista, oferta, aceptada, descartada, rechazada y cerrada. Vistas troncales: Nuevas, En viaje (vista a aceptada, con filtro por estación), Cerradas y Todas; ramal aparte Filtradas (descartadas por el filtro, con rescate a Nuevas).
+- Estados de una oferta: nueva, vista, postulada, entrevista, oferta, aceptada, descartada, rechazada y cerrada. Pestañas: Nuevas, Seguimiento (vista a aceptada, con filtro por estado), Cerradas y Todas; aparte, Filtradas (descartadas por el filtro o marcadas «No aplica», con rescate).
+- Dos formas de descartar: con motivo (fuera de zona, licencia, experiencia), que queda en Cerradas, y «No aplica» para lo que es de otro rubro, que va a Filtradas.
 - Búsqueda manual ("Buscar ahora") y búsqueda periódica por timer systemd.
 
 ## Capabilities and Constraints
