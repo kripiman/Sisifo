@@ -42,124 +42,171 @@
 		}
 	] as const;
 
+	const TINTAS = {
+		sin_respuesta: 'var(--line-postulada)',
+		entrevistas: 'var(--line-entrevista)',
+		por_cerrar: 'var(--risk-fg)',
+		sin_ver: 'var(--line-nueva)'
+	} as const;
+
 	const resumen = $derived.by(() => {
 		if (!pendientes) return [];
-		const partes: string[] = [];
+		const partes: { clave: keyof typeof TINTAS; texto: string }[] = [];
 		const { sin_respuesta, entrevistas, por_cerrar, sin_ver } = pendientes;
-		if (sin_respuesta.length > 0) partes.push(`${sin_respuesta.length} sin respuesta`);
-		if (entrevistas.length === 1) {
-			partes.push(`1 entrevista ${cuando(entrevistas[0].dias)}`);
-		} else if (entrevistas.length > 1) {
-			partes.push(`${entrevistas.length} entrevistas, la próxima ${cuando(entrevistas[0].dias)}`);
+		if (sin_respuesta.length > 0) {
+			partes.push({ clave: 'sin_respuesta', texto: `${sin_respuesta.length} sin respuesta` });
 		}
-		if (por_cerrar.length > 0) partes.push(`${por_cerrar.length} por cerrar`);
-		if (sin_ver.length > 0) partes.push(`${sin_ver.length} sin ver en el portal`);
+		if (entrevistas.length === 1) {
+			partes.push({
+				clave: 'entrevistas',
+				texto: `1 entrevista ${cuando(entrevistas[0].dias)}`
+			});
+		} else if (entrevistas.length > 1) {
+			partes.push({
+				clave: 'entrevistas',
+				texto: `${entrevistas.length} entrevistas, la próxima ${cuando(entrevistas[0].dias)}`
+			});
+		}
+		if (por_cerrar.length > 0) {
+			partes.push({ clave: 'por_cerrar', texto: `${por_cerrar.length} por cerrar` });
+		}
+		if (sin_ver.length > 0) {
+			partes.push({ clave: 'sin_ver', texto: `${sin_ver.length} sin ver en el portal` });
+		}
 		return partes;
 	});
+
+	let detalles: HTMLDetailsElement | null = $state(null);
+	let resumenEl: HTMLElement | null = $state(null);
+
+	function cerrar(devolverFoco = false): void {
+		if (!detalles?.open) return;
+		detalles.open = false;
+		if (devolverFoco) resumenEl?.focus();
+	}
+
+	function abrirOferta(id: number): void {
+		cerrar();
+		onOpen(id);
+	}
 </script>
 
+<svelte:window
+	onpointerdown={(e) => {
+		if (detalles?.open && e.target instanceof Node && !detalles.contains(e.target)) cerrar();
+	}}
+	onkeydown={(e) => {
+		if (e.key === 'Escape') cerrar(true);
+	}}
+/>
+
 {#if pendientes && resumen.length > 0}
-	<div class="panel">
-		<details>
-			<summary>
-				<span class="via" aria-hidden="true"></span>
-				<!-- Espacios duros: un salto de línea junto al punto se comía el espacio. -->
-				<span class="titulo">{resumen.join('\u00a0·\u00a0')}</span>
-				<svg
-					class="chevron"
-					viewBox="0 0 16 16"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.5"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<path d="m4 6 4 4 4-4" />
-				</svg>
-			</summary>
-			<div class="grupos">
-				{#each GRUPOS as grupo (grupo.clave)}
-					{@const items = pendientes[grupo.clave]}
-					{#if items.length > 0}
-						<section aria-labelledby={`pend-${grupo.clave}`}>
-							<h2 id={`pend-${grupo.clave}`}>{grupo.titulo}</h2>
-							<ul>
-								{#each items as item (item.id)}
-									<li>
-										<button type="button" class="item" onclick={() => onOpen(item.id)}>
-											<span class="oferta">
-												<span class="nombre">{item.title}</span>
-												<span class="meta">
-													{item.company ? `${item.company}, ` : ''}{formatSource(item.source)}
-												</span>
-											</span>
-											<span class="cuando num">{grupo.detalle(item)}</span>
-										</button>
-									</li>
-								{/each}
-							</ul>
-						</section>
-					{/if}
+	<details class="panel" bind:this={detalles}>
+		<summary class="btn btn-ghost" bind:this={resumenEl}>
+			<span class="titulo">
+				<span class="rotulo">Pendientes</span>
+				{#each resumen as parte, i (parte.clave)}
+					{#if i > 0}<span class="sep" aria-hidden="true">·</span>{/if}
+					<span class="parte">
+						<span class="punto" style:--tinta={TINTAS[parte.clave]} aria-hidden="true"></span>
+						{parte.texto}
+					</span>
 				{/each}
-			</div>
-		</details>
-	</div>
+			</span>
+			<svg
+				class="chevron"
+				viewBox="0 0 16 16"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.5"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="m4 6 4 4 4-4" />
+			</svg>
+		</summary>
+		<div class="grupos">
+			{#each GRUPOS as grupo (grupo.clave)}
+				{@const items = pendientes[grupo.clave]}
+				{#if items.length > 0}
+					<section aria-labelledby={`pend-${grupo.clave}`}>
+						<h2 id={`pend-${grupo.clave}`}>{grupo.titulo}</h2>
+						<ul>
+							{#each items as item (item.id)}
+								<li>
+									<button type="button" class="item" onclick={() => abrirOferta(item.id)}>
+										<span class="oferta">
+											<span class="nombre">{item.title}</span>
+											<span class="meta">
+												{item.company ? `${item.company}, ` : ''}{formatSource(item.source)}
+											</span>
+										</span>
+										<span class="cuando num">{grupo.detalle(item)}</span>
+									</button>
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/if}
+			{/each}
+		</div>
+	</details>
 {/if}
 
 <style>
+	/* Sin posición propia: la lista se ancla a la barra y ocupa todo su ancho. */
 	.panel {
-		background: var(--surface-subtle);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		color: var(--text);
-		font-size: var(--text-sm);
+		min-inline-size: 0;
+		max-inline-size: 100%;
 	}
 
 	summary {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		padding: 0.5rem 0.9rem;
-		border-radius: var(--radius);
-		cursor: pointer;
-		user-select: none;
 		list-style: none;
-		transition: background-color var(--dur-1) ease;
+		max-inline-size: 100%;
+		user-select: none;
 	}
 
 	summary::-webkit-details-marker {
 		display: none;
 	}
 
-	summary:hover {
-		background: color-mix(in oklch, var(--text) 4%, transparent);
-	}
-
-	details[open] summary {
-		border-end-start-radius: 0;
-		border-end-end-radius: 0;
-	}
-
-	.via {
-		flex: none;
-		inline-size: 1.5rem;
-		border-block-start: 3px solid var(--border-strong);
-	}
-
 	.titulo {
-		flex: 1 1 auto;
 		min-inline-size: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: var(--text-sm);
+	}
+
+	.rotulo {
+		margin-inline-end: 0.5rem;
+		color: var(--text);
 		font-weight: 600;
-		overflow-wrap: anywhere;
+	}
+
+	.sep {
+		margin-inline: 0.375rem;
+	}
+
+	.parte {
+		white-space: nowrap;
+	}
+
+	.punto {
+		display: inline-block;
+		inline-size: 0.375rem;
+		block-size: 0.375rem;
+		margin-inline-end: 0.3125rem;
+		vertical-align: 0.0625rem;
+		border-radius: 50%;
+		background: var(--tinta);
 	}
 
 	.chevron {
-		width: 1rem;
-		height: 1rem;
+		inline-size: 1rem;
+		block-size: 1rem;
 		flex: none;
-		color: var(--text-muted);
 	}
 
 	details[open] .chevron {
@@ -173,17 +220,26 @@
 	}
 
 	.grupos {
+		position: absolute;
+		inset-inline: 0;
+		inset-block-start: 100%;
 		display: grid;
-		gap: 0.75rem;
-		max-block-size: min(22rem, 45dvh);
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+		gap: 1rem 1.5rem;
+		max-block-size: min(24rem, 60dvh);
 		overflow-y: auto;
-		padding: 0.1rem 0.9rem 0.75rem;
+		padding: 0.75rem max(var(--gutter, 1.5rem), calc((100% - 1200px) / 2 + var(--gutter, 1.5rem)))
+			1rem;
+		background: var(--barra);
+		border-block-end: 1px solid var(--border);
+		color: var(--text);
+		font-size: var(--text-sm);
 	}
 
 	h2 {
 		margin: 0 0 0.25rem;
 		font-size: var(--text-xs);
-		font-weight: 700;
+		font-weight: 600;
 		color: var(--text-muted);
 	}
 
@@ -192,7 +248,7 @@
 		padding: 0;
 		list-style: none;
 		display: grid;
-		gap: 0.15rem;
+		gap: 0.125rem;
 	}
 
 	.item {
@@ -200,9 +256,9 @@
 		flex-wrap: wrap;
 		align-items: baseline;
 		justify-content: space-between;
-		gap: 0.1rem 0.75rem;
+		gap: 0.125rem 0.75rem;
 		inline-size: 100%;
-		padding: 0.35rem 0.5rem;
+		padding: 0.375rem 0.5rem;
 		background: transparent;
 		border: 0;
 		border-radius: var(--radius-sm);
@@ -213,7 +269,7 @@
 	}
 
 	.item:hover {
-		background: var(--surface);
+		background: var(--surface-subtle);
 	}
 
 	.oferta {
@@ -222,7 +278,7 @@
 		align-items: baseline;
 		gap: 0 0.5rem;
 		min-inline-size: 0;
-		flex: 1 1 14rem;
+		flex: 1 1 12rem;
 	}
 
 	.nombre {
@@ -230,17 +286,25 @@
 		overflow-wrap: anywhere;
 	}
 
-	.meta {
-		color: var(--text-muted);
-		overflow-wrap: anywhere;
-	}
-
+	.meta,
 	.cuando {
 		color: var(--text-muted);
 	}
 
+	.meta {
+		overflow-wrap: anywhere;
+	}
+
+	@media (max-width: 639px) {
+		summary {
+			inline-size: 100%;
+			justify-content: space-between;
+			min-block-size: 2.25rem;
+			padding-inline: 0.25rem;
+		}
+	}
+
 	@media (pointer: coarse) {
-		summary,
 		.item {
 			min-block-size: 2.75rem;
 		}

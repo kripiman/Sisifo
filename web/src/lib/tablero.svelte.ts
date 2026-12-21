@@ -55,6 +55,7 @@ export class Tablero {
 	openPreview = $state<Listing | null>(null);
 	focusedIndex = $state(-1);
 	focusSearchTick = $state(0);
+	atajosAbiertos = $state(false);
 	barraOculta = $state(false);
 	escritorio = $state(false);
 
@@ -84,9 +85,7 @@ export class Tablero {
 		this.escritorio = window.__RADAR_ESCRITORIO__ === true;
 		try {
 			this.barraOculta = localStorage.getItem('radar.barraOculta') === '1';
-		} catch {
-			this.barraOculta = false;
-		}
+		} catch {}
 		if (this.#initialUrl?.rewrite) {
 			this.#syncUrl(this.activeTab, this.activeEstacion, this.filters);
 		}
@@ -383,6 +382,9 @@ export class Tablero {
 				break;
 			case 'buscar':
 				this.focusSearchTick += 1;
+				break;
+			case 'atajos':
+				this.atajosAbiertos = !this.atajosAbiertos;
 				break;
 			case 'foco':
 				void this.#focusCardAt(accion.indice);

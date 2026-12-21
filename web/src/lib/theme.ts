@@ -33,9 +33,14 @@ export function esquemaAlternado(rendered: ColorScheme, system: ColorScheme): Co
 	return target === system ? null : target;
 }
 
+/** Esquema que se está mostrando ahora. */
+export function esquemaActual(): ColorScheme {
+	return parseScheme(getColorSchemeMeta()?.content) ?? readStoredScheme() ?? getSystemScheme();
+}
+
 export function toggleTheme(): void {
 	const system = getSystemScheme();
-	const rendered = parseScheme(getColorSchemeMeta()?.content) ?? readStoredScheme() ?? system;
+	const rendered = esquemaActual();
 	const stored = esquemaAlternado(rendered, system);
 	try {
 		if (stored === null) localStorage.removeItem(CLAVE);

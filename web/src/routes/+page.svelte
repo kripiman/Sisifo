@@ -51,7 +51,6 @@
 	<main class="workspace">
 		<TabsBar
 			activeTab={t.activeTab}
-			activeEstacion={t.activeEstacion}
 			conteo={(tab) => conteoPestana(tab, meta.stats)}
 			onselect={t.selectTab}
 		/>
@@ -60,82 +59,83 @@
 			<ErrorBanner mensaje={t.errorMessage} oncerrar={() => (t.errorMessage = null)} />
 		{/if}
 
-		<div class="columns">
-			<Filters
-				filters={t.filters}
-				sources={meta.sources}
-				focusSearchTick={t.focusSearchTick}
-				onChange={t.handleFiltersChange}
-				onClear={t.clearFilters}
+		{#if t.activeTab === 'en-viaje'}
+			<EstacionFilter
+				activeEstacion={t.activeEstacion}
+				conteo={(estacion) => conteoEstacion(estacion, meta.stats)}
+				onselect={t.selectEstacion}
 			/>
+		{/if}
 
-			<div
-				class="main-col"
-				role="tabpanel"
-				aria-labelledby={`tab-${t.activeTab}`}
-				aria-busy={listado.cargando}
-			>
-				{#if t.activeTab === 'en-viaje'}
-					<EstacionFilter
-						activeEstacion={t.activeEstacion}
-						conteo={(estacion) => conteoEstacion(estacion, meta.stats)}
-						onselect={t.selectEstacion}
+		<Filters
+			filters={t.filters}
+			sources={meta.sources}
+			focusSearchTick={t.focusSearchTick}
+			onChange={t.handleFiltersChange}
+			onClear={t.clearFilters}
+		>
+			{#snippet acciones()}
+				<ListToolbar
+					total={listado.listings.length}
+					cargando={!listado.cargadaUnaVez && listado.cargando}
+					hasMore={listado.hayMas}
+					sort={t.filters.sort}
+					idSort="list-sort"
+					mostrarRapidos={showQuickStatusShortcuts}
+					mostrarDescartar={showDiscardShortcut}
+					hayDeshacer={deshacer.pendiente !== null}
+					bind:atajosAbiertos={t.atajosAbiertos}
+					onsort={t.handleSortChange}
+				/>
+			{/snippet}
+		</Filters>
+
+		<div
+			class="lista"
+			role="tabpanel"
+			aria-labelledby={`tab-${t.activeTab}`}
+			aria-busy={listado.cargando}
+		>
+			{#snippet listPanel()}
+				{#if listado.cargadaUnaVez && listado.listings.length === 0}
+					<ListaVacia
+						filtrosActivos={t.activeFilterCount}
+						{vistaClave}
+						ultimaEjecucion={meta.stats?.ultima_ejecucion ?? null}
+						onlimpiar={t.clearFilters}
+					/>
+				{:else if listado.listings.length > 0}
+					<ListaOfertas
+						listings={listado.listings}
+						{vistaClave}
+						busyIds={t.busyIds}
+						hayMas={listado.hayMas}
+						cargandoMas={listado.cargandoMas}
+						vuelo={(id, i) => listado.vuelo(id, i, reduced)}
+						onOpen={t.openDrawerFor}
+						onStatusChange={t.handleStatusChange}
+						onRescatar={t.handleRescatar}
+						onFocusCard={(i) => (t.focusedIndex = i)}
+						registerFocusTarget={t.registerCardTarget}
+						onCargarMas={t.loadMore}
 					/>
 				{/if}
+			{/snippet}
 
-				{#snippet listPanel()}
-					<ListToolbar
-						total={listado.listings.length}
-						cargando={!listado.cargadaUnaVez && listado.cargando}
-						hasMore={listado.hayMas}
-						sort={t.filters.sort}
-						idSort={`list-sort-${vistaClave}`}
-						mostrarRapidos={showQuickStatusShortcuts}
-						mostrarDescartar={showDiscardShortcut}
-						hayDeshacer={deshacer.pendiente !== null}
-						onsort={t.handleSortChange}
-					/>
-
-					{#if listado.cargadaUnaVez && listado.listings.length === 0}
-						<ListaVacia
-							filtrosActivos={t.activeFilterCount}
-							{vistaClave}
-							ultimaEjecucion={meta.stats?.ultima_ejecucion ?? null}
-							onlimpiar={t.clearFilters}
-						/>
-					{:else if listado.listings.length > 0}
-						<ListaOfertas
-							listings={listado.listings}
-							{vistaClave}
-							busyIds={t.busyIds}
-							hayMas={listado.hayMas}
-							cargandoMas={listado.cargandoMas}
-							vuelo={(id, i) => listado.vuelo(id, i, reduced)}
-							onOpen={t.openDrawerFor}
-							onStatusChange={t.handleStatusChange}
-							onRescatar={t.handleRescatar}
-							onFocusCard={(i) => (t.focusedIndex = i)}
-							registerFocusTarget={t.registerCardTarget}
-							onCargarMas={t.loadMore}
-						/>
-					{/if}
-				{/snippet}
-
-				<div class="list-stage">
-					{#if reduced}
-						<div class="list-view">
-							{@render listPanel()}
-						</div>
-					{:else}
-						<Ssgoi config={ssgoiConfig}>
-							{#key vistaClave}
-								<div class="list-view" data-ssgoi-transition={`/${vistaClave}`}>
-									{@render listPanel()}
-								</div>
-							{/key}
-						</Ssgoi>
-					{/if}
-				</div>
+			<div class="list-stage">
+				{#if reduced}
+					<div class="list-view">
+						{@render listPanel()}
+					</div>
+				{:else}
+					<Ssgoi config={ssgoiConfig}>
+						{#key vistaClave}
+							<div class="list-view" data-ssgoi-transition={`/${vistaClave}`}>
+								{@render listPanel()}
+							</div>
+						{/key}
+					</Ssgoi>
+				{/if}
 			</div>
 		</div>
 	</main>
@@ -167,13 +167,13 @@
 	}
 
 	.workspace {
-		max-width: 1240px;
-		width: 100%;
-		margin: 0 auto;
-		padding: 0.75rem 1.5rem 5.5rem;
+		inline-size: 100%;
+		max-inline-size: 1200px;
+		margin-inline: auto;
+		padding: 0 1.5rem 5.5rem;
 		display: flex;
 		flex-direction: column;
-		gap: 1.25rem;
+		gap: 0.75rem;
 	}
 
 	.cima {
@@ -181,24 +181,15 @@
 		margin-block-end: -1px;
 	}
 
-	.columns {
-		display: grid;
-		grid-template-columns: 248px minmax(0, 1fr);
-		gap: 2rem;
-		align-items: start;
-	}
-
-	.main-col {
-		min-width: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
+	.lista {
+		min-inline-size: 0;
+		margin-block-start: -0.25rem;
 	}
 
 	.list-stage {
 		position: relative;
 		z-index: 0;
-		min-width: 0;
+		min-inline-size: 0;
 		overflow-x: clip;
 	}
 
@@ -206,19 +197,12 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.75rem;
-		min-width: 0;
-	}
-
-	@media (max-width: 899px) {
-		.columns {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 1.25rem;
-		}
+		min-inline-size: 0;
 	}
 
 	@media (max-width: 639px) {
 		.workspace {
-			padding: 0.65rem 1rem 5rem;
+			padding-inline: 0.75rem;
 		}
 	}
 </style>

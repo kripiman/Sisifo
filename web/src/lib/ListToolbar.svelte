@@ -11,6 +11,7 @@
 		mostrarRapidos,
 		mostrarDescartar,
 		hayDeshacer,
+		atajosAbiertos = $bindable(false),
 		onsort
 	}: {
 		total: number;
@@ -21,218 +22,179 @@
 		mostrarRapidos: boolean;
 		mostrarDescartar: boolean;
 		hayDeshacer: boolean;
+		atajosAbiertos?: boolean;
 		onsort: (sort: SortOption) => void;
 	} = $props();
+
+	const ATAJOS_ID = 'atajos-teclado';
+
+	let disparador: HTMLButtonElement | null = $state(null);
+	let popover: HTMLElement | null = $state(null);
+
+	$effect(() => {
+		if (!atajosAbiertos) return;
+		const fuera = (e: PointerEvent): void => {
+			if (!(e.target instanceof Node)) return;
+			if (popover?.contains(e.target) || disparador?.contains(e.target)) return;
+			atajosAbiertos = false;
+		};
+		const escape = (e: KeyboardEvent): void => {
+			if (e.key !== 'Escape') return;
+			atajosAbiertos = false;
+			disparador?.focus();
+		};
+		window.addEventListener('pointerdown', fuera);
+		window.addEventListener('keydown', escape);
+		return () => {
+			window.removeEventListener('pointerdown', fuera);
+			window.removeEventListener('keydown', escape);
+		};
+	});
 </script>
 
-<div class="list-toolbar">
-	<div class="toolbar-left">
-		<span class="count-label num">
-			{#if cargando}
-				Cargando...
-			{:else if hasMore}
-				{formatNumber(total)}
-				{total === 1 ? 'oferta mostrada' : 'ofertas mostradas'}
-			{:else}
-				{formatNumber(total)} {total === 1 ? 'oferta' : 'ofertas'}
-			{/if}
-		</span>
-		<div class="sort-control">
-			<label for={idSort}>Ordenar por</label>
-			<div class="sort-select-wrap">
-				<select
-					id={idSort}
-					value={sort}
-					onchange={(e) => onsort(e.currentTarget.value as SortOption)}
-				>
-					<option value="recientes">Recientes</option>
-					<option value="sueldo">Sueldo</option>
-					<option value="publicacion">Publicación</option>
-					<option value="prioridad">Prioridad</option>
-				</select>
-				<svg
-					class="sort-chevron"
-					viewBox="0 0 16 16"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.5"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<path d="m4 6 4 4 4-4" />
-				</svg>
-			</div>
-		</div>
-		<a class="export-link" href="/api/exportar.csv" download>Exportar CSV</a>
+<div class="herramientas">
+	<span class="cuenta num" aria-live="polite">
+		{#if cargando}
+			Cargando…
+		{:else if hasMore}
+			{formatNumber(total)}
+			{total === 1 ? 'oferta mostrada' : 'ofertas mostradas'}
+		{:else}
+			{formatNumber(total)} {total === 1 ? 'oferta' : 'ofertas'}
+		{/if}
+	</span>
+
+	<div class="select-wrap">
+		<label class="sr-only" for={idSort}>Ordenar por</label>
+		<select
+			id={idSort}
+			class="input"
+			value={sort}
+			onchange={(e) => onsort(e.currentTarget.value as SortOption)}
+		>
+			<option value="recientes">Recientes</option>
+			<option value="sueldo">Sueldo</option>
+			<option value="publicacion">Publicación</option>
+			<option value="prioridad">Prioridad</option>
+		</select>
 	</div>
-	{#if total > 0}
-		<ul class="shortcuts-hint" aria-hidden="true">
-			<li><kbd>j</kbd> <kbd>k</kbd> mover</li>
-			<li><kbd>Enter</kbd> detalle</li>
-			{#if mostrarRapidos}
-				<li><kbd>p</kbd> postulada</li>
-			{/if}
-			{#if mostrarDescartar}
-				<li><kbd>d</kbd> descartada</li>
-			{/if}
-			{#if mostrarRapidos}
-				<li><kbd>v</kbd> vista</li>
-			{/if}
-			{#if hayDeshacer}
-				<li><kbd>u</kbd> deshacer</li>
-			{/if}
-			<li><kbd>/</kbd> buscar</li>
-		</ul>
-	{/if}
+
+	<a class="btn btn-ghost exportar" href="/api/exportar.csv" download>Exportar CSV</a>
+
+	<div class="atajos">
+		<button
+			type="button"
+			class="btn btn-ghost btn-icon"
+			bind:this={disparador}
+			aria-label="Atajos de teclado"
+			aria-expanded={atajosAbiertos}
+			aria-controls={ATAJOS_ID}
+			onclick={() => (atajosAbiertos = !atajosAbiertos)}
+		>
+			?
+		</button>
+		{#if atajosAbiertos}
+			<section id={ATAJOS_ID} class="popover" aria-label="Atajos de teclado" bind:this={popover}>
+				<ul>
+					<li><span><kbd>j</kbd> <kbd>k</kbd></span> mover</li>
+					<li><span><kbd>Enter</kbd></span> detalle</li>
+					{#if mostrarRapidos}
+						<li><span><kbd>p</kbd></span> postulada</li>
+					{/if}
+					{#if mostrarDescartar}
+						<li><span><kbd>d</kbd></span> descartada</li>
+					{/if}
+					{#if mostrarRapidos}
+						<li><span><kbd>v</kbd></span> vista</li>
+					{/if}
+					{#if hayDeshacer}
+						<li><span><kbd>u</kbd></span> deshacer</li>
+					{/if}
+					<li><span><kbd>/</kbd></span> buscar</li>
+					<li><span><kbd>?</kbd></span> esta lista</li>
+				</ul>
+			</section>
+		{/if}
+	</div>
 </div>
 
 <style>
-	@media (prefers-reduced-motion: no-preference) {
-		.export-link:active {
-			scale: 0.97;
-		}
-	}
-
-	.list-toolbar {
+	.herramientas {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem 1.25rem;
-		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-inline-start: auto;
 	}
 
-	.toolbar-left {
-		display: inline-flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 0.5rem 0.9rem;
-	}
-
-	.count-label {
+	.cuenta {
+		padding-inline-end: 0.5rem;
+		color: var(--text-muted);
 		font-size: var(--text-sm);
-		font-weight: 600;
-		color: var(--text-muted);
-	}
-
-	.sort-control {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.45rem;
-	}
-
-	.sort-control label {
-		font-size: var(--text-xs);
-		font-weight: 600;
-		color: var(--text-muted);
 		white-space: nowrap;
 	}
 
-	.sort-select-wrap {
+	.select-wrap select {
+		inline-size: auto;
+		font-weight: 500;
+	}
+
+	.atajos {
 		position: relative;
-		display: inline-flex;
-		align-items: center;
+		flex: none;
 	}
 
-	.sort-control select {
-		appearance: none;
-		min-block-size: 2rem;
-		padding: 0.25rem 1.85rem 0.25rem 0.65rem;
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		color: var(--text);
-		cursor: pointer;
-		transition: border-color var(--dur-1) ease;
-	}
-
-	.sort-control select:hover {
-		border-color: var(--border-strong);
-	}
-
-	.sort-control select:focus {
-		border-color: var(--accent);
-	}
-
-	.sort-control select option {
-		background: var(--surface);
-		color: var(--text);
-	}
-
-	.sort-chevron {
+	.popover {
 		position: absolute;
-		inset-inline-end: 0.5rem;
-		width: 0.9rem;
-		height: 0.9rem;
-		color: var(--text-muted);
-		pointer-events: none;
-	}
-
-	.export-link {
-		display: inline-flex;
-		align-items: center;
-		padding: 0.25rem 0.7rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		color: var(--text-muted);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		text-decoration: none;
-		white-space: nowrap;
-		transition:
-			border-color var(--dur-1) ease,
-			color var(--dur-1) ease,
-			background-color var(--dur-1) ease;
-	}
-
-	.export-link:hover {
-		border-color: var(--border-strong);
-		color: var(--text);
+		z-index: 6;
+		inset-block-start: calc(100% + 0.25rem);
+		inset-inline-end: 0;
+		inline-size: 13rem;
+		padding: 0.5rem 0.75rem;
 		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		box-shadow: 0 8px 24px -8px color-mix(in oklch, var(--text) 35%, transparent);
+		font-size: var(--text-sm);
 	}
 
-	.shortcuts-hint {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.35rem 0.9rem;
+	ul {
+		display: grid;
+		gap: 0.25rem;
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		font-size: var(--text-xs);
+	}
+
+	li {
+		display: grid;
+		grid-template-columns: 4.5rem 1fr;
+		align-items: center;
 		color: var(--text-muted);
 	}
 
-	.shortcuts-hint li {
+	li span {
 		display: inline-flex;
-		align-items: center;
-		gap: 0.3rem;
+		gap: 0.25rem;
 	}
 
-	.shortcuts-hint kbd {
-		font-family: var(--font-sans);
-		font-variant-numeric: tabular-nums;
-		font-size: 0.72rem;
-		line-height: 1;
-		padding: 0.22rem 0.4rem;
-		background: var(--surface);
+	kbd {
+		padding: 0.125rem 0.375rem;
+		background: var(--surface-subtle);
 		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-xs);
 		color: var(--text);
+		font: inherit;
+		font-size: var(--text-xs);
+		line-height: 1.2;
 	}
 
 	@media (max-width: 899px) {
-		.shortcuts-hint {
+		.exportar {
 			display: none;
 		}
-	}
 
-	@media (pointer: coarse) {
-		.export-link,
-		.sort-control select {
-			min-block-size: 2.75rem;
+		.cuenta {
+			margin-inline-start: auto;
 		}
 	}
 </style>

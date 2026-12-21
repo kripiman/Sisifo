@@ -41,12 +41,14 @@
 <style>
 	.stats-bar {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: baseline;
-		gap: 0.35rem 1.15rem;
+		gap: 0 1rem;
 		margin: 0;
 		padding: 0;
-		min-width: 0;
+		min-inline-size: 0;
+		margin-inline-end: 0.5rem;
+		color: var(--text-muted);
+		font-size: var(--text-xs);
 	}
 
 	.stats-bar[hidden] {
@@ -56,25 +58,18 @@
 	.stat {
 		display: inline-flex;
 		align-items: baseline;
-		gap: 0.35rem;
-		font-size: var(--text-xs);
+		gap: 0.25rem;
 		white-space: nowrap;
-	}
-
-	dt {
-		color: var(--text-muted);
 	}
 
 	dd {
 		margin: 0;
-		color: var(--text);
-		font-weight: 600;
+		font-weight: 500;
 	}
 
-	@media (max-width: 639px) {
+	@media (max-width: 899px) {
 		.stats-bar {
-			flex: 1 1 100%;
-			gap: 0.25rem 1rem;
+			display: none;
 		}
 	}
 </style>

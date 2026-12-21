@@ -16,7 +16,6 @@
 	<div class="aviso" class:con-error={tieneError} role="status">
 		<details>
 			<summary>
-				<span class="via" aria-hidden="true"></span>
 				<span class="titulo">
 					Sin ofertas en {corridas}
 					{corridas === 1 ? 'corrida' : 'corridas'}:
@@ -87,16 +86,6 @@
 	details[open] summary {
 		border-end-start-radius: 0;
 		border-end-end-radius: 0;
-	}
-
-	.via {
-		flex: none;
-		inline-size: 1.5rem;
-		border-block-start: 3px dashed var(--border-strong);
-	}
-
-	.con-error .via {
-		border-block-start-color: currentColor;
 	}
 
 	.titulo {

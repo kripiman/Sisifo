@@ -5,6 +5,7 @@ export type AccionTecla =
 	| { tipo: 'nada' }
 	| { tipo: 'deshacer' }
 	| { tipo: 'buscar' }
+	| { tipo: 'atajos' }
 	| { tipo: 'foco'; indice: number }
 	| { tipo: 'aviso'; texto: string }
 	| { tipo: 'estado'; estado: ListingStatus };
@@ -33,11 +34,12 @@ export function isEditableTarget(target: EventTarget | null): boolean {
 	return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 }
 
-/** Atajos de la lista: `j`/`k` mueven el foco, `p`/`d`/`v` cambian el estado, `u` deshace, `/` busca. */
+/** Atajos de la lista: `j`/`k` mueven el foco, `p`/`d`/`v` cambian el estado, `u` deshace, `/` busca, `?` abre la lista de atajos. */
 export function accionTecla(c: ContextoTecla): AccionTecla {
 	if (c.modificador || c.drawerAbierto || c.editable) return { tipo: 'nada' };
 	if (c.key === 'u' && c.hayDeshacer) return { tipo: 'deshacer' };
 	if (c.key === '/') return { tipo: 'buscar' };
+	if (c.key === '?') return { tipo: 'atajos' };
 	if (c.total === 0) return { tipo: 'nada' };
 
 	if (c.key === 'j') {

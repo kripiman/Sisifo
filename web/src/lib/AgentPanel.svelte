@@ -209,7 +209,7 @@
 {#if visible && info}
 	<button
 		type="button"
-		class="agent-trigger"
+		class="agent-trigger btn btn-ghost"
 		class:running={isRunning}
 		bind:this={triggerEl}
 		popovertarget={POPOVER_ID}
@@ -339,35 +339,14 @@
 <style>
 	.agent-trigger {
 		anchor-name: --radar-agent-trigger;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.45rem;
-		min-block-size: 2.3rem;
-		padding: 0.4rem 0.95rem;
-		background: transparent;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		color: var(--text-muted);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		white-space: nowrap;
-		cursor: pointer;
-		transition:
-			border-color var(--dur-1) ease,
-			color var(--dur-1) ease,
-			background-color var(--dur-1) ease;
 	}
 
-	.agent-trigger:hover,
 	.agent-trigger[aria-expanded='true'] {
-		border-color: var(--border-strong);
+		background: var(--surface-subtle);
 		color: var(--text);
-		background: color-mix(in oklch, var(--text) 6%, transparent);
 	}
 
 	.agent-trigger.running {
-		border-color: var(--nueva-border);
 		color: var(--text);
 	}
 
@@ -757,7 +736,6 @@
 	}
 
 	@media (pointer: coarse) {
-		.agent-trigger,
 		.close-btn,
 		.seg-option,
 		.run-btn,

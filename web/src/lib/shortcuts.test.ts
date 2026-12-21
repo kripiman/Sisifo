@@ -29,6 +29,12 @@ describe('accionTecla', () => {
 		expect(accionTecla(ctx({ key: '/', total: 0 }))).toEqual({ tipo: 'buscar' });
 	});
 
+	it('? abre los atajos aunque la lista esté vacía, salvo en un campo editable', () => {
+		expect(accionTecla(ctx({ key: '?', total: 0 }))).toEqual({ tipo: 'atajos' });
+		expect(accionTecla(ctx({ key: '?', editable: true }))).toEqual({ tipo: 'nada' });
+		expect(accionTecla(ctx({ key: '?', drawerAbierto: true }))).toEqual({ tipo: 'nada' });
+	});
+
 	it('j y k mueven el foco dentro de los límites', () => {
 		expect(accionTecla(ctx({ key: 'j', enfocado: -1 }))).toEqual({ tipo: 'foco', indice: 0 });
 		expect(accionTecla(ctx({ key: 'j', enfocado: 2 }))).toEqual({ tipo: 'foco', indice: 2 });

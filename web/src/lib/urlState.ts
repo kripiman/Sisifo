@@ -3,12 +3,13 @@ import type { FilterState, ListingQuery, ListingStatus, SortOption, Stats } from
 export type TabId = 'nuevas' | 'en-viaje' | 'cerradas' | 'todas' | 'filtradas';
 export type EstacionViaje = '' | 'vista' | 'postulada' | 'entrevista' | 'oferta';
 
-export const TABS: readonly { id: TabId; label: string; code: string; branch?: boolean }[] = [
-	{ id: 'nuevas', label: 'Nuevas', code: 'N' },
-	{ id: 'en-viaje', label: 'En viaje', code: 'P' },
-	{ id: 'cerradas', label: 'Cerradas', code: 'C' },
-	{ id: 'todas', label: 'Todas', code: 'T' },
-	{ id: 'filtradas', label: 'Filtradas', code: 'D', branch: true }
+// El id `en-viaje` se mantiene por los enlaces guardados; la etiqueta visible es «Seguimiento».
+export const TABS: readonly { id: TabId; label: string; branch?: boolean }[] = [
+	{ id: 'nuevas', label: 'Nuevas' },
+	{ id: 'en-viaje', label: 'Seguimiento' },
+	{ id: 'cerradas', label: 'Cerradas' },
+	{ id: 'todas', label: 'Todas' },
+	{ id: 'filtradas', label: 'Filtradas', branch: true }
 ];
 
 export const ESTACIONES_VIAJE: readonly { id: EstacionViaje; label: string }[] = [

@@ -13,118 +13,76 @@
 	} = $props();
 </script>
 
-<div class="estacion-filter" role="group" aria-label="Filtrar por estación">
+<div class="seg estacion-filter" role="group" aria-label="Filtrar por estado">
 	{#each ESTACIONES_VIAJE as est (est.id)}
 		{@const selected = activeEstacion === est.id}
 		{@const count = conteo(est.id)}
 		<button
 			type="button"
-			class="estacion-pill"
+			class="seg-item"
+			class:is-on={selected}
 			data-estacion={est.id || 'todas'}
 			aria-pressed={selected}
 			onclick={() => onselect(est.id)}
 		>
 			{#if est.id}
-				<span class="estacion-dot" aria-hidden="true"></span>
+				<span class="punto" aria-hidden="true"></span>
 			{/if}
-			<span>{est.label}</span>
+			{est.label}
 			{#if count !== null}
-				<span class="estacion-count num">{formatNumber(count)}</span>
+				<span class="cuenta num">{formatNumber(count)}</span>
 			{/if}
 		</button>
 	{/each}
 </div>
 
 <style>
-	@media (prefers-reduced-motion: no-preference) {
-		.estacion-pill:active {
-			scale: 0.97;
-		}
-	}
-
 	.estacion-filter {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.4rem;
+		--seg-h: 30px;
+
+		align-self: flex-start;
+		max-inline-size: 100%;
+		overflow-x: auto;
+		scrollbar-width: none;
 	}
 
-	.estacion-pill {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-		padding: 0.35rem 0.8rem;
-		background: transparent;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
+	.seg-item {
+		flex: none;
 		font-size: var(--text-xs);
-		font-weight: 600;
-		color: var(--text-muted);
-		cursor: pointer;
-		white-space: nowrap;
-		transition:
-			border-color var(--dur-1) ease,
-			color var(--dur-1) ease,
-			background-color var(--dur-1) ease;
 	}
 
-	.estacion-pill:hover {
-		border-color: var(--border-strong);
-		color: var(--text);
+	[data-estacion='vista'] {
+		--tinta: var(--line-vista);
 	}
 
-	.estacion-pill[aria-pressed='true'] {
-		background: var(--est-bg, var(--surface));
-		border-color: var(--est-border, var(--border-strong));
-		color: var(--est-fg, var(--text));
+	[data-estacion='postulada'] {
+		--tinta: var(--line-postulada);
 	}
 
-	.estacion-pill[data-estacion='vista'] {
-		--est-dot: var(--line-vista);
+	[data-estacion='entrevista'] {
+		--tinta: var(--line-entrevista);
 	}
 
-	.estacion-pill[data-estacion='postulada'] {
-		--est-dot: var(--line-postulada);
-		--est-bg: var(--postulada-bg);
-		--est-border: var(--postulada-border);
-		--est-fg: var(--postulada-fg);
+	[data-estacion='oferta'] {
+		--tinta: var(--line-oferta);
 	}
 
-	.estacion-pill[data-estacion='entrevista'] {
-		--est-dot: var(--line-entrevista);
-		--est-bg: var(--entrevista-bg);
-		--est-border: var(--entrevista-border);
-		--est-fg: var(--entrevista-fg);
-	}
-
-	.estacion-pill[data-estacion='oferta'] {
-		--est-dot: var(--line-oferta);
-		--est-bg: var(--oferta-bg);
-		--est-border: var(--oferta-border);
-		--est-fg: var(--oferta-fg);
-	}
-
-	.estacion-dot {
-		inline-size: 0.48rem;
-		block-size: 0.48rem;
+	.punto {
+		inline-size: 0.375rem;
+		block-size: 0.375rem;
 		border-radius: 50%;
-		background: var(--est-dot);
+		background: var(--tinta);
 		flex: none;
 	}
 
-	.estacion-count {
+	.cuenta {
 		color: var(--text-muted);
-		font-weight: 500;
-	}
-
-	.estacion-pill[aria-pressed='true'] .estacion-count {
-		color: inherit;
-		opacity: 0.85;
+		font-weight: 400;
 	}
 
 	@media (pointer: coarse) {
-		.estacion-pill {
-			min-block-size: 2.75rem;
+		.estacion-filter {
+			--seg-h: 2.75rem;
 		}
 	}
 </style>

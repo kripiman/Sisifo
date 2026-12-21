@@ -1,15 +1,13 @@
 <script lang="ts">
 	import { formatNumber } from './format.ts';
-	import { TABS, type EstacionViaje, type TabId } from './urlState.ts';
+	import { TABS, type TabId } from './urlState.ts';
 
 	let {
 		activeTab,
-		activeEstacion,
 		conteo,
 		onselect
 	}: {
 		activeTab: TabId;
-		activeEstacion: EstacionViaje;
 		conteo: (tab: TabId) => number | null;
 		onselect: (tab: TabId) => void;
 	} = $props();
@@ -42,8 +40,6 @@
 <div class="tabs-bar">
 	<div
 		class="tablist tablist-scroll"
-		data-active={activeTab}
-		data-estacion={activeTab === 'en-viaje' ? activeEstacion : ''}
 		bind:this={tablistEl}
 		role="tablist"
 		focusgroup="tablist nomemory"
@@ -60,14 +56,12 @@
 				id={`tab-${tab.id}`}
 				role="tab"
 				class="tab"
-				data-tab={tab.id}
 				aria-selected={selected}
 				focusgroupstart={selected ? true : undefined}
 				tabindex={selected ? 0 : -1}
 				onclick={() => selectTab(tab.id, idx)}
 				onkeydown={(e) => handleTabKeydown(e, idx)}
 			>
-				<span class="tab-badge" aria-hidden="true">{tab.code}</span>
 				<span>{tab.label}</span>
 				{#if count !== null}
 					<span class="tab-count num">{formatNumber(count)}</span>
@@ -78,59 +72,23 @@
 </div>
 
 <style>
-	.tabs-bar {
-		border-bottom: 1px solid var(--border);
-	}
-
 	.tablist {
 		position: relative;
 		display: flex;
-		align-items: center;
+		align-items: stretch;
+		gap: 0.25rem;
 		overflow-x: auto;
 		scrollbar-width: none;
 		scroll-snap-type: inline proximity;
 		scroll-padding-inline: 2rem;
-		gap: 0.4rem;
-		padding: 0.25rem 0 0.55rem;
-	}
-
-	.tablist[data-active='nuevas'] {
-		--active-line: var(--line-nueva);
-	}
-
-	.tablist[data-active='en-viaje'] {
-		--active-line: var(--line-postulada);
-	}
-
-	.tablist[data-active='en-viaje'][data-estacion='vista'] {
-		--active-line: var(--line-vista);
-	}
-
-	.tablist[data-active='en-viaje'][data-estacion='entrevista'] {
-		--active-line: var(--line-entrevista);
-	}
-
-	.tablist[data-active='en-viaje'][data-estacion='oferta'] {
-		--active-line: var(--line-oferta);
-	}
-
-	.tablist[data-active='cerradas'] {
-		--active-line: var(--line-cerrada);
-	}
-
-	.tablist[data-active='todas'] {
-		--active-line: var(--text-muted);
-	}
-
-	.tablist[data-active='filtradas'] {
-		--active-line: var(--line-descartada);
+		border-block-end: 1px solid var(--border);
 	}
 
 	.tab-sep {
 		margin-inline-start: auto;
 		align-self: center;
 		inline-size: 1px;
-		block-size: 1.4rem;
+		block-size: 1.25rem;
 		background: var(--border);
 		flex: none;
 	}
@@ -139,12 +97,11 @@
 		content: '';
 		position: absolute;
 		position-anchor: --radar-active-tab;
-		inset-block-start: calc(anchor(self-end) + 0.25rem);
+		inset-block-start: calc(anchor(self-end) - 2px);
 		inset-inline-start: anchor(self-start);
 		inset-inline-end: anchor(self-end);
-		border-block-end: 3px solid var(--active-line, var(--accent));
+		border-block-end: 2px solid var(--text);
 		pointer-events: none;
-		transition: border-color var(--dur-2) ease;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
@@ -161,60 +118,31 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.45rem 0.9rem;
+		block-size: 2.5rem;
+		padding: 0 0.75rem;
 		background: transparent;
 		border: 0;
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 		font-size: var(--text-sm);
-		font-weight: 600;
+		font-weight: 500;
 		color: var(--text-muted);
 		cursor: pointer;
 		white-space: nowrap;
 		scroll-snap-align: start;
-		transition:
-			color var(--dur-1) ease,
-			background-color var(--dur-1) ease;
-	}
-
-	.tab[data-tab='nuevas'] {
-		--tab-line: var(--line-nueva);
-		--tab-badge-bg: var(--badge-nueva-bg);
-		--tab-badge-fg: var(--badge-nueva-fg);
-	}
-
-	.tab[data-tab='en-viaje'] {
-		--tab-line: var(--line-postulada);
-		--tab-badge-bg: var(--badge-postulada-bg);
-		--tab-badge-fg: var(--badge-postulada-fg);
-	}
-
-	.tab[data-tab='cerradas'] {
-		--tab-line: var(--line-cerrada);
-		--tab-badge-bg: var(--badge-cerrada-bg);
-		--tab-badge-fg: var(--badge-cerrada-fg);
-	}
-
-	.tab[data-tab='todas'] {
-		--tab-line: var(--text-muted);
-		--tab-badge-bg: var(--badge-todas-bg);
-		--tab-badge-fg: var(--badge-todas-fg);
-	}
-
-	.tab[data-tab='filtradas'] {
-		--tab-line: var(--line-descartada);
-		--tab-badge-bg: var(--badge-descartada-bg);
-		--tab-badge-fg: var(--badge-descartada-fg);
+		transition: color var(--dur-1) ease;
 	}
 
 	.tab:hover {
 		color: var(--text);
-		background: color-mix(in oklch, var(--surface) 60%, transparent);
+	}
+
+	.tab:focus-visible {
+		outline-offset: -2px;
 	}
 
 	.tab[aria-selected='true'] {
 		anchor-name: --radar-active-tab;
 		color: var(--text);
-		background: var(--surface);
 	}
 
 	@supports not (position-anchor: --radar-active-tab) {
@@ -226,27 +154,22 @@
 			content: '';
 			position: absolute;
 			inset-inline: 0;
-			inset-block-end: -0.45rem;
-			border-block-end: 3px solid var(--tab-line, var(--accent));
+			inset-block-end: 0;
+			border-block-end: 2px solid var(--text);
 		}
 	}
 
-	.tab-badge {
-		inline-size: 20px;
-		block-size: 20px;
-		border-radius: 50%;
+	.tab-count {
 		display: inline-grid;
 		place-items: center;
-		background: var(--tab-badge-bg);
-		color: var(--tab-badge-fg);
-		font-size: 0.72rem;
-		font-weight: 800;
-		line-height: 1;
-		flex: none;
-	}
-
-	.tab-count {
+		min-inline-size: 1.25rem;
+		block-size: 1.125rem;
+		padding-inline: 0.375rem;
+		border-radius: var(--radius-pill);
+		background: var(--surface-subtle);
 		font-size: var(--text-xs);
+		font-weight: 500;
+		line-height: 1;
 		color: var(--text-muted);
 	}
 
@@ -255,24 +178,9 @@
 	}
 
 	@media (max-width: 639px) {
-		.tablist {
-			flex-wrap: wrap;
-			overflow-x: visible;
-			mask: none;
-			animation: none;
-			gap: 0.45rem 0.35rem;
-			padding: 0.25rem 0 0.6rem;
-		}
-
 		.tab {
-			padding: 0.35rem 0.65rem;
-			gap: 0.35rem;
-			font-size: var(--text-xs);
-		}
-
-		.tab-sep {
-			margin-inline-start: 0.15rem;
-			block-size: 1.15rem;
+			padding-inline: 0.625rem;
+			gap: 0.375rem;
 		}
 	}
 

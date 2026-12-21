@@ -63,7 +63,7 @@
 <style>
 	.ventana {
 		position: absolute;
-		inset-block-start: 0.9rem;
+		inset-block-start: 0.375rem;
 		inset-inline-end: 0;
 		z-index: 1;
 		display: flex;
