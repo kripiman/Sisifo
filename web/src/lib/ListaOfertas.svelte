@@ -4,6 +4,7 @@
 	import { fade, fly } from 'svelte/transition';
 	import type { Listing, ListingStatus } from './api.ts';
 	import FilaOferta from './FilaOferta.svelte';
+	import { mostrarEstadoEnFila } from './filaDatos.ts';
 	import type { VueloTarjeta } from './listado.svelte.ts';
 	import type { TabId } from './urlState.ts';
 
@@ -55,6 +56,7 @@
 			<FilaOferta
 				{listing}
 				showFilterReason={vistaClave === 'filtradas'}
+				mostrarEstado={mostrarEstadoEnFila(vistaClave)}
 				busy={Boolean(busyIds[listing.id])}
 				{onOpen}
 				{onStatusChange}

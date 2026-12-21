@@ -29,6 +29,23 @@ const POSTULADA_O_POSTERIOR: readonly ListingStatus[] = [
 	'rechazada'
 ];
 
+const TABS_CON_ESTADO: readonly string[] = ['en-viaje', 'cerradas', 'todas'];
+
+/** Solo las pestañas que mezclan estados rotulan cada fila con su estado. */
+export function mostrarEstadoEnFila(tab: string): boolean {
+	return TABS_CON_ESTADO.includes(tab);
+}
+
+/** Tinta del texto de estado. Vista no tiene tinta de texto propia. */
+export function tintaEstado(listing: Listing): string {
+	if (listing.filtered) return 'var(--descartada-fg)';
+	return listing.status === 'vista' ? 'var(--text-muted)' : `var(--${listing.status}-fg)`;
+}
+
+export function tintaPunto(listing: Listing): string {
+	return `var(--line-${listing.filtered ? 'descartada' : listing.status})`;
+}
+
 export function esApagada(listing: Listing): boolean {
 	return !listing.filtered && APAGADAS.includes(listing.status);
 }

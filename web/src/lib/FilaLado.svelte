@@ -8,7 +8,11 @@
 		hasSalary
 	} from './format.ts';
 
-	let { listing, apagada }: { listing: Listing; apagada: boolean } = $props();
+	let {
+		listing,
+		apagada,
+		estado = null
+	}: { listing: Listing; apagada: boolean; estado?: string | null } = $props();
 
 	const dateIso = $derived(listing.posted_at ?? listing.first_seen);
 	const salaryRef = $derived(formatSalaryRefClp(listing));
@@ -21,10 +25,20 @@
 			<span class="ref">{salaryRef}</span>
 		{/if}
 	</div>
-	{#if dateIso}
-		<time class="fecha num" datetime={dateIso} title={formatAbsoluteDate(dateIso)}>
-			{formatRelativeDate(dateIso)}
-		</time>
+	{#if estado || dateIso}
+		<p class="fecha-linea">
+			{#if estado}
+				<span class="estado">{estado}</span>
+			{/if}
+			{#if estado && dateIso}
+				<span class="sep"><span aria-hidden="true">·</span><span class="sr-only">,</span></span>
+			{/if}
+			{#if dateIso}
+				<time class="fecha num" datetime={dateIso} title={formatAbsoluteDate(dateIso)}>
+					{formatRelativeDate(dateIso)}
+				</time>
+			{/if}
+		</p>
 	{/if}
 </div>
 
@@ -69,12 +83,22 @@
 		color: var(--text-muted);
 	}
 
-	.fecha {
-		margin-block-start: 0.125rem;
+	.fecha-linea {
+		text-align: end;
+		margin: 0.125rem 0 0;
 		font-size: var(--text-xs);
 		line-height: 1.4;
 		color: var(--text-muted);
 		white-space: nowrap;
+	}
+
+	.sep {
+		margin-inline: 0.4em;
+	}
+
+	.estado {
+		font-weight: 500;
+		color: var(--estado-fg, var(--text-muted));
 	}
 
 	@media (max-width: 899px) {
@@ -85,17 +109,21 @@
 
 	@media (max-width: 639px) {
 		.lado {
-			flex-direction: row;
-			align-items: baseline;
-			justify-content: space-between;
-			gap: 0.75rem;
+			align-items: flex-start;
 			text-align: start;
 		}
 
 		.pago {
 			flex-direction: row;
+			flex-wrap: wrap;
 			align-items: baseline;
-			gap: 0.5rem;
+			gap: 0 0.5rem;
+			white-space: normal;
+		}
+
+		.fecha-linea {
+			text-align: start;
+			margin-block-start: 0;
 		}
 	}
 </style>

@@ -2,7 +2,14 @@
 	import type { Listing, ListingStatus } from './api.ts';
 	import { STATUS_LABELS } from './format.ts';
 	import { deslizar, estadoDeslizar } from './deslizar.ts';
-	import { esApagada, mostrarYaPostulaste, segmentosMeta, SIGUIENTE } from './filaDatos.ts';
+	import {
+		esApagada,
+		mostrarYaPostulaste,
+		segmentosMeta,
+		SIGUIENTE,
+		tintaEstado,
+		tintaPunto
+	} from './filaDatos.ts';
 	import FilaLado from './FilaLado.svelte';
 	import FilaMarcas from './FilaMarcas.svelte';
 	import FilaRevela from './FilaRevela.svelte';
@@ -11,6 +18,7 @@
 	interface Props {
 		listing: Listing;
 		showFilterReason?: boolean;
+		mostrarEstado?: boolean;
 		busy?: boolean;
 		onOpen: (listing: Listing) => void;
 		onStatusChange: (listing: Listing, status: ListingStatus) => void;
@@ -22,6 +30,7 @@
 	let {
 		listing,
 		showFilterReason = false,
+		mostrarEstado = false,
 		busy = false,
 		onOpen,
 		onStatusChange,
@@ -40,6 +49,7 @@
 	const filtrada = $derived(listing.filtered);
 	const apagada = $derived(esApagada(listing));
 	const estadoTexto = $derived(filtrada ? 'Descartada por filtro' : STATUS_LABELS[listing.status]);
+	const rotulo = $derived(mostrarEstado && !filtrada ? STATUS_LABELS[listing.status] : null);
 	const siguiente = $derived(filtrada ? undefined : SIGUIENTE[listing.status]);
 	const segmentos = $derived(segmentosMeta(listing));
 
@@ -89,13 +99,20 @@
 	class="fila"
 	class:apagada
 	data-status={filtrada ? 'filtrada' : listing.status}
+	style:--estado-fg={tintaEstado(listing)}
+	style:--tinta={tintaPunto(listing)}
 	aria-labelledby={`fila-titulo-${listing.id}`}
 	onfocusin={() => onFocusCard?.()}
 	use:deslizar={opcionesDeslizar}
 >
 	<FilaRevela />
 	<div class="row-inner" data-deslizar-contenido>
-		<span class="punto" role="img" aria-label={`Estado: ${estadoTexto}`} title={estadoTexto}></span>
+		{#if rotulo}
+			<span class="punto" aria-hidden="true"></span>
+		{:else}
+			<span class="punto" role="img" aria-label={`Estado: ${estadoTexto}`} title={estadoTexto}
+			></span>
+		{/if}
 
 		<h2 class="titulo-linea" id={`fila-titulo-${listing.id}`}>
 			<button
@@ -129,7 +146,7 @@
 			<p class="motivo"><strong>Motivo:</strong> {listing.filter_reason}</p>
 		{/if}
 
-		<FilaLado {listing} {apagada} />
+		<FilaLado {listing} {apagada} estado={rotulo} />
 
 		<div class="acciones">
 			{#if filtrada}
@@ -200,34 +217,8 @@
 		inline-size: 0.5rem;
 		block-size: 0.5rem;
 		border-radius: 50%;
-		background: var(--tinta, var(--line-nueva));
+		background: var(--tinta);
 		transition: background-color 160ms ease;
-	}
-
-	.fila[data-status='vista'] {
-		--tinta: var(--line-vista);
-	}
-	.fila[data-status='postulada'] {
-		--tinta: var(--line-postulada);
-	}
-	.fila[data-status='entrevista'] {
-		--tinta: var(--line-entrevista);
-	}
-	.fila[data-status='oferta'] {
-		--tinta: var(--line-oferta);
-	}
-	.fila[data-status='aceptada'] {
-		--tinta: var(--line-aceptada);
-	}
-	.fila[data-status='descartada'],
-	.fila[data-status='filtrada'] {
-		--tinta: var(--line-descartada);
-	}
-	.fila[data-status='rechazada'] {
-		--tinta: var(--line-rechazada);
-	}
-	.fila[data-status='cerrada'] {
-		--tinta: var(--line-cerrada);
 	}
 
 	.titulo-linea {
@@ -325,13 +316,13 @@
 
 	@media (max-width: 639px) {
 		.row-inner {
-			grid-template-columns: 0.5rem minmax(0, 1fr);
+			grid-template-columns: 0.5rem minmax(0, 1fr) auto;
 			grid-template-areas:
-				'punto titulo'
-				'. lado'
-				'. meta'
-				'. motivo'
-				'. acciones';
+				'punto titulo titulo'
+				'. lado siguiente'
+				'. meta meta'
+				'. motivo motivo';
+			column-gap: 0.5rem;
 			row-gap: 0.25rem;
 			align-items: start;
 			padding: 0.75rem;
@@ -340,6 +331,7 @@
 		.titulo-linea {
 			align-items: flex-start;
 			gap: 0.5rem;
+			margin-inline-end: 2.25rem;
 		}
 
 		.titulo {
@@ -369,14 +361,29 @@
 		}
 
 		.acciones {
-			min-inline-size: 0;
-			margin: 0.25rem 0 0;
-			gap: 0.5rem;
+			display: contents;
+		}
+
+		/* El menú va arriba a la derecha, sobre el relleno de la fila, con zona táctil completa. */
+		.row-inner .acciones > :global(.menu-wrap) {
+			position: absolute;
+			inset-block-start: 0;
+			inset-inline-end: 0;
 		}
 
 		.siguiente {
-			flex: 1;
+			grid-area: siguiente;
+			align-self: center;
+			position: relative;
 			min-inline-size: 0;
+			min-block-size: 2.1334rem;
+		}
+
+		/* Control de 32 px visibles con 44 px de zona táctil. */
+		.siguiente::after {
+			content: '';
+			position: absolute;
+			inset: -0.5rem -0.25rem;
 		}
 	}
 

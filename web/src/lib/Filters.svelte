@@ -17,7 +17,7 @@
 	let { filters, sources, focusSearchTick = 0, onChange, onClear, acciones }: Props = $props();
 
 	const MODALIDADES: readonly { value: string; label: string }[] = [
-		{ value: '', label: 'Todas' },
+		{ value: '', label: 'Cualquiera' },
 		{ value: 'presencial', label: 'Presencial' },
 		{ value: 'hibrido', label: 'Híbrido' },
 		{ value: 'remoto', label: 'Remoto' }

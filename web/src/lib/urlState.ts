@@ -13,7 +13,7 @@ export const TABS: readonly { id: TabId; label: string; branch?: boolean }[] = [
 ];
 
 export const ESTACIONES_VIAJE: readonly { id: EstacionViaje; label: string }[] = [
-	{ id: '', label: 'Todas' },
+	{ id: '', label: 'Todos' },
 	{ id: 'vista', label: 'Vista' },
 	{ id: 'postulada', label: 'Postulada' },
 	{ id: 'entrevista', label: 'Entrevista' },
