@@ -162,6 +162,7 @@ fn stats_cuenta_filas_en_ofertas_y_cerradas_y_grupos_en_tasa() {
     assert_eq!(st.ofertas, 2);
     assert_eq!(st.cerradas, 4);
     assert_eq!(st.tasa_respuesta, Some(0.75));
+    assert_eq!((st.respondidas, st.postulaciones), (3, 4));
 }
 
 #[test]

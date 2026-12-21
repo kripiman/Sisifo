@@ -122,6 +122,8 @@ export interface Stats {
 	ofertas: number;
 	cerradas: number;
 	tasa_respuesta: number | null;
+	postulaciones: number;
+	respondidas: number;
 	por_fuente: [string, number][];
 	ultima_ejecucion: string | null;
 	alertas_fuentes: AlertaFuente[];

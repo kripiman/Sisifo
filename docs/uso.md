@@ -139,6 +139,7 @@ radar recordar
 - `ofertas`: ofertas en `oferta` o `aceptada`.
 - `cerradas`: ofertas en `rechazada`, `cerrada` o `descartada`.
 - `tasa_respuesta`: de los grupos a los que postulaste alguna vez (`applied_at`), la fracción (entre 0 y 1) que está o estuvo en `entrevista`, `oferta`, `aceptada` o `rechazada`. `null` si aún no postulas a ninguno.
+- `postulaciones` y `respondidas`: la base y el numerador de `tasa_respuesta`, en grupos.
 
 `ofertas` y `cerradas` cuentan filas, igual que la lista de su pestaña. `tasa_respuesta` cuenta grupos de duplicados: una postulación publicada en tres portales cuenta una vez. Un grupo que recibió respuesta sigue contando aunque después lo descartes, por ejemplo al declinar una oferta.
 

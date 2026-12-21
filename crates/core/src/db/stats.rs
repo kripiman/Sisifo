@@ -14,6 +14,10 @@ pub struct Stats {
     pub cerradas: i64,
     /// Grupos postulados alguna vez que recibieron respuesta, sobre los postulados; `None` sin postulados.
     pub tasa_respuesta: Option<f64>,
+    /// Grupos postulados alguna vez: la base de `tasa_respuesta`.
+    pub postulaciones: u32,
+    /// Grupos postulados que recibieron respuesta.
+    pub respondidas: u32,
     pub por_fuente: Vec<(String, i64)>,
     pub ultima_ejecucion: Option<String>,
     pub alertas_fuentes: Vec<AlertaFuente>,
@@ -104,6 +108,8 @@ impl Db {
             ofertas,
             cerradas,
             tasa_respuesta,
+            postulaciones: postulados,
+            respondidas: respondidos,
             por_fuente,
             ultima_ejecucion,
             alertas_fuentes: self.alertas_fuentes(fuentes, alerta_corridas)?,
