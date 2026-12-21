@@ -3,7 +3,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fade, fly } from 'svelte/transition';
 	import type { Listing, ListingStatus } from './api.ts';
-	import JobCard from './JobCard.svelte';
+	import FilaOferta from './FilaOferta.svelte';
 	import type { VueloTarjeta } from './listado.svelte.ts';
 	import type { TabId } from './urlState.ts';
 
@@ -38,17 +38,21 @@
 	}: Props = $props();
 
 	const reduced = $derived(prefersReducedMotion.current);
+
+	function sutil(v: VueloTarjeta): VueloTarjeta {
+		return { ...v, y: Math.min(v.y, 4), duration: Math.min(v.duration, 160) };
+	}
 </script>
 
-<ol class="cards">
+<ol class="filas">
 	{#each listings as listing, i (listing.id)}
 		<li
-			class="card-item"
+			class="fila-item"
 			animate:flip={{ duration: reduced ? 0 : 200 }}
-			in:fly={vuelo(listing.id, i)}
+			in:fly={sutil(vuelo(listing.id, i))}
 			out:fade={{ duration: reduced ? 0 : 120 }}
 		>
-			<JobCard
+			<FilaOferta
 				{listing}
 				showFilterReason={vistaClave === 'filtradas'}
 				busy={Boolean(busyIds[listing.id])}
@@ -63,10 +67,10 @@
 </ol>
 
 {#if hayMas}
-	<div class="load-more-row">
+	<div class="mas">
 		<button
 			type="button"
-			class="load-more-btn"
+			class="btn btn-secondary"
 			aria-busy={cargandoMas}
 			disabled={cargandoMas}
 			onclick={onCargarMas}
@@ -77,58 +81,37 @@
 {/if}
 
 <style>
-	.cards {
+	.filas {
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
 	}
 
-	.card-item {
+	.fila-item {
 		min-width: 0;
 	}
 
-	.load-more-row {
+	.fila-item + .fila-item {
+		border-block-start: 1px solid var(--border);
+	}
+
+	/* La lista no recorta (el menú de cada fila sobresale), así que el fondo de hover redondea las puntas. */
+	.fila-item:first-child :global(.fila) {
+		border-start-start-radius: calc(var(--radius) - 1px);
+		border-start-end-radius: calc(var(--radius) - 1px);
+	}
+
+	.fila-item:last-child :global(.fila) {
+		border-end-start-radius: calc(var(--radius) - 1px);
+		border-end-end-radius: calc(var(--radius) - 1px);
+	}
+
+	.mas {
 		display: flex;
 		justify-content: center;
-		padding-top: 0.5rem;
-	}
-
-	.load-more-btn {
-		padding: 0.5rem 1.35rem;
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		font-size: var(--text-sm);
-		font-weight: 600;
-		color: var(--text);
-		cursor: pointer;
-		transition:
-			border-color var(--dur-1) ease,
-			background-color var(--dur-1) ease;
-	}
-
-	.load-more-btn:hover:not(:disabled) {
-		border-color: var(--border-strong);
-		background: var(--surface-subtle);
-	}
-
-	.load-more-btn:disabled {
-		opacity: 0.65;
-		cursor: wait;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.load-more-btn:active:not(:disabled) {
-			scale: 0.97;
-		}
-	}
-
-	@media (pointer: coarse) {
-		.load-more-btn {
-			min-block-size: 2.75rem;
-		}
+		padding-block-start: 0.75rem;
 	}
 </style>

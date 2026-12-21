@@ -22,7 +22,7 @@
 	</div>
 	{#if filtrosActivos > 0}
 		<p class="empty-title">Sin ofertas para estos filtros</p>
-		<button type="button" class="empty-btn" onclick={onlimpiar}>Limpiar filtros</button>
+		<button type="button" class="btn btn-secondary" onclick={onlimpiar}>Limpiar filtros</button>
 	{:else if vistaClave === 'nuevas'}
 		<p class="empty-title">Fin de línea · Cola de nuevas al día</p>
 		{#if ultimaEjecucion}
@@ -78,36 +78,5 @@
 		margin: -0.5rem 0 0;
 		color: var(--text-muted);
 		font-size: var(--text-xs);
-	}
-
-	.empty-btn {
-		padding: 0.5rem 1.15rem;
-		background: var(--surface-subtle);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		font-size: var(--text-sm);
-		font-weight: 600;
-		color: var(--text);
-		cursor: pointer;
-		transition:
-			border-color var(--dur-1) ease,
-			background-color var(--dur-1) ease;
-	}
-
-	.empty-btn:hover {
-		border-color: var(--border-strong);
-		background: var(--bg);
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.empty-btn:active {
-			scale: 0.97;
-		}
-	}
-
-	@media (pointer: coarse) {
-		.empty-btn {
-			min-block-size: 2.75rem;
-		}
 	}
 </style>
