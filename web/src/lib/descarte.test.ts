@@ -32,6 +32,16 @@ describe('cambiosLocales', () => {
 		});
 	});
 
+	it('descartar con motivo una que no aplica la pasa a cerradas', () => {
+		const noAplica = cambiosLocales(nueva, 'descartada', 'no-aplica');
+		expect(cambiosLocales(noAplica, 'descartada', 'licencia')).toEqual({
+			status: 'descartada',
+			motivo_descarte: 'licencia',
+			filtered: false,
+			filter_reason: null
+		});
+	});
+
 	it('un filtro automático no se toca al cambiar de estado', () => {
 		const filtrada = { ...nueva, filtered: true, filter_reason: 'excluye: chofer' };
 		expect(cambiosLocales(filtrada, 'vista')).toMatchObject({

@@ -121,7 +121,7 @@ impl Db {
     }
 
     /// Descarta la oferta (y su grupo, como `set_status`) y guarda el motivo en las copias
-    /// descartadas. `false` si la oferta no existe.
+    /// descartadas. Si eran «No aplica», salen de las filtradas. `false` si la oferta no existe.
     pub fn descartar(&self, id: i64, motivo: Option<MotivoDescarte>) -> Result<bool> {
         let tx = self.escritura()?;
         if !self.set_status(id, Status::Descartada)? {
@@ -129,18 +129,21 @@ impl Db {
         }
         tx.execute(
             &format!(
-                "UPDATE listings SET motivo_descarte = ?1
+                "UPDATE listings SET motivo_descarte = ?1,
+                     filtered = CASE WHEN filter_reason = ?3 THEN 0 ELSE filtered END,
+                     filter_reason = CASE WHEN filter_reason = ?3 THEN NULL ELSE filter_reason END
                  WHERE status = 'descartada' AND {}",
                 grupo_de()
             ),
-            params![motivo, id],
+            params![motivo, id, NO_APLICA],
         )?;
         tx.commit()?;
         Ok(true)
     }
 
     /// «No aplica»: descarta la oferta y su grupo y los deja con las filtradas, donde el
-    /// refiltrado no las toca (ya no estan en `nueva`). `false` si la oferta no existe.
+    /// refiltrado no las toca (ya no estan en `nueva`). Conserva `rescatada`: si se deshace, el
+    /// filtro no debe volver a descartar una oferta que ya se rescato. `false` si no existe.
     pub fn no_aplica(&self, id: i64) -> Result<bool> {
         let tx = self.escritura()?;
         if !self.set_status(id, Status::Descartada)? {
@@ -149,7 +152,7 @@ impl Db {
         tx.execute(
             &format!(
                 "UPDATE listings
-                 SET filtered = 1, filter_reason = ?1, rescatada = 0, motivo_descarte = NULL
+                 SET filtered = 1, filter_reason = ?1, motivo_descarte = NULL
                  WHERE status = 'descartada' AND {}",
                 grupo_de()
             ),
@@ -174,22 +177,24 @@ impl Db {
 
     /// Saca la oferta de las filtradas. Una marcada «No aplica» vuelve ademas a `nueva`.
     pub fn rescatar(&self, id: i64) -> Result<bool> {
-        let no_aplica: Option<bool> = self
-            .conn
+        let tx = self.escritura()?;
+        let no_aplica: Option<bool> = tx
             .query_row(
                 "SELECT filter_reason = ?2 AND status = 'descartada' FROM listings WHERE id = ?1",
                 params![id, NO_APLICA],
                 |r| r.get(0),
             )
             .optional()?;
-        if no_aplica == Some(true) {
-            return self.set_status(id, Status::Nueva);
+        let no_aplica = no_aplica == Some(true);
+        if no_aplica {
+            self.set_status(id, Status::Nueva)?;
         }
-        let n = self.conn.execute(
+        let n = tx.execute(
             "UPDATE listings SET filtered = 0, filter_reason = NULL, rescatada = 1
-             WHERE id = ?1 AND (filtered = 1 OR rescatada = 1)",
-            params![id],
+             WHERE id = ?1 AND (filtered = 1 OR rescatada = 1 OR ?2)",
+            params![id, no_aplica],
         )?;
+        tx.commit()?;
         Ok(n == 1)
     }
 

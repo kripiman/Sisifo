@@ -47,7 +47,7 @@ export function cambiosLocales(
 			filter_reason: NO_APLICA
 		};
 	}
-	const saleDeNoAplica = estado !== 'descartada' && listing.filter_reason === NO_APLICA;
+	const saleDeNoAplica = listing.filter_reason === NO_APLICA;
 	return {
 		status: estado,
 		motivo_descarte: estado === 'descartada' ? (descarte ?? null) : null,

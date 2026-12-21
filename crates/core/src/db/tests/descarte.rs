@@ -76,6 +76,10 @@ fn rescatar_un_no_aplica_lo_devuelve_a_nuevas() {
     db.no_aplica(a).unwrap();
 
     assert!(db.rescatar(a).unwrap());
+    assert!(
+        leer(&db, a).rescatada,
+        "el filtro no debe volver a descartarla"
+    );
     for id in [a, b] {
         let l = leer(&db, id);
         assert_eq!(l.status, Status::Nueva);
@@ -110,4 +114,39 @@ fn cerradas_no_cuenta_las_que_no_aplican() {
 
     let st = db.stats(&[], 3).unwrap();
     assert_eq!((st.cerradas, st.filtradas), (1, 1));
+}
+
+/// Deshacer desde la interfaz: volver al estado previo sin pasar por `nueva`.
+#[test]
+fn deshacer_no_aplica_conserva_rescate_y_fecha_de_postulacion() {
+    let path = TempDb::new("deshacer_no_aplica");
+    let db = Db::open(&path).unwrap();
+    let mut filtrada = sample_listing("r", true);
+    filtrada.filter_reason = Some("sin palabras clave".to_string());
+    db.upsert_listing(&filtrada).unwrap();
+    let id = id_de(&db, "r");
+    db.rescatar(id).unwrap();
+
+    db.no_aplica(id).unwrap();
+    db.set_status(id, Status::Nueva).unwrap();
+    db.guardar_refiltro(&[Listing {
+        id: Some(id),
+        ..filtrada
+    }])
+    .unwrap();
+    let l = leer(&db, id);
+    assert!(l.rescatada && !l.filtered);
+
+    db.upsert_listing(&sample_listing("p", false)).unwrap();
+    let id = id_de(&db, "p");
+    db.set_status(id, Status::Postulada).unwrap();
+    let fecha = leer(&db, id).applied_at;
+    assert!(fecha.is_some());
+    db.descartar(id, Some(MotivoDescarte::Licencia)).unwrap();
+    db.no_aplica(id).unwrap();
+    db.descartar(id, Some(MotivoDescarte::Licencia)).unwrap();
+    let l = leer(&db, id);
+    assert_eq!((l.status, l.filtered), (Status::Descartada, false));
+    assert_eq!((l.filter_reason, l.applied_at), (None, fecha));
+    assert_eq!(l.motivo_descarte, Some(MotivoDescarte::Licencia));
 }

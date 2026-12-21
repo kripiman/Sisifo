@@ -80,11 +80,8 @@ export class CambiosEstado {
 		this.#c.setError(null);
 		const previa = entry.listing;
 		try {
-			if (entry.descarte === 'no-aplica') await rescatarListing(entry.id);
-			if (entry.descarte !== 'no-aplica' || previa.status !== 'nueva') {
-				const motivo = previa.status === 'descartada' ? previa.motivo_descarte : null;
-				await updateListingStatus(entry.id, previa.status, motivo ?? undefined);
-			}
+			const motivo = previa.status === 'descartada' ? previa.motivo_descarte : null;
+			await updateListingStatus(entry.id, previa.status, motivo ?? undefined);
 			deshacer.pendiente = null;
 			const { tab, estacion } = this.#c.vista();
 			if (
@@ -166,7 +163,7 @@ export class CambiosEstado {
 			this.aplicarLocal(
 				listing.id,
 				noAplica
-					? { status: 'nueva', filtered: false, filter_reason: null }
+					? { status: 'nueva', filtered: false, filter_reason: null, rescatada: true }
 					: { status: listing.status, filtered: false, rescatada: true }
 			);
 			if (recargar) void this.#c.recargar();

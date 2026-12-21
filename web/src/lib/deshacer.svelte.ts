@@ -8,7 +8,7 @@ export interface PendingUndo {
 	id: number;
 	previousStatus: ListingStatus;
 	nextStatus: ListingStatus;
-	/** «No aplica» se deshace rescatando; un motivo solo cambia el texto del aviso. */
+	/** Solo cambia el texto del aviso: deshacer vuelve siempre al estado de `listing`. */
 	descarte?: Descarte;
 	listing: Listing;
 	index: number;
