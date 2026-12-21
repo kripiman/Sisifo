@@ -182,18 +182,18 @@ impl RadarMcp {
         }
         let id = params.id;
         let res = Db::en_hilo(self.cfg.db_path.clone(), move |db| {
-            let existe = match estado {
-                None => db.no_aplica(params.id)?,
-                Some(Status::Descartada) => db.descartar(params.id, motivo)?,
-                Some(e) => db.set_status(params.id, e)?,
-            };
-            if !existe {
-                return Ok(false);
-            }
-            match &params.nota {
-                Some(nota) => db.set_nota(params.id, nota),
-                None => Ok(true),
-            }
+            // Una nota invalida no debe dejar el estado cambiado.
+            db.en_transaccion(|db| {
+                let existe = match estado {
+                    None => db.no_aplica(params.id)?,
+                    Some(Status::Descartada) => db.descartar(params.id, motivo)?,
+                    Some(e) => db.set_status(params.id, e)?,
+                };
+                match &params.nota {
+                    Some(nota) if existe => db.set_nota(params.id, nota),
+                    _ => Ok(existe),
+                }
+            })
         })
         .await;
         escrito(res, id)

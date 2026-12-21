@@ -86,7 +86,11 @@
 	$effect(() => {
 		const id = listingId;
 		apertura += 1;
-		if (id === null) return;
+		if (id === null) {
+			// Desmonta la ficha: al reabrir la misma oferta no debe quedar un borrador ni un aviso viejo.
+			detail = null;
+			return;
+		}
 
 		detail = null;
 		otherSources = [];
@@ -155,6 +159,7 @@
 		guardados += 1;
 		const nota = texto.trim();
 		if (sigueAbierto(id, desde)) {
+			if (detail) detail = { ...detail, notes: nota };
 			if (noteText === texto) noteText = nota;
 			savedNote = nota;
 			noteFeedback = 'Guardado';
@@ -179,7 +184,11 @@
 		errorMsg = null;
 		try {
 			// La nota va primero: si falla, el estado queda sin cambiar.
-			const notes = noteDirty ? await guardarNota(id, noteText) : savedNote;
+			const previo = status;
+			const conNota = noteDirty;
+			const notes = conNota ? await guardarNota(id, noteText) : savedNote;
+			// Si el estado falla, la lista igual debe tener la nota que ya se guardó.
+			if (conNota) onStatusUpdated(id, previo, notes);
 			await guardarEstado(id, nextStatus, descarte);
 			guardados += 1;
 			if (sigueAbierto(id, desde)) {
@@ -206,9 +215,6 @@
 		noteFeedback = null;
 		try {
 			const saved = await guardarNota(id, noteText);
-			if (detail?.id === id) {
-				detail = { ...detail, notes: saved };
-			}
 			onStatusUpdated(id, estado, saved);
 		} catch (err: unknown) {
 			noteError = textoError(err, 'No se pudo guardar la nota', objetivo);

@@ -188,6 +188,7 @@ jobs:
           if-no-files-found: error
 
   release:
+    if: github.ref_type == 'tag'
     needs: [imagen, linux, android]
     runs-on: ubuntu-latest
     permissions:

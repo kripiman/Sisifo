@@ -114,7 +114,7 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Cosecha> {
         err => Ok(Cosecha {
             ofertas: listings,
             conocidas,
-            error_parcial: err.map(|e| e.to_string()),
+            error_parcial: err.map(|e| format!("{e:#}")),
         }),
     }
 }

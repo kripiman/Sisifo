@@ -7,8 +7,8 @@ use serde_json::{Value, json};
 use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
-    Cosecha, DEFAULT_QUERY, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, MAX_TITLE_CHARS,
-    SearchQuery, detalle_reintentable, html_a_texto, str_field, truncate_chars,
+    Consultas, Cosecha, DEFAULT_QUERY, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS,
+    MAX_TITLE_CHARS, SearchQuery, detalle_reintentable, html_a_texto, str_field, truncate_chars,
 };
 
 const SUFIJO_HOST: &str = ".myworkdayjobs.com";
@@ -84,20 +84,14 @@ pub async fn fetch(
     let mut listings = Vec::new();
     let mut conocidas = Vec::new();
     let mut caidas = DetalleCaido::default();
+    let mut consultas = Consultas::default();
 
     'queries: for query in queries {
         for p in 0..MAX_PAGES {
-            let (avisos, n) =
-                match buscar_avisos(http, &portal, &facets, query, p * PAGE_SIZE).await {
-                    Ok(res) => res,
-                    Err(err) => {
-                        eprintln!(
-                            "workday: {}: busqueda {query:?} pagina {p}: {err:#}",
-                            portal.host
-                        );
-                        break;
-                    }
-                };
+            let res = buscar_avisos(http, &portal, &facets, query, p * PAGE_SIZE).await;
+            let Some((avisos, n)) = consultas.anotar("workday", query, res) else {
+                break;
+            };
 
             for aviso in avisos {
                 let mut listing = nuevo(&portal, &aviso, hoy);
@@ -138,7 +132,7 @@ pub async fn fetch(
         }
     }
 
-    Ok(Cosecha {
+    consultas.cerrar(Cosecha {
         ofertas: listings,
         conocidas,
         ..Cosecha::default()
