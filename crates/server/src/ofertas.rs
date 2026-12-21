@@ -23,6 +23,14 @@ struct EstadoBody {
     estado: String,
     /// Solo con `estado = descartada`.
     motivo: Option<String>,
+    /// Fecha que restaura `Deshacer`; `null` la borra. Ausente, decide el cambio de estado.
+    #[serde(default, deserialize_with = "presente")]
+    applied_at: Option<Option<String>>,
+}
+
+/// Distingue un campo en `null` (`Some(None)`) de uno ausente (`None`).
+fn presente<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Option<String>>, D::Error> {
+    Option::deserialize(d).map(Some)
 }
 
 #[derive(Deserialize)]
@@ -113,12 +121,38 @@ pub(crate) async fn set_estado(
             "motivo solo se acepta con estado descartada",
         ));
     }
-    let existe = Db::en_hilo(state.cfg.db_path.clone(), move |db| {
-        if estado == Status::Descartada {
-            db.descartar(id, motivo)
-        } else {
-            db.set_status(id, estado)
+    let applied_at = payload.applied_at;
+    if let Some(fecha) = applied_at.as_ref() {
+        if let Some(fecha) = fecha
+            && chrono::DateTime::parse_from_rfc3339(fecha).is_err()
+        {
+            return Err(ApiError::bad_request(format!(
+                "applied_at invalido: {fecha}"
+            )));
         }
+        if matches!(estado, Status::Nueva | Status::Vista) {
+            return Err(ApiError::bad_request(
+                "applied_at no se acepta con estado nueva o vista",
+            ));
+        }
+        if fecha.is_none() && !matches!(estado, Status::Descartada | Status::Cerrada) {
+            return Err(ApiError::bad_request(
+                "applied_at nulo solo se acepta con estado descartada o cerrada",
+            ));
+        }
+    }
+    let existe = Db::en_hilo(state.cfg.db_path.clone(), move |db| {
+        db.en_transaccion(|db| {
+            let ok = if estado == Status::Descartada {
+                db.descartar(id, motivo)?
+            } else {
+                db.set_status(id, estado)?
+            };
+            if ok && let Some(fecha) = &applied_at {
+                db.restaurar_fecha(id, fecha.as_deref())?;
+            }
+            Ok(ok)
+        })
     })
     .await?;
     if !existe {

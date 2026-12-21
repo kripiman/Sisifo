@@ -254,12 +254,18 @@ export function fetchListingDetail(id: number, signal?: AbortSignal): Promise<Li
 export function updateListingStatus(
 	id: number,
 	estado: ListingStatus,
-	motivo?: MotivoDescarte
+	motivo?: MotivoDescarte,
+	appliedAt?: string | null
 ): Promise<{ ok: boolean }> {
+	const body: { estado: ListingStatus; motivo?: MotivoDescarte; applied_at?: string | null } = {
+		estado
+	};
+	if (motivo) body.motivo = motivo;
+	if (appliedAt !== undefined) body.applied_at = appliedAt;
 	return request<{ ok: boolean }>(`/api/listings/${id}/estado`, {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify(motivo ? { estado, motivo } : { estado })
+		body: JSON.stringify(body)
 	});
 }
 

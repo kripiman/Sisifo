@@ -44,6 +44,32 @@ describe('request', () => {
 	});
 });
 
+describe('updateListingStatus', () => {
+	it('omite applied_at si no se entrega', async () => {
+		const fetchMock = responder(200, JSON.stringify({ ok: true }));
+		await updateListingStatus(4, 'descartada', 'licencia');
+		expect(fetchMock.mock.calls[0][1]?.body).toBe(
+			JSON.stringify({ estado: 'descartada', motivo: 'licencia' })
+		);
+	});
+
+	it('incluye applied_at cuando se entrega', async () => {
+		const fetchMock = responder(200, JSON.stringify({ ok: true }));
+		await updateListingStatus(4, 'postulada', undefined, '2026-12-10T15:00:00Z');
+		expect(fetchMock.mock.calls[0][1]?.body).toBe(
+			JSON.stringify({ estado: 'postulada', applied_at: '2026-12-10T15:00:00Z' })
+		);
+	});
+
+	it('incluye motivo y applied_at juntos', async () => {
+		const fetchMock = responder(200, JSON.stringify({ ok: true }));
+		await updateListingStatus(4, 'descartada', 'otro', '2026-12-10T15:00:00Z');
+		expect(fetchMock.mock.calls[0][1]?.body).toBe(
+			JSON.stringify({ estado: 'descartada', motivo: 'otro', applied_at: '2026-12-10T15:00:00Z' })
+		);
+	});
+});
+
 describe('fetchListings', () => {
 	it('arma la query string', async () => {
 		const fetchMock = responder(200, '[]');

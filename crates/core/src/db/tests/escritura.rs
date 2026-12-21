@@ -79,3 +79,49 @@ fn tocar_vistas_solo_urls_y_prefijo_dados() {
     assert_eq!(last_seen("b"), "2026-01-01T00:00:00Z");
     assert_eq!(last_seen("c"), "2026-01-01T00:00:00Z");
 }
+
+#[test]
+fn upsert_agente_no_pisa_nativa_pero_nativa_si_pisa_agente() {
+    let db = Db::open(":memory:").unwrap();
+
+    let mut nativa = sample_listing("n1", false);
+    nativa.origin = "manual".to_string();
+    nativa.title = "Soporte TI Completo".to_string();
+    nativa.description = "Detalle completo".to_string();
+    assert!(db.upsert_listing(&nativa).unwrap());
+    fijar(&db, id_de(&db, "n1"), "last_seen", "2026-01-01T00:00:00Z");
+
+    let mut agente = sample_listing("n1", false);
+    agente.origin = "agente-claude".to_string();
+    agente.title = "Resumen".to_string();
+    agente.description = "Corto".to_string();
+    assert!(!db.upsert_listing(&agente).unwrap());
+
+    let guardada = db.get_listing(id_de(&db, "n1")).unwrap().unwrap();
+    assert_eq!(guardada.title, "Soporte TI Completo");
+    assert_eq!(guardada.description, "Detalle completo");
+    assert_ne!(guardada.last_seen.as_deref(), Some("2026-01-01T00:00:00Z"));
+
+    let mut ag1 = sample_listing("a1", false);
+    ag1.origin = "agente-claude".to_string();
+    ag1.title = "Hallazgo 1".to_string();
+    assert!(db.upsert_listing(&ag1).unwrap());
+
+    let mut ag2 = sample_listing("a1", false);
+    ag2.origin = "agente-agy".to_string();
+    ag2.title = "Hallazgo 2".to_string();
+    assert!(!db.upsert_listing(&ag2).unwrap());
+    assert_eq!(
+        db.get_listing(id_de(&db, "a1")).unwrap().unwrap().title,
+        "Hallazgo 2"
+    );
+
+    let mut nat2 = sample_listing("a1", false);
+    nat2.origin = "timer".to_string();
+    nat2.title = "Aviso Nativo".to_string();
+    assert!(!db.upsert_listing(&nat2).unwrap());
+    assert_eq!(
+        db.get_listing(id_de(&db, "a1")).unwrap().unwrap().title,
+        "Aviso Nativo"
+    );
+}

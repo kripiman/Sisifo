@@ -5,6 +5,8 @@ pub const MAX_NOTA_CHARS: usize = 4000;
 /// `filter_reason` de una oferta marcada «No aplica»: descartada a mano, fuera del rubro.
 pub const NO_APLICA: &str = "no aplica (marcada a mano)";
 
+const DIAS_LISTADA: i64 = 7;
+
 impl ToSql for MotivoDescarte {
     fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
         Ok(ToSqlOutput::from(self.as_str()))
@@ -118,6 +120,20 @@ impl Db {
         }
         tx.commit()?;
         Ok(true)
+    }
+
+    /// Restaura `applied_at` en la oferta y en las copias de su grupo con su mismo estado.
+    /// `None` la borra: deshace una postulacion marcada por error.
+    pub fn restaurar_fecha(&self, id: i64, fecha: Option<&str>) -> Result<()> {
+        self.conn.execute(
+            &format!(
+                "UPDATE listings SET applied_at = ?1
+                 WHERE status = (SELECT status FROM listings WHERE id = ?2) AND {}",
+                grupo_de()
+            ),
+            params![fecha, id],
+        )?;
+        Ok(())
     }
 
     /// Descarta la oferta (y su grupo, como `set_status`) y guarda el motivo en las copias
@@ -262,8 +278,9 @@ impl Db {
 
     /// Pasa a `cerrada` los avisos `nueva`/`vista` que pasan el filtro y cuyo `expires_at` es
     /// anterior a `hoy`. No propaga al grupo: vence el aviso, no el empleo. Devuelve cuantas cerro.
-    /// Respeta el aviso que la fuente siguio listando despues de vencer y el que se reabrio
-    /// despues de vencer; la reapertura por plazo extendido ocurre antes del nuevo vencimiento.
+    /// Respeta el aviso que la fuente siguio listando despues de vencer en los ultimos
+    /// `DIAS_LISTADA` dias y el que se reabrio despues de vencer; la reapertura por plazo
+    /// extendido ocurre antes del nuevo vencimiento.
     pub fn cerrar_vencidas(&self, hoy: NaiveDate) -> Result<usize> {
         let tx = self.escritura()?;
         let vencidas: Vec<(i64, String)> = {
@@ -290,8 +307,13 @@ impl Db {
                 let Some(vence) = dia_cierre(&expires_at).filter(|d| *d < hoy) else {
                     continue;
                 };
-                let despues = |at: &str| dia_local(at).is_some_and(|d| d > vence);
-                if !despues(&last_seen) && !reabierta_at.as_deref().is_some_and(despues) {
+                let sigue_listada = dia_local(&last_seen)
+                    .is_some_and(|d| d > vence && (hoy - d).num_days() <= DIAS_LISTADA);
+                let reabierta = reabierta_at
+                    .as_deref()
+                    .and_then(dia_local)
+                    .is_some_and(|d| d > vence);
+                if !sigue_listada && !reabierta {
                     out.push((id, status));
                 }
             }
@@ -312,8 +334,9 @@ impl Db {
         Ok(vencidas.len())
     }
 
-    /// Devuelve a `nueva` la oferta guardada en `cerrada` si `l` trae un `expires_at` posterior
-    /// al guardado y no vencido. Va antes del upsert, que pisa `expires_at`. `true` si la reabrio.
+    /// Devuelve a `nueva` la oferta guardada en `cerrada` sin `applied_at` si `l` trae un
+    /// `expires_at` posterior al guardado y no vencido. Va antes del upsert, que pisa
+    /// `expires_at`. `true` si la reabrio.
     pub fn reabrir_si_extendida(&self, l: &Listing, hoy: NaiveDate) -> Result<bool> {
         let Some(nuevo) = l
             .expires_at
@@ -327,7 +350,8 @@ impl Db {
         let guardada: Option<(i64, Option<String>)> = tx
             .query_row(
                 "SELECT id, expires_at FROM listings
-                 WHERE source = ?1 AND source_job_id = ?2 AND status = 'cerrada'",
+                 WHERE source = ?1 AND source_job_id = ?2 AND status = 'cerrada'
+                    AND applied_at IS NULL",
                 params![l.source, l.source_job_id],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
@@ -343,7 +367,7 @@ impl Db {
             params![id, Utc::now().to_rfc3339()],
         )?;
         tx.execute(
-            "UPDATE listings SET status = 'nueva', applied_at = NULL WHERE id = ?1",
+            "UPDATE listings SET status = 'nueva' WHERE id = ?1",
             params![id],
         )?;
         tx.commit()?;

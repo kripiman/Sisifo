@@ -2,6 +2,7 @@ import { rescatarListing, updateListingStatus, type Listing, type ListingStatus 
 import type { Aviso } from './aviso.svelte.ts';
 import {
 	cambiosLocales,
+	fechaAlDeshacer,
 	guardarEstado,
 	NO_APLICA,
 	textoDescarte,
@@ -81,7 +82,12 @@ export class CambiosEstado {
 		const previa = entry.listing;
 		try {
 			const motivo = previa.status === 'descartada' ? previa.motivo_descarte : null;
-			await updateListingStatus(entry.id, previa.status, motivo ?? undefined);
+			await updateListingStatus(
+				entry.id,
+				previa.status,
+				motivo ?? undefined,
+				fechaAlDeshacer(previa)
+			);
 			deshacer.pendiente = null;
 			const { tab, estacion } = this.#c.vista();
 			if (
@@ -163,7 +169,13 @@ export class CambiosEstado {
 			this.aplicarLocal(
 				listing.id,
 				noAplica
-					? { status: 'nueva', filtered: false, filter_reason: null, rescatada: true }
+					? {
+							status: 'nueva',
+							filtered: false,
+							filter_reason: null,
+							rescatada: true,
+							applied_at: null
+						}
 					: { status: listing.status, filtered: false, rescatada: true }
 			);
 			if (recargar) void this.#c.recargar();

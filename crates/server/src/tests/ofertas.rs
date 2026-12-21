@@ -300,3 +300,158 @@ async fn descartar_con_motivo_y_no_aplica() {
         .await;
     assert_eq!(st, StatusCode::NOT_FOUND);
 }
+
+#[tokio::test]
+async fn estado_restaura_applied_at_al_deshacer_y_valida() {
+    let api = Api::nueva("undo_fecha");
+    let id = api.oferta("1", "Acme", "Soporte TI");
+    api.db()
+        .upsert_listing(&Listing {
+            source: "laborum".to_string(),
+            source_job_id: "2".to_string(),
+            url: "https://x/2".to_string(),
+            title: "Soporte TI".to_string(),
+            company: Some("Acme".to_string()),
+            group_key: "Acme|Soporte TI|".to_string(),
+            raw_json: "{}".to_string(),
+            ..Listing::default()
+        })
+        .unwrap();
+    let copia = api
+        .db()
+        .todas()
+        .unwrap()
+        .into_iter()
+        .find(|l| l.source_job_id == "2")
+        .unwrap()
+        .id
+        .unwrap();
+    let ruta = format!("/api/listings/{id}/estado");
+
+    let (st, _) = api
+        .pedir("POST", &ruta, Some(r#"{"estado":"postulada"}"#))
+        .await;
+    assert_eq!(st, StatusCode::OK);
+    let fecha = api
+        .db()
+        .get_listing(id)
+        .unwrap()
+        .unwrap()
+        .applied_at
+        .unwrap();
+
+    let (st, _) = api
+        .pedir("POST", &ruta, Some(r#"{"estado":"vista"}"#))
+        .await;
+    assert_eq!(st, StatusCode::OK);
+    assert!(
+        api.db()
+            .get_listing(id)
+            .unwrap()
+            .unwrap()
+            .applied_at
+            .is_none()
+    );
+
+    let cuerpo = format!(r#"{{"estado":"postulada","applied_at":"{fecha}"}}"#);
+    let (st, _) = api.pedir("POST", &ruta, Some(&cuerpo)).await;
+    assert_eq!(st, StatusCode::OK);
+    for fila in [id, copia] {
+        assert_eq!(
+            api.db()
+                .get_listing(fila)
+                .unwrap()
+                .unwrap()
+                .applied_at
+                .as_deref(),
+            Some(fecha.as_str())
+        );
+    }
+
+    let id2 = api.oferta("3", "Beta", "Mesa de ayuda");
+    let ruta2 = format!("/api/listings/{id2}/estado");
+    api.pedir(
+        "POST",
+        &ruta2,
+        Some(r#"{"estado":"postulada","applied_at":"2026-03-15T12:00:00-03:00"}"#),
+    )
+    .await;
+    api.pedir(
+        "POST",
+        &ruta2,
+        Some(r#"{"estado":"descartada","motivo":"licencia"}"#),
+    )
+    .await;
+    let fecha_desc = api
+        .db()
+        .get_listing(id2)
+        .unwrap()
+        .unwrap()
+        .applied_at
+        .unwrap();
+    api.pedir("POST", &ruta2, Some(r#"{"estado":"nueva"}"#))
+        .await;
+    assert!(
+        api.db()
+            .get_listing(id2)
+            .unwrap()
+            .unwrap()
+            .applied_at
+            .is_none()
+    );
+
+    let cuerpo_desc =
+        format!(r#"{{"estado":"descartada","motivo":"licencia","applied_at":"{fecha_desc}"}}"#);
+    let (st, _) = api.pedir("POST", &ruta2, Some(&cuerpo_desc)).await;
+    assert_eq!(st, StatusCode::OK);
+    let l2 = api.db().get_listing(id2).unwrap().unwrap();
+    assert_eq!(l2.status, Status::Descartada);
+    assert_eq!(l2.motivo_descarte, Some(MotivoDescarte::Licencia));
+    assert_eq!(l2.applied_at.as_deref(), Some("2026-03-15T12:00:00-03:00"));
+
+    let (st, body) = api
+        .pedir(
+            "POST",
+            &ruta,
+            Some(r#"{"estado":"postulada","applied_at":"no-es-fecha"}"#),
+        )
+        .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    assert_eq!(body["error"], "applied_at invalido: no-es-fecha");
+
+    for est in ["nueva", "vista"] {
+        let c = format!(r#"{{"estado":"{est}","applied_at":"2026-03-15T12:00:00Z"}}"#);
+        let (st, body) = api.pedir("POST", &ruta, Some(&c)).await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
+        assert_eq!(
+            body["error"],
+            "applied_at no se acepta con estado nueva o vista"
+        );
+    }
+}
+
+#[tokio::test]
+async fn deshacer_una_postulacion_por_error_borra_la_fecha() {
+    let api = Api::nueva("undo_sin_fecha");
+    let id = api.oferta("1", "Acme", "Soporte TI");
+    let ruta = format!("/api/listings/{id}/estado");
+    for cuerpo in [
+        r#"{"estado":"descartada"}"#,
+        r#"{"estado":"postulada"}"#,
+        r#"{"estado":"descartada","applied_at":null}"#,
+    ] {
+        let (st, _) = api.pedir("POST", &ruta, Some(cuerpo)).await;
+        assert_eq!(st, StatusCode::OK, "{cuerpo}");
+    }
+    assert_eq!(api.db().get_listing(id).unwrap().unwrap().applied_at, None);
+    assert_eq!(api.db().stats(&[], 3).unwrap().postulaciones, 0);
+
+    let (st, _) = api
+        .pedir(
+            "POST",
+            &ruta,
+            Some(r#"{"estado":"postulada","applied_at":null}"#),
+        )
+        .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+}

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { cambiosLocales, NO_APLICA, textoDescarte } from './descarte.ts';
+import { cambiosLocales, fechaAlDeshacer, NO_APLICA, textoDescarte } from './descarte.ts';
 
 const nueva = {
 	status: 'nueva' as const,
 	motivo_descarte: null,
 	filtered: false,
-	filter_reason: null
+	filter_reason: null,
+	applied_at: null
 };
 
 describe('cambiosLocales', () => {
@@ -14,7 +15,8 @@ describe('cambiosLocales', () => {
 			status: 'descartada',
 			motivo_descarte: null,
 			filtered: true,
-			filter_reason: NO_APLICA
+			filter_reason: NO_APLICA,
+			applied_at: null
 		});
 	});
 
@@ -38,7 +40,8 @@ describe('cambiosLocales', () => {
 			status: 'descartada',
 			motivo_descarte: 'licencia',
 			filtered: false,
-			filter_reason: null
+			filter_reason: null,
+			applied_at: null
 		});
 	});
 
@@ -57,5 +60,27 @@ describe('textoDescarte', () => {
 		expect(textoDescarte('descartada', 'fuera-de-zona')).toBe('Descartada: fuera de zona');
 		expect(textoDescarte('descartada')).toBe('Descartada');
 		expect(textoDescarte('vista')).toBeNull();
+	});
+});
+
+describe('fecha de postulación', () => {
+	const fecha = '2026-12-01T10:00:00-03:00';
+	const postulada = { ...nueva, status: 'postulada' as const, applied_at: fecha };
+
+	it('sigue al cambio de estado como en el servidor', () => {
+		expect(cambiosLocales(postulada, 'vista').applied_at).toBeNull();
+		expect(cambiosLocales(postulada, 'descartada').applied_at).toBe(fecha);
+		expect(cambiosLocales(postulada, 'entrevista').applied_at).toBe(fecha);
+		expect(cambiosLocales(postulada, 'descartada', 'no-aplica').applied_at).toBe(fecha);
+		expect(cambiosLocales(nueva, 'postulada').applied_at).not.toBeNull();
+		expect(cambiosLocales(nueva, 'cerrada').applied_at).toBeNull();
+	});
+
+	it('deshacer la restaura, la borra o la deja al servidor', () => {
+		expect(fechaAlDeshacer(postulada)).toBe(fecha);
+		expect(fechaAlDeshacer({ status: 'descartada', applied_at: null })).toBeNull();
+		expect(fechaAlDeshacer({ status: 'cerrada', applied_at: null })).toBeNull();
+		expect(fechaAlDeshacer({ status: 'postulada', applied_at: null })).toBeUndefined();
+		expect(fechaAlDeshacer(nueva)).toBeUndefined();
 	});
 });

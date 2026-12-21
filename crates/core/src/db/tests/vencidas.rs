@@ -129,3 +129,41 @@ fn reabrir_si_extendida_ignora_ofertas_no_cerradas_o_inexistentes() {
     assert!(!db.reabrir_si_extendida(&l, hoy).unwrap());
     assert!(db.historial(id_de(&db, "x")).unwrap().is_empty());
 }
+
+#[test]
+fn cerrar_vencidas_caduca_exencion_de_last_seen_tras_siete_dias() {
+    let db = Db::open(":memory:").unwrap();
+    let hoy = NaiveDate::from_ymd_opt(2026, 12, 31).unwrap();
+    let vieja = oferta_pendiente(&db, "vieja", "nueva", None);
+    fijar(&db, vieja, "expires_at", "2026-11-30");
+    fijar(&db, vieja, "last_seen", "2026-12-01T12:00:00+00:00");
+    let reciente = oferta_pendiente(&db, "reciente", "nueva", None);
+    fijar(&db, reciente, "expires_at", "2026-12-20");
+    fijar(&db, reciente, "last_seen", "2026-12-29T12:00:00+00:00");
+
+    assert_eq!(db.cerrar_vencidas(hoy).unwrap(), 1);
+    assert_eq!(estado_de(&db, vieja), Status::Cerrada);
+    assert_eq!(estado_de(&db, reciente), Status::Nueva);
+}
+
+#[test]
+fn reabrir_si_extendida_no_reabre_postulacion_cerrada() {
+    let db = Db::open(":memory:").unwrap();
+    let hoy = NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
+    let mut l = sample_listing("x", false);
+    l.expires_at = Some("2026-11-01".to_string());
+    db.upsert_listing(&l).unwrap();
+    let id = id_de(&db, "x");
+    db.set_status(id, Status::Postulada).unwrap();
+    let fecha = db.get_listing(id).unwrap().unwrap().applied_at;
+    assert!(fecha.is_some());
+    db.set_status(id, Status::Cerrada).unwrap();
+
+    l.expires_at = Some("2099-01-31".to_string());
+    assert!(!db.reabrir_si_extendida(&l, hoy).unwrap());
+    db.upsert_listing(&l).unwrap();
+    let guardada = db.get_listing(id).unwrap().unwrap();
+    assert_eq!(guardada.status, Status::Cerrada);
+    assert_eq!(guardada.applied_at, fecha);
+    assert_eq!(db.historial(id).unwrap().len(), 2);
+}

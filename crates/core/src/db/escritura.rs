@@ -3,15 +3,29 @@ use super::*;
 impl Db {
     pub fn upsert_listing(&self, l: &Listing) -> Result<bool> {
         // Check existence beforehand because ON CONFLICT DO UPDATE always reports changes() == 1.
-        let existed = self.conn.query_row(
-            "SELECT EXISTS(SELECT 1 FROM listings WHERE source = ?1 AND source_job_id = ?2)",
-            params![l.source, l.source_job_id],
-            |r| r.get::<_, i64>(0),
-        )? != 0;
+        let origen_previo: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT origin FROM listings WHERE source = ?1 AND source_job_id = ?2",
+                params![l.source, l.source_job_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let now = Utc::now().to_rfc3339();
+        // Las fuentes nativas saltan URLs conocidas: un agente no debe degradar su detalle.
+        if let Some(previo) = &origen_previo
+            && l.origin.starts_with("agente-")
+            && !previo.starts_with("agente-")
+        {
+            self.conn.execute(
+                "UPDATE listings SET last_seen = ?1 WHERE source = ?2 AND source_job_id = ?3",
+                params![now, l.source, l.source_job_id],
+            )?;
+            return Ok(false);
+        }
 
         let req_json = serde_json::to_string(&l.requirements)?;
         let kw_json = serde_json::to_string(&l.matched_keywords)?;
-        let now = Utc::now().to_rfc3339();
 
         self.conn.execute(
             "INSERT INTO listings (
@@ -91,7 +105,7 @@ impl Db {
             ],
         )?;
 
-        Ok(!existed)
+        Ok(origen_previo.is_none())
     }
 
     pub fn insert_run(

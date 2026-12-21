@@ -31,7 +31,36 @@ export function guardarEstado(
 	return updateListingStatus(id, estado, estado === 'descartada' ? descarte : undefined);
 }
 
-type Cambios = Pick<Listing, 'status' | 'motivo_descarte' | 'filtered' | 'filter_reason'>;
+type Cambios = Pick<
+	Listing,
+	'status' | 'motivo_descarte' | 'filtered' | 'filter_reason' | 'applied_at'
+>;
+
+const CON_FECHA: readonly ListingStatus[] = [
+	'postulada',
+	'entrevista',
+	'oferta',
+	'aceptada',
+	'rechazada'
+];
+
+/** Fecha de postulación tras el cambio; mismo criterio que `Db::set_status`. */
+function fechaTras(estado: ListingStatus, previa: string | null): string | null {
+	if (estado === 'nueva' || estado === 'vista') return null;
+	return previa ?? (CON_FECHA.includes(estado) ? new Date().toISOString() : null);
+}
+
+/**
+ * `applied_at` que debe enviar «Deshacer» para volver a `previa`: la fecha que tenía, `null` para
+ * borrar la que dejó una postulación por error, o `undefined` si la decide el estado.
+ */
+export function fechaAlDeshacer(
+	previa: Pick<Listing, 'status' | 'applied_at'>
+): string | null | undefined {
+	if (previa.status === 'nueva' || previa.status === 'vista') return undefined;
+	if (previa.applied_at !== null) return previa.applied_at;
+	return CON_FECHA.includes(previa.status) ? undefined : null;
+}
 
 /** Lo que el servidor deja en la fila tras el cambio; mismo criterio que `Db::descartar` y `Db::no_aplica`. */
 export function cambiosLocales(
@@ -44,7 +73,8 @@ export function cambiosLocales(
 			status: 'descartada',
 			motivo_descarte: null,
 			filtered: true,
-			filter_reason: NO_APLICA
+			filter_reason: NO_APLICA,
+			applied_at: listing.applied_at
 		};
 	}
 	const saleDeNoAplica = listing.filter_reason === NO_APLICA;
@@ -52,7 +82,8 @@ export function cambiosLocales(
 		status: estado,
 		motivo_descarte: estado === 'descartada' ? (descarte ?? null) : null,
 		filtered: saleDeNoAplica ? false : listing.filtered,
-		filter_reason: saleDeNoAplica ? null : listing.filter_reason
+		filter_reason: saleDeNoAplica ? null : listing.filter_reason,
+		applied_at: fechaTras(estado, listing.applied_at)
 	};
 }
 
