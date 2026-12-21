@@ -54,7 +54,7 @@ Workspace de Cargo con cuatro crates (`core`, `server`, `radar`, `radar-app`) y 
 Requisitos: Rust 1.92 o superior, Node.js 22.17 o superior y, para las fuentes `career`, `trabajandocl` y `empleospublicos`, [obscura](https://github.com/h4ckf0r0day/obscura) en el `PATH`. La fuente `laborum` necesita un `APIFY_TOKEN`; sin él se omite.
 
 ```bash
-git clone <url-del-repositorio> && cd radar-empleo-cl
+git clone https://github.com/kripiman/radar-empleo-cl.git && cd radar-empleo-cl
 cp .env.example .env    # perfiles, palabras clave, fuentes
 make install            # compila la web y hace cargo install del binario radar
 radar run               # primera búsqueda

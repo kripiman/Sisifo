@@ -141,17 +141,16 @@ journalctl --user -u radar.service
 
 | Evento | Publica |
 | --- | --- |
-| Push a `main` | Imagen `ghcr.io/<cuenta>/radar-empleo-cl` con las etiquetas `main` y `sha-<commit>` |
+| Push a `main` | Imagen `ghcr.io/kripiman/radar-empleo-cl` con las etiquetas `main` y `sha-<commit>` |
 | Tag `vX.Y.Z` | La imagen con `X.Y.Z` (si compiló todo lo demás) y una Release en borrador con el binario de Linux, el `.deb`, el AppImage, el APK firmado y `SHA256SUMS` |
 | Publicar la Release | La etiqueta `latest` pasa a esa imagen (`latest.yml`) |
 
 ### Primera vez
 
 1. Prueba a mano la app de escritorio y el APK: la IPC de Tauri y la WebView no tienen tests.
-2. Crea el repositorio privado y guarda los secretos de firma. Usa el mismo keystore del APK que ya tienes instalado: con otra clave, Android rechaza la actualización.
+2. Guarda los secretos de firma en el repositorio. Usa el mismo keystore del APK que ya tienes instalado: con otra clave, Android rechaza la actualización.
 
 ```bash
-gh repo create <cuenta>/radar-empleo-cl --private --source . --remote origin
 base64 -w0 ~/radar-empleo.keystore | gh secret set ANDROID_KEYSTORE_B64
 gh secret set ANDROID_KEYSTORE_PASSWORD
 gh secret set ANDROID_KEY_ALIAS --body radar
@@ -164,7 +163,7 @@ git push -u origin main
 gh run watch
 ```
 
-4. Agrega al README el badge del workflow, la URL del `git clone` y la imagen de GHCR.
+4. Agrega al README el badge del workflow y la imagen de GHCR.
 5. Al hacerlo público, activa el reporte privado de vulnerabilidades, protege `main` y cambia a pública la visibilidad del paquete en GHCR, que es aparte.
 
 ### Cada versión
