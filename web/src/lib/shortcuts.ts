@@ -52,12 +52,12 @@ export function accionTecla(c: ContextoTecla): AccionTecla {
 	const estado = ESTADO_POR_TECLA[c.key];
 	if (!estado || !c.actual || c.enfocado < 0 || c.enfocado >= c.total) return { tipo: 'nada' };
 	if (c.actual.filtered) {
-		return { tipo: 'aviso', texto: 'Está apartada por filtro: incorpórala a Nuevas primero' };
+		return { tipo: 'aviso', texto: 'Está descartada por filtro. Rescátala primero.' };
 	}
 	if (estado !== 'descartada' && c.avanzados.includes(c.actual.status)) {
 		return {
 			tipo: 'aviso',
-			texto: `Ya está en ${STATUS_LABELS[c.actual.status]}: cámbiala desde la línea de estaciones`
+			texto: `Ya está en ${STATUS_LABELS[c.actual.status]}. Cambia el estado desde el detalle.`
 		};
 	}
 	return { tipo: 'estado', estado };

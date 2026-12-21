@@ -310,11 +310,9 @@ export class Tablero {
 			}
 			if (recargar) void this.loadListings();
 			this.meta.refrescar();
-			this.aviso.mostrar(
-				listing.status === 'nueva' ? 'Incorporada a Nuevas' : 'Devuelta a la línea'
-			);
+			this.aviso.mostrar(listing.status === 'nueva' ? 'Rescatada a Nuevas' : 'Rescatada');
 		} catch (err: unknown) {
-			this.errorMessage = err instanceof Error ? err.message : 'No se pudo incorporar la oferta';
+			this.errorMessage = err instanceof Error ? err.message : 'No se pudo rescatar la oferta';
 		} finally {
 			this.#marcarOcupada(listing.id, false);
 		}
@@ -355,7 +353,7 @@ export class Tablero {
 				this.meta.cargar()
 			]);
 		} catch (err: unknown) {
-			this.errorMessage = err instanceof Error ? err.message : 'Error al ejecutar la búsqueda';
+			this.errorMessage = err instanceof Error ? err.message : 'No se pudo ejecutar la búsqueda';
 		} finally {
 			this.running = false;
 		}

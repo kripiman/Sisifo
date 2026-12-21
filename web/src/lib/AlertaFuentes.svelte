@@ -17,8 +17,9 @@
 		<details>
 			<summary>
 				<span class="titulo">
-					Sin ofertas en {corridas}
-					{corridas === 1 ? 'corrida' : 'corridas'}:
+					Sin ofertas en {corridas === 1
+						? 'la última búsqueda'
+						: `las últimas ${corridas} búsquedas`}:
 					<strong>{alertas.map((a) => formatSource(a.fuente)).join(', ')}</strong>
 				</span>
 				<svg

@@ -193,7 +193,17 @@ export interface ListingQuery {
 }
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
-	const res = await fetch(url, init);
+	let res: Response;
+	try {
+		res = await fetch(url, init);
+	} catch (err: unknown) {
+		if (err instanceof TypeError) {
+			throw new Error('No se pudo conectar con radar. Revisa que radar serve esté corriendo.', {
+				cause: err
+			});
+		}
+		throw err;
+	}
 	const text = await res.text();
 	if (!res.ok) {
 		let message = `Error ${res.status}`;

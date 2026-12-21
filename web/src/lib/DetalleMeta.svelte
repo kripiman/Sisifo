@@ -109,7 +109,7 @@
 	{#if oferta.description}
 		<div class="descripcion">{oferta.description}</div>
 	{:else if loading}
-		<p class="muted">Cargando descripción...</p>
+		<p class="muted">Cargando descripción…</p>
 	{:else}
 		<p class="muted">Sin descripción disponible.</p>
 	{/if}
@@ -118,7 +118,7 @@
 <section class="seccion">
 	<h3>Otras fuentes de esta oferta</h3>
 	{#if loading}
-		<p class="muted">Buscando duplicados...</p>
+		<p class="muted">Buscando en otras fuentes…</p>
 	{:else if otherSources.length === 0}
 		<p class="muted">No se encontraron publicaciones en otras fuentes.</p>
 	{:else}

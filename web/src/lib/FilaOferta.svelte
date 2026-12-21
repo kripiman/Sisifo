@@ -39,7 +39,7 @@
 
 	const filtrada = $derived(listing.filtered);
 	const apagada = $derived(esApagada(listing));
-	const estadoTexto = $derived(filtrada ? 'Filtrada' : STATUS_LABELS[listing.status]);
+	const estadoTexto = $derived(filtrada ? 'Descartada por filtro' : STATUS_LABELS[listing.status]);
 	const siguiente = $derived(filtrada ? undefined : SIGUIENTE[listing.status]);
 	const segmentos = $derived(segmentosMeta(listing));
 
@@ -67,15 +67,19 @@
 		const mover: ItemMenu[] = [];
 		if (s === 'nueva') mover.push({ etiqueta: 'Marcar vista', alElegir: () => cambiar('vista') });
 		if (s === 'vista') {
-			mover.push({ etiqueta: 'Devolver a nuevas', alElegir: () => cambiar('nueva') });
+			mover.push({ etiqueta: 'Volver a nuevas', alElegir: () => cambiar('nueva') });
 		}
 		const salir: ItemMenu[] = [];
 		if (s === 'nueva' || s === 'vista') {
 			salir.push({ etiqueta: 'Descartar', peligro: true, alElegir: () => cambiar('descartada') });
 		}
 		if (s === 'postulada' || s === 'entrevista' || s === 'oferta') {
-			salir.push({ etiqueta: 'Rechazada', peligro: true, alElegir: () => cambiar('rechazada') });
-			salir.push({ etiqueta: 'Cerrada', peligro: true, alElegir: () => cambiar('cerrada') });
+			salir.push({
+				etiqueta: 'Marcar rechazada',
+				peligro: true,
+				alElegir: () => cambiar('rechazada')
+			});
+			salir.push({ etiqueta: 'Marcar cerrada', peligro: true, alElegir: () => cambiar('cerrada') });
 		}
 		return [abrir, mover, salir];
 	});

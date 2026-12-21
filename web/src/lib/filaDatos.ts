@@ -14,10 +14,10 @@ export const SIGUIENTE: Partial<
 > = {
 	nueva: { etiqueta: 'Marcar postulada', estado: 'postulada' },
 	vista: { etiqueta: 'Marcar postulada', estado: 'postulada' },
-	postulada: { etiqueta: 'Entrevista', estado: 'entrevista' },
-	entrevista: { etiqueta: 'Oferta', estado: 'oferta' },
-	oferta: { etiqueta: 'Aceptada', estado: 'aceptada' },
-	descartada: { etiqueta: 'Devolver a nuevas', estado: 'nueva' }
+	postulada: { etiqueta: 'Marcar entrevista', estado: 'entrevista' },
+	entrevista: { etiqueta: 'Marcar oferta', estado: 'oferta' },
+	oferta: { etiqueta: 'Marcar aceptada', estado: 'aceptada' },
+	descartada: { etiqueta: 'Volver a nuevas', estado: 'nueva' }
 };
 
 const APAGADAS: readonly ListingStatus[] = ['descartada', 'rechazada', 'cerrada'];

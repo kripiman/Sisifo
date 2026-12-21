@@ -108,7 +108,7 @@
 					disabled={busy}
 					onclick={() => onChange('rechazada')}
 				>
-					Rechazada
+					Marcar rechazada
 				</button>
 				<button
 					type="button"
@@ -116,7 +116,7 @@
 					disabled={busy}
 					onclick={() => onChange('cerrada')}
 				>
-					Cerrada
+					Marcar cerrada
 				</button>
 			{:else}
 				<button

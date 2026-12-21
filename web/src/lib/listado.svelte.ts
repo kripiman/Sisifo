@@ -90,7 +90,9 @@ export class Listado {
 				this.vistaClave = tab;
 			}
 			this.cargadaUnaVez = true;
-			this.#opciones.setError(err instanceof Error ? err.message : 'Error al cargar las ofertas');
+			this.#opciones.setError(
+				err instanceof Error ? err.message : 'No se pudieron cargar las ofertas'
+			);
 		} finally {
 			if (this.#controller === controller) {
 				this.cargando = false;
@@ -123,7 +125,9 @@ export class Listado {
 			this.#opciones.setError(null);
 		} catch (err: unknown) {
 			if (err instanceof DOMException && err.name === 'AbortError') return;
-			this.#opciones.setError(err instanceof Error ? err.message : 'Error al cargar más ofertas');
+			this.#opciones.setError(
+				err instanceof Error ? err.message : 'No se pudieron cargar más ofertas'
+			);
 		} finally {
 			if (this.#controller === controller) {
 				this.cargandoMas = false;

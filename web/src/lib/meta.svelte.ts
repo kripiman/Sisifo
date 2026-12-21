@@ -21,7 +21,7 @@ export class Meta {
 			this.stats = s;
 			this.pendientes = pend;
 		} catch (err: unknown) {
-			this.#setError(err instanceof Error ? err.message : 'Error al cargar estadísticas');
+			this.#setError(err instanceof Error ? err.message : 'No se pudieron cargar las estadísticas');
 		}
 	};
 
@@ -34,7 +34,9 @@ export class Meta {
 				this.pendientes = pend;
 			})
 			.catch((err: unknown) => {
-				this.#setError(err instanceof Error ? err.message : 'Error al cargar estadísticas');
+				this.#setError(
+					err instanceof Error ? err.message : 'No se pudieron cargar las estadísticas'
+				);
 			});
 	};
 }

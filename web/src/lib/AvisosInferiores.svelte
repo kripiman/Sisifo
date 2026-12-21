@@ -20,6 +20,12 @@
 	} = $props();
 
 	const reduced = $derived(prefersReducedMotion.current);
+
+	function textoDeshacer(estado: ListingStatus): string {
+		if (estado === 'descartada') return 'Descartada';
+		if (estado === 'nueva') return 'Devuelta a Nuevas';
+		return `Marcada como ${STATUS_LABELS[estado].toLowerCase()}`;
+	}
 </script>
 
 <div class="bottom-notices">
@@ -31,7 +37,12 @@
 				out:fade={{ duration: reduced ? 0 : 120 }}
 			>
 				<span class="live-toast-text">{runMessage}</span>
-				<button type="button" class="live-toast-close" aria-label="Cerrar aviso" onclick={oncerrar}>
+				<button
+					type="button"
+					class="live-toast-close"
+					aria-label="Cerrar mensaje"
+					onclick={oncerrar}
+				>
 					<svg
 						width="14"
 						height="14"
@@ -57,7 +68,7 @@
 				in:fly={{ y: reduced ? 0 : 12, duration: reduced ? 0 : 180, easing: expoOut }}
 				out:fade={{ duration: reduced ? 0 : 120 }}
 			>
-				<span class="undo-text">Movida a {STATUS_LABELS[pendingUndo.nextStatus]}</span>
+				<span class="undo-text">{textoDeshacer(pendingUndo.nextStatus)}</span>
 				<button
 					type="button"
 					class="undo-btn"
@@ -65,7 +76,7 @@
 					aria-busy={undoing}
 					onclick={ondeshacer}
 				>
-					{undoing ? 'Deshaciendo...' : 'Deshacer'}
+					{undoing ? 'Deshaciendo…' : 'Deshacer'}
 				</button>
 				<kbd class="undo-kbd" aria-hidden="true">u</kbd>
 			</div>

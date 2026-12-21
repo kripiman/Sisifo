@@ -52,7 +52,7 @@
 		{/if}
 		{#if oferta.last_seen}
 			<div>
-				<dt>Última vista</dt>
+				<dt>Última detección</dt>
 				<dd class="num">{formatAbsoluteDate(oferta.last_seen)}</dd>
 			</div>
 		{/if}

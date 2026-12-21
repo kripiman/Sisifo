@@ -90,7 +90,7 @@
 					aria-busy={savingNote}
 					onclick={onSaveNote}
 				>
-					{savingNote ? 'Guardando...' : 'Guardar nota'}
+					{savingNote ? 'Guardando…' : 'Guardar nota'}
 				</button>
 				{#if noteFeedback}
 					<span class="ok" role="status">{noteFeedback}</span>

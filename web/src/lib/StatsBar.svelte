@@ -13,10 +13,10 @@
 
 <dl {id} class="stats-bar" aria-label="Resumen de actividad" {hidden}>
 	{#if stats?.tasa_respuesta != null}
-		<div class="stat">
+		<div class="stat" title="Postulaciones con respuesta">
 			<dt>
-				Tasa de respuesta
-				<span class="sr-only">(postuladas que llegaron a entrevista, oferta o rechazo)</span>
+				Respuesta
+				<span class="sr-only">(postulaciones con entrevista, oferta o rechazo)</span>
 			</dt>
 			<dd class="num">{formatNumber(stats.tasa_respuesta * 100)}&nbsp;%</dd>
 		</div>

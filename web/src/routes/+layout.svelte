@@ -8,7 +8,7 @@
 </script>
 
 <svelte:head>
-	<title>radar-empleo</title>
+	<title>Radar de empleo</title>
 	<link rel="icon" href={favicon} />
 </svelte:head>
 

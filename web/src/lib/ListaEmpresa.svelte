@@ -93,7 +93,7 @@
 			{/if}
 		</p>
 		<p class="ayuda">
-			Lista blanca suma +20 al orden Prioridad; lista negra descarta sus avisos nuevos.
+			La lista blanca suma +20 al orden Prioridad. La lista negra descarta sus ofertas nuevas.
 		</p>
 	</div>
 
@@ -108,7 +108,7 @@
 					aria-busy={ocupado}
 					onclick={() => poner('negra')}
 				>
-					Confirmar
+					Bloquear
 				</button>
 				<button
 					type="button"
@@ -130,7 +130,7 @@
 					disabled={ocupado}
 					onclick={() => poner('blanca')}
 				>
-					Lista blanca
+					Agregar a lista blanca
 				</button>
 			{/if}
 			{#if actual !== 'negra'}
@@ -141,7 +141,7 @@
 					disabled={ocupado}
 					onclick={() => void pedirConfirmacionNegra()}
 				>
-					Lista negra
+					Agregar a lista negra
 				</button>
 			{/if}
 			{#if actual}

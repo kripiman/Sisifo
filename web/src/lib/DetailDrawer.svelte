@@ -109,7 +109,7 @@
 			})
 			.catch((err: unknown) => {
 				if (err instanceof DOMException && err.name === 'AbortError') return;
-				errorMsg = err instanceof Error ? err.message : 'Error al cargar la oferta';
+				errorMsg = err instanceof Error ? err.message : 'No se pudo cargar la oferta';
 			})
 			.finally(() => {
 				loading = false;
@@ -227,7 +227,7 @@
 
 				<DetalleFooter {oferta} {empresaListable} {onEmpresaChanged} />
 			{:else if loading}
-				<p class="muted">Cargando oferta...</p>
+				<p class="muted">Cargando oferta…</p>
 			{/if}
 		</div>
 

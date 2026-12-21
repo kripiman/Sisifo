@@ -62,7 +62,7 @@ describe('accionTecla', () => {
 		const actual = { filtered: false, status: 'entrevista' } as const;
 		expect(accionTecla(ctx({ key: 'p', actual }))).toEqual({
 			tipo: 'aviso',
-			texto: 'Ya está en Entrevista: cámbiala desde la línea de estaciones'
+			texto: 'Ya está en Entrevista. Cambia el estado desde el detalle.'
 		});
 		expect(accionTecla(ctx({ key: 'v', actual })).tipo).toBe('aviso');
 		expect(accionTecla(ctx({ key: 'd', actual }))).toEqual({

@@ -110,7 +110,7 @@
 			disabled={estado === 'guardando' || !dirty}
 			aria-busy={estado === 'guardando'}
 		>
-			{estado === 'guardando' ? 'Guardando...' : 'Guardar postulación'}
+			{estado === 'guardando' ? 'Guardando…' : 'Guardar postulación'}
 		</button>
 		{#if estado === 'guardado'}
 			<span class="ok" role="status">Guardado</span>

@@ -119,7 +119,8 @@
 			applyTrabajo(next);
 		} catch (err: unknown) {
 			if (destroyed || (err instanceof DOMException && err.name === 'AbortError')) return;
-			actionError = err instanceof Error ? err.message : 'Error al consultar el estado del agente';
+			actionError =
+				err instanceof Error ? err.message : 'No se pudo consultar el estado del agente';
 		} finally {
 			if (activeController === controller) activeController = null;
 			pollInFlight = false;
@@ -170,7 +171,8 @@
 			await pollOnce();
 		} catch (err: unknown) {
 			if (destroyed) return;
-			actionError = err instanceof Error ? err.message : 'Error al iniciar la búsqueda con agente';
+			actionError =
+				err instanceof Error ? err.message : 'No se pudo iniciar la búsqueda con agente';
 		} finally {
 			submitting = false;
 		}
@@ -199,7 +201,7 @@
 			await pollOnce();
 		} catch (err: unknown) {
 			if (destroyed) return;
-			actionError = err instanceof Error ? err.message : 'No se pudo cancelar el trabajo';
+			actionError = err instanceof Error ? err.message : 'No se pudo cancelar la búsqueda';
 		} finally {
 			cancelling = false;
 		}
@@ -303,10 +305,10 @@
 							disabled={cancelling}
 							onclick={handleCancelar}
 						>
-							{cancelling ? 'Cancelando...' : 'Cancelar'}
+							{cancelling ? 'Cancelando…' : 'Cancelar'}
 						</button>
 					</div>
-					<pre class="agent-log" bind:this={logEl}>{trabajo.log || 'Iniciando...'}</pre>
+					<pre class="agent-log" bind:this={logEl}>{trabajo.log || 'Iniciando…'}</pre>
 				{:else if trabajo.estado === 'error'}
 					<p class="status-error">
 						<span class="status-dot dot-error" aria-hidden="true"></span>
@@ -315,7 +317,7 @@
 				{:else if trabajo.estado === 'cancelado'}
 					<p class="status-muted">
 						<span class="status-dot dot-muted" aria-hidden="true"></span>
-						<span>{trabajo.resumen || 'Trabajo cancelado.'}</span>
+						<span>{trabajo.resumen || 'Búsqueda cancelada.'}</span>
 					</p>
 				{:else}
 					<div class="result-line">

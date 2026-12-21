@@ -16,24 +16,26 @@
 </script>
 
 <div class="empty-state">
-	<div class="line-end" aria-hidden="true">
-		<span class="line-end-track"></span>
-		<span class="line-end-stop"></span>
-	</div>
 	{#if filtrosActivos > 0}
-		<p class="empty-title">Sin ofertas para estos filtros</p>
+		<p class="empty-title">Ninguna oferta coincide con los filtros</p>
 		<button type="button" class="btn btn-secondary" onclick={onlimpiar}>Limpiar filtros</button>
 	{:else if vistaClave === 'nuevas'}
-		<p class="empty-title">Fin de línea · Cola de nuevas al día</p>
+		<p class="empty-title">Sin ofertas nuevas</p>
+		<p class="empty-meta">Las próximas búsquedas traerán más.</p>
 		{#if ultimaEjecucion}
 			<p class="empty-meta num" title={formatAbsoluteDate(ultimaEjecucion)}>
 				Última búsqueda: {formatRelativeDate(ultimaEjecucion)}
 			</p>
 		{/if}
 	{:else if vistaClave === 'filtradas'}
-		<p class="empty-title">Sin ofertas filtradas</p>
+		<p class="empty-title">Sin ofertas descartadas por filtro</p>
+	{:else if vistaClave === 'cerradas'}
+		<p class="empty-title">No hay ofertas cerradas</p>
+	{:else if vistaClave === 'todas'}
+		<p class="empty-title">Todavía no hay ofertas</p>
+		<p class="empty-meta">Usa Buscar ahora para traer las primeras.</p>
 	{:else}
-		<p class="empty-title">Sin ofertas en esta estación</p>
+		<p class="empty-title">No hay ofertas en este estado</p>
 	{/if}
 </div>
 
@@ -48,23 +50,6 @@
 		flex-direction: column;
 		align-items: center;
 		gap: 1rem;
-	}
-
-	.line-end {
-		display: inline-flex;
-		align-items: center;
-	}
-
-	.line-end-track {
-		inline-size: 4.5rem;
-		block-size: 5px;
-		background: var(--line-off);
-	}
-
-	.line-end-stop {
-		inline-size: 4px;
-		block-size: 1.125rem;
-		background: var(--line-off);
 	}
 
 	.empty-title {

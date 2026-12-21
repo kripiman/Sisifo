@@ -75,7 +75,7 @@
 			disabled={cargandoMas}
 			onclick={onCargarMas}
 		>
-			{cargandoMas ? 'Cargando...' : 'Cargar más'}
+			{cargandoMas ? 'Cargando…' : 'Cargar más'}
 		</button>
 	</div>
 {/if}
