@@ -3,6 +3,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Result;
+use scraper::{Html, Node};
 use tokio::task::JoinSet;
 
 use crate::filter::normalize;
@@ -102,8 +103,35 @@ const FRASES_CIERRE: &[&str] = &[
     "job is closed",
 ];
 
+const ETIQUETAS_SIN_TEXTO_VISIBLE: &[&str] = &["script", "style", "template", "noscript"];
+
+/// Texto que ve una persona: sin scripts (ahi van los mensajes de la interfaz, tambien en avisos
+/// vigentes) ni elementos `hidden`.
+fn texto_visible(html: &str) -> String {
+    let doc = Html::parse_document(html);
+    let mut texto = String::new();
+    let mut pila = vec![doc.tree.root()];
+    while let Some(nodo) = pila.pop() {
+        match nodo.value() {
+            Node::Text(t) => {
+                texto.push_str(t);
+                texto.push(' ');
+            }
+            Node::Element(e)
+                if ETIQUETAS_SIN_TEXTO_VISIBLE.contains(&e.name())
+                    || e.attr("hidden").is_some() =>
+            {
+                continue;
+            }
+            _ => {}
+        }
+        pila.extend(nodo.children().rev());
+    }
+    texto
+}
+
 fn texto_indica_cierre(html: &str) -> bool {
-    let texto = normalize(html);
+    let texto = normalize(&texto_visible(html));
     FRASES_CIERRE.iter().any(|f| texto.contains(f))
 }
 
@@ -259,6 +287,8 @@ mod tests {
             "<div>Postulaci\u{f3}n   cerrada</div>",
             "This job is no longer available",
             "<span>This Job Has Expired</span>",
+            "<p>Esta oferta ya no <b>est\u{e1}</b> disponible</p>",
+            "<title>Oferta cerrada</title><script>{\"a\":1}</script>",
         ] {
             assert!(texto_indica_cierre(html), "debio detectar {html}");
         }
@@ -270,6 +300,11 @@ mod tests {
             "<p>Disponible para turnos rotativos</p>",
             "<p>Estamos disponibles para recibir tu postulacion</p>",
             "<p>Oferta vigente, postula ahora</p>",
+            r#"<script>{"expired":"This job is no longer available"}</script><h1>Soporte TI</h1>"#,
+            "<template><p>Oferta finalizada</p></template><h1>Soporte TI</h1>",
+            "<div hidden><p>Postulacion cerrada</p></div><h1>Soporte TI</h1>",
+            // Cuerpo cortado en 64 KB a mitad de un script.
+            r#"<h1>Soporte TI</h1><script>var t = {"x":"oferta cerrada"#,
         ] {
             assert!(!texto_indica_cierre(html), "no debio detectar {html}");
         }
