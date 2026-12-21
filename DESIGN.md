@@ -184,8 +184,8 @@ Una tinta por estado, definida como `--line-<estado>` y aplicada al punto de la 
 
 - Barra superior de 48px (mínimo), contenido a 1200px máximo y centrado, gutter propio.
 - Debajo: pestañas, fila de filtros y lista. Orden y exportar quedan a la derecha de los filtros.
-- Fila de oferta: 64-72px; padding 10px 16px; rejilla de cuatro columnas (punto 8px, texto, lado, acciones) con gap de 12px. En móvil colapsa a punto y texto.
-- Escritorio 1280x800 muestra 5-6 filas; móvil 390x844, 3.
+- Fila de oferta: 64-72px; padding 10px 16px; rejilla de cuatro columnas (punto 8px, texto, lado, acciones) con gap de 12px. En móvil (~110px): título con el menú arriba a la derecha, sueldo con la acción siguiente compacta al lado, estado y fecha, y meta en hasta dos líneas.
+- Escritorio 1280x800 muestra unas 8 filas; móvil 390x844, 5.
 - Ritmo de espaciado en múltiplos de 4px (4, 8, 12, 16). Altura de control 32px; 44px con `pointer: coarse`.
 - Cajón de detalle: `min(40rem, 90dvw, 100dvw - 24px)`, entra por la derecha.
 
@@ -236,6 +236,7 @@ Rejilla: punto de estado | título y sueldo, meta, motivo | lado | acciones.
 - Título 15px/600 como botón que abre el detalle; meta 13px con empresa, lugar y modalidad; riesgo (licencia excluyente) en tinta de riesgo.
 - Hover y foco interior: fondo `surface-subtle`.
 - Filas apagadas (descartada, rechazada, cerrada) bajan de contraste.
+- En pestañas que mezclan estados (Seguimiento, Cerradas, Todas) el estado va también en texto de 12px con su tinta, antes de la fecha: el color nunca es la única señal.
 - **Acción siguiente** (`SIGUIENTE` en `filaDatos.ts`): nueva y vista, «Marcar postulada»; postulada, «Marcar entrevista»; entrevista, «Marcar oferta»; oferta, «Marcar aceptada»; descartada, «Volver a nuevas». Rechazada, cerrada y aceptada no tienen.
 - **Menú de fila** (`MenuFila`, «Más acciones»): Ver detalle, Ver aviso original; Marcar vista o Volver a nuevas; Descartar, Marcar rechazada, Marcar cerrada (peligro). Navegable con flechas.
 - **Deslizar en táctil** (`deslizar.ts`): izquierda descarta, derecha marca vista. Confirma al pasar el 40% del ancho (máximo 60%) o con fling (0.5 px/ms y 48px de recorrido). El eje se bloquea a los 10px. Salida de 160ms. Aviso con Deshacer por 5s.
