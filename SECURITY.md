@@ -7,6 +7,7 @@
 **La API HTTP no tiene autenticación.** Quien llegue al puerto de `radar serve` puede leer tus ofertas y notas, cambiar estados y lanzar búsquedas con agentes IA, que gastan cuota de `claude` o `agy`. Por eso:
 
 - `HTTP_BIND` queda en `127.0.0.1:8787` por defecto. No lo cambies a `0.0.0.0`.
+- En Docker, `radar` escucha en `0.0.0.0` dentro del contenedor porque si no el puerto no se puede publicar. `compose.yaml` lo publica solo en `127.0.0.1` del equipo: no uses `-p 8787:8787`, que lo abre a toda la red.
 - El acceso desde otro equipo va solo por `tailscale serve`, que publica el puerto por HTTPS dentro de tu tailnet. Si compartes la tailnet, restringe el acceso con ACLs de Tailscale.
 
 ## Qué valida el servidor

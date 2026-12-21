@@ -21,9 +21,12 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Dos formas de descartar: con motivo (fuera de zona, requiere licencia, pide más experiencia), que queda en `Cerradas`, y «No aplica» (tecla `n`), que manda las ofertas fuera del rubro a `Filtradas`.
 - Herramientas de desarrollo: `make ci`, rustfmt, clippy con `[workspace.lints]`, Prettier, ESLint, Vitest, pre-commit y workflow de CI.
 - Documentación: arquitectura, ERS, fuentes, configuración, uso, instalación, `CONTRIBUTING.md` y `SECURITY.md`.
+- Imagen Docker con `obscura` incluido y `compose.yaml` con la interfaz y la corrida diaria.
+- Publicación automática: imagen en GHCR desde `main` y, por cada tag, una Release en borrador con binario, app de escritorio, APK firmado y sumas SHA-256.
 
 ### Cambiado
 
+- Node.js mínimo 22.17, el que exige SvelteKit 3.4 (antes decía 20).
 - Código reorganizado en módulos por tema (`db/`, `agents/`, `filter/`, rutas del servidor, subcomandos del CLI, `mcp/dto.rs`) y la página principal dividida en componentes y estado en `web/src/lib/`; ningún archivo supera las 400 líneas.
 - SQLite corre fuera de los hilos async; lecturas sin `raw_json`, índices nuevos y búsqueda sin tildes.
 - La paleta de colores vive en `web/src/tokens.css` y la comparten la SPA y el shell de Tauri.

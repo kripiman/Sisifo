@@ -1,6 +1,46 @@
 # Instalación y despliegue
 
-App de escritorio, cliente Android, avisos por Telegram y ejecución diaria con systemd. La compilación básica está en el [README](../README.md#inicio-rápido).
+Docker, app de escritorio, cliente Android, avisos por Telegram, ejecución diaria con systemd y publicación de versiones. La compilación básica está en el [README](../README.md#inicio-rápido).
+
+## Docker
+
+La imagen (solo `amd64`) trae `radar` con la interfaz embebida y `obscura`. Requiere Docker con Compose 2.
+
+```bash
+cp .env.example .env
+docker compose up -d --build        # interfaz en http://127.0.0.1:8787
+docker compose run --rm corrida     # respaldo, búsqueda y recordatorio
+```
+
+`compose.yaml` lee tu `.env` y fija `DB_PATH`, `HTTP_BIND`, `DESKTOP_NOTIFY` y `OBSCURA_BIN` para el contenedor. La base y sus respaldos quedan en el volumen `radar-empleo_datos`; `docker compose down -v` lo borra. Para usar otro puerto, agrega `RADAR_PUERTO` a `.env`.
+
+**No quites `127.0.0.1` del puerto en `compose.yaml`.** La API no tiene autenticación, y Docker abre los puertos publicados aunque el firewall del equipo los bloquee. Desde otro dispositivo, entra por `tailscale serve`.
+
+Diferencias con la instalación local:
+
+- No incluye `claude` ni `agy`, así que no hay búsqueda con agentes IA (LinkedIn e Indeed).
+- No hay avisos de escritorio; los de Telegram funcionan igual.
+- La corrida diaria la programa el equipo. Por ejemplo, con cron:
+
+```
+0 8 * * * cd <ruta-del-repositorio> && docker compose run --rm corrida
+```
+
+Para traer una base existente, hazlo antes del primer `docker compose up`, con el volumen todavía vacío. Copia un respaldo y no `radar.db`, que puede tener cambios sin consolidar en el archivo WAL:
+
+```bash
+radar respaldar     # crea data/respaldos/radar-AAAAMMDD.db
+docker compose build
+docker compose run --rm -v "$PWD/data/respaldos:/origen:ro" --entrypoint cp radar \
+  /origen/radar-AAAAMMDD.db /data/radar.db
+docker compose up -d
+```
+
+Como servidor MCP:
+
+```bash
+claude mcp add radar -- docker compose -f <ruta-del-repositorio>/compose.yaml run --rm -T radar mcp
+```
 
 ## App de escritorio y Android
 
@@ -94,3 +134,42 @@ Para revisar el timer y los logs:
 systemctl --user list-timers
 journalctl --user -u radar.service
 ```
+
+## Publicar una versión
+
+`.github/workflows/ci.yml` corre `make ci` y prueba la imagen en cada pull request. `.github/workflows/publicar.yml` llama a ese CI y, si pasa:
+
+| Evento | Publica |
+| --- | --- |
+| Push a `main` | Imagen `ghcr.io/<cuenta>/radar-empleo-cl` con las etiquetas `main` y `sha-<commit>` |
+| Tag `vX.Y.Z` | La imagen con `X.Y.Z` (si compiló todo lo demás) y una Release en borrador con el binario de Linux, el `.deb`, el AppImage, el APK firmado y `SHA256SUMS` |
+| Publicar la Release | La etiqueta `latest` pasa a esa imagen (`latest.yml`) |
+
+### Primera vez
+
+1. Prueba a mano la app de escritorio y el APK: la IPC de Tauri y la WebView no tienen tests.
+2. Crea el repositorio privado y guarda los secretos de firma. Usa el mismo keystore del APK que ya tienes instalado: con otra clave, Android rechaza la actualización.
+
+```bash
+gh repo create <cuenta>/radar-empleo-cl --private --source . --remote origin
+base64 -w0 ~/radar-empleo.keystore | gh secret set ANDROID_KEYSTORE_B64
+gh secret set ANDROID_KEYSTORE_PASSWORD
+gh secret set ANDROID_KEY_ALIAS --body radar
+```
+
+3. Sube `main` y revisa que `Publicar` termine bien:
+
+```bash
+git push -u origin main
+gh run watch
+```
+
+4. Agrega al README el badge del workflow, la URL del `git clone` y la imagen de GHCR.
+5. Al hacerlo público, activa el reporte privado de vulnerabilidades, protege `main` y cambia a pública la visibilidad del paquete en GHCR, que es aparte.
+
+### Cada versión
+
+1. Pon la misma versión en `Cargo.toml` (`workspace.package`), `web/package.json` y `crates/radar-app/tauri.conf.json`; si no coinciden con el tag, el workflow falla. Actualiza los lockfiles con `cargo check` y `npm install --package-lock-only`.
+2. Cierra la sección «Sin publicar» de `CHANGELOG.md`.
+3. `git tag vX.Y.Z && git push origin vX.Y.Z`.
+4. Descarga y prueba los archivos de la Release en borrador, y publícala.

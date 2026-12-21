@@ -23,7 +23,9 @@ Workspace Cargo (edition 2024), 4 crates:
 - Binario: `cargo install --path crates/radar`.
 - Tests: `cargo test --workspace --exclude radar-app` (248 en `radar-core`, 29 en `radar-server`, 11 en `radar`).
 - App de escritorio: `cd crates/radar-app && cargo tauri build --no-bundle`. Requiere `webkit2gtk-4.1` y `tauri-cli` 2.
-- Detalle de instalación, APK y systemd: `docs/instalacion.md`. Uso, API y MCP: `docs/uso.md`. Fuentes: `docs/fuentes.md`.
+- Docker: `make docker` construye la imagen y `make docker-prueba` la revisa. `compose.yaml` tiene los servicios `radar` y `corrida`.
+- CI/CD: `.github/workflows/ci.yml` (PR y llamado por el otro) y `publicar.yml` (push a `main` y tags `v*`) y `latest.yml` (al publicar una Release).
+- Detalle de instalación, Docker, APK, systemd y publicación: `docs/instalacion.md`. Uso, API y MCP: `docs/uso.md`. Fuentes: `docs/fuentes.md`.
 
 ## Configuración
 
@@ -50,7 +52,7 @@ Orden de descarte; guarda el primer motivo que aplica: `empresa en lista negra`,
 - Fuentes activas: `getonboard` (API v0), `career` (`obscura`), `chiletrabajos` y `computrabajo` (HTML `reqwest` + `scraper`), `trabajandocl` (`obscura`), `empleospublicos` (`obscura` + `reqwest`/`scraper`), `laborum` (Apify `jobsapi/laborum-jobs-search-scraper`, requiere `APIFY_TOKEN`) `bne` (API JSON pública de `bne.gob.cl`, sin token), `ucn` (API JSON de `egresadosucn.trabajando.cl`; las exclusivas requieren sesión y quedan con el resumen) y `ats` (Teamtailor JSON Feed, Workday CXS, HiringRoom). Buk y Firstjob no se soportan (robots.txt y términos). LinkedIn e Indeed solo por agente IA (agy: MCP `obscura` para LinkedIn y MCP de Apify `valig/indeed-jobs-scraper` para Indeed); no hay Upwork.
 - `.env`, `data/` y `target/` fuera de git. Nunca poner tokens, claves ni datos personales en archivos del repo.
 - Repo público: sin transcripciones de conversación ni datos personales.
-- La API HTTP no tiene autenticación. `HTTP_BIND` queda en `127.0.0.1`; el acceso remoto va solo por `tailscale serve`.
+- La API HTTP no tiene autenticación. `HTTP_BIND` queda en `127.0.0.1` (en Docker, `0.0.0.0` solo dentro del contenedor y el puerto publicado en `127.0.0.1`); el acceso remoto va solo por `tailscale serve`.
 - Mensajes de commit y textos del repo en español, concisos.
 
 @./AGENTS.md

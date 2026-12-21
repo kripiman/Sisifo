@@ -11,6 +11,7 @@ cp .env.example .env
 make deps      # npm ci en web/
 make hooks     # pre-commit: rustfmt, Prettier y ESLint de lo que está en stage
 make ci        # lo mismo que corre la integración continua
+make docker docker-prueba   # si tocas Dockerfile o compose.yaml
 ```
 
 `make help` lista todas las tareas. El binario `radar` embebe `web/build`, así que `make` compila la web antes que Rust.

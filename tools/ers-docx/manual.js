@@ -570,6 +570,7 @@ add(tabla(['Nodo o artefacto', 'Descripción'], [
   ['`radar.db`', 'Base SQLite con respaldos rotativos en `respaldos/`. Solo la abren procesos del PC.'],
   ['`tailscale serve`', 'Publica el puerto local por HTTPS dentro de la tailnet. Es la única vía de acceso remoto.'],
   ['`obscura`, `claude`, `agy`', 'Ejecutables externos que el sistema lanza como subprocesos aislados, sin heredar tokens.'],
+  ['Imagen Docker `radar-empleo-cl`', 'Alternativa a la instalación local: reúne `radar serve`, `radar run` y `obscura`, con la base en un volumen y el puerto publicado solo en `127.0.0.1`. No incluye los agentes IA.'],
   ['Servicios externos', 'Portales de empleo, Apify, Telegram Bot API y LinkedIn Jobs, todos por HTTPS y solo si el usuario los configura.'],
 ], [2700, 6660]), vacio());
 
@@ -589,13 +590,13 @@ const estandar = [
   ['3. Formato y análisis estático', [
     'Rust: `rustfmt` y `clippy` con `-D warnings`. Los lints viven en `[workspace.lints]` del `Cargo.toml` raíz: `unsafe_code = "forbid"` y lints de `pedantic` sobre conversiones con pérdida, formato y clones.',
     'Frontend: Prettier, ESLint (`typescript-eslint`, `eslint-plugin-svelte`) y `svelte-check`.',
-    '`make ci` corre todo junto; `make hooks` activa `.githooks/pre-commit` y `.github/workflows/ci.yml` lo repite en CI.',
+    '`make ci` corre todo junto; `make hooks` activa `.githooks/pre-commit` y `.github/workflows/ci.yml` lo repite en CI, junto con la prueba de la imagen Docker.',
   ]],
   ['4. Arquitectura y límites', [
     'Núcleo funcional: datos planos en `model.rs` y funciones puras en `filter.rs`; `Db` es el único objeto con estado.',
     'Los adaptadores (HTTP, MCP, CLI, escritorio) validan la entrada en el borde y no contienen reglas de negocio. Los cuerpos JSON usan `deny_unknown_fields` y la configuración se valida al cargar.',
     'Importaciones prohibidas: `crates/core` no importa de los adaptadores ni de `web/`, y `web/src/lib/` no importa de `web/src/routes/`.',
-    'Ningún archivo supera 400 líneas. Las escrituras de varias filas van en una transacción.',
+    'Los archivos de la aplicación no superan 400 líneas. Las escrituras de varias filas van en una transacción.',
   ]],
   ['5. Repositorio y ramas', [
     'Un repositorio con el workspace Cargo y la SPA. Ramas: `main` (estable; no recibe cambios hasta la base v1.0.0) y `TestV1` (desarrollo).',
@@ -614,11 +615,13 @@ add(tabla(['Herramienta', 'Versión', 'Uso'], [
   ['rmcp', '3.12', 'Servidor MCP por `stdio`'],
   ['clap / rust-embed / notify-rust', '4 / 8 / 4', 'CLI, SPA embebida en el binario y notificaciones de escritorio'],
   ['Tauri y tauri-cli', '2 / 2.13', 'App de escritorio Linux y APK Android'],
-  ['SvelteKit / Svelte', '3.2 / 5.57', 'SPA con adapter-static'],
-  ['Vite / TypeScript / Node.js', '8.3 / 6.0 / 22', 'Compilación y tipado del frontend'],
+  ['SvelteKit / Svelte', '3.4 / 5.59', 'SPA con adapter-static'],
+  ['Vite / TypeScript / Node.js', '8.4 / 6.0 / 22', 'Compilación y tipado del frontend'],
   ['Vitest', '5.1', 'Pruebas del frontend'],
   ['ESLint / Prettier / svelte-check', '10 / 3 / 4', 'Análisis estático y formato del frontend'],
   ['obscura', '0.1', 'Navegador headless para fuentes con JavaScript y para `agy`'],
+  ['Docker y Compose', '—', 'Imagen con `radar` y `obscura`, y corrida diaria en contenedor'],
+  ['GitHub Actions', '—', 'Integración continua y publicación de versiones'],
   ['systemd (servicios de usuario)', '—', 'Corrida diaria y servidor persistente'],
   ['Tailscale', '—', 'Acceso HTTPS privado desde Android'],
   ['Apify', '—', 'Actores de Laborum e Indeed'],
@@ -635,7 +638,8 @@ add(H(2, '4.1. Estrategia de Pruebas'));
   '**Pruebas de integración de la API** en `radar-server`: recorren el router completo de axum contra una base temporal, incluido el middleware de seguridad.',
   '**Pruebas del servidor MCP** en `radar`: llaman a cada herramienta contra una base temporal.',
   '**Pruebas del frontend** con Vitest sobre la lógica pura de `web/src/lib/` (estado en la URL, atajos, descarte, gesto de deslizar, formato, tema y cliente HTTP).',
-  '**Análisis estático** con `make ci` en cada commit (hook de pre-commit) y en CI.',
+  '**Análisis estático** con `make ci`, que el hook de pre-commit adelanta en parte y el CI repite completo.',
+  '**Prueba de la imagen Docker** con `make docker-prueba`: salud, interfaz, rechazo de un `Host` ajeno, usuario sin privilegios y presencia de `obscura`.',
   '**Pruebas manuales** donde no hay prueba automática, descritas en la columna Validación de cada tarjeta (interfaz, atajos, apps Tauri y unidades de systemd).',
 ].forEach((t) => add(vineta(t)));
 
@@ -647,6 +651,7 @@ add(tabla(['Suite', 'Comando', 'Pruebas', 'Resultado'], [
   ['`radar` (CLI y MCP)', '`cargo test --workspace --exclude radar-app`', '11', '11 pasan, 0 fallan'],
   ['Frontend', '`cd web && npm test`', '75', '75 pasan, 0 fallan'],
   ['Formato y lints', '`make ci`', '—', 'Sin errores'],
+  ['Imagen Docker', '`make docker-prueba`', '—', 'Imagen OK'],
 ], [1900, 3860, 1000, 2600], { alinear: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.CENTER, AlignmentType.LEFT] }), vacio());
 
 add(H(2, '4.3. Casos de Prueba'));
@@ -736,6 +741,7 @@ add(tabla(['Iteración', 'Fecha', 'Requisitos agregados'], Object.entries(ITERAC
   ['v1.10', fechaVersion['1.10'], 'Rediseño de la interfaz (RF-16, RF-17) y base de la tasa de respuesta (RF-40).'],
   ['v1.11', fechaVersion['1.11'], 'Descarte con motivo y «No aplica» (RF-15, RF-16, RF-17, RF-44).'],
   ['v1.12', fechaVersion['1.12'], 'Documento alineado con el código; agrega RNF-17.'],
+  ['v1.13', fechaVersion['1.13'], 'Imagen Docker (RNF-18) y publicación automática (RNF-19).'],
 ]), [1300, 1500, 6560], { alinear: [AlignmentType.CENTER, AlignmentType.CENTER, AlignmentType.LEFT] }), vacio());
 
 add(H(2, '5.3. Problemas enfrentados y su solución'));
@@ -757,6 +763,7 @@ add(P('Todos los requisitos funcionales vigentes están implementados. Queda pen
 [
   '**Probar la app de escritorio y el APK con la CSP nueva y la barra clara.** La IPC de Tauri y la WebView no tienen pruebas automáticas.',
   '**Automatizar las pruebas de la interfaz.** RF-16 y RF-17 se verifican hoy a mano; `npm run check` solo valida tipos.',
+  '**Publicar el repositorio en GitHub**: los workflows de CI/CD están escritos y revisados con `actionlint`, pero no se han ejecutado allí.',
   '**Publicar la versión 1.0.0**: integrar la rama de desarrollo en `main` y etiquetar la versión.',
 ].forEach((t) => add(vineta(t)));
 
