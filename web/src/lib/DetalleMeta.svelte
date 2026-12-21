@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Listing, OtherSource, PostulacionEmpresa } from './api.ts';
 	import { abrirExterno } from './externo.ts';
+	import { esTurno } from './filaDatos.ts';
 	import {
 		formatAbsoluteDate,
 		formatDriverLicense,
@@ -29,9 +30,11 @@
 		);
 		return partes.length > 0 ? partes.join(', ') : null;
 	});
-	const turnoContratoLabel = $derived(
-		oferta.shift && oferta.contract_type ? 'Turno y contrato' : oferta.shift ? 'Turno' : 'Contrato'
-	);
+	const turnoContratoLabel = $derived.by(() => {
+		if (!oferta.shift) return 'Contrato';
+		const etiqueta = esTurno(oferta.shift) ? 'Turno' : 'Jornada';
+		return oferta.contract_type ? `${etiqueta} y contrato` : etiqueta;
+	});
 	const hasRequirements = $derived(
 		Boolean(
 			oferta.requirements.driver_license ||

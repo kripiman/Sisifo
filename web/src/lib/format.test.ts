@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+	formatAbsoluteDate,
 	formatLocation,
 	formatModality,
 	formatRelativeDate,
@@ -9,6 +10,10 @@ import {
 	isoALocalInput,
 	normalizarEmpresa
 } from './format.ts';
+
+vi.hoisted(() => {
+	vi.stubEnv('TZ', 'America/Santiago');
+});
 
 const sueldo = (
 	salary_min: number | null,
@@ -66,6 +71,47 @@ describe('formatRelativeDate', () => {
 	it('horas y días', () => {
 		expect(formatRelativeDate('2026-12-20T09:00:00Z')).toBe('hace 3 horas');
 		expect(formatRelativeDate('2026-12-18T12:00:00Z')).toBe('anteayer');
+	});
+
+	it('solo fecha usa días calendario locales', () => {
+		expect(formatRelativeDate('2026-12-20')).toBe('hoy');
+		expect(formatRelativeDate('2026-12-19')).toBe('ayer');
+		expect(formatRelativeDate('2026-11-10')).toBe('el mes pasado');
+		vi.setSystemTime(new Date('2026-12-21T01:00:00Z'));
+		expect(formatRelativeDate('2026-12-20')).toBe('hoy');
+		expect(formatRelativeDate('2026-12-19')).toBe('ayer');
+	});
+
+	it('solo fecha imposible usa la etiqueta', () => {
+		expect(formatRelativeDate('2026-02-31')).toBe('Sin fecha');
+		expect(formatRelativeDate('2026-02-31', 'Nunca')).toBe('Nunca');
+	});
+});
+
+describe('formatAbsoluteDate', () => {
+	it('solo fecha muestra el día local sin hora', () => {
+		const res = formatAbsoluteDate('2026-12-10');
+		expect(res).toMatch(/\b10\b/);
+		expect(res).not.toMatch(/\b0?9\b/);
+		expect(res).not.toContain(':');
+		expect(res).toBe(
+			new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium' }).format(new Date(2026, 11, 10))
+		);
+	});
+
+	it('solo fecha imposible devuelve la entrada', () => {
+		expect(formatAbsoluteDate('2026-02-31')).toBe('2026-02-31');
+	});
+
+	it('fecha con hora mantiene la hora local', () => {
+		const res = formatAbsoluteDate('2026-12-10T15:30:00Z');
+		expect(res).toMatch(/\b10\b/);
+		expect(res).toContain('12:30');
+		expect(res).toBe(
+			new Intl.DateTimeFormat('es-CL', { dateStyle: 'medium', timeStyle: 'short' }).format(
+				new Date('2026-12-10T15:30:00Z')
+			)
+		);
 	});
 });
 

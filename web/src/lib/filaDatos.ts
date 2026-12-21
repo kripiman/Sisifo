@@ -30,6 +30,11 @@ const POSTULADA_O_POSTERIOR: readonly ListingStatus[] = [
 ];
 
 const TABS_CON_ESTADO: readonly string[] = ['en-viaje', 'cerradas', 'todas'];
+const PATRON_TURNO = /^\d{1,2}x\d{1,2}$/i;
+
+export function esTurno(shift: string | null | undefined): boolean {
+	return Boolean(shift && PATRON_TURNO.test(shift.trim()));
+}
 
 /** Solo las pestañas que mezclan estados rotulan cada fila con su estado. */
 export function mostrarEstadoEnFila(tab: string): boolean {
@@ -67,7 +72,9 @@ export function segmentosMeta(listing: Listing): Segmento[] {
 	if (listing.company) lista.push({ texto: listing.company, clase: 'empresa', movil: true });
 	if (lugar) lista.push({ texto: lugar, movil: true });
 	if (modalidad) lista.push({ texto: modalidad, movil: true });
-	if (listing.shift) lista.push({ texto: `Turno ${listing.shift}` });
+	if (listing.shift) {
+		lista.push({ texto: esTurno(listing.shift) ? `Turno ${listing.shift}` : listing.shift });
+	}
 	lista.push({
 		texto: formatSource(listing.source),
 		titulo: listing.is_original ? 'Aviso original' : undefined

@@ -205,8 +205,10 @@ pub fn apply(
     listing.matched_keywords = matched;
 
     listing.requirements = detect_requirements_norm(&haystack);
-    if listing.shift.is_none() {
-        listing.shift = detect_shift(&haystack);
+    if listing.shift.as_deref().and_then(detect_shift).is_none()
+        && let Some(shift) = detect_shift(&haystack)
+    {
+        listing.shift = Some(shift);
     }
 
     listing.filtered = false;

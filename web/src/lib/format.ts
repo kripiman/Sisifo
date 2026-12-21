@@ -6,6 +6,10 @@ const absoluteFormatter = new Intl.DateTimeFormat('es-CL', {
 	dateStyle: 'medium',
 	timeStyle: 'short'
 });
+const absoluteDateFormatter = new Intl.DateTimeFormat('es-CL', {
+	dateStyle: 'medium'
+});
+const SOLO_FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export const STATUS_ORDER: readonly ListingStatus[] = [
 	'nueva',
@@ -79,11 +83,37 @@ export function formatSalaryRefClp(
 	return `≈ $${intFormatter.format(listing.salary_ref_clp)} CLP`;
 }
 
+function parseSoloFecha(iso: string): Date | null {
+	const m = SOLO_FECHA.exec(iso);
+	if (!m) return null;
+	const anio = Number(m[1]);
+	const mes = Number(m[2]);
+	const dia = Number(m[3]);
+	const fecha = new Date(anio, mes - 1, dia);
+	return fecha.getFullYear() === anio && fecha.getMonth() === mes - 1 && fecha.getDate() === dia
+		? fecha
+		: null;
+}
+
 export function formatRelativeDate(
 	iso: string | null | undefined,
 	emptyLabel = 'Sin fecha'
 ): string {
 	if (!iso) return emptyLabel;
+	if (SOLO_FECHA.test(iso)) {
+		const fecha = parseSoloFecha(iso);
+		if (!fecha) return emptyLabel;
+		const ahora = new Date();
+		const dias = Math.round(
+			(Date.UTC(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()) -
+				Date.UTC(ahora.getFullYear(), ahora.getMonth(), ahora.getDate())) /
+				86400000
+		);
+		const absDias = Math.abs(dias);
+		if (absDias < 30) return relativeFormatter.format(dias, 'day');
+		if (absDias < 365) return relativeFormatter.format(Math.round(dias / 30), 'month');
+		return relativeFormatter.format(Math.round(dias / 365), 'year');
+	}
 	const ms = Date.parse(iso);
 	if (Number.isNaN(ms)) return emptyLabel;
 
@@ -100,6 +130,10 @@ export function formatRelativeDate(
 
 export function formatAbsoluteDate(iso: string | null | undefined): string {
 	if (!iso) return '';
+	if (SOLO_FECHA.test(iso)) {
+		const fecha = parseSoloFecha(iso);
+		return fecha ? absoluteDateFormatter.format(fecha) : iso;
+	}
 	const ms = Date.parse(iso);
 	if (Number.isNaN(ms)) return iso;
 	return absoluteFormatter.format(new Date(ms));

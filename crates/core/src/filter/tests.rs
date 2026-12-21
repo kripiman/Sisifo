@@ -383,3 +383,18 @@ fn modalidad_casos() {
         assert_eq!(modalidad(entrada), esperado, "{entrada}");
     }
 }
+
+#[test]
+fn shift_reemplaza_jornada_solo_si_texto_trae_patron() {
+    let probar = |ini: &str, desc: &str, esp: &str| {
+        let mut l = Listing::default();
+        (l.shift, l.description) = (Some(ini.into()), desc.into());
+        for _ in 0..2 {
+            apply(&mut l, &[], &[], None, &[], false, &HashSet::new());
+            assert_eq!(l.shift.as_deref(), Some(esp));
+        }
+    };
+    probar("Jornada Completa", "turno 7x7 en faena", "7x7");
+    probar("Jornada Completa", "sin patron", "Jornada Completa");
+    probar("5x2", "turno 4x3 en el texto", "5x2");
+}
