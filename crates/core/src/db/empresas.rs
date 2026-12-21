@@ -85,6 +85,13 @@ pub struct PostulacionEmpresa {
     pub source: String,
     pub status: Status,
     pub applied_at: String,
+    #[serde(skip)]
+    pub group_key: String,
+}
+
+/// La propia oferta o una copia suya en otro portal: es la misma postulacion.
+fn misma_oferta(l: &Listing, id: i64, group_key: &str) -> bool {
+    Some(id) == l.id || (!group_key.is_empty() && group_key == l.group_key)
 }
 
 fn otras_postuladas(
@@ -93,35 +100,41 @@ fn otras_postuladas(
 ) -> Vec<PostulacionEmpresa> {
     filter::empresa_norm(l.company.as_deref())
         .and_then(|clave| mapa.get(&clave))
-        .map(|v| v.iter().filter(|p| Some(p.id) != l.id).cloned().collect())
+        .map(|v| {
+            v.iter()
+                .filter(|p| !misma_oferta(l, p.id, &p.group_key))
+                .cloned()
+                .collect()
+        })
         .unwrap_or_default()
 }
 
-/// Si hay otra oferta postulada de la misma empresa, sin contar la propia.
-pub(super) fn postulaste_otra(mapa: &HashMap<String, Vec<i64>>, l: &Listing) -> bool {
+/// Si hay otra oferta postulada de la misma empresa, sin contar la propia ni sus copias.
+pub(super) fn postulaste_otra(mapa: &HashMap<String, Vec<(i64, String)>>, l: &Listing) -> bool {
     filter::empresa_norm(l.company.as_deref())
         .and_then(|clave| mapa.get(&clave))
-        .is_some_and(|ids| ids.iter().any(|&id| Some(id) != l.id))
+        .is_some_and(|ids| ids.iter().any(|(id, grupo)| !misma_oferta(l, *id, grupo)))
 }
 
 impl Db {
-    /// Ids con `applied_at` por empresa normalizada; lo que necesita el listado.
-    pub(super) fn ids_postulados_por_empresa(&self) -> Result<HashMap<String, Vec<i64>>> {
+    /// Id y grupo de las ofertas con `applied_at` por empresa normalizada; lo que necesita el listado.
+    pub(super) fn ids_postulados_por_empresa(&self) -> Result<HashMap<String, Vec<(i64, String)>>> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, company FROM listings WHERE applied_at IS NOT NULL AND company IS NOT NULL",
+            "SELECT id, company, group_key FROM listings
+             WHERE applied_at IS NOT NULL AND company IS NOT NULL",
         )?;
-        let rows = stmt.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?;
-        let mut mapa: HashMap<String, Vec<i64>> = HashMap::new();
+        let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(1)?, (r.get(0)?, r.get(2)?))))?;
+        let mut mapa: HashMap<String, Vec<(i64, String)>> = HashMap::new();
         for fila in rows {
-            let (id, company) = fila?;
+            let (company, id_y_grupo) = fila?;
             if let Some(clave) = filter::empresa_norm(Some(&company)) {
-                mapa.entry(clave).or_default().push(id);
+                mapa.entry(clave).or_default().push(id_y_grupo);
             }
         }
         Ok(mapa)
     }
 
-    /// Otras ofertas de la misma empresa (normalizada) con `applied_at`, sin la propia.
+    /// Otras ofertas de la misma empresa (normalizada) con `applied_at`, sin la propia ni sus copias.
     pub fn postulaciones_empresa(&self, l: &Listing) -> Result<Vec<PostulacionEmpresa>> {
         Ok(otras_postuladas(&self.postuladas_por_empresa()?, l))
     }
@@ -130,7 +143,7 @@ impl Db {
         &self,
     ) -> Result<HashMap<String, Vec<PostulacionEmpresa>>> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, company, title, source, status, applied_at FROM listings
+            "SELECT id, company, title, source, status, applied_at, group_key FROM listings
              WHERE applied_at IS NOT NULL AND company IS NOT NULL ORDER BY applied_at DESC, id DESC",
         )?;
         let rows = stmt.query_map([], |r| {
@@ -142,6 +155,7 @@ impl Db {
                     source: r.get(3)?,
                     status: r.get(4)?,
                     applied_at: r.get(5)?,
+                    group_key: r.get(6)?,
                 },
             ))
         })?;

@@ -52,6 +52,28 @@ fn postulaste_empresa_y_postulaciones_empresa() {
 }
 
 #[test]
+fn copias_de_la_misma_oferta_no_son_otra_postulacion() {
+    let db = Db::open(":memory:").unwrap();
+    for (job, fuente) in [("a", "bne"), ("b", "laborum")] {
+        db.upsert_listing(&Listing {
+            source: fuente.to_string(),
+            group_key: "acme|soporte ti|antofagasta".to_string(),
+            ..con_empresa(job, "Acme")
+        })
+        .unwrap();
+    }
+    db.upsert_listing(&con_empresa("c", "Acme")).unwrap();
+    db.set_status(id_de(&db, "a"), Status::Postulada).unwrap();
+
+    for l in db.search(&ListingQuery::default()).unwrap() {
+        let otra = l.source_job_id == "c";
+        assert_eq!(l.postulaste_empresa, otra, "{}", l.source_job_id);
+        let previas = db.postulaciones_empresa(&l).unwrap();
+        assert_eq!(!previas.is_empty(), otra, "{}", l.source_job_id);
+    }
+}
+
+#[test]
 fn empresas_upsert_lista_y_borrado() {
     let db = Db::open(":memory:").unwrap();
     db.guardar_empresa(&Empresa::nueva(" Acmé  SA ", "negra").unwrap())
