@@ -5,7 +5,10 @@
 
 	interface Props {
 		oferta: Listing;
-		onSaved: (datos: Pick<Listing, 'cv_version' | 'carta' | 'contacto' | 'entrevista_at'>) => void;
+		onSaved: (
+			id: number,
+			datos: Pick<Listing, 'cv_version' | 'carta' | 'contacto' | 'entrevista_at'>
+		) => void;
 	}
 
 	let { oferta, onSaved }: Props = $props();
@@ -31,7 +34,7 @@
 	let fichaId: number | null = null;
 
 	// Otra oferta: reinicia todo. Misma oferta (llega el detalle completo o se acaba de guardar):
-	// copia los datos solo si no hay cambios sin guardar y no toca el aviso "Guardado".
+	// actualiza cada campo salvo los que tienen cambios sin guardar, y no toca el aviso "Guardado".
 	$effect(() => {
 		const nextCv = oferta.cv_version ?? '';
 		const nextCarta = oferta.carta;
@@ -40,16 +43,16 @@
 		const id = oferta.id;
 		untrack(() => {
 			const otraOferta = id !== fichaId;
-			if (!otraOferta && dirty) return;
-			fichaId = id;
-			cv = nextCv;
-			carta = nextCarta;
-			contacto = nextContacto;
-			entrevista = nextEntrevista;
+			if (otraOferta || cv.trim() === savedCv) cv = nextCv;
+			if (otraOferta || carta === savedCarta) carta = nextCarta;
+			if (otraOferta || contacto.trim() === savedContacto) contacto = nextContacto;
+			if (otraOferta || entrevista === savedEntrevista) entrevista = nextEntrevista;
 			savedCv = nextCv.trim();
 			savedCarta = nextCarta;
 			savedContacto = nextContacto.trim();
 			savedEntrevista = nextEntrevista;
+			if (!otraOferta) return;
+			fichaId = id;
 			estado = 'idle';
 			mensaje = '';
 		});
@@ -59,6 +62,8 @@
 		event.preventDefault();
 		if (!dirty || estado === 'guardando') return;
 		estado = 'guardando';
+		// `oferta` cambia si se abre otra durante la espera.
+		const { id, title } = oferta;
 		const cvLimpio = cv.trim();
 		const contactoLimpio = contacto.trim();
 		const datos = {
@@ -68,18 +73,21 @@
 			entrevista_at: entrevista || null
 		};
 		try {
-			await updatePostulacion(oferta.id, datos);
-			cv = cvLimpio;
-			contacto = contactoLimpio;
-			savedCv = cvLimpio;
-			savedCarta = carta;
-			savedContacto = contactoLimpio;
-			savedEntrevista = entrevista;
-			estado = 'guardado';
-			onSaved(datos);
+			await updatePostulacion(id, datos);
+			if (fichaId === id) {
+				if (cv.trim() === cvLimpio) cv = cvLimpio;
+				if (contacto.trim() === contactoLimpio) contacto = contactoLimpio;
+				savedCv = cvLimpio;
+				savedCarta = datos.carta;
+				savedContacto = contactoLimpio;
+				savedEntrevista = datos.entrevista_at ?? '';
+				estado = 'guardado';
+			}
+			onSaved(id, datos);
 		} catch (err: unknown) {
 			estado = 'error';
-			mensaje = err instanceof Error ? err.message : 'No se pudo guardar la postulación';
+			const texto = err instanceof Error ? err.message : 'No se pudo guardar la postulación';
+			mensaje = fichaId === id ? texto : `${title}: ${texto}`;
 		}
 	}
 </script>

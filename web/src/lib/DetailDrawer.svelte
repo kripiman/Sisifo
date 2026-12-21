@@ -77,9 +77,15 @@
 		)
 	);
 	let empresaListable = $state(false);
+	/** Guardados hechos desde el detalle: si suben mientras carga, la respuesta ya quedó vieja. */
+	let guardados = 0;
+	/** Cambia en cada apertura: cerrar y reabrir la misma oferta también cuenta como otra. */
+	let apertura = 0;
+	let control: AbortController | null = null;
 
 	$effect(() => {
 		const id = listingId;
+		apertura += 1;
 		if (id === null) return;
 
 		detail = null;
@@ -101,17 +107,9 @@
 		}
 
 		const controller = new AbortController();
+		control = controller;
 		loading = true;
-		fetchListingDetail(id, controller.signal)
-			.then((res) => {
-				detail = res.oferta;
-				otherSources = res.otras_fuentes;
-				postulacionesEmpresa = res.postulaciones_empresa;
-				empresaListable = res.empresa_listable;
-				status = res.oferta.status;
-				noteText = res.oferta.notes ?? '';
-				savedNote = (res.oferta.notes ?? '').trim();
-			})
+		cargar(id, controller.signal)
 			.catch((err: unknown) => {
 				if (err instanceof DOMException && err.name === 'AbortError') return;
 				errorMsg = err instanceof Error ? err.message : 'No se pudo cargar la oferta';
@@ -129,60 +127,102 @@
 		bitacoraOpen = bitacoraPorDefecto;
 	});
 
+	async function cargar(id: number, signal: AbortSignal): Promise<void> {
+		const antes = guardados;
+		const res = await fetchListingDetail(id, signal);
+		if (guardados !== antes) return cargar(id, signal);
+		detail = res.oferta;
+		otherSources = res.otras_fuentes;
+		postulacionesEmpresa = res.postulaciones_empresa;
+		empresaListable = res.empresa_listable;
+		status = res.oferta.status;
+		// Se puede escribir sobre la vista previa: lo tecleado no se pisa con la nota guardada.
+		if (!noteDirty) noteText = res.oferta.notes ?? '';
+		savedNote = (res.oferta.notes ?? '').trim();
+	}
+
+	/** Si el detalle se reabrió durante el guardado, lo recarga: pudo leer los datos de antes. */
+	function sigueAbierto(id: number, desde: number): boolean {
+		if (apertura === desde) return true;
+		if (listingId === id && control) cargar(id, control.signal).catch(() => undefined);
+		return false;
+	}
+
+	/** Guarda la nota de `id`; solo toca el formulario si sigue abierto el mismo detalle. */
+	async function guardarNota(id: number, texto: string): Promise<string> {
+		const desde = apertura;
+		await updateListingNote(id, texto);
+		guardados += 1;
+		const nota = texto.trim();
+		if (sigueAbierto(id, desde)) {
+			if (noteText === texto) noteText = nota;
+			savedNote = nota;
+			noteFeedback = 'Guardado';
+			noteError = null;
+		}
+		return nota;
+	}
+
+	/** El error de una oferta que ya no está abierta se muestra con su título. */
+	function textoError(err: unknown, porDefecto: string, de: Listing): string {
+		const texto = err instanceof Error ? err.message : porDefecto;
+		return listingId === de.id ? texto : `${de.title}: ${texto}`;
+	}
+
 	async function persist(nextStatus: ListingStatus, descarte?: Descarte): Promise<void> {
-		if (!oferta) return;
+		// `oferta` cambia si se abre otra durante la espera: todo el guardado usa la de este momento.
+		const objetivo = oferta;
+		if (!objetivo) return;
+		const { id } = objetivo;
+		const desde = apertura;
 		savingStatus = true;
 		errorMsg = null;
 		try {
 			// La nota va primero: si falla, el estado queda sin cambiar.
-			let notes = savedNote;
-			if (noteText.trim() !== savedNote) {
-				await updateListingNote(oferta.id, noteText);
-				notes = noteText.trim();
-				noteText = notes;
-				savedNote = notes;
-				noteFeedback = 'Guardado';
-				noteError = null;
+			const notes = noteDirty ? await guardarNota(id, noteText) : savedNote;
+			await guardarEstado(id, nextStatus, descarte);
+			guardados += 1;
+			if (sigueAbierto(id, desde)) {
+				status = nextStatus;
+				if (detail) {
+					detail = { ...detail, ...cambiosLocales(detail, nextStatus, descarte), notes };
+				}
 			}
-			await guardarEstado(oferta.id, nextStatus, descarte);
-			status = nextStatus;
-			if (detail) {
-				detail = { ...detail, ...cambiosLocales(detail, nextStatus, descarte), notes };
-			}
-			onStatusUpdated(oferta.id, nextStatus, notes, descarte);
+			onStatusUpdated(id, nextStatus, notes, descarte);
 		} catch (err: unknown) {
-			errorMsg = err instanceof Error ? err.message : 'No se pudo guardar el estado';
+			errorMsg = textoError(err, 'No se pudo guardar el estado', objetivo);
 		} finally {
 			savingStatus = false;
 		}
 	}
 
 	async function persistNote(): Promise<void> {
-		if (!oferta || !noteDirty || savingNote || savingStatus) return;
+		const objetivo = oferta;
+		if (!objetivo || !noteDirty || savingNote || savingStatus) return;
+		const { id } = objetivo;
+		const estado = status;
 		savingNote = true;
 		noteError = null;
 		noteFeedback = null;
 		try {
-			await updateListingNote(oferta.id, noteText);
-			const saved = noteText.trim();
-			noteText = saved;
-			savedNote = saved;
-			if (detail) {
+			const saved = await guardarNota(id, noteText);
+			if (detail?.id === id) {
 				detail = { ...detail, notes: saved };
 			}
-			onStatusUpdated(oferta.id, status, saved);
-			noteFeedback = 'Guardado';
+			onStatusUpdated(id, estado, saved);
 		} catch (err: unknown) {
-			noteError = err instanceof Error ? err.message : 'No se pudo guardar la nota';
+			noteError = textoError(err, 'No se pudo guardar la nota', objetivo);
 		} finally {
 			savingNote = false;
 		}
 	}
 
 	function handlePostulacionSaved(
+		id: number,
 		datos: Pick<Listing, 'cv_version' | 'carta' | 'contacto' | 'entrevista_at'>
 	): void {
-		if (detail) detail = { ...detail, ...datos };
+		guardados += 1;
+		if (detail?.id === id) detail = { ...detail, ...datos };
 		onPostulacionSaved();
 	}
 

@@ -15,6 +15,7 @@
 		onNoteInput: () => void;
 		onSaveNote: () => void;
 		onPostulacionSaved: (
+			id: number,
 			datos: Pick<Listing, 'cv_version' | 'carta' | 'contacto' | 'entrevista_at'>
 		) => void;
 	}
