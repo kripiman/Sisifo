@@ -1,0 +1,25 @@
+name: Latest
+
+# Al publicar la Release (ya probada), latest pasa a apuntar a la imagen de esa versión.
+on:
+  release:
+    types: [released]
+
+permissions: {}
+
+jobs:
+  latest:
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          imagen="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker buildx imagetools create -t "$imagen:latest" "$imagen:${TAG#v}"
