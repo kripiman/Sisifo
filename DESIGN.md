@@ -238,7 +238,7 @@ Rejilla: punto de estado | título y sueldo, meta, motivo | lado | acciones.
 - Filas apagadas (descartada, rechazada, cerrada) bajan de contraste.
 - En pestañas que mezclan estados (Seguimiento, Cerradas, Todas) el estado va también en texto de 12px con su tinta, antes de la fecha: el color nunca es la única señal.
 - **Acción siguiente** (`SIGUIENTE` en `filaDatos.ts`): nueva y vista, «Marcar postulada»; postulada, «Marcar entrevista»; entrevista, «Marcar oferta»; oferta, «Marcar aceptada»; descartada, «Volver a nuevas». Rechazada, cerrada y aceptada no tienen.
-- **Menú de fila** (`MenuFila`, «Más acciones»): Ver detalle, Ver aviso original; Marcar vista o Volver a nuevas; Descartar, Marcar rechazada, Marcar cerrada (peligro). Navegable con flechas.
+- **Menú de fila** (`MenuFila`, «Más acciones»): Ver detalle, Ver aviso original; Marcar vista o Volver a nuevas; Descartar, Descartar: fuera de zona / requiere licencia / pide más experiencia, Marcar rechazada, Marcar cerrada; No aplica (fuera del rubro) en su propio grupo. Todo lo que saca la oferta es peligro. Navegable con flechas. En `Cerradas` y `Filtradas` la fila muestra «Motivo: …» bajo la meta.
 - **Deslizar en táctil** (`deslizar.ts`): izquierda descarta, derecha marca vista. Confirma al pasar el 40% del ancho (máximo 60%) o con fling (0.5 px/ms y 48px de recorrido). El eje se bloquea a los 10px. Salida de 160ms. Aviso con Deshacer por 5s.
 
 ### Detalle

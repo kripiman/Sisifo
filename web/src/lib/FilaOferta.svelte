@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Listing, ListingStatus } from './api.ts';
 	import { STATUS_LABELS } from './format.ts';
+	import { MOTIVO_LABELS, MOTIVOS_MENU, type Descarte } from './descarte.ts';
 	import { deslizar, estadoDeslizar } from './deslizar.ts';
 	import {
 		esApagada,
@@ -21,7 +22,7 @@
 		mostrarEstado?: boolean;
 		busy?: boolean;
 		onOpen: (listing: Listing) => void;
-		onStatusChange: (listing: Listing, status: ListingStatus) => void;
+		onStatusChange: (listing: Listing, status: ListingStatus, descarte?: Descarte) => void;
 		onRescatar?: (listing: Listing) => void;
 		onFocusCard?: () => void;
 		registerFocusTarget?: (el: HTMLButtonElement | null) => void;
@@ -63,9 +64,15 @@
 		}
 	});
 
-	function cambiar(estado: ListingStatus): void {
-		if (!busy) onStatusChange(listing, estado);
+	function cambiar(estado: ListingStatus, descarte?: Descarte): void {
+		if (!busy) onStatusChange(listing, estado, descarte);
 	}
+
+	const motivoTexto = $derived(
+		showFilterReason && listing.filter_reason
+			? listing.filter_reason
+			: listing.motivo_descarte && MOTIVO_LABELS[listing.motivo_descarte]
+	);
 
 	const grupos = $derived.by((): ItemMenu[][] => {
 		const abrir: ItemMenu[] = [
@@ -83,6 +90,27 @@
 		if (s === 'nueva' || s === 'vista') {
 			salir.push({ etiqueta: 'Descartar', peligro: true, alElegir: () => cambiar('descartada') });
 		}
+		if (s === 'nueva' || s === 'vista' || s === 'descartada') {
+			for (const m of MOTIVOS_MENU) {
+				if (m === listing.motivo_descarte) continue;
+				salir.push({
+					etiqueta: `Descartar: ${MOTIVO_LABELS[m].toLowerCase()}`,
+					peligro: true,
+					alElegir: () => cambiar('descartada', m)
+				});
+			}
+		}
+		// Fuera del rubro: va a Filtradas en vez de Cerradas.
+		const noAplica: ItemMenu[] =
+			s === 'nueva' || s === 'vista' || s === 'descartada'
+				? [
+						{
+							etiqueta: 'No aplica (fuera del rubro)',
+							peligro: true,
+							alElegir: () => cambiar('descartada', 'no-aplica')
+						}
+					]
+				: [];
 		if (s === 'postulada' || s === 'entrevista' || s === 'oferta') {
 			salir.push({
 				etiqueta: 'Marcar rechazada',
@@ -91,7 +119,7 @@
 			});
 			salir.push({ etiqueta: 'Marcar cerrada', peligro: true, alElegir: () => cambiar('cerrada') });
 		}
-		return [abrir, mover, salir];
+		return [abrir, mover, salir, noAplica];
 	});
 </script>
 
@@ -142,8 +170,8 @@
 			{/each}
 		</p>
 
-		{#if showFilterReason && listing.filter_reason}
-			<p class="motivo"><strong>Motivo:</strong> {listing.filter_reason}</p>
+		{#if motivoTexto}
+			<p class="motivo"><strong>Motivo:</strong> {motivoTexto}</p>
 		{/if}
 
 		<FilaLado {listing} {apagada} estado={rotulo} />

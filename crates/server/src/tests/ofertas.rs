@@ -264,3 +264,39 @@ async fn listings_filtra_por_estados_y_valida() {
         assert_eq!(body.as_array().unwrap().len(), 1, "{uri}");
     }
 }
+
+#[tokio::test]
+async fn descartar_con_motivo_y_no_aplica() {
+    let api = Api::nueva("descarte");
+    let id = api.oferta("1", "Acme", "Administrador de contrato");
+    let ruta = format!("/api/listings/{id}/estado");
+
+    let (st, _) = api
+        .pedir(
+            "POST",
+            &ruta,
+            Some(r#"{"estado":"descartada","motivo":"fuera-de-zona"}"#),
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK);
+    let l = api.db().get_listing(id).unwrap().unwrap();
+    assert_eq!(l.motivo_descarte, Some(MotivoDescarte::FueraDeZona));
+
+    for cuerpo in [
+        r#"{"estado":"descartada","motivo":"aburrida"}"#,
+        r#"{"estado":"vista","motivo":"licencia"}"#,
+    ] {
+        let (st, _) = api.pedir("POST", &ruta, Some(cuerpo)).await;
+        assert_eq!(st, StatusCode::BAD_REQUEST, "{cuerpo}");
+    }
+
+    let (st, _) = api
+        .pedir("POST", &format!("/api/listings/{id}/no-aplica"), None)
+        .await;
+    assert_eq!(st, StatusCode::NO_CONTENT);
+    assert!(api.db().get_listing(id).unwrap().unwrap().filtered);
+    let (st, _) = api
+        .pedir("POST", "/api/listings/9999/no-aplica", None)
+        .await;
+    assert_eq!(st, StatusCode::NOT_FOUND);
+}

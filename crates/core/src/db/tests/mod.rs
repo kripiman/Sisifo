@@ -8,6 +8,7 @@ static COUNTER: AtomicU64 = AtomicU64::new(0);
 
 mod agente;
 mod consultas;
+mod descarte;
 mod empresas;
 mod escritura;
 mod esquema;

@@ -3,6 +3,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fade, fly } from 'svelte/transition';
 	import type { ListingStatus } from './api.ts';
+	import { textoDescarte, type Descarte } from './descarte.ts';
 	import { STATUS_LABELS } from './format.ts';
 
 	let {
@@ -13,7 +14,7 @@
 		ondeshacer
 	}: {
 		runMessage: string;
-		pendingUndo: { nextStatus: ListingStatus } | null;
+		pendingUndo: { nextStatus: ListingStatus; descarte?: Descarte } | null;
 		undoing: boolean;
 		oncerrar: () => void;
 		ondeshacer: () => void;
@@ -21,8 +22,9 @@
 
 	const reduced = $derived(prefersReducedMotion.current);
 
-	function textoDeshacer(estado: ListingStatus): string {
-		if (estado === 'descartada') return 'Descartada';
+	function textoDeshacer(estado: ListingStatus, descarte?: Descarte): string {
+		const descartada = textoDescarte(estado, descarte);
+		if (descartada) return descartada;
 		if (estado === 'nueva') return 'Devuelta a Nuevas';
 		return `Marcada como ${STATUS_LABELS[estado].toLowerCase()}`;
 	}
@@ -68,7 +70,7 @@
 				in:fly={{ y: reduced ? 0 : 12, duration: reduced ? 0 : 180, easing: expoOut }}
 				out:fade={{ duration: reduced ? 0 : 120 }}
 			>
-				<span class="undo-text">{textoDeshacer(pendingUndo.nextStatus)}</span>
+				<span class="undo-text">{textoDeshacer(pendingUndo.nextStatus, pendingUndo.descarte)}</span>
 				<button
 					type="button"
 					class="undo-btn"

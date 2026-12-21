@@ -1,15 +1,15 @@
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import {
-	rescatarListing,
 	triggerRun,
-	updateListingStatus,
 	type FilterState,
 	type Listing,
 	type ListingStatus,
 	type SortOption
 } from './api.ts';
 import { Aviso } from './aviso.svelte.ts';
+import { CambiosEstado } from './cambiosEstado.svelte.ts';
+import { cambiosLocales, type Descarte } from './descarte.ts';
 import { Deshacer } from './deshacer.svelte.ts';
 import { FocoTarjetas } from './focoTarjetas.ts';
 import { Listado } from './listado.svelte.ts';
@@ -18,7 +18,6 @@ import { accionTecla, isEditableTarget } from './shortcuts.ts';
 import { handleStorage } from './theme.ts';
 import {
 	contarFiltrosActivos,
-	estadoEnPestana,
 	paramsDeUrl,
 	readFiltersFromUrl,
 	type EstacionViaje,
@@ -50,7 +49,6 @@ export class Tablero {
 	);
 	errorMessage = $state<string | null>(null);
 	running = $state(false);
-	busyIds = $state<Record<number, boolean>>({});
 	openListingId = $state<number | null>(null);
 	openPreview = $state<Listing | null>(null);
 	focusedIndex = $state(-1);
@@ -198,134 +196,45 @@ export class Tablero {
 		this.focusedIndex = await this.#foco.enfocar(() => this.listado.listings, index);
 	}
 
-	#quitarYReenfocar(id: number, idx: number): void {
-		const shouldRefocus = this.focusedIndex === idx;
-		this.listado.quitar(id);
-		if (shouldRefocus) {
-			void this.#focusCardAt(Math.min(idx, this.listado.listings.length - 1));
-		}
+	readonly #cambios = new CambiosEstado({
+		listado: this.listado,
+		deshacer: this.deshacer,
+		meta: this.meta,
+		aviso: this.aviso,
+		vista: () => ({ tab: this.activeTab, estacion: this.activeEstacion }),
+		setError: (mensaje) => (this.errorMessage = mensaje),
+		enfocado: () => this.focusedIndex,
+		enfocar: (indice) => this.#focusCardAt(indice),
+		recargar: () => this.loadListings()
+	});
+
+	get busyIds(): Record<number, boolean> {
+		return this.#cambios.busyIds;
 	}
 
-	#applyLocalStatus(id: number, status: ListingStatus, notes?: string): void {
-		const idx = this.listado.indice(id);
-		if (idx === -1) return;
-		if (!estadoEnPestana(this.activeTab, this.activeEstacion, status)) {
-			this.#quitarYReenfocar(id, idx);
-		} else {
-			const previa = this.listado.listings[idx];
-			this.listado.actualizar(id, { status, notes: notes !== undefined ? notes : previa.notes });
-		}
-	}
+	handleUndo = (): Promise<void> => this.#cambios.deshacerUltimo();
+	handleStatusChange = (l: Listing, estado: ListingStatus, descarte?: Descarte): Promise<void> =>
+		this.#cambios.cambiar(l, estado, descarte);
+	handleRescatar = (l: Listing): Promise<void> => this.#cambios.rescatar(l);
 
-	#marcarOcupada(id: number, ocupada: boolean): void {
-		if (ocupada) {
-			this.busyIds = { ...this.busyIds, [id]: true };
-		} else {
-			const next = { ...this.busyIds };
-			delete next[id];
-			this.busyIds = next;
-		}
-	}
-
-	handleUndo = async (): Promise<void> => {
-		const entry = this.deshacer.pendiente;
-		if (!entry || this.deshacer.deshaciendo) return;
-		this.deshacer.deshaciendo = true;
-		this.deshacer.detenerTimer();
-		this.errorMessage = null;
-		try {
-			await updateListingStatus(entry.id, entry.previousStatus);
-			this.deshacer.pendiente = null;
-			if (
-				!entry.reloaded &&
-				entry.tab === this.activeTab &&
-				entry.estacion === this.activeEstacion &&
-				estadoEnPestana(this.activeTab, this.activeEstacion, entry.previousStatus) &&
-				this.listado.indice(entry.id) === -1
-			) {
-				const restored: Listing = { ...entry.listing, status: entry.previousStatus };
-				void this.#focusCardAt(this.listado.reinsertar(restored, entry.index));
-			} else {
-				await this.loadListings();
-			}
-			this.meta.refrescar();
-		} catch (err: unknown) {
-			this.errorMessage = err instanceof Error ? err.message : 'No se pudo deshacer el cambio';
-			this.deshacer.pendiente = null;
-		} finally {
-			this.deshacer.deshaciendo = false;
-		}
-	};
-
-	handleStatusChange = async (listing: Listing, nextStatus: ListingStatus): Promise<void> => {
-		if (listing.status === nextStatus) return;
-		const previousStatus = listing.status;
-		const prevIndex = this.listado.indice(listing.id);
-		const removesCard =
-			prevIndex !== -1 && !estadoEnPestana(this.activeTab, this.activeEstacion, nextStatus);
-		const snapTab = this.activeTab;
-		const snapEstacion = this.activeEstacion;
-
-		this.#marcarOcupada(listing.id, true);
-		this.errorMessage = null;
-		try {
-			await updateListingStatus(listing.id, nextStatus);
-			const recargar = this.listado.tieneCopias(listing);
-			this.#applyLocalStatus(listing.id, nextStatus);
-			if (recargar) void this.loadListings();
-			this.meta.refrescar();
-			if (removesCard) {
-				this.deshacer.programar({
-					id: listing.id,
-					previousStatus,
-					nextStatus,
-					listing,
-					index: prevIndex,
-					tab: snapTab,
-					estacion: snapEstacion,
-					reloaded: recargar
-				});
-			}
-		} catch (err: unknown) {
-			this.errorMessage = err instanceof Error ? err.message : 'No se pudo actualizar el estado';
-		} finally {
-			this.#marcarOcupada(listing.id, false);
-		}
-	};
-
-	handleRescatar = async (listing: Listing): Promise<void> => {
-		if (!listing.filtered || this.busyIds[listing.id]) return;
-		this.#marcarOcupada(listing.id, true);
-		this.errorMessage = null;
-		try {
-			await rescatarListing(listing.id);
-			const recargar = this.listado.tieneCopias(listing);
-			const idx = this.listado.indice(listing.id);
-			if (idx !== -1) {
-				if (this.activeTab === 'filtradas') {
-					this.#quitarYReenfocar(listing.id, idx);
-				} else {
-					this.listado.actualizar(listing.id, { filtered: false, rescatada: true });
-				}
-			}
-			if (recargar) void this.loadListings();
-			this.meta.refrescar();
-			this.aviso.mostrar(listing.status === 'nueva' ? 'Rescatada a Nuevas' : 'Rescatada');
-		} catch (err: unknown) {
-			this.errorMessage = err instanceof Error ? err.message : 'No se pudo rescatar la oferta';
-		} finally {
-			this.#marcarOcupada(listing.id, false);
-		}
-	};
-
-	handleDrawerStatusUpdated = (id: number, nextStatus: ListingStatus, notes: string): void => {
+	handleDrawerStatusUpdated = (
+		id: number,
+		nextStatus: ListingStatus,
+		notes: string,
+		descarte?: Descarte
+	): void => {
 		const previa = this.listado.listings.find((item) => item.id === id);
 		const recargar =
 			previa !== undefined && previa.status !== nextStatus && this.listado.tieneCopias(previa);
-		this.#applyLocalStatus(id, nextStatus, notes);
+		// Sin cambio de estado ni descarte solo cambió la nota: el motivo guardado sigue.
+		const cambios = (base: Listing) =>
+			base.status === nextStatus && !descarte
+				? { status: base.status, filtered: base.filtered, notes }
+				: { ...cambiosLocales(base, nextStatus, descarte), notes };
+		if (previa) this.#cambios.aplicarLocal(id, cambios(previa));
 		if (recargar) void this.loadListings();
 		if (this.openPreview && this.openPreview.id === id) {
-			this.openPreview = { ...this.openPreview, status: nextStatus, notes };
+			this.openPreview = { ...this.openPreview, ...cambios(this.openPreview) };
 		}
 		this.meta.refrescar();
 	};
@@ -391,7 +300,7 @@ export class Tablero {
 				this.aviso.mostrar(accion.texto);
 				break;
 			case 'estado':
-				void this.handleStatusChange(listings[this.focusedIndex], accion.estado);
+				void this.handleStatusChange(listings[this.focusedIndex], accion.estado, accion.descarte);
 				break;
 		}
 	};

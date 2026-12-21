@@ -11,7 +11,7 @@ use rusqlite::{
 use serde::{Deserialize, Serialize};
 
 use crate::filter::{self, SIN_EMPRESA};
-use crate::model::{Listing, Requirements, Status};
+use crate::model::{Listing, MotivoDescarte, Requirements, Status};
 
 mod agente;
 mod consultas;
@@ -29,7 +29,7 @@ pub use consultas::{CambioEstado, ListingQuery};
 use empresas::postulaste_otra;
 pub use empresas::{Empresa, ListaEmpresa, ListasEmpresas, PostulacionEmpresa};
 use esquema::{MIGRACIONES, activar_wal, recalcular_group_keys, registrar_norm};
-pub use estados::{MAX_NOTA_CHARS, NotaLarga};
+pub use estados::{MAX_NOTA_CHARS, NO_APLICA, NotaLarga};
 pub use pendientes::{Pendiente, Pendientes, SIN_VER_DIAS};
 use pendientes::{dia_cierre, dia_local};
 pub use respaldo::respaldar;
@@ -39,8 +39,8 @@ const SELECT_LISTING: &str = "SELECT id, source, source_job_id, url, is_original
      modality, shift, contract_type, salary_min, salary_max, salary_currency, salary_kind, \
      posted_at, expires_at, description, requirements, matched_keywords, filtered, \
      filter_reason, status, notes, applied_at, origin, group_key, first_seen, last_seen, \
-     '' AS raw_json, salary_ref_clp, score, cv_version, carta, contacto, entrevista_at, rescatada \
-     FROM listings";
+     '' AS raw_json, salary_ref_clp, score, cv_version, carta, contacto, entrevista_at, rescatada, \
+     motivo_descarte FROM listings";
 
 pub struct Db {
     conn: Connection,
@@ -210,6 +210,7 @@ fn row_to_listing(row: &Row<'_>) -> rusqlite::Result<Listing> {
         contacto: row.get(35)?,
         entrevista_at: row.get(36)?,
         rescatada: row.get::<_, i64>(37)? != 0,
+        motivo_descarte: row.get(38)?,
         postulaste_empresa: false,
     })
 }

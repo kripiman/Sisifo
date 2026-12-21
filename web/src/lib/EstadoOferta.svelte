@@ -1,14 +1,18 @@
 <script lang="ts">
-	import type { ListingStatus } from './api.ts';
+	import type { ListingStatus, MotivoDescarte } from './api.ts';
+	import { MOTIVO_LABELS, MOTIVOS_MENU, type Descarte } from './descarte.ts';
 	import { STATUS_LABELS } from './format.ts';
 
 	interface Props {
 		status: ListingStatus;
+		motivo?: MotivoDescarte | null;
 		busy?: boolean;
-		onChange: (status: ListingStatus) => void;
+		onChange: (status: ListingStatus, descarte?: Descarte) => void;
 	}
 
-	let { status, busy = false, onChange }: Props = $props();
+	let { status, motivo = null, busy = false, onChange }: Props = $props();
+
+	const motivoId = $props.id();
 
 	const PASOS: readonly ListingStatus[] = [
 		'nueva',
@@ -54,12 +58,39 @@
 	});
 </script>
 
+{#snippet descartes()}
+	<div class="select-wrap motivo">
+		<label class="sr-only" for={motivoId}>Descartar por motivo</label>
+		<select
+			id={motivoId}
+			class="input"
+			disabled={busy}
+			value=""
+			onchange={(e) => {
+				const elegido = e.currentTarget.value as Descarte | '';
+				e.currentTarget.value = '';
+				if (elegido) onChange('descartada', elegido);
+			}}
+		>
+			<option value="" disabled>Descartar por…</option>
+			{#each MOTIVOS_MENU as m (m)}
+				{#if m !== motivo}
+					<option value={m}>{MOTIVO_LABELS[m]}</option>
+				{/if}
+			{/each}
+			<option value="no-aplica">No aplica (fuera del rubro)</option>
+		</select>
+	</div>
+{/snippet}
+
 <section class="estado" style:--tinta={`var(--line-${status})`} aria-labelledby="estado-titulo">
 	<div class="cabecera">
 		<h3 id="estado-titulo">Estado</h3>
 		<span class="actual">
 			<span class="punto" aria-hidden="true"></span>
-			{STATUS_LABELS[status]}
+			{STATUS_LABELS[status]}{#if status === 'descartada' && motivo}: {MOTIVO_LABELS[
+					motivo
+				].toLowerCase()}{/if}
 		</span>
 	</div>
 
@@ -101,6 +132,7 @@
 				>
 					Descartar
 				</button>
+				{@render descartes()}
 			{:else if cerrables}
 				<button
 					type="button"
@@ -127,6 +159,7 @@
 				>
 					Volver a nuevas
 				</button>
+				{@render descartes()}
 			{/if}
 		</div>
 	{/if}
@@ -275,13 +308,21 @@
 		gap: 0.5rem;
 	}
 
+	.motivo select {
+		appearance: none;
+		padding-inline-end: 1.75rem;
+		cursor: pointer;
+	}
+
 	@media (max-width: 639px), (pointer: coarse) {
 		.paso,
-		.acciones .btn {
+		.acciones .btn,
+		.motivo select {
 			min-block-size: 44px;
 		}
 
-		.acciones .btn {
+		.acciones .btn,
+		.motivo {
 			flex: 1 1 8rem;
 		}
 	}

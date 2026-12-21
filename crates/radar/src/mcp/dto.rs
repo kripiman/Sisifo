@@ -52,8 +52,10 @@ pub(super) struct RunSearchParams {
 pub(super) struct SetStatusParams {
     /// Identificador numerico de la oferta
     pub(super) id: i64,
-    /// Nuevo estado: nueva, vista, postulada, entrevista, oferta, aceptada, descartada (la descarte yo), rechazada (me rechazaron), cerrada (convocatoria vencida)
+    /// Nuevo estado: nueva, vista, postulada, entrevista, oferta, aceptada, descartada (del rubro pero no calza), no-aplica (fuera del rubro; queda con las filtradas), rechazada (me rechazaron), cerrada (convocatoria vencida)
     pub(super) estado: String,
+    /// Solo con estado descartada: fuera-de-zona, licencia, experiencia u otro
+    pub(super) motivo: Option<String>,
     /// Nota opcional sobre la oferta
     pub(super) nota: Option<String>,
 }

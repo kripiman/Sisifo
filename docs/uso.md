@@ -69,7 +69,8 @@ Abre `http://127.0.0.1:8787` en el navegador (o la dirección definida en `HTTP_
 - `j` / `k`: mover el foco a la oferta siguiente o anterior.
 - `Enter`: abrir el detalle de la oferta enfocada.
 - `p`: marcar como postulada.
-- `d`: marcar como descartada.
+- `d`: marcar como descartada (queda en `Cerradas`).
+- `n`: marcar «No aplica», fuera del rubro (va a `Filtradas`).
 - `v`: marcar como vista.
 - `u`: deshacer el último cambio de estado mientras se ve la franja `Deshacer`.
 - `/`: enfocar el buscador.
@@ -86,7 +87,7 @@ Estados de una oferta:
 | `entrevista` | Te citaron a entrevista. |
 | `oferta` | Te ofrecieron el puesto. |
 | `aceptada` | Aceptaste la oferta. |
-| `descartada` | La descartaste tú. |
+| `descartada` | La descartaste tú. Con motivo opcional (`motivo_descarte`: `fuera-de-zona`, `licencia`, `experiencia` u `otro`); «No aplica» la deja además con las filtradas. |
 | `rechazada` | Te rechazaron. |
 | `cerrada` | La convocatoria venció. La marca el sistema (ver [Cierre automático](#cierre-automático)) o tú. |
 
@@ -103,7 +104,12 @@ Cambiar el estado:
 
 `POST /api/listings/{id}/estado` recibe solo `{"estado": "..."}`. La nota tiene su endpoint, `POST /api/listings/{id}/nota` con `{"nota": "..."}` (hasta 4000 caracteres; vacía borra la nota).
 
-`POST /api/listings/{id}/rescatar` saca una oferta de las descartadas por filtro (falso positivo); conserva su estado, así que una `nueva` vuelve a `Nuevas`. Queda marcada `rescatada`: ni `radar refiltrar` ni una nueva corrida la vuelven a descartar. Responde `204`, `404` si la oferta no existe y `409` si no está filtrada.
+Descartar tiene dos formas:
+
+- Del rubro pero no calza: `POST /api/listings/{id}/estado` con `{"estado":"descartada","motivo":"fuera-de-zona"}` (`motivo` es opcional y solo vale con `descartada`; otro valor responde `400`). Queda en `Cerradas` con su motivo; salir de `descartada` lo borra.
+- Fuera del rubro: `POST /api/listings/{id}/no-aplica` la deja en `descartada` con `filtered = 1` y `filter_reason = "no aplica (marcada a mano)"`, junto a su grupo. Queda en `Filtradas`, no en `Cerradas`, y el refiltrado no la toca. Una copia nueva del mismo grupo entra igual. Responde `204` o `404`.
+
+`POST /api/listings/{id}/rescatar` saca una oferta de las descartadas por filtro (falso positivo); conserva su estado, así que una `nueva` vuelve a `Nuevas`. Queda marcada `rescatada`: ni `radar refiltrar` ni una nueva corrida la vuelven a descartar. Una marcada «No aplica» vuelve además a `nueva`. Responde `204`, `404` si la oferta no existe y `409` si no está filtrada.
 
 ## Ficha de postulación
 
@@ -137,7 +143,7 @@ radar recordar
 `GET /api/stats` y la herramienta MCP `resumen` incluyen:
 
 - `ofertas`: ofertas en `oferta` o `aceptada`.
-- `cerradas`: ofertas en `rechazada`, `cerrada` o `descartada`.
+- `cerradas`: ofertas en `rechazada`, `cerrada` o `descartada`, sin las filtradas (las «No aplica» cuentan en `filtradas`).
 - `tasa_respuesta`: de los grupos a los que postulaste alguna vez (`applied_at`), la fracción (entre 0 y 1) que está o estuvo en `entrevista`, `oferta`, `aceptada` o `rechazada`. `null` si aún no postulas a ninguno.
 - `postulaciones` y `respondidas`: la base y el numerador de `tasa_respuesta`, en grupos.
 
@@ -184,7 +190,7 @@ Herramientas disponibles:
 - `buscar_ofertas`: busca ofertas guardadas por texto, fuente, estado (`status`) o varios estados (`estados`, separados por coma), filtro, ubicación, modalidad, sueldo, sueldo mínimo en CLP (`min_salary_clp`), fecha y orden (`prioridad` incluido).
 - `ver_oferta`: devuelve el detalle completo de una oferta por ID y sus duplicados en otras fuentes.
 - `ejecutar_busqueda`: ejecuta una búsqueda en vivo con perfil, consultas, ubicaciones o fuentes opcionales y guarda las nuevas. Falla si ya hay otra búsqueda corriendo.
-- `marcar_estado`: cambia el estado de una oferta (`nueva`, `vista`, `postulada`, `entrevista`, `oferta`, `aceptada`, `descartada`, `rechazada`, `cerrada`) y guarda una nota opcional (una nota vacía la borra).
+- `marcar_estado`: cambia el estado de una oferta (`nueva`, `vista`, `postulada`, `entrevista`, `oferta`, `aceptada`, `descartada`, `no-aplica`, `rechazada`, `cerrada`), con `motivo` opcional para `descartada`, y guarda una nota opcional (una nota vacía la borra).
 - `registrar_postulacion`: guarda la ficha de postulación de una oferta (`cv_version`, `carta`, `contacto`, `entrevista_at`) con las mismas reglas que la API; reemplaza los cuatro valores.
 - `resumen`: entrega totales por estado y fuente, fecha de la última ejecución, `ofertas`, `cerradas`, `tasa_respuesta` y `pendientes` (por lista, `total` y las 5 `primeras`).
 

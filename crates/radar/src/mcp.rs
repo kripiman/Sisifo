@@ -3,7 +3,7 @@ use radar_core::config::Config;
 use radar_core::db::{
     Db, ListingQuery, MAX_NOTA_CHARS, NotaLarga, Pendiente, PostulacionEmpresa, Stats,
 };
-use radar_core::model::{Listing, Status};
+use radar_core::model::{Listing, MotivoDescarte, Status};
 use radar_core::pipeline;
 use radar_core::postulacion;
 use radar_core::sources;
@@ -168,10 +168,28 @@ impl RadarMcp {
         {
             return Err(NotaLarga.to_string());
         }
-        let estado: Status = params.estado.parse().map_err(texto)?;
+        // `None`: «No aplica», que no es un estado sino un descarte que va a las filtradas.
+        let estado: Option<Status> = match params.estado.as_str() {
+            "no-aplica" => None,
+            otro => Some(otro.parse().map_err(texto)?),
+        };
+        let motivo: Option<MotivoDescarte> = params
+            .motivo
+            .as_deref()
+            .map(str::parse)
+            .transpose()
+            .map_err(texto)?;
+        if motivo.is_some() && estado != Some(Status::Descartada) {
+            return Err("motivo solo se acepta con estado descartada".to_string());
+        }
         let id = params.id;
         let res = Db::en_hilo(self.cfg.db_path.clone(), move |db| {
-            if !db.set_status(params.id, estado)? {
+            let existe = match estado {
+                None => db.no_aplica(params.id)?,
+                Some(Status::Descartada) => db.descartar(params.id, motivo)?,
+                Some(e) => db.set_status(params.id, e)?,
+            };
+            if !existe {
                 return Ok(false);
             }
             match &params.nota {

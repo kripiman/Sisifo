@@ -105,6 +105,9 @@
 						<li><span><kbd>d</kbd></span> descartada</li>
 					{/if}
 					{#if mostrarRapidos}
+						<li><span><kbd>n</kbd></span> no aplica</li>
+					{/if}
+					{#if mostrarRapidos}
 						<li><span><kbd>v</kbd></span> vista</li>
 					{/if}
 					{#if hayDeshacer}

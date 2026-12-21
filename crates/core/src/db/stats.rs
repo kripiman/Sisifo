@@ -53,7 +53,7 @@ impl Db {
                 COALESCE(SUM(CASE WHEN status = 'entrevista' THEN 1 ELSE 0 END), 0),
                 COALESCE(SUM(CASE WHEN status IN ('oferta', 'aceptada') THEN 1 ELSE 0 END), 0),
                 COALESCE(SUM(CASE WHEN status IN ('rechazada', 'cerrada', 'descartada')
-                    THEN 1 ELSE 0 END), 0)
+                    AND filtered = 0 THEN 1 ELSE 0 END), 0)
              FROM listings",
             [],
             |r| {

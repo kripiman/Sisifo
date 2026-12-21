@@ -3,6 +3,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fade, fly } from 'svelte/transition';
 	import type { Listing, ListingStatus } from './api.ts';
+	import type { Descarte } from './descarte.ts';
 	import FilaOferta from './FilaOferta.svelte';
 	import { mostrarEstadoEnFila } from './filaDatos.ts';
 	import type { VueloTarjeta } from './listado.svelte.ts';
@@ -16,7 +17,7 @@
 		cargandoMas: boolean;
 		vuelo: (id: number, index: number) => VueloTarjeta;
 		onOpen: (listing: Listing) => void;
-		onStatusChange: (listing: Listing, status: ListingStatus) => void;
+		onStatusChange: (listing: Listing, status: ListingStatus, descarte?: Descarte) => void;
 		onRescatar: (listing: Listing) => void;
 		onFocusCard: (index: number) => void;
 		registerFocusTarget: (id: number, el: HTMLButtonElement | null) => void;

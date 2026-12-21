@@ -18,6 +18,7 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Servidor MCP por stdio (`buscar_ofertas`, `ver_oferta`, `ejecutar_busqueda`, `marcar_estado`, `registrar_postulacion`, `resumen`).
 - App de escritorio Linux y cliente Android con Tauri 2 (este último abre `radar serve` por Tailscale).
 - Interfaz web sobria con tema claro y oscuro: lista de filas densas con acción siguiente y menú por oferta, filtros en una fila, detalle con pasos de estado, deslizar para descartar o marcar vista en pantallas táctiles y movimiento reducido respetado.
+- Dos formas de descartar: con motivo (fuera de zona, requiere licencia, pide más experiencia), que queda en `Cerradas`, y «No aplica» (tecla `n`), que manda las ofertas fuera del rubro a `Filtradas`.
 - Herramientas de desarrollo: `make ci`, rustfmt, clippy con `[workspace.lints]`, Prettier, ESLint, Vitest, pre-commit y workflow de CI.
 - Documentación: arquitectura, ERS, fuentes, configuración, uso, instalación, `CONTRIBUTING.md` y `SECURITY.md`.
 

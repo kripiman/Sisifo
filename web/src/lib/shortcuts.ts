@@ -1,4 +1,5 @@
 import type { Listing, ListingStatus } from './api.ts';
+import type { Descarte } from './descarte.ts';
 import { STATUS_LABELS } from './format.ts';
 
 export type AccionTecla =
@@ -8,7 +9,7 @@ export type AccionTecla =
 	| { tipo: 'atajos' }
 	| { tipo: 'foco'; indice: number }
 	| { tipo: 'aviso'; texto: string }
-	| { tipo: 'estado'; estado: ListingStatus };
+	| { tipo: 'estado'; estado: ListingStatus; descarte?: Descarte };
 
 export interface ContextoTecla {
 	key: string;
@@ -25,6 +26,7 @@ export interface ContextoTecla {
 const ESTADO_POR_TECLA: Record<string, ListingStatus> = {
 	p: 'postulada',
 	d: 'descartada',
+	n: 'descartada',
 	v: 'vista'
 };
 
@@ -34,7 +36,7 @@ export function isEditableTarget(target: EventTarget | null): boolean {
 	return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 }
 
-/** Atajos de la lista: `j`/`k` mueven el foco, `p`/`d`/`v` cambian el estado, `u` deshace, `/` busca, `?` abre la lista de atajos. */
+/** Atajos de la lista: `j`/`k` mueven el foco, `p`/`d`/`v` cambian el estado, `n` marca «No aplica», `u` deshace, `/` busca, `?` abre la lista de atajos. */
 export function accionTecla(c: ContextoTecla): AccionTecla {
 	if (c.modificador || c.drawerAbierto || c.editable) return { tipo: 'nada' };
 	if (c.key === 'u' && c.hayDeshacer) return { tipo: 'deshacer' };
@@ -54,11 +56,12 @@ export function accionTecla(c: ContextoTecla): AccionTecla {
 	if (c.actual.filtered) {
 		return { tipo: 'aviso', texto: 'Está descartada por filtro. Rescátala primero.' };
 	}
-	if (estado !== 'descartada' && c.avanzados.includes(c.actual.status)) {
+	const noAplica = c.key === 'n';
+	if ((estado !== 'descartada' || noAplica) && c.avanzados.includes(c.actual.status)) {
 		return {
 			tipo: 'aviso',
 			texto: `Ya está en ${STATUS_LABELS[c.actual.status]}. Cambia el estado desde el detalle.`
 		};
 	}
-	return { tipo: 'estado', estado };
+	return noAplica ? { tipo: 'estado', estado, descarte: 'no-aplica' } : { tipo: 'estado', estado };
 }

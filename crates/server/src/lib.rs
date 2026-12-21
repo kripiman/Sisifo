@@ -16,7 +16,7 @@ use radar_core::config::Config;
 use radar_core::db::{Db, Empresa, ListingQuery, NotaLarga, Pendientes, PostulacionEmpresa, Stats};
 use radar_core::exportar;
 use radar_core::filter;
-use radar_core::model::{Listing, Status};
+use radar_core::model::{Listing, MotivoDescarte, Status};
 use radar_core::pipeline;
 use radar_core::postulacion;
 use radar_core::sources::SearchQuery;
@@ -43,7 +43,9 @@ use assets::static_handler;
 use corrida::post_run;
 use empresas::{delete_empresa, get_empresas, post_empresa};
 use error::ApiError;
-use ofertas::{get_listing, list_listings, rescatar, set_estado, set_nota, set_postulacion};
+use ofertas::{
+    get_listing, list_listings, no_aplica, rescatar, set_estado, set_nota, set_postulacion,
+};
 use resumen::{get_exportar_csv, get_pendientes, get_salud, get_sources, get_stats};
 use seguridad::{HostsPermitidos, cabeceras_seguridad, cors_salud, validar_origen};
 
@@ -95,6 +97,7 @@ pub fn router(cfg: Arc<Config>) -> Router {
         .route("/api/listings/{id}/nota", post(set_nota))
         .route("/api/listings/{id}/postulacion", post(set_postulacion))
         .route("/api/listings/{id}/rescatar", post(rescatar))
+        .route("/api/listings/{id}/no-aplica", post(no_aplica))
         .route("/api/empresas", get(get_empresas).post(post_empresa))
         .route("/api/empresas/{nombre_norm}", delete(delete_empresa))
         .route("/api/salud", get(get_salud))

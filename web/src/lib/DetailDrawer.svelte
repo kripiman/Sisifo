@@ -4,7 +4,6 @@
 	import {
 		fetchListingDetail,
 		updateListingNote,
-		updateListingStatus,
 		type Listing,
 		type ListingStatus,
 		type OtherSource,
@@ -16,13 +15,19 @@
 	import DetalleFooter from './DetalleFooter.svelte';
 	import DetalleMeta from './DetalleMeta.svelte';
 	import DrawerShell from './DrawerShell.svelte';
+	import { cambiosLocales, guardarEstado, type Descarte } from './descarte.ts';
 	import EstadoOferta from './EstadoOferta.svelte';
 
 	interface Props {
 		listingId: number | null;
 		preview: Listing | null;
 		onClose: () => void;
-		onStatusUpdated: (id: number, status: ListingStatus, notes: string) => void;
+		onStatusUpdated: (
+			id: number,
+			status: ListingStatus,
+			notes: string,
+			descarte?: Descarte
+		) => void;
 		onOpenOther: (id: number) => void;
 		onEmpresaChanged: () => void;
 		onPostulacionSaved: () => void;
@@ -124,7 +129,7 @@
 		bitacoraOpen = bitacoraPorDefecto;
 	});
 
-	async function persist(nextStatus: ListingStatus): Promise<void> {
+	async function persist(nextStatus: ListingStatus, descarte?: Descarte): Promise<void> {
 		if (!oferta) return;
 		savingStatus = true;
 		errorMsg = null;
@@ -139,12 +144,12 @@
 				noteFeedback = 'Guardado';
 				noteError = null;
 			}
-			await updateListingStatus(oferta.id, nextStatus);
+			await guardarEstado(oferta.id, nextStatus, descarte);
 			status = nextStatus;
 			if (detail) {
-				detail = { ...detail, status: nextStatus, notes };
+				detail = { ...detail, ...cambiosLocales(detail, nextStatus, descarte), notes };
 			}
-			onStatusUpdated(oferta.id, nextStatus, notes);
+			onStatusUpdated(oferta.id, nextStatus, notes, descarte);
 		} catch (err: unknown) {
 			errorMsg = err instanceof Error ? err.message : 'No se pudo guardar el estado';
 		} finally {
@@ -204,8 +209,9 @@
 			{#if oferta}
 				<EstadoOferta
 					{status}
+					motivo={oferta.motivo_descarte}
 					busy={savingStatus || savingNote}
-					onChange={(next) => void persist(next)}
+					onChange={(next, descarte) => void persist(next, descarte)}
 				/>
 
 				<DetalleMeta {oferta} {postulacionesEmpresa} {otherSources} {loading} {onOpenOther} />

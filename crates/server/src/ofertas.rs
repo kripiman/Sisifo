@@ -21,6 +21,8 @@ pub(crate) struct ListingDetail {
 #[serde(deny_unknown_fields)]
 struct EstadoBody {
     estado: String,
+    /// Solo con `estado = descartada`.
+    motivo: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -100,14 +102,42 @@ pub(crate) async fn set_estado(
         .estado
         .parse()
         .map_err(|e: anyhow::Error| ApiError::bad_request(e.to_string()))?;
+    let motivo: Option<MotivoDescarte> = payload
+        .motivo
+        .as_deref()
+        .map(str::parse)
+        .transpose()
+        .map_err(|e: anyhow::Error| ApiError::bad_request(e.to_string()))?;
+    if motivo.is_some() && estado != Status::Descartada {
+        return Err(ApiError::bad_request(
+            "motivo solo se acepta con estado descartada",
+        ));
+    }
     let existe = Db::en_hilo(state.cfg.db_path.clone(), move |db| {
-        db.set_status(id, estado)
+        if estado == Status::Descartada {
+            db.descartar(id, motivo)
+        } else {
+            db.set_status(id, estado)
+        }
     })
     .await?;
     if !existe {
         return Err(ApiError::not_found("oferta no encontrada"));
     }
     Ok(Json(OkResponse { ok: true }))
+}
+
+/// «No aplica»: descarta la oferta y la deja con las filtradas.
+pub(crate) async fn no_aplica(
+    State(state): State<AppState>,
+    path: Result<Path<i64>, PathRejection>,
+) -> Result<StatusCode, ApiError> {
+    let Path(id) = path.map_err(|e| ApiError::bad_request(e.to_string()))?;
+    let existe = Db::en_hilo(state.cfg.db_path.clone(), move |db| db.no_aplica(id)).await?;
+    if !existe {
+        return Err(ApiError::not_found("oferta no encontrada"));
+    }
+    Ok(StatusCode::NO_CONTENT)
 }
 
 pub(crate) async fn rescatar(

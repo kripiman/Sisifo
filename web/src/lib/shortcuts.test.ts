@@ -71,4 +71,14 @@ describe('accionTecla', () => {
 		});
 		expect(accionTecla(ctx({ key: 'p', actual, avanzados: [] })).tipo).toBe('estado');
 	});
+
+	it('n marca no aplica, salvo en una avanzada', () => {
+		expect(accionTecla(ctx({ key: 'n' }))).toEqual({
+			tipo: 'estado',
+			estado: 'descartada',
+			descarte: 'no-aplica'
+		});
+		const actual = { filtered: false, status: 'postulada' } as const;
+		expect(accionTecla(ctx({ key: 'n', actual })).tipo).toBe('aviso');
+	});
 });

@@ -131,6 +131,7 @@ export function buildQuery(tab: TabId, estacion: EstacionViaje, f: FilterState):
 		}
 	} else if (tab === 'cerradas') {
 		q.estados = ['rechazada', 'cerrada', 'descartada'];
+		q.filtered = false;
 	} else if (tab === 'todas') {
 		q.filtered = false;
 	} else if (tab === 'filtradas') {
@@ -154,13 +155,14 @@ export function paramsDeUrl(tab: TabId, estacion: EstacionViaje, f: FilterState)
 	return params;
 }
 
-/** Si una oferta en `status` sigue visible en la pestaña; mismo criterio que `buildQuery`. */
+/** Si una oferta en `status` (y filtrada o no) sigue visible en la pestaña; mismo criterio que `buildQuery`. */
 export function estadoEnPestana(
 	tab: TabId,
 	estacion: EstacionViaje,
-	status: ListingStatus
+	status: ListingStatus,
+	filtrada: boolean
 ): boolean {
-	if (tab === 'nuevas') return status === 'nueva';
+	if (tab === 'nuevas') return status === 'nueva' && !filtrada;
 	if (tab === 'en-viaje') {
 		if (estacion === 'vista') return status === 'vista';
 		if (estacion === 'postulada') return status === 'postulada';
@@ -169,9 +171,9 @@ export function estadoEnPestana(
 		return EN_VIAJE_ESTADOS.includes(status);
 	}
 	if (tab === 'cerradas') {
-		return status === 'rechazada' || status === 'cerrada' || status === 'descartada';
+		return !filtrada && (status === 'rechazada' || status === 'cerrada' || status === 'descartada');
 	}
-	return true;
+	return tab === 'filtradas' ? filtrada : !filtrada;
 }
 
 export function conteoPestana(tab: TabId, stats: Stats | null): number | null {

@@ -1,4 +1,5 @@
 import type { Listing, ListingStatus } from './api.ts';
+import type { Descarte } from './descarte.ts';
 import type { EstacionViaje, TabId } from './urlState.ts';
 
 const DURACION_MS = 5000;
@@ -7,6 +8,8 @@ export interface PendingUndo {
 	id: number;
 	previousStatus: ListingStatus;
 	nextStatus: ListingStatus;
+	/** «No aplica» se deshace rescatando; un motivo solo cambia el texto del aviso. */
+	descarte?: Descarte;
 	listing: Listing;
 	index: number;
 	tab: TabId;

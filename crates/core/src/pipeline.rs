@@ -5,7 +5,7 @@ use anyhow::Result;
 use chrono::{Local, Utc};
 
 use crate::config::Config;
-use crate::db::Db;
+use crate::db::{Db, NO_APLICA};
 use crate::filter;
 use crate::model::{Listing, Status};
 use crate::sources::{self, SearchQuery};
@@ -58,6 +58,10 @@ pub fn ingest(
             // Una copia nueva hereda el estado del grupo; en una fila existente el upsert no pisa status.
             if let Some(estado) = db.estado_grupo(&listing.group_key)? {
                 listing.status = estado;
+            }
+            if listing.status == Status::Descartada && db.grupo_no_aplica(&listing.group_key)? {
+                listing.filtered = true;
+                listing.filter_reason = Some(NO_APLICA.to_string());
             }
             db.reabrir_si_extendida(listing, Local::now().date_naive())?;
             if db.upsert_listing(listing)? {

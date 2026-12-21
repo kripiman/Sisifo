@@ -8,6 +8,8 @@ export type ListingStatus =
 	| 'descartada'
 	| 'rechazada'
 	| 'cerrada';
+/** Motivo de un descarte a mano de una oferta del rubro (queda en Cerradas). */
+export type MotivoDescarte = 'fuera-de-zona' | 'licencia' | 'experiencia' | 'otro';
 export type SortOption = 'recientes' | 'sueldo' | 'publicacion' | 'prioridad';
 
 export interface FilterState {
@@ -56,6 +58,7 @@ export interface Listing {
 	filter_reason: string | null;
 	rescatada: boolean;
 	status: ListingStatus;
+	motivo_descarte: MotivoDescarte | null;
 	notes: string | null;
 	applied_at: string | null;
 	origin: string;
@@ -248,12 +251,21 @@ export function fetchListingDetail(id: number, signal?: AbortSignal): Promise<Li
 	return request<ListingDetail>(`/api/listings/${id}`, { signal });
 }
 
-export function updateListingStatus(id: number, estado: ListingStatus): Promise<{ ok: boolean }> {
+export function updateListingStatus(
+	id: number,
+	estado: ListingStatus,
+	motivo?: MotivoDescarte
+): Promise<{ ok: boolean }> {
 	return request<{ ok: boolean }>(`/api/listings/${id}/estado`, {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify({ estado })
+		body: JSON.stringify(motivo ? { estado, motivo } : { estado })
 	});
+}
+
+/** «No aplica»: descarta la oferta y la deja con las filtradas. */
+export function marcarNoAplica(id: number): Promise<void> {
+	return request<void>(`/api/listings/${id}/no-aplica`, { method: 'POST' });
 }
 
 export function updateListingNote(id: number, nota: string): Promise<{ ok: boolean }> {

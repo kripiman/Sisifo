@@ -17,11 +17,11 @@ Workspace Cargo (edition 2024), 4 crates:
 ## Comandos
 
 - Frontend: `cd web && npm ci && npm run build`. Compilar antes que `radar`; el binario embebe `web/build`.
-- Chequeo frontend: `cd web && npm run check && npm test` (Vitest, 69 tests).
+- Chequeo frontend: `cd web && npm run check && npm test` (Vitest, 75 tests).
 - Todo junto: `make ci` (rustfmt, clippy `-D warnings`, Prettier, ESLint, svelte-check y tests). `make fmt` formatea; `make hooks` activa `.githooks/pre-commit`.
 - Lints de Rust en `[workspace.lints]` del `Cargo.toml` raíz; cada crate los hereda con `[lints] workspace = true`.
 - Binario: `cargo install --path crates/radar`.
-- Tests: `cargo test --workspace --exclude radar-app` (243 en `radar-core`, 28 en `radar-server`, 11 en `radar`).
+- Tests: `cargo test --workspace --exclude radar-app` (248 en `radar-core`, 29 en `radar-server`, 11 en `radar`).
 - App de escritorio: `cd crates/radar-app && cargo tauri build --no-bundle`. Requiere `webkit2gtk-4.1` y `tauri-cli` 2.
 - Detalle de instalación, APK y systemd: `docs/instalacion.md`. Uso, API y MCP: `docs/uso.md`. Fuentes: `docs/fuentes.md`.
 

@@ -2,6 +2,24 @@ use super::*;
 
 pub const MAX_NOTA_CHARS: usize = 4000;
 
+/// `filter_reason` de una oferta marcada «No aplica»: descartada a mano, fuera del rubro.
+pub const NO_APLICA: &str = "no aplica (marcada a mano)";
+
+impl ToSql for MotivoDescarte {
+    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
+        Ok(ToSqlOutput::from(self.as_str()))
+    }
+}
+
+impl FromSql for MotivoDescarte {
+    fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
+        value
+            .as_str()?
+            .parse()
+            .map_err(|e: anyhow::Error| FromSqlError::Other(e.into()))
+    }
+}
+
 impl ToSql for Status {
     fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
         Ok(ToSqlOutput::from(self.as_str()))
@@ -31,6 +49,14 @@ impl std::fmt::Display for NotaLarga {
 }
 
 impl std::error::Error for NotaLarga {}
+
+/// Condicion SQL: la fila `?2` y las de su grupo, salvo que el grupo sea `SIN_EMPRESA`.
+fn grupo_de() -> String {
+    format!(
+        "(id = ?2 OR (group_key NOT LIKE '{SIN_EMPRESA}%'
+            AND group_key = (SELECT group_key FROM listings WHERE id = ?2)))"
+    )
+}
 
 impl Db {
     /// Cambia el estado de la oferta y propaga al grupo de duplicados en una sola transaccion.
@@ -75,6 +101,11 @@ impl Db {
             tx.execute(
                 "UPDATE listings
                  SET status = ?1,
+                     motivo_descarte = CASE WHEN ?1 = 'descartada' THEN motivo_descarte END,
+                     filtered = CASE WHEN ?1 != 'descartada' AND filter_reason = ?4 THEN 0
+                         ELSE filtered END,
+                     filter_reason = CASE WHEN ?1 != 'descartada' AND filter_reason = ?4 THEN NULL
+                         ELSE filter_reason END,
                      applied_at = CASE
                          WHEN ?1 IN ('postulada', 'entrevista', 'oferta', 'aceptada', 'rechazada')
                              THEN COALESCE(applied_at, ?2)
@@ -82,14 +113,78 @@ impl Db {
                          ELSE applied_at
                      END
                  WHERE id = ?3",
-                params![status, now, fila],
+                params![status, now, fila, NO_APLICA],
             )?;
         }
         tx.commit()?;
         Ok(true)
     }
 
+    /// Descarta la oferta (y su grupo, como `set_status`) y guarda el motivo en las copias
+    /// descartadas. `false` si la oferta no existe.
+    pub fn descartar(&self, id: i64, motivo: Option<MotivoDescarte>) -> Result<bool> {
+        let tx = self.escritura()?;
+        if !self.set_status(id, Status::Descartada)? {
+            return Ok(false);
+        }
+        tx.execute(
+            &format!(
+                "UPDATE listings SET motivo_descarte = ?1
+                 WHERE status = 'descartada' AND {}",
+                grupo_de()
+            ),
+            params![motivo, id],
+        )?;
+        tx.commit()?;
+        Ok(true)
+    }
+
+    /// «No aplica»: descarta la oferta y su grupo y los deja con las filtradas, donde el
+    /// refiltrado no las toca (ya no estan en `nueva`). `false` si la oferta no existe.
+    pub fn no_aplica(&self, id: i64) -> Result<bool> {
+        let tx = self.escritura()?;
+        if !self.set_status(id, Status::Descartada)? {
+            return Ok(false);
+        }
+        tx.execute(
+            &format!(
+                "UPDATE listings
+                 SET filtered = 1, filter_reason = ?1, rescatada = 0, motivo_descarte = NULL
+                 WHERE status = 'descartada' AND {}",
+                grupo_de()
+            ),
+            params![NO_APLICA, id],
+        )?;
+        tx.commit()?;
+        Ok(true)
+    }
+
+    /// Si el grupo fue marcado «No aplica»: una copia nueva de otra fuente entra igual.
+    pub fn grupo_no_aplica(&self, group_key: &str) -> Result<bool> {
+        if group_key.starts_with(SIN_EMPRESA) {
+            return Ok(false);
+        }
+        let existe = self.conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM listings WHERE group_key = ?1 AND filter_reason = ?2)",
+            params![group_key, NO_APLICA],
+            |r| r.get::<_, i64>(0),
+        )?;
+        Ok(existe != 0)
+    }
+
+    /// Saca la oferta de las filtradas. Una marcada «No aplica» vuelve ademas a `nueva`.
     pub fn rescatar(&self, id: i64) -> Result<bool> {
+        let no_aplica: Option<bool> = self
+            .conn
+            .query_row(
+                "SELECT filter_reason = ?2 AND status = 'descartada' FROM listings WHERE id = ?1",
+                params![id, NO_APLICA],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if no_aplica == Some(true) {
+            return self.set_status(id, Status::Nueva);
+        }
         let n = self.conn.execute(
             "UPDATE listings SET filtered = 0, filter_reason = NULL, rescatada = 1
              WHERE id = ?1 AND (filtered = 1 OR rescatada = 1)",

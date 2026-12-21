@@ -117,6 +117,11 @@ UPDATE listings SET company = NULL
 PRAGMA user_version = 9;
 ";
 
+pub(super) const MIGRATION_V10: &str = "
+ALTER TABLE listings ADD COLUMN motivo_descarte TEXT;
+PRAGMA user_version = 10;
+";
+
 pub(super) const MIGRACIONES: &[&str] = &[
     MIGRATION_V1,
     MIGRATION_V2,
@@ -127,6 +132,7 @@ pub(super) const MIGRACIONES: &[&str] = &[
     MIGRATION_V7,
     MIGRATION_V8,
     MIGRATION_V9,
+    MIGRATION_V10,
 ];
 
 /// `norm(x)`: `filter::normalize` en SQL, para buscar sin distinguir tildes ni mayusculas.

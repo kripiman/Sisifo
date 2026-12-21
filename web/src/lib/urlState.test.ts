@@ -122,8 +122,9 @@ describe('buildQuery', () => {
 });
 
 describe('estadoEnPestana', () => {
-	const admite = (q: ReturnType<typeof buildQuery>, status: ListingStatus) =>
-		q.status ? q.status === status : q.estados ? q.estados.includes(status) : true;
+	const admite = (q: ReturnType<typeof buildQuery>, status: ListingStatus, filtrada: boolean) =>
+		(q.filtered === undefined || q.filtered === filtrada) &&
+		(q.status ? q.status === status : q.estados ? q.estados.includes(status) : true);
 
 	it('coincide con el filtro de estado de buildQuery en cada pestaña y estación', () => {
 		for (const tab of TABS) {
@@ -132,9 +133,12 @@ describe('estadoEnPestana', () => {
 			for (const estacion of estaciones) {
 				const q = buildQuery(tab.id, estacion, vacios);
 				for (const status of STATUS_ORDER) {
-					expect(estadoEnPestana(tab.id, estacion, status), `${tab.id}/${estacion}/${status}`).toBe(
-						admite(q, status)
-					);
+					for (const filtrada of [false, true]) {
+						expect(
+							estadoEnPestana(tab.id, estacion, status, filtrada),
+							`${tab.id}/${estacion}/${status}/${filtrada}`
+						).toBe(admite(q, status, filtrada));
+					}
 				}
 			}
 		}

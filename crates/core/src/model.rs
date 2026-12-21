@@ -82,6 +82,52 @@ impl FromStr for Status {
     }
 }
 
+/// Por que se descarto a mano una oferta del rubro. «No aplica» (fuera del rubro) no es un
+/// motivo: va a `filter_reason` y deja la oferta con las filtradas.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MotivoDescarte {
+    FueraDeZona,
+    Licencia,
+    Experiencia,
+    Otro,
+}
+
+impl MotivoDescarte {
+    pub const ALL: [MotivoDescarte; 4] = [
+        MotivoDescarte::FueraDeZona,
+        MotivoDescarte::Licencia,
+        MotivoDescarte::Experiencia,
+        MotivoDescarte::Otro,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            MotivoDescarte::FueraDeZona => "fuera-de-zona",
+            MotivoDescarte::Licencia => "licencia",
+            MotivoDescarte::Experiencia => "experiencia",
+            MotivoDescarte::Otro => "otro",
+        }
+    }
+}
+
+impl fmt::Display for MotivoDescarte {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromStr for MotivoDescarte {
+    type Err = anyhow::Error;
+
+    fn from_str(s: &str) -> anyhow::Result<MotivoDescarte> {
+        MotivoDescarte::ALL
+            .into_iter()
+            .find(|m| m.as_str() == s)
+            .ok_or_else(|| anyhow::anyhow!("motivo de descarte invalido: {s}"))
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Listing {
     pub id: Option<i64>,
@@ -113,6 +159,9 @@ pub struct Listing {
     #[serde(default)]
     pub rescatada: bool,
     pub status: Status,
+    /// Solo con `status = descartada`; se borra al salir de ese estado.
+    #[serde(default)]
+    pub motivo_descarte: Option<MotivoDescarte>,
     pub notes: Option<String>,
     pub applied_at: Option<String>,
     pub origin: String,
@@ -160,6 +209,7 @@ impl Default for Listing {
             filter_reason: None,
             rescatada: false,
             status: Status::Nueva,
+            motivo_descarte: None,
             notes: None,
             applied_at: None,
             origin: "manual".to_string(),
