@@ -1,9 +1,11 @@
 <script lang="ts">
 	import type { Listing, ListingStatus } from './api.ts';
 	import { STATUS_LABELS } from './format.ts';
+	import { deslizar, estadoDeslizar } from './deslizar.ts';
 	import { esApagada, mostrarYaPostulaste, segmentosMeta, SIGUIENTE } from './filaDatos.ts';
 	import FilaLado from './FilaLado.svelte';
 	import FilaMarcas from './FilaMarcas.svelte';
+	import FilaRevela from './FilaRevela.svelte';
 	import MenuFila, { type ItemMenu } from './MenuFila.svelte';
 
 	interface Props {
@@ -41,6 +43,16 @@
 	const siguiente = $derived(filtrada ? undefined : SIGUIENTE[listing.status]);
 	const segmentos = $derived(segmentosMeta(listing));
 
+	const opcionesDeslizar = $derived({
+		clave: `${listing.status}|${filtrada}`,
+		ocupado: busy,
+		permitido: (dir: 'izq' | 'der') => estadoDeslizar(dir, listing.status, filtrada) !== null,
+		alConfirmar: (dir: 'izq' | 'der') => {
+			const estado = estadoDeslizar(dir, listing.status, filtrada);
+			if (estado) cambiar(estado);
+		}
+	});
+
 	function cambiar(estado: ListingStatus): void {
 		if (!busy) onStatusChange(listing, estado);
 	}
@@ -75,8 +87,10 @@
 	data-status={filtrada ? 'filtrada' : listing.status}
 	aria-labelledby={`fila-titulo-${listing.id}`}
 	onfocusin={() => onFocusCard?.()}
+	use:deslizar={opcionesDeslizar}
 >
-	<div class="row-inner">
+	<FilaRevela />
+	<div class="row-inner" data-deslizar-contenido>
 		<span class="punto" role="img" aria-label={`Estado: ${estadoTexto}`} title={estadoTexto}></span>
 
 		<h2 class="titulo-linea" id={`fila-titulo-${listing.id}`}>
@@ -144,8 +158,10 @@
 
 <style>
 	.fila {
+		position: relative;
 		min-width: 0;
 		background: var(--surface);
+		touch-action: pan-y pinch-zoom;
 		transition: background-color var(--dur-1) ease;
 	}
 
@@ -154,7 +170,14 @@
 		background: var(--surface-subtle);
 	}
 
+	/* El menú sobresale de la fila, así que solo se recorta mientras se desliza. */
+	.fila:global([data-desliz]) {
+		overflow-x: clip;
+	}
+
 	.row-inner {
+		position: relative;
+		background: inherit;
 		display: grid;
 		grid-template-columns: 0.5rem minmax(0, 1fr) auto auto;
 		grid-template-areas:
