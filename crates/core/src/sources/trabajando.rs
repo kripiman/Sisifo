@@ -87,17 +87,14 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Re
         }
     }
 
-    if ok_queries == 0
-        && let Some(err) = last_err
-    {
-        return Err(err);
+    match last_err {
+        Some(err) if ok_queries == 0 => Err(err),
+        err => Ok(Cosecha {
+            ofertas: listings,
+            conocidas,
+            error_parcial: err.map(|e| e.to_string()),
+        }),
     }
-
-    Ok(Cosecha {
-        ofertas: listings,
-        conocidas,
-        ..Cosecha::default()
-    })
 }
 
 pub fn parse_links(output: &str) -> Vec<(String, String)> {

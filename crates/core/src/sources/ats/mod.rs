@@ -31,14 +31,17 @@ pub async fn fetch(
             }
             Err(err) => {
                 eprintln!("ats: {portal}: {err:#}");
-                ultimo_error = Some(err);
+                ultimo_error = Some(err.context(format!("ats: {portal}")));
             }
         }
     }
 
     match ultimo_error {
         Some(err) if ok == 0 => Err(err),
-        _ => Ok(total),
+        err => {
+            total.error_parcial = err.map(|e| format!("{e:#}")).or(total.error_parcial);
+            Ok(total)
+        }
     }
 }
 
