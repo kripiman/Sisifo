@@ -47,7 +47,7 @@ Workspace de Cargo con cuatro crates (`core`, `server`, `radar`, `radar-app`) y 
 
 ## Inicio rápido
 
-Requisitos: Rust 1.92 o superior, Node.js 20 o superior y, para las fuentes `career`, `trabajandocl` y `empleospublicos`, [obscura](https://github.com/h4ckf0r0day/obscura) en el `PATH`.
+Requisitos: Rust 1.92 o superior, Node.js 22.17 o superior y, para las fuentes `career`, `trabajandocl` y `empleospublicos`, [obscura](https://github.com/h4ckf0r0day/obscura) en el `PATH`.
 
 ```bash
 git clone <url-del-repositorio> && cd radar-empleo-cl

@@ -3,7 +3,7 @@
 ## Entorno
 
 - Rust 1.92 o superior (edition 2024).
-- Node.js 20 o superior para `web/`.
+- Node.js 22.17 o superior para `web/`.
 - Para la app de escritorio: `webkit2gtk-4.1` y `tauri-cli` 2 (ver [Instalación](docs/instalacion.md)).
 
 ```bash
