@@ -66,12 +66,12 @@
 	--font-sans: 'Overpass Variable', 'Overpass', system-ui, sans-serif;
 	--font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', monospace;
 
-	/* Escala 12/13/15/18/24 px. */
-	--text-xs: 0.75rem;
-	--text-sm: 0.8125rem;
-	--text-md: 0.9375rem;
-	--text-lg: 1.125rem;
-	--text-xl: 1.5rem;
+	/* Escala 12/13/15/18/24 px sobre la raíz de 15 px. */
+	--text-xs: 0.8rem;
+	--text-sm: 0.8667rem;
+	--text-md: 1rem;
+	--text-lg: 1.2rem;
+	--text-xl: 1.6rem;
 
 	/* 2 etiquetas de datos, 4 controles, 8 paneles; la píldora solo en contadores. */
 	--radius-xs: 2px;
@@ -79,7 +79,7 @@
 	--radius: 8px;
 	--radius-pill: 999px;
 
-	--control-h: 2rem;
+	--control-h: 2.1334rem;
 
 	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 	--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
@@ -253,7 +253,7 @@ a {
 
 @media (pointer: coarse) {
 	:root {
-		--control-h: 2.75rem;
+		--control-h: 2.9334rem;
 	}
 }
 
