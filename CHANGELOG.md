@@ -48,6 +48,11 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Guardar en el detalle ya no afecta a otra oferta abierta mientras tanto, y la nota escrita durante la carga no se borra.
 - «Ya postulaste aquí» ignora las copias de la misma oferta en otros portales.
 - La verificación de avisos de agentes busca frases de cierre solo en el texto visible.
+- Las fechas de cierre y publicación ya no se muestran un día antes.
+- `Deshacer` restaura la fecha de postulación en todos los cambios de estado.
+- Un agente IA ya no reemplaza el detalle de una oferta traída por una fuente nativa.
+- Una postulación marcada `cerrada` no vuelve a `nueva` si el portal extiende el plazo, y los avisos vencidos que dejaron de listarse se cierran.
+- Turnos `NxM` detectados también cuando la fuente informa solo la jornada.
 - Herramientas MCP que marcan sus fallas con `isError` y rechazan fuentes desconocidas.
 
 ### Seguridad

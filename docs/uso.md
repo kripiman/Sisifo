@@ -102,7 +102,7 @@ Cambiar el estado:
 
 `GET /api/listings` filtra por un estado con `status=<estado>` o por varios con `estados=postulada,entrevista` (no ambos a la vez; `estados` vacío o solo con espacios cuenta como ausente). Un estado desconocido o los dos parámetros juntos responden `400`.
 
-`POST /api/listings/{id}/estado` recibe solo `{"estado": "..."}`. La nota tiene su endpoint, `POST /api/listings/{id}/nota` con `{"nota": "..."}` (hasta 4000 caracteres; vacía borra la nota).
+`POST /api/listings/{id}/estado` recibe `{"estado": "..."}`, más `motivo` con `descartada` y, salvo con `nueva` y `vista`, un `applied_at` opcional (RFC 3339) para restaurar la fecha de postulación (`null` la borra, solo con `descartada` o `cerrada`); lo usa `Deshacer`. La nota tiene su endpoint, `POST /api/listings/{id}/nota` con `{"nota": "..."}` (hasta 4000 caracteres; vacía borra la nota).
 
 Descartar tiene dos formas:
 
@@ -153,7 +153,7 @@ radar recordar
 
 Al final de cada `radar run`, las ofertas `nueva` o `vista` que pasan el filtro y cuyo `expires_at` (fecha `AAAA-MM-DD` o RFC 3339; se comparan los primeros 10 caracteres) es anterior a hoy pasan a `cerrada`, con su fila en `status_history`. Nunca toca postulaciones ni estados posteriores, y no propaga al grupo: vence el aviso de esa fuente, no el empleo, que puede seguir abierto en otra. Repetirlo no cambia nada.
 
-No cierra un aviso que la fuente siguió listando después de su vencimiento (`last_seen` posterior a `expires_at`) ni uno que reabriste a mano después de vencer. Si una corrida trae un aviso `cerrada` con un `expires_at` posterior al guardado y no vencido, vuelve a `nueva` (con su fila en `status_history`); cuando vence el plazo nuevo se puede cerrar otra vez.
+No cierra un aviso que la fuente siguió listando después de su vencimiento, mientras lo haya visto en los últimos 7 días, ni uno que reabriste a mano después de vencer. Si una corrida trae un aviso `cerrada` al que no postulaste con un `expires_at` posterior al guardado y no vencido, vuelve a `nueva` (con su fila en `status_history`); cuando vence el plazo nuevo se puede cerrar otra vez.
 
 No se cierra por `last_seen`: varias fuentes solo listan las primeras páginas o resultados, y una consulta que cambia o una fuente que falla dejan de ver avisos que siguen publicados. Un `last_seen` viejo no prueba que la convocatoria cerró; por eso solo genera el aviso `sin_ver` en postulaciones.
 

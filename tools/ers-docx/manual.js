@@ -160,7 +160,8 @@ const iteracionDe = (id) => {
   return v ? `v${v} (${fechaVersion[v]})` : '—';
 };
 
-filasMd(bloque('3.1 Requisitos funcionales')).slice(1).filter(([id, , , estado]) => NOMBRES[id] && estado !== 'Retirado').forEach((f) => {
+filasMd(bloque('3.1 Requisitos funcionales')).slice(1).filter(([, , , estado]) => estado !== 'Retirado' && estado !== '—').forEach((f) => {
+  if (!NOMBRES[f[0]]) throw new Error(`${f[0]} no tiene nombre en contenido.js (NOMBRES)`);
   const [nombre, usuario] = NOMBRES[f[0]];
   add(tarjeta(f, { nombre, usuario, autor: AUTOR, iteracion: iteracionDe(f[0]) }));
 });
@@ -296,10 +297,10 @@ add(H(2, '4.1. Estrategia de Pruebas'));
 add(H(2, '4.2. Resultados de Ejecución'));
 add(P(`Ejecución del ${fechaCl(fechaIso)} sobre la rama de desarrollo. \`make ci\` terminó sin errores ni advertencias.`));
 add(tabla(['Suite', 'Comando', 'Pruebas', 'Resultado'], [
-  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '257', '257 pasan, 0 fallan'],
-  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '29', '29 pasan, 0 fallan'],
+  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '261', '261 pasan, 0 fallan'],
+  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '31', '31 pasan, 0 fallan'],
   ['`radar` (CLI y MCP)', '`cargo test --workspace --exclude radar-app`', '12', '12 pasan, 0 fallan'],
-  ['Frontend', '`cd web && npm test`', '76', '76 pasan, 0 fallan'],
+  ['Frontend', '`cd web && npm test`', '88', '88 pasan, 0 fallan'],
   ['Formato y lints', '`make ci`', '—', 'Sin errores'],
   ['Imagen Docker', '`make docker-prueba`', '—', 'Imagen OK'],
 ], [1900, 3860, 1000, 2600], { alinear: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.CENTER, AlignmentType.LEFT] }), vacio());
