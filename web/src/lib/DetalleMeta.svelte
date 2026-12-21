@@ -1,18 +1,11 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import type { Listing, OtherSource, PostulacionEmpresa } from './api.ts';
 	import { abrirExterno } from './externo.ts';
 	import {
 		formatAbsoluteDate,
 		formatDriverLicense,
-		formatLocation,
-		formatModality,
-		formatSalary,
-		formatSalaryRefClp,
 		formatSource,
 		formatYears,
-		hasSalary,
-		normalizarEmpresa,
 		STATUS_LABELS
 	} from './format.ts';
 
@@ -21,42 +14,15 @@
 		postulacionesEmpresa,
 		otherSources,
 		loading,
-		onOpenOther,
-		estaciones
+		onOpenOther
 	}: {
 		oferta: Listing;
 		postulacionesEmpresa: PostulacionEmpresa[];
 		otherSources: OtherSource[];
 		loading: boolean;
 		onOpenOther: (id: number) => void;
-		estaciones: Snippet;
 	} = $props();
 
-	const salaryKnown = $derived(hasSalary(oferta));
-	const salaryRef = $derived(formatSalaryRefClp(oferta));
-	const locationText = $derived(formatLocation(oferta.city, oferta.region));
-	const modalityText = $derived(formatModality(oferta.modality));
-	const sameLocationModality = $derived(
-		Boolean(
-			locationText &&
-			modalityText &&
-			normalizarEmpresa(locationText) === normalizarEmpresa(modalityText)
-		)
-	);
-	const lugarModalidad = $derived.by(() => {
-		if (locationText && modalityText) {
-			if (sameLocationModality) return modalityText;
-			return `${locationText}, ${modalityText.toLowerCase()}`;
-		}
-		return locationText ?? modalityText;
-	});
-	const lugarModalidadLabel = $derived(
-		locationText && modalityText && !sameLocationModality
-			? 'Lugar y modalidad'
-			: locationText && !sameLocationModality
-				? 'Lugar'
-				: 'Modalidad'
-	);
 	const turnoContrato = $derived.by(() => {
 		const partes = [oferta.shift?.trim(), oferta.contract_type?.trim()].filter((v): v is string =>
 			Boolean(v)
@@ -75,79 +41,57 @@
 			oferta.requirements.high_altitude
 		)
 	);
+	const motivoFiltro = $derived(oferta.filtered ? oferta.filter_reason : null);
+	const hayResumen = $derived(Boolean(turnoContrato || hasRequirements || motivoFiltro));
 </script>
 
-<section class="anden" aria-label="Resumen de la oferta">
-	{@render estaciones()}
-
-	<dl class="anden-datos">
-		<div class="anden-dato">
-			<dt>Sueldo</dt>
-			<dd class="num" class:salary-value={salaryKnown} class:salary-muted={!salaryKnown}>
-				{formatSalary(oferta)}
-				{#if salaryRef}
-					<span class="salary-ref">{salaryRef}</span>
-					<span class="salary-note">
-						Conversión aproximada; el aviso puede informar sueldo bruto o líquido.
-					</span>
-				{/if}
-			</dd>
-		</div>
-		{#if lugarModalidad}
-			<div class="anden-dato">
-				<dt>{lugarModalidadLabel}</dt>
-				<dd>{lugarModalidad}</dd>
-			</div>
-		{/if}
+{#if hayResumen}
+	<section class="seccion" aria-label="Resumen de la oferta">
 		{#if turnoContrato}
-			<div class="anden-dato">
+			<dl class="dato">
 				<dt>{turnoContratoLabel}</dt>
 				<dd class:num={Boolean(oferta.shift)}>{turnoContrato}</dd>
-			</div>
+			</dl>
 		{/if}
-	</dl>
 
-	{#if hasRequirements}
-		<ul class="req-list" aria-label="Requisitos detectados">
-			{#if oferta.requirements.driver_license}
-				<li
-					class="pill"
-					class:pill-risk={oferta.requirements.driver_license === 'excluyente'}
-					class:pill-warn={oferta.requirements.driver_license === 'deseable'}
-				>
-					{formatDriverLicense(oferta.requirements.driver_license)}
-				</li>
-			{/if}
-			{#if oferta.requirements.years_experience !== null}
-				<li class="pill num">{formatYears(oferta.requirements.years_experience)}</li>
-			{/if}
-			{#if oferta.requirements.english}
-				<li class="pill">Inglés</li>
-			{/if}
-			{#if oferta.requirements.degree_required}
-				<li class="pill">Título técnico/profesional</li>
-			{/if}
-			{#if oferta.requirements.high_altitude}
-				<li class="pill">Altura geográfica</li>
-			{/if}
-		</ul>
-	{/if}
+		{#if hasRequirements}
+			<ul class="requisitos" aria-label="Requisitos detectados">
+				{#if oferta.requirements.driver_license}
+					<li class:riesgo={oferta.requirements.driver_license === 'excluyente'}>
+						{formatDriverLicense(oferta.requirements.driver_license)}
+					</li>
+				{/if}
+				{#if oferta.requirements.years_experience !== null}
+					<li class="num">{formatYears(oferta.requirements.years_experience)}</li>
+				{/if}
+				{#if oferta.requirements.english}
+					<li>Inglés</li>
+				{/if}
+				{#if oferta.requirements.degree_required}
+					<li>Título técnico/profesional</li>
+				{/if}
+				{#if oferta.requirements.high_altitude}
+					<li>Altura geográfica</li>
+				{/if}
+			</ul>
+		{/if}
 
-	{#if oferta.filtered && oferta.filter_reason}
-		<p class="risk-note">
-			<strong>Descartada por filtro:</strong>
-			{oferta.filter_reason}
-		</p>
-	{/if}
-</section>
+		{#if motivoFiltro}
+			<p class="aviso-riesgo">
+				<strong>Descartada por filtro:</strong>
+				{motivoFiltro}
+			</p>
+		{/if}
+	</section>
+{/if}
 
 {#if postulacionesEmpresa.length > 0}
-	<section class="aviso-empresa" aria-labelledby="aviso-empresa-titulo">
+	<section class="seccion" aria-labelledby="aviso-empresa-titulo">
 		<h3 id="aviso-empresa-titulo">Ya postulaste a esta empresa</h3>
-		<ul>
+		<ul class="lista">
 			{#each postulacionesEmpresa as previa (previa.id)}
 				<li>
-					<button type="button" class="aviso-link" onclick={() => onOpenOther(previa.id)}>
+					<button type="button" class="enlace" onclick={() => onOpenOther(previa.id)}>
 						{previa.title}
 					</button>
 					<span class="aviso-meta">
@@ -160,10 +104,10 @@
 	</section>
 {/if}
 
-<section class="block">
+<section class="seccion">
 	<h3>Descripción</h3>
 	{#if oferta.description}
-		<div class="description">{oferta.description}</div>
+		<div class="descripcion">{oferta.description}</div>
 	{:else if loading}
 		<p class="muted">Cargando descripción...</p>
 	{:else}
@@ -171,29 +115,26 @@
 	{/if}
 </section>
 
-<section class="block">
+<section class="seccion">
 	<h3>Otras fuentes de esta oferta</h3>
 	{#if loading}
 		<p class="muted">Buscando duplicados...</p>
 	{:else if otherSources.length === 0}
 		<p class="muted">No se encontraron publicaciones en otras fuentes.</p>
 	{:else}
-		<ul class="transfers">
+		<ul class="lista">
 			{#each otherSources as other (other.id)}
-				<li class="transfer-stop">
-					<span class="transfer-node" aria-hidden="true"></span>
-					<div class="transfer-info">
-						<span class="transfer-source">{formatSource(other.source)}</span>
-						<a
-							class="transfer-link"
-							href={other.url}
-							target="_blank"
-							rel="noopener noreferrer"
-							onclick={(e) => abrirExterno(e, other.url)}
-						>
-							{other.title}
-						</a>
-					</div>
+				<li>
+					<span class="fuente">{formatSource(other.source)}</span>
+					<a
+						class="enlace"
+						href={other.url}
+						target="_blank"
+						rel="noopener noreferrer"
+						onclick={(e) => abrirExterno(e, other.url)}
+					>
+						{other.title}
+					</a>
 				</li>
 			{/each}
 		</ul>
@@ -201,269 +142,130 @@
 </section>
 
 <style>
-	.anden {
+	.seccion {
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
-		padding-bottom: 1.25rem;
-		border-bottom: 1px solid var(--border);
+		gap: 0.75rem;
 		min-width: 0;
+		padding-block: 1rem;
+		border-block-end: 1px solid var(--border);
 	}
 
-	.anden-datos {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
-		gap: 0.75rem 1.25rem;
-		margin: 0;
-		padding-top: 0.85rem;
-		border-top: 1px solid var(--border);
-		min-width: 0;
-	}
-
-	.anden-dato {
-		min-width: 0;
-	}
-
-	.anden-datos dt {
-		font-size: var(--text-xs);
-		font-weight: 600;
-		color: var(--text-muted);
-		margin-bottom: 0.15rem;
-	}
-
-	.anden-datos dd {
+	h3 {
 		margin: 0;
 		font-size: var(--text-sm);
-		font-weight: 500;
+		font-weight: 600;
+		line-height: 1.3;
 		color: var(--text);
+	}
+
+	.dato {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 0.5rem;
+		margin: 0;
+		font-size: var(--text-sm);
+	}
+
+	.dato dt {
+		color: var(--text-muted);
+	}
+
+	.dato dd {
+		margin: 0;
+		font-weight: 500;
 		overflow-wrap: anywhere;
 	}
 
-	.anden-datos dd.salary-value {
-		font-size: var(--text-md);
-		font-weight: 700;
-		color: var(--text);
-	}
-
-	.anden-datos dd.salary-muted {
-		font-weight: 400;
-		color: var(--text-muted);
-	}
-
-	.salary-ref,
-	.salary-note {
-		display: block;
-		font-size: var(--text-sm);
-		font-weight: 400;
-		color: var(--text-muted);
-	}
-
-	.salary-note {
-		margin-top: 0.15rem;
-		font-size: var(--text-xs);
-	}
-
-	.risk-note {
+	.requisitos {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1rem;
 		margin: 0;
-		padding: 0.45rem 0.7rem;
+		padding: 0;
+		list-style: none;
+		font-size: var(--text-sm);
+	}
+
+	.requisitos .riesgo {
+		color: var(--risk-fg);
+		font-weight: 600;
+	}
+
+	.aviso-riesgo {
+		margin: 0;
+		padding: 0.5rem 0.75rem;
 		background: var(--risk-bg);
 		border: 1px solid var(--risk-border);
 		border-radius: var(--radius-sm);
-		font-size: var(--text-xs);
+		font-size: var(--text-sm);
 		color: var(--risk-fg);
 		overflow-wrap: anywhere;
 	}
 
-	.req-list {
+	.lista {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
 	}
 
-	.pill {
-		display: inline-flex;
-		align-items: center;
-		padding: 0.2rem 0.65rem;
-		font-size: var(--text-xs);
-		font-weight: 500;
-		line-height: 1.3;
-		border-radius: var(--radius-sm);
-		background: var(--surface-subtle);
-		border: 1px solid var(--border);
-		color: var(--text);
-	}
-
-	.pill-warn {
-		background: var(--entrevista-bg);
-		border-color: var(--entrevista-border);
-		color: var(--entrevista-fg);
-	}
-
-	.pill-risk {
-		background: var(--risk-bg);
-		border-color: var(--risk-border);
-		color: var(--risk-fg);
-	}
-
-	.aviso-empresa {
-		padding: 0.75rem 0.95rem;
-		background: var(--postulada-bg);
-		border: 1px solid var(--postulada-border);
-		border-radius: var(--radius-sm);
-		color: var(--postulada-fg);
-	}
-
-	.aviso-empresa h3 {
-		margin: 0 0 0.4rem;
-		font-size: var(--text-sm);
-		font-weight: 700;
-	}
-
-	.aviso-empresa ul {
-		margin: 0;
-		padding: 0;
-		list-style: none;
+	.lista li {
 		display: flex;
 		flex-direction: column;
-		gap: 0.4rem;
-	}
-
-	.aviso-empresa li {
-		display: flex;
-		flex-direction: column;
-		gap: 0.1rem;
+		gap: 0.125rem;
 		min-width: 0;
 		font-size: var(--text-sm);
 	}
 
-	.aviso-link {
+	.fuente {
+		font-weight: 600;
+	}
+
+	.enlace {
 		align-self: flex-start;
 		padding: 0;
 		background: none;
 		border: 0;
 		font: inherit;
-		font-weight: 600;
-		color: inherit;
-		text-align: left;
+		color: var(--accent);
+		text-align: start;
 		text-decoration: underline;
 		text-underline-offset: 0.2em;
+		text-decoration-thickness: 1px;
 		cursor: pointer;
 		overflow-wrap: anywhere;
 	}
 
-	.aviso-link:hover {
+	.enlace:hover {
 		text-decoration-thickness: 2px;
 	}
 
 	.aviso-meta {
 		font-size: var(--text-xs);
+		color: var(--text-muted);
 	}
 
-	.block {
-		min-width: 0;
-	}
-
-	.block h3 {
-		margin: 0 0 0.65rem;
-		font-size: var(--text-md);
-		font-weight: 700;
-		line-height: 1.3;
-		color: var(--text);
-	}
-
-	.description {
+	.descripcion {
 		max-inline-size: 70ch;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
-		font-size: var(--text-sm);
-		line-height: 1.65;
-		color: var(--text);
-	}
-
-	.transfers {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		display: flex;
-		flex-direction: column;
-	}
-
-	.transfer-stop {
-		position: relative;
-		display: grid;
-		grid-template-columns: 14px minmax(0, 1fr);
-		gap: 0.75rem;
-		align-items: start;
-		padding-bottom: 0.95rem;
-	}
-
-	.transfer-stop:last-child {
-		padding-bottom: 0;
-	}
-
-	.transfer-stop:not(:last-child)::before {
-		content: '';
-		position: absolute;
-		inset-inline-start: 5.5px;
-		inset-block-start: calc(0.2rem + 7px);
-		inset-block-end: calc(-0.2rem - 7px);
-		inline-size: 3px;
-		background: var(--border-strong);
-	}
-
-	.transfer-node {
-		position: relative;
-		z-index: 1;
-		margin-top: 0.2rem;
-		inline-size: 14px;
-		block-size: 14px;
-		border-radius: 50%;
-		border: 3px solid var(--text);
-		background: var(--surface);
-	}
-
-	.transfer-info {
-		display: flex;
-		flex-direction: column;
-		gap: 0.12rem;
-		min-width: 0;
-	}
-
-	.transfer-source {
-		font-size: var(--text-sm);
-		font-weight: 600;
-		color: var(--text);
-		line-height: 1.35;
-	}
-
-	.transfer-link {
-		font-size: var(--text-sm);
-		color: var(--accent);
-		overflow-wrap: anywhere;
-		line-height: 1.4;
-	}
-
-	.transfer-link:hover {
-		text-decoration-thickness: 2px;
-	}
-
-	@media (pointer: coarse) {
-		.transfer-link {
-			display: inline-block;
-			padding-block: 0.25rem;
-		}
-
-		.aviso-link {
-			min-block-size: 2.75rem;
-		}
+		font-size: var(--text-md);
+		line-height: 1.55;
 	}
 
 	.muted {
 		margin: 0;
 		font-size: var(--text-sm);
 		color: var(--text-muted);
+	}
+
+	@media (pointer: coarse) {
+		.enlace {
+			display: inline-block;
+			padding-block: 0.5rem;
+		}
 	}
 </style>

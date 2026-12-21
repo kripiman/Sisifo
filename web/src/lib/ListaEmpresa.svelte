@@ -100,10 +100,10 @@
 	{#if confirmandoNegra}
 		<div class="confirmacion" role="group" aria-label={`Confirmar bloqueo de ${empresa}`}>
 			<span class="confirm-texto">¿Bloquear {empresa}?</span>
-			<div class="confirm-acciones">
+			<div class="botones">
 				<button
 					type="button"
-					class="btn-riesgo-confirm"
+					class="btn btn-danger"
 					disabled={ocupado}
 					aria-busy={ocupado}
 					onclick={() => poner('negra')}
@@ -112,7 +112,7 @@
 				</button>
 				<button
 					type="button"
-					class="btn-neutral"
+					class="btn btn-secondary"
 					bind:this={cancelarBtnEl}
 					disabled={ocupado}
 					onclick={() => void cancelarConfirmacion()}
@@ -126,7 +126,7 @@
 			{#if actual !== 'blanca'}
 				<button
 					type="button"
-					class="btn-neutral"
+					class="btn btn-secondary"
 					disabled={ocupado}
 					onclick={() => poner('blanca')}
 				>
@@ -136,7 +136,7 @@
 			{#if actual !== 'negra'}
 				<button
 					type="button"
-					class="btn-riesgo"
+					class="btn btn-danger"
 					bind:this={negraBtnEl}
 					disabled={ocupado}
 					onclick={() => void pedirConfirmacionNegra()}
@@ -145,7 +145,7 @@
 				</button>
 			{/if}
 			{#if actual}
-				<button type="button" class="btn-neutral" disabled={ocupado} onclick={quitar}>
+				<button type="button" class="btn btn-secondary" disabled={ocupado} onclick={quitar}>
 					Quitar de la lista
 				</button>
 			{/if}
@@ -161,22 +161,20 @@
 	.lista-empresa {
 		display: flex;
 		flex-direction: column;
-		gap: 0.65rem;
+		gap: 0.75rem;
 		min-width: 0;
 	}
 
 	.textos {
 		display: flex;
 		flex-direction: column;
-		gap: 0.2rem;
+		gap: 0.25rem;
 		min-width: 0;
 	}
 
 	.estado {
 		margin: 0;
 		font-size: var(--text-sm);
-		color: var(--text);
-		font-weight: 500;
 		overflow-wrap: anywhere;
 	}
 
@@ -187,8 +185,7 @@
 		overflow-wrap: anywhere;
 	}
 
-	.botones,
-	.confirm-acciones {
+	.botones {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -209,70 +206,14 @@
 		overflow-wrap: anywhere;
 	}
 
-	button {
-		padding: 0.4rem 0.9rem;
-		border-radius: var(--radius-sm);
-		background: transparent;
-		border: 1px solid var(--border);
-		color: var(--text-muted);
-		font-size: var(--text-xs);
-		font-weight: 600;
-		line-height: 1.2;
-		cursor: pointer;
-		transition:
-			background-color var(--dur-1) ease,
-			border-color var(--dur-1) ease,
-			color var(--dur-1) ease;
-	}
-
-	.btn-neutral:hover:not(:disabled) {
-		background: var(--surface-subtle);
-		border-color: var(--border-strong);
-		color: var(--text);
-	}
-
-	.btn-riesgo:hover:not(:disabled),
-	.btn-riesgo:active:not(:disabled) {
-		background: var(--risk-bg);
-		border-color: var(--risk-border);
-		color: var(--risk-fg);
-	}
-
-	.btn-riesgo-confirm {
-		background: var(--risk-bg);
-		border-color: var(--risk-border);
-		color: var(--risk-fg);
-	}
-
-	.btn-riesgo-confirm:hover:not(:disabled) {
-		border-color: var(--risk-fg);
-	}
-
-	button:disabled {
-		opacity: 0.55;
-		cursor: wait;
-	}
-
 	.fallo {
 		margin: 0;
-		padding: 0.3rem 0.65rem;
+		padding: 0.25rem 0.5rem;
 		background: var(--risk-bg);
 		border: 1px solid var(--risk-border);
 		border-radius: var(--radius-sm);
 		font-size: var(--text-xs);
 		color: var(--risk-fg);
 		overflow-wrap: anywhere;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		button:active:not(:disabled) {
-			scale: 0.97;
-		}
-	}
-
-	@media (pointer: coarse) {
-		button {
-			min-block-size: 2.75rem;
-		}
 	}
 </style>

@@ -54,13 +54,10 @@
 		{#if pendingUndo}
 			<div
 				class="undo-strip"
-				data-status={pendingUndo.nextStatus}
 				in:fly={{ y: reduced ? 0 : 12, duration: reduced ? 0 : 180, easing: expoOut }}
 				out:fade={{ duration: reduced ? 0 : 120 }}
 			>
-				<span class="undo-dot" aria-hidden="true"></span>
 				<span class="undo-text">Movida a {STATUS_LABELS[pendingUndo.nextStatus]}</span>
-				<span class="undo-sep" aria-hidden="true">·</span>
 				<button
 					type="button"
 					class="undo-btn"
@@ -104,23 +101,34 @@
 		pointer-events: none;
 	}
 
-	.live-toast {
+	.live-toast,
+	.undo-strip {
+		--toast-h: 40px;
 		pointer-events: auto;
 		display: inline-flex;
 		align-items: center;
-		gap: 0.65rem;
-		max-inline-size: min(34rem, 100%);
-		padding: 0.45rem 0.55rem 0.45rem 0.9rem;
-		background: var(--surface);
-		border: 1px solid var(--border-strong);
+		gap: 0.75rem;
+		min-block-size: var(--toast-h);
+		padding-inline: 0.75rem 0.5rem;
+		background: var(--text);
+		color: var(--bg);
 		border-radius: var(--radius);
-		color: var(--text);
-		font-size: var(--text-xs);
-		font-weight: 500;
+		font-size: var(--text-sm);
+		line-height: 1.3;
+		box-shadow: 0 4px 12px oklch(0% 0 0 / 0.25);
+	}
+
+	.live-toast {
+		max-inline-size: min(34rem, 100%);
+	}
+
+	.undo-strip {
+		max-inline-size: min(26rem, 100%);
 	}
 
 	.live-toast-text {
 		min-inline-size: 0;
+		padding-block: 0.375rem;
 		overflow-wrap: anywhere;
 	}
 
@@ -132,120 +140,60 @@
 		padding: 0;
 		flex: none;
 		background: transparent;
-		border: 1px solid var(--border);
+		border: 0;
 		border-radius: var(--radius-sm);
-		color: var(--text-muted);
+		color: inherit;
+		opacity: 0.75;
 		cursor: pointer;
 		transition:
-			border-color var(--dur-1) ease,
-			color var(--dur-1) ease,
+			opacity var(--dur-1) ease,
 			background-color var(--dur-1) ease;
 	}
 
 	.live-toast-close:hover {
-		border-color: var(--border-strong);
-		color: var(--text);
-		background: var(--surface-subtle);
+		opacity: 1;
+		background: color-mix(in oklch, var(--bg) 18%, transparent);
 	}
 
-	.undo-strip {
-		--undo-line: var(--line-nueva);
-		pointer-events: auto;
-		display: inline-flex;
-		align-items: center;
-		gap: 0.55rem;
-		max-inline-size: min(26rem, 100%);
-		padding: 0.45rem 0.65rem 0.45rem 0.9rem;
-		background: var(--surface);
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius);
-		color: var(--text);
-		font-size: var(--text-sm);
-	}
-
-	.undo-strip[data-status='vista'] {
-		--undo-line: var(--line-vista);
-	}
-
-	.undo-strip[data-status='postulada'] {
-		--undo-line: var(--line-postulada);
-	}
-
-	.undo-strip[data-status='entrevista'] {
-		--undo-line: var(--line-entrevista);
-	}
-
-	.undo-strip[data-status='oferta'] {
-		--undo-line: var(--line-oferta);
-	}
-
-	.undo-strip[data-status='aceptada'] {
-		--undo-line: var(--line-aceptada);
-	}
-
-	.undo-strip[data-status='descartada'] {
-		--undo-line: var(--line-descartada);
-	}
-
-	.undo-strip[data-status='rechazada'] {
-		--undo-line: var(--line-rechazada);
-	}
-
-	.undo-strip[data-status='cerrada'] {
-		--undo-line: var(--line-cerrada);
-	}
-
-	.undo-dot {
-		inline-size: 0.55rem;
-		block-size: 0.55rem;
-		border-radius: 50%;
-		background: var(--undo-line);
-		flex: none;
+	.live-toast :focus-visible,
+	.undo-strip :focus-visible {
+		outline-color: var(--accent-soft);
 	}
 
 	.undo-text {
-		font-weight: 600;
 		white-space: nowrap;
-	}
-
-	.undo-sep {
-		color: var(--text-muted);
 	}
 
 	.undo-btn {
-		padding: 0.3rem 0.85rem;
-		background: var(--surface-subtle);
-		border: 1px solid var(--border-strong);
+		padding: 0.25rem 0.5rem;
+		background: none;
+		border: 0;
 		border-radius: var(--radius-sm);
-		color: var(--text);
-		font-size: var(--text-xs);
-		font-weight: 700;
+		color: var(--accent-soft);
+		font-size: var(--text-sm);
+		font-weight: 600;
 		cursor: pointer;
 		white-space: nowrap;
-		transition:
-			border-color var(--dur-1) ease,
-			background-color var(--dur-1) ease;
+		transition: background-color var(--dur-1) ease;
 	}
 
 	.undo-btn:hover:not(:disabled) {
-		border-color: var(--text);
-		background: var(--bg);
+		background: color-mix(in oklch, var(--bg) 18%, transparent);
 	}
 
 	.undo-btn:disabled {
-		opacity: 0.55;
+		opacity: 0.6;
 		cursor: wait;
 	}
 
 	.undo-kbd {
 		font-family: var(--font-sans);
-		font-size: 0.72rem;
+		font-size: var(--text-xs);
 		line-height: 1;
-		padding: 0.22rem 0.4rem;
-		background: var(--surface-subtle);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		color: var(--text-muted);
+		padding: 0.1875rem 0.375rem;
+		border: 1px solid color-mix(in oklch, var(--bg) 40%, transparent);
+		border-radius: var(--radius-xs);
+		color: color-mix(in oklch, var(--bg) 75%, var(--text));
 	}
 
 	@media (max-width: 899px) {
@@ -255,8 +203,14 @@
 	}
 
 	@media (pointer: coarse) {
+		.live-toast,
+		.undo-strip {
+			--toast-h: 48px;
+		}
+
 		.undo-btn {
-			min-block-size: 2.75rem;
+			align-self: stretch;
+			padding-inline: 0.75rem;
 		}
 
 		.undo-kbd {
@@ -264,8 +218,8 @@
 		}
 
 		.live-toast-close {
-			min-inline-size: 2.75rem;
-			min-block-size: 2.75rem;
+			inline-size: 44px;
+			block-size: 44px;
 		}
 	}
 </style>

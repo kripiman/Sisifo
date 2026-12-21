@@ -87,15 +87,15 @@
 <form class="ficha" onsubmit={guardar} oninput={() => (estado = 'idle')}>
 	<div class="campo">
 		<label for="post-cv">Versión de CV</label>
-		<input id="post-cv" type="text" maxlength="200" bind:value={cv} />
+		<input id="post-cv" class="input" type="text" maxlength="200" bind:value={cv} />
 	</div>
 	<div class="campo">
 		<label for="post-contacto">Contacto</label>
-		<input id="post-contacto" type="text" maxlength="200" bind:value={contacto} />
+		<input id="post-contacto" class="input" type="text" maxlength="200" bind:value={contacto} />
 	</div>
 	<div class="campo">
 		<label for="post-entrevista">Entrevista</label>
-		<input id="post-entrevista" type="datetime-local" bind:value={entrevista} />
+		<input id="post-entrevista" class="input" type="datetime-local" bind:value={entrevista} />
 	</div>
 	<div class="campo campo-check">
 		<input id="post-carta" type="checkbox" bind:checked={carta} />
@@ -104,7 +104,9 @@
 	<div class="acciones">
 		<button
 			type="submit"
-			class="guardar"
+			class="btn"
+			class:btn-primary={dirty}
+			class:btn-secondary={!dirty}
 			disabled={estado === 'guardando' || !dirty}
 			aria-busy={estado === 'guardando'}
 		>
@@ -122,65 +124,39 @@
 	.ficha {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.85rem 1.15rem;
+		gap: 0.75rem 1rem;
 		min-width: 0;
 	}
 
 	.campo {
 		display: flex;
 		flex-direction: column;
-		gap: 0.3rem;
+		gap: 0.25rem;
 		min-width: 0;
 	}
 
 	.campo label {
-		font-size: var(--text-xs);
-		font-weight: 600;
-		color: var(--text-muted);
-	}
-
-	.campo input[type='text'],
-	.campo input[type='datetime-local'] {
-		inline-size: 100%;
-		min-width: 0;
-		max-width: 100%;
-		min-block-size: 2.5rem;
-		padding: 0.45rem 0.7rem;
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		font: inherit;
 		font-size: var(--text-sm);
-		color: var(--text);
-		transition: border-color var(--dur-1) ease;
+		font-weight: 500;
 	}
 
-	.campo input:hover {
-		border-color: var(--border-strong);
-	}
-
-	.campo input:focus {
-		border-color: var(--accent);
+	.campo .input {
+		min-width: 0;
+		max-inline-size: 100%;
 	}
 
 	.campo-check {
 		flex-direction: row;
 		align-items: center;
-		gap: 0.55rem;
+		gap: 0.5rem;
 		align-self: end;
-		min-block-size: 2.5rem;
+		min-block-size: var(--control-h);
 	}
 
 	.campo-check input {
-		inline-size: 1.1rem;
-		block-size: 1.1rem;
+		inline-size: 1rem;
+		block-size: 1rem;
 		flex: none;
-	}
-
-	.campo-check label {
-		font-size: var(--text-sm);
-		font-weight: 500;
-		color: var(--text);
 	}
 
 	.acciones {
@@ -191,50 +167,13 @@
 		gap: 0.75rem;
 	}
 
-	.guardar {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		padding: 0.45rem 0.95rem;
-		border-radius: var(--radius-sm);
-		background: transparent;
-		border: 1px solid var(--border-strong);
-		color: var(--text);
-		font-size: var(--text-sm);
-		font-weight: 600;
-		line-height: 1.2;
-		cursor: pointer;
-		transition:
-			background-color var(--dur-1) ease,
-			border-color var(--dur-1) ease,
-			color var(--dur-1) ease,
-			opacity var(--dur-1) ease;
-	}
-
-	.guardar:hover:not(:disabled) {
-		background: var(--surface-subtle);
-		border-color: var(--text);
-	}
-
-	.guardar:disabled {
-		border-color: var(--border);
-		color: var(--text-muted);
-		opacity: 0.55;
-		cursor: not-allowed;
-	}
-
-	.guardar[aria-busy='true'] {
-		cursor: wait;
-	}
-
 	.ok {
 		font-size: var(--text-xs);
-		font-weight: 600;
 		color: var(--text-muted);
 	}
 
 	.fallo {
-		padding: 0.3rem 0.65rem;
+		padding: 0.25rem 0.5rem;
 		background: var(--risk-bg);
 		border: 1px solid var(--risk-border);
 		border-radius: var(--radius-sm);
@@ -243,27 +182,9 @@
 		overflow-wrap: anywhere;
 	}
 
-	@media (prefers-reduced-motion: no-preference) {
-		.guardar:active:not(:disabled) {
-			scale: 0.97;
-		}
-	}
-
 	@media (max-width: 480px) {
 		.ficha {
 			grid-template-columns: 1fr;
-		}
-	}
-
-	@media (pointer: coarse) {
-		.guardar,
-		.campo-check {
-			min-block-size: 2.75rem;
-		}
-
-		.campo input[type='text'],
-		.campo input[type='datetime-local'] {
-			min-block-size: 2.75rem;
 		}
 	}
 </style>

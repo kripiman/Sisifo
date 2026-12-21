@@ -76,17 +76,15 @@
 	.sheet-footer {
 		display: flex;
 		flex-direction: column;
-		gap: 1.25rem;
-		padding-top: 1.25rem;
-		border-top: 1px solid var(--border);
 		min-width: 0;
 	}
 
 	.meta-footer {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-		gap: 0.75rem 1.25rem;
+		gap: 0.75rem 1rem;
 		margin: 0;
+		padding-block: 1rem;
 		min-width: 0;
 	}
 
@@ -96,16 +94,13 @@
 
 	.meta-footer dt {
 		font-size: var(--text-xs);
-		font-weight: 600;
 		color: var(--text-muted);
-		margin-bottom: 0.15rem;
+		margin-block-end: 0.125rem;
 	}
 
 	.meta-footer dd {
 		margin: 0;
 		font-size: var(--text-sm);
-		font-weight: 500;
-		color: var(--text);
 		overflow-wrap: anywhere;
 	}
 
@@ -116,16 +111,16 @@
 	.footer-empresa {
 		display: flex;
 		flex-direction: column;
-		gap: 0.55rem;
-		padding-top: 1rem;
-		border-top: 1px solid var(--border);
+		gap: 0.75rem;
+		padding-block: 1rem;
+		border-block-start: 1px solid var(--border);
 		min-width: 0;
 	}
 
 	.footer-empresa h3 {
 		margin: 0;
 		font-size: var(--text-sm);
-		font-weight: 700;
+		font-weight: 600;
 		color: var(--text);
 	}
 </style>
