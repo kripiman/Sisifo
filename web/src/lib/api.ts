@@ -173,6 +173,8 @@ export interface PropuestaCv {
 	/** Solo empleos TI; `null` si no se detectó. */
 	anios_experiencia: number | null;
 	licencia: boolean;
+	/** El proveedor por API que respondió. */
+	ia: string | null;
 }
 
 export type OrigenAjuste = 'ajustes' | 'env' | 'defecto';

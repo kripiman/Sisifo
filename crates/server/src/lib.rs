@@ -34,6 +34,7 @@ mod documentos;
 mod empresas;
 mod error;
 mod ofertas;
+mod proveedores;
 mod resumen;
 mod seguridad;
 #[cfg(test)]
@@ -49,13 +50,14 @@ use asistente::{
 };
 use assets::static_handler;
 use corrida::{post_run, tomar_bloqueo};
-use cv::post_cv_analizar;
+use cv::{post_cv_analizar, post_cv_anonimizar};
 use documentos::{get_documento, get_documentos};
 use empresas::{delete_empresa, get_empresas, post_empresa};
 use error::ApiError;
 use ofertas::{
     get_listing, list_listings, no_aplica, rescatar, set_estado, set_nota, set_postulacion,
 };
+use proveedores::{Pruebas, get_proveedores, post_probar_proveedor};
 use resumen::{get_exportar_csv, get_pendientes, get_salud, get_sources, get_stats};
 use seguridad::{HostsPermitidos, cabeceras_seguridad, cors_salud, validar_origen};
 
@@ -73,6 +75,7 @@ pub struct AppState {
     cv_ia: Arc<Semaphore>,
     /// Un turno del asistente a la vez, por lo mismo.
     asistente: Arc<Semaphore>,
+    pruebas: Arc<Pruebas>,
 }
 
 impl AppState {
@@ -85,6 +88,7 @@ impl AppState {
             trabajo: Arc::new(Mutex::new(SlotTrabajo::default())),
             cv_ia: Arc::new(Semaphore::new(1)),
             asistente: Arc::new(Semaphore::new(1)),
+            pruebas: Arc::new(Pruebas::default()),
         }
     }
 
@@ -152,6 +156,12 @@ fn router_con_entorno(cfg: Arc<Config>, entorno: Entorno) -> Router {
         .route("/api/ajustes", get(get_ajustes).post(post_ajustes))
         .route("/api/ajustes/probar-telegram", post(post_probar_telegram))
         .route("/api/cv/analizar", post(post_cv_analizar))
+        .route("/api/cv/anonimizar", post(post_cv_anonimizar))
+        .route("/api/ia/proveedores", get(get_proveedores))
+        .route(
+            "/api/ia/proveedores/{id}/probar",
+            post(post_probar_proveedor),
+        )
         .route("/api/salud", get(get_salud))
         .route("/api/stats", get(get_stats))
         .route("/api/pendientes", get(get_pendientes))

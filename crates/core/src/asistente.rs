@@ -10,6 +10,7 @@ use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
 use crate::agents::{Agente, Pregunta, objeto_con, preguntar};
+use crate::anonimo::{Identidad, sin_restaurar};
 use crate::config::Config;
 use crate::cv::anios_respaldados;
 use crate::db::Respuesta;
@@ -60,6 +61,9 @@ pub struct Turno {
     #[serde(default)]
     pub texto: String,
     pub respuestas: Vec<Propuesta>,
+    /// El proveedor por API que respondio. Lo pone radar, no el modelo.
+    #[serde(skip_deserializing)]
+    pub ia: Option<&'static str>,
 }
 
 fn esquema() -> serde_json::Value {
@@ -218,6 +222,9 @@ conversacion. El aviso dice que busca la empresa, no lo que la persona sabe.\n\
 - Nunca inventes experiencia, años, estudios, certificaciones, nivel de idioma, pretension de \
 renta ni disponibilidad. Si falta un dato, escribe la respuesta sin afirmarlo y nombralo en \
 `faltan`; si sin el dato no hay respuesta posible, deja `respuesta` vacia.\n\
+- Marcas como [nombre], [dato 1] o [teléfono 2] son datos reales que se ocultaron; [nombre] es \
+el nombre completo de la persona. Cópialas tal cual, con su número, donde vaya el dato y no las \
+nombres en `faltan`.\n\
 - Si la pregunta tiene alternativas, responde con una de ellas. Respeta el largo que se pida; si \
 no se pide, usa de 2 a 4 frases.\n\
 - `respuestas`: una por pregunta nueva o modificada en este turno, con la pregunta tal como la \
@@ -329,26 +336,39 @@ fn marcar_sin_respaldo(
 /// Los errores nunca citan la salida ni stderr: pueden repetir el perfil.
 pub async fn responder(
     cfg: &Config,
+    identidad: &Identidad,
     agente: Agente,
     oferta: &Listing,
     perfil: &str,
     banco: &[Respuesta],
     mensajes: &[Mensaje],
 ) -> Result<Turno> {
-    let salida = preguntar(
+    let enviado = identidad.ocultar(&prompt(oferta, perfil, banco, mensajes));
+    let contestacion = preguntar(
         cfg,
         agente,
         Pregunta {
             esquema: &esquema(),
-            prompt: &prompt(oferta, perfil, banco, mensajes),
+            prompt: &enviado,
             limite: LIMITE,
             modelo_claude: Some(&cfg.claude_model),
         },
     )
     .await?;
-    let mut turno = turno(&salida)
+    let mut turno = turno(&contestacion.texto)
         .ok_or_else(|| anyhow!("{} no devolvio una respuesta valida", agente.nombre()))?;
     let hoy = chrono::Local::now().date_naive();
     marcar_sin_respaldo(&mut turno, perfil, banco, mensajes, hoy);
+    turno.ia = contestacion.ia;
+    turno.texto = enviado.restaurar(&turno.texto);
+    for r in &mut turno.respuestas {
+        r.pregunta = enviado.restaurar(&r.pregunta);
+        r.respuesta = enviado.restaurar(&r.respuesta);
+        for f in &mut r.faltan {
+            *f = enviado.restaurar(f);
+        }
+        let ocultos = sin_restaurar(&r.respuesta);
+        r.faltan.extend(ocultos.iter().map(|d| format!("tu {d}")));
+    }
     Ok(turno)
 }

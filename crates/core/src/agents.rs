@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::process::Command;
 
+use crate::anonimo::Anonimo;
 use crate::config::Config;
 use crate::db::Conocida;
 use crate::filter;
@@ -18,6 +19,7 @@ use crate::sources::SearchQuery;
 use crate::urls::{id_portal, portal_desde, source_job_id, url_canonica};
 
 mod api;
+pub use api::{Falla, Motivo, probar};
 mod comando;
 mod consumo;
 mod fecha;
@@ -34,7 +36,7 @@ pub use prompt::{esquema_ofertas, prompt_buscar};
 pub(crate) use salida::objeto_con;
 pub use salida::{OfertaAgente, a_listing, parsear_salida};
 
-/// Un modelo local puede tardar minutos en cargar.
+/// Para todos los proveedores que se intenten.
 const LIMITE_API: Duration = Duration::from_secs(300);
 
 /// Codex y Kimi Code escriben en stdout las paginas que leen, no solo la respuesta.
@@ -50,7 +52,7 @@ pub enum Agente {
     Agy,
     Codex,
     Kimi,
-    /// Servicio de `IA_API_URL`.
+    /// Los servicios de `Config::ia`.
     Api,
 }
 
@@ -74,16 +76,16 @@ impl Agente {
 /// Consulta sin herramientas ni web, para textos con datos personales.
 pub(crate) struct Pregunta<'a> {
     pub esquema: &'a Value,
-    pub prompt: &'a str,
+    pub prompt: &'a Anonimo,
     pub limite: Duration,
     /// `None`: el modelo por defecto del CLI.
     pub modelo_claude: Option<&'a str>,
 }
 
-fn ia_api(cfg: &Config) -> Result<&IaApi> {
-    cfg.ia_api
-        .as_ref()
-        .ok_or_else(|| anyhow!("falta IA_API_URL en la configuracion"))
+pub(crate) struct Contestacion {
+    pub texto: String,
+    /// El proveedor que respondio, si fue uno por API.
+    pub ia: Option<&'static str>,
 }
 
 /// Los errores nunca citan la salida ni stderr: pueden repetir los datos personales.
@@ -91,16 +93,22 @@ pub(crate) async fn preguntar(
     cfg: &Config,
     agente: Agente,
     pregunta: Pregunta<'_>,
-) -> Result<String> {
+) -> Result<Contestacion> {
     if agente == Agente::Api {
-        return api::completar(
-            ia_api(cfg)?,
+        let log: Log = std::sync::Arc::new(|linea: &str| eprintln!("ia: {linea}"));
+        let (i, texto) = api::completar_en_orden(
+            &cfg.ia,
             pregunta.esquema,
-            pregunta.prompt,
-            None,
+            pregunta.prompt.as_str(),
+            false,
             LIMITE_API,
+            &log,
         )
-        .await;
+        .await?;
+        return Ok(Contestacion {
+            texto,
+            ia: Some(cfg.ia[i].nombre),
+        });
     }
     let nombre = agente.nombre();
     let sin_log: Log = std::sync::Arc::new(|_: &str| {});
@@ -123,7 +131,10 @@ pub(crate) async fn preguntar(
             salida.estado
         );
     }
-    Ok(normalizar(agente, salida.stdout))
+    Ok(Contestacion {
+        texto: normalizar(agente, salida.stdout),
+        ia: None,
+    })
 }
 
 async fn correr(
@@ -161,10 +172,7 @@ pub async fn buscar(
     ));
     let limite = Duration::from_secs(cfg.agente_timeout_min * 60);
     let (ofertas, consumo) = if agente == Agente::Api {
-        match ia_api(cfg) {
-            Ok(api) => navegar::buscar_en_linkedin(cfg, api, q, conocidas, limite, &log).await,
-            Err(err) => (Err(err), Consumo::default()),
-        }
+        navegar::buscar_en_linkedin(cfg, q, conocidas, limite, &log).await
     } else {
         let prompt = prompt_buscar(agente, q, conocidas, desde);
         let max_stdout = if matches!(agente, Agente::Codex | Agente::Kimi) {

@@ -1,43 +1,18 @@
 import type { Ajuste, Ajustes } from './api.ts';
 
-export type TipoCampo = 'secreto' | 'si-no' | 'entero' | 'decimal' | 'lista' | 'fuentes';
+export type TipoCampo = 'si-no' | 'entero' | 'decimal' | 'lista' | 'fuentes';
 
 export interface DefCampo {
 	clave: string;
 	etiqueta: string;
 	tipo: TipoCampo;
 	ayuda?: string;
-	enlace?: { url: string; texto: string };
 }
 
 export interface Seccion {
 	titulo: string;
 	campos: DefCampo[];
 }
-
-export const CLAVES: DefCampo[] = [
-	{
-		clave: 'APIFY_TOKEN',
-		etiqueta: 'Token de Apify',
-		tipo: 'secreto',
-		ayuda: 'Lo usa la fuente Laborum. Apify cobra por aviso consultado.',
-		enlace: { url: 'https://console.apify.com/settings/integrations', texto: 'Obtener el token' }
-	},
-	{
-		clave: 'TELEGRAM_BOT_TOKEN',
-		etiqueta: 'Token del bot de Telegram',
-		tipo: 'secreto',
-		ayuda: 'Lo entrega BotFather al crear el bot.',
-		enlace: { url: 'https://t.me/BotFather', texto: 'Abrir BotFather' }
-	},
-	{
-		clave: 'TELEGRAM_CHAT_ID',
-		etiqueta: 'ID del chat de Telegram',
-		tipo: 'secreto',
-		ayuda:
-			'Es el chat que recibe los avisos. Escríbele primero al bot; si no, Telegram rechaza el envío.'
-	}
-];
 
 export const SECCIONES: Seccion[] = [
 	{
@@ -133,7 +108,7 @@ export const SECCIONES: Seccion[] = [
 	}
 ];
 
-const NO_SECRETOS = SECCIONES.flatMap((s) => s.campos);
+const EDITABLES = SECCIONES.flatMap((s) => s.campos);
 
 export interface PerfilBorrador {
 	id: number;
@@ -143,13 +118,9 @@ export interface PerfilBorrador {
 }
 
 export interface Borrador {
-	/** Texto de cada campo no secreto; las listas van con un elemento por línea. */
+	/** Texto de cada campo; las listas van con un elemento por línea. */
 	textos: Record<string, string>;
-	/** Clave nueva escrita por la persona. Vacía no cambia nada. */
-	secretos: Record<string, string>;
-	/** Secretos por borrar. */
-	quitar: string[];
-	/** Campos y secretos que vuelven al valor de `.env`. */
+	/** Campos que vuelven al valor de `.env`. */
 	restaurar: string[];
 	perfiles: PerfilBorrador[];
 	restaurarPerfiles: boolean;
@@ -184,10 +155,8 @@ const nombresGuardados = (campos: Ajustes['campos']): string[] =>
 export function crearBorrador({ campos }: Ajustes): Borrador {
 	return {
 		textos: Object.fromEntries(
-			NO_SECRETOS.map((d) => [d.clave, aTexto(d.tipo, campos[d.clave]?.valor ?? null)])
+			EDITABLES.map((d) => [d.clave, aTexto(d.tipo, campos[d.clave]?.valor ?? null)])
 		),
-		secretos: {},
-		quitar: [],
 		restaurar: [],
 		perfiles: nombresGuardados(campos).map((nombre, id) => {
 			const [consultas, ubicaciones] = clavesPerfil(nombre);
@@ -237,13 +206,7 @@ function cambiosPerfiles(campos: Ajustes['campos'], b: Borrador): Record<string,
 /** Solo lo que cambió respecto de lo guardado. `null` vuelve al valor de `.env`. */
 export function calcularCambios({ campos }: Ajustes, b: Borrador): Record<string, string | null> {
 	const cambios = cambiosPerfiles(campos, b);
-	for (const { clave } of CLAVES) {
-		const nuevo = b.secretos[clave]?.trim();
-		if (b.restaurar.includes(clave)) cambios[clave] = null;
-		else if (b.quitar.includes(clave)) cambios[clave] = '';
-		else if (nuevo) cambios[clave] = nuevo;
-	}
-	for (const { clave, tipo } of NO_SECRETOS) {
+	for (const { clave, tipo } of EDITABLES) {
 		if (b.restaurar.includes(clave)) {
 			cambios[clave] = null;
 			continue;
@@ -293,7 +256,7 @@ export function origenTexto(a: Ajuste | undefined): string {
 /** La API nombra la variable (`USD_CLP invalido…`); el panel muestra la etiqueta del campo. */
 export function errorConEtiqueta(mensaje: string): string {
 	return mensaje.replace(/^([A-Z_]+) invalido/, (todo, clave: string) => {
-		const def = [...CLAVES, ...NO_SECRETOS].find((d) => d.clave === clave);
+		const def = EDITABLES.find((d) => d.clave === clave);
 		return def ? `${def.etiqueta}: valor inválido` : todo;
 	});
 }

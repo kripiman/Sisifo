@@ -9,33 +9,46 @@
 		type AgenteTexto
 	} from './agentes.ts';
 	import { fetchAgentes, type ApiIa } from './agentesApi.ts';
+	import { fetchAjustes, guardarAjustes, type Ajustes } from './api.ts';
 	import { bytes, fetchPerfil, guardarPerfil, MAX_PERFIL_BYTES } from './asistenteApi.ts';
-	import { aplicarPropuesta, ocultarDatos } from './cv.ts';
-	import { analizarCv, type ModoCv } from './cvApi.ts';
+	import { clavesGuardadas } from './claves.svelte.ts';
+	import { aplicarPropuesta, cambiosIdentidad, ocultarDatos, separarDatos } from './cv.ts';
+	import { analizarCv, verEnvio, type ModoCv } from './cvApi.ts';
 	import { leerCv } from './cvTexto.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
+	import { recuperarFoco } from './foco.ts';
+	import IdentidadCv from './IdentidadCv.svelte';
 
-	type Tarea = 'cargar' | 'leer' | 'guardar' | ModoCv;
+	type Tarea = 'cargar' | 'leer' | 'guardar' | 'ver' | ModoCv;
 
 	let { form, abierto }: { form: FormularioAjustes; abierto: boolean } = $props();
 
 	let texto = $state('');
 	let guardado = $state<string | null>(null);
+	let nombre = $state('');
+	let otros = $state('');
+	/** Lo guardado, para saber qué cambió. */
+	let campos = $state.raw<Ajustes['campos']>({});
+	let envio = $state<string | null>(null);
 	let ocupado = $state<Tarea | null>(null);
 	let error = $state<string | null>(null);
 	let aviso = $state('');
 	let cambios = $state<string[]>([]);
 	let opciones = $state<AgenteTexto[]>([]);
-	let api = $state<ApiIa | null>(null);
+	let api = $state<ApiIa[]>([]);
 	let elegida = $state<AgenteTexto>('claude');
 
 	const largo = $derived(bytes(texto) > MAX_PERFIL_BYTES);
-	const cambio = $derived(guardado !== null && texto.trim() !== guardado);
+	const porGuardar = $derived(cambiosIdentidad(campos, nombre, otros));
+	const cambioIdentidad = $derived(Object.keys(porGuardar).length > 0);
+	const cambio = $derived(guardado !== null && (texto.trim() !== guardado || cambioIdentidad));
 	const ia = $derived(opciones.includes(elegida) ? elegida : opciones[0]);
 	const listo = $derived(!ocupado && texto.trim() !== '');
+	const listoIa = $derived(listo && nombre.trim() !== '');
 
 	// Relee en cada apertura: el CV pudo cambiar desde otro equipo. Lo escrito sin guardar se conserva.
 	$effect(() => {
+		void clavesGuardadas.veces;
 		if (!abierto) return;
 		untrack(() => {
 			if (!cambio) void cargar();
@@ -55,6 +68,7 @@
 		error = null;
 		aviso = '';
 		cambios = [];
+		envio = null;
 		try {
 			await accion();
 		} catch (err: unknown) {
@@ -66,9 +80,29 @@
 
 	const cargar = (): Promise<void> =>
 		hacer('cargar', async () => {
-			guardado = await fetchPerfil();
-			texto = guardado;
+			const [perfil, ajustes] = await Promise.all([fetchPerfil(), fetchAjustes()]);
+			guardado = perfil;
+			texto = perfil;
+			fijarIdentidad(ajustes);
 		});
+
+	function fijarIdentidad(ajustes: Ajustes): void {
+		campos = ajustes.campos;
+		nombre = campos.MI_NOMBRE?.valor ?? '';
+		otros = separarDatos(campos.OCULTAR_DATOS?.valor ?? '').join('\n');
+	}
+
+	/** El servidor oculta con lo guardado: se guarda antes de consultar a una IA. */
+	async function guardarIdentidad(): Promise<void> {
+		if (!cambioIdentidad) return;
+		fijarIdentidad(await guardarAjustes(porGuardar));
+	}
+
+	const verLoQueSeEnvia = (): Promise<void> =>
+		hacer('ver', async () => {
+			await guardarIdentidad();
+			envio = await verEnvio(texto);
+		}).then(() => recuperarFoco('cv-ver'));
 
 	function elegir(event: Event & { currentTarget: HTMLInputElement }): void {
 		const input = event.currentTarget;
@@ -90,6 +124,7 @@
 
 	const guardar = (): Promise<void> =>
 		hacer('guardar', async () => {
+			await guardarIdentidad();
 			const limpio = ocultarDatos(texto).trim();
 			await guardarPerfil(limpio);
 			texto = limpio;
@@ -101,6 +136,7 @@
 		hacer(modo, async () => {
 			// Escribir o arrastrar texto no pasa por `pegar`.
 			texto = ocultarDatos(texto);
+			if (modo !== 'local') await guardarIdentidad();
 			const control = new AbortController();
 			form.analisisCv = control;
 			try {
@@ -109,7 +145,7 @@
 				const res = aplicarPropuesta(form.borrador, propuesta);
 				form.borrador = res.borrador;
 				form.aviso = null;
-				cambios = res.cambios;
+				cambios = propuesta.ia ? [`Propuesto por ${propuesta.ia}.`, ...res.cambios] : res.cambios;
 			} catch (err: unknown) {
 				if (!control.signal.aborted) throw err;
 			} finally {
@@ -129,7 +165,7 @@
 		<p class="ayuda" id="cv-ayuda">
 			Cárgalo una vez: sirve para proponer tu perfil de búsqueda y para responder las preguntas de
 			cada oferta. Agrega lo que el CV no dice: renta, disponibilidad, nivel de inglés. RUT, correo
-			y teléfono se ocultan por su formato: revisa que no quede ninguno.
+			y teléfono se borran del texto al guardarlo.
 		</p>
 		{#if guardado !== null}
 			<div class="campo">
@@ -154,8 +190,19 @@
 					aria-describedby="cv-ayuda"
 					readonly={ocupado !== null}
 					onpaste={pegar}
+					oninput={() => (envio = null)}
 					bind:value={texto}></textarea>
 			</div>
+			<IdentidadCv
+				bind:nombre
+				bind:otros
+				{envio}
+				ocupado={ocupado !== null}
+				viendo={ocupado === 'ver'}
+				listo={listoIa}
+				oncambio={() => (envio = null)}
+				onver={() => void verLoQueSeEnvia()}
+			/>
 			<div class="botones">
 				<button
 					type="button"
@@ -174,7 +221,7 @@
 				<p class="ayuda fallo" role="alert">El texto pasa de 30 KB: acórtalo para guardarlo.</p>
 			{/if}
 			<p class="ayuda">
-				Queda en la base de radar y se envía a la IA cuando le pides responder preguntas.
+				Queda en la base de radar. La IA lo recibe anonimizado, solo cuando le pides algo.
 			</p>
 
 			<div class="proponer">
@@ -192,7 +239,7 @@
 						<button
 							type="button"
 							class="btn btn-secondary"
-							disabled={!listo}
+							disabled={!listoIa}
 							aria-busy={ocupado === ia}
 							aria-describedby="cv-ia"
 							onclick={() => void proponer(ia)}
@@ -218,10 +265,12 @@
 				</div>
 				{#if ia}
 					<p class="ayuda" id="cv-ia">
-						Con {NOMBRES[ia]}, el texto del cuadro se envía a {destino(ia, api)}. {notaEnvio(
-							ia,
-							api
-						)}
+						{#if !nombre.trim()}
+							Escribe tu nombre para usar {NOMBRES[ia]}.
+						{:else}
+							Con {NOMBRES[ia]}, el texto del cuadro se envía anonimizado a {destino(ia, api)}.
+							{notaEnvio(ia, api)}
+						{/if}
 					</p>
 				{/if}
 				<div role="status">

@@ -13,8 +13,10 @@ export interface Trabajo {
 	nuevas: number | null;
 }
 
-/** Servicio de `IA_API_URL`. */
+/** Un proveedor por API con clave. */
 export interface ApiIa {
+	id: string;
+	nombre: string;
 	modelo: string;
 	host: string;
 	/** En el equipo o la red de radar. Igual puede reenviar a terceros. */
@@ -26,7 +28,8 @@ export interface AgentesInfo {
 	agy: boolean;
 	codex: boolean;
 	kimi: boolean;
-	api: ApiIa | null;
+	/** En el orden en que se usan. */
+	api: ApiIa[];
 	trabajo: Trabajo | null;
 }
 

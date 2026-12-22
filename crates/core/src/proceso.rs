@@ -7,6 +7,8 @@ use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWriteExt, BufRead
 use tokio::process::{Child, ChildStderr, Command};
 use tokio::task::JoinHandle;
 
+use crate::proveedores::{PROVEEDORES, variable_clave};
+
 pub type Log = Arc<dyn Fn(&str) + Send + Sync>;
 
 /// Tope de la salida de un agente: una respuesta valida trae a lo mas unas decenas de ofertas.
@@ -46,7 +48,12 @@ pub(crate) fn aislar(cmd: &mut Command) {
         .env_remove("TELEGRAM_BOT_TOKEN")
         .env_remove("TELEGRAM_CHAT_ID")
         .env_remove("APIFY_TOKEN")
-        .env_remove("IA_API_KEY");
+        .env_remove("IA_API_KEY")
+        .env_remove("MI_NOMBRE")
+        .env_remove("OCULTAR_DATOS");
+    for p in PROVEEDORES {
+        cmd.env_remove(variable_clave(p));
+    }
     #[cfg(unix)]
     cmd.process_group(0);
     #[cfg(windows)]
@@ -265,6 +272,9 @@ mod tests {
             "TELEGRAM_CHAT_ID",
             "APIFY_TOKEN",
             "IA_API_KEY",
+            "IA_KEY_GROQ",
+            "IA_KEY_OPENAI",
+            "MI_NOMBRE",
         ] {
             assert!(quitadas.iter().any(|k| k == clave), "falta quitar {clave}");
         }

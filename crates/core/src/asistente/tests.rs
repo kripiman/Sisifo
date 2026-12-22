@@ -116,6 +116,7 @@ fn los_anios_que_nadie_dijo_quedan_como_faltantes() {
                 respuesta: respuesta.to_string(),
                 faltan: vec![],
             }],
+            ia: None,
         };
         let hoy = NaiveDate::from_ymd_opt(2026, 12, 22).unwrap();
         marcar_sin_respaldo(&mut t, PERFIL, banco, &[mensaje(Rol::Usuario, dicho)], hoy);
@@ -163,11 +164,15 @@ mod con_ejecutable_falso {
         cfg.claude_bin = ruta.to_string_lossy().into_owned();
         let res = responder(
             &cfg,
+            &crate::anonimo::tests::identidad(&["Acme"]),
             Agente::Claude,
             &oferta("aviso"),
-            "Ana Prueba",
-            &[],
-            &[mensaje(Rol::Usuario, "¿Experiencia?")],
+            "Ana Prueba, RUT 12.345.678-5, en Acme",
+            &[Respuesta {
+                respuesta: "Llámame al +56 9 1234 5678, soy María".to_string(),
+                ..respuesta(1, "¿Experiencia?")
+            }],
+            &[mensaje(Rol::Usuario, "¿Experiencia? Firma Fuente")],
         )
         .await;
         std::fs::remove_file(&ruta).unwrap();
@@ -176,9 +181,27 @@ mod con_ejecutable_falso {
 
     #[tokio::test]
     async fn el_perfil_va_por_stdin_y_no_en_los_argumentos() {
-        let script = r#"case "$*" in *Ana*) exit 9;; esac
-grep -q 'Ana Prueba' && echo '{"texto":"listo","respuestas":[]}'"#;
+        let script = r#"case "$*" in *'[RUT 1]'*) exit 9;; esac
+grep -q '\[nombre\], RUT \[RUT 1\]' && echo '{"texto":"listo","respuestas":[]}'"#;
         assert_eq!(correr("ok", script).await.unwrap().texto, "listo");
+    }
+
+    /// Perfil, respuestas guardadas y chat.
+    #[tokio::test]
+    async fn ningun_dato_personal_llega_a_la_ia_y_vuelven_en_la_respuesta() {
+        let script = r#"entrada=$(cat)
+case "$entrada" in *Ana*|*María*|*Fuente*|*12.345*|*1234*|*Acme*) exit 9;; esac
+case "$entrada" in *'Llámame al [teléfono 1], soy [nombre 1]'*) ;; *) exit 8;; esac
+echo '{"texto":"","respuestas":[{"pregunta":"¿Nombre?","respuesta":"Soy [nombre], de [dato 1]. Llama al [teléfono]"}],"ia":"x"}'"#;
+        let turno = correr("oculta", script).await.unwrap();
+        let r = &turno.respuestas[0];
+        assert_eq!(
+            r.respuesta,
+            "Soy Ana María Prueba de la Fuente, de Acme. Llama al [teléfono]"
+        );
+        // La interfaz lo borro antes de guardar el CV: aqui no hay como reponerlo.
+        assert_eq!(r.faltan, ["tu teléfono"]);
+        assert_eq!(turno.ia, None);
     }
 
     #[tokio::test]

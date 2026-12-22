@@ -1,4 +1,4 @@
-import { fetchAjustes, guardarAjustes, probarTelegram, type Ajuste, type Ajustes } from './api.ts';
+import { fetchAjustes, guardarAjustes, type Ajuste, type Ajustes } from './api.ts';
 import {
 	alternarFuente,
 	calcularCambios,
@@ -10,8 +10,6 @@ import {
 	type Borrador
 } from './ajustes.ts';
 
-const TELEGRAM = ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'];
-
 const mensajeDe = (err: unknown, porDefecto: string): string =>
 	err instanceof Error ? err.message : porDefecto;
 
@@ -21,12 +19,10 @@ export class FormularioAjustes {
 	borrador = $state<Borrador | null>(null);
 	cargando = $state(false);
 	guardando = $state(false);
-	probando = $state(false);
 	error = $state<string | null>(null);
 	aviso = $state<string | null>(null);
 	/** Bloquea Guardar: la respuesta del guardado borraría la propuesta recién aplicada. */
 	analisisCv = $state.raw<AbortController | null>(null);
-	resultadoTelegram = $state<{ ok: boolean; texto: string } | null>(null);
 
 	readonly #alGuardar: () => void;
 
@@ -42,14 +38,10 @@ export class FormularioAjustes {
 	);
 	perfilesPropios = $derived(this.guardado !== null && perfilesPropios(this.guardado.campos));
 	ocupado = $derived(this.guardando || this.cargando);
-	telegramListo = $derived(
-		TELEGRAM.every((c) => this.campo(c)?.configurado && !(c in this.cambios))
-	);
 	faltaLaborum = $derived.by(() => {
 		if (!this.borrador || this.borrador.restaurar.includes('SOURCES')) return false;
-		const nuevo = this.cambios.APIFY_TOKEN;
-		const hayToken = nuevo ? true : nuevo !== '' && this.campo('APIFY_TOKEN')?.configurado;
-		return Boolean(hayToken) && !elementos(this.borrador.textos.SOURCES).includes('laborum');
+		if (!this.campo('APIFY_TOKEN')?.configurado) return false;
+		return !elementos(this.borrador.textos.SOURCES).includes('laborum');
 	});
 
 	constructor(alGuardar: () => void) {
@@ -75,11 +67,8 @@ export class FormularioAjustes {
 		}
 	};
 
-	/** Las claves escritas y no guardadas no quedan en memoria. */
 	cerrar = (): void => {
 		this.analisisCv?.abort();
-		if (this.borrador) this.borrador.secretos = {};
-		this.resultadoTelegram = null;
 	};
 
 	descartar = (): void => {
@@ -94,7 +83,6 @@ export class FormularioAjustes {
 		this.guardando = true;
 		this.error = null;
 		this.aviso = null;
-		this.resultadoTelegram = null;
 		try {
 			this.#fijar(await guardarAjustes(this.cambios));
 			this.aviso = 'Ajustes guardados';
@@ -103,23 +91,6 @@ export class FormularioAjustes {
 			this.error = errorConEtiqueta(mensajeDe(err, 'No se pudieron guardar los ajustes'));
 		} finally {
 			this.guardando = false;
-		}
-	};
-
-	probarTelegram = async (): Promise<void> => {
-		if (this.probando) return;
-		this.probando = true;
-		this.resultadoTelegram = null;
-		try {
-			await probarTelegram();
-			this.resultadoTelegram = { ok: true, texto: 'Mensaje enviado. Revisa el chat.' };
-		} catch (err: unknown) {
-			this.resultadoTelegram = {
-				ok: false,
-				texto: mensajeDe(err, 'No se pudo enviar el mensaje')
-			};
-		} finally {
-			this.probando = false;
 		}
 	};
 

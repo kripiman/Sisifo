@@ -1,7 +1,9 @@
+// @ts-expect-error: el proyecto no usa @types/node; Vitest corre en Node.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Borrador } from './ajustes.ts';
-import type { PropuestaCv } from './api.ts';
-import { aplicarPropuesta, ocultarDatos } from './cv.ts';
+import type { Ajuste, OrigenAjuste, PropuestaCv } from './api.ts';
+import { aplicarPropuesta, cambiosIdentidad, ocultarDatos } from './cv.ts';
 
 function congelar<T>(valor: T): T {
 	if (valor && typeof valor === 'object') {
@@ -17,8 +19,6 @@ const borradorBase = (extra: Partial<Borrador> = {}): Borrador => ({
 		MAX_YEARS_EXPERIENCE: '2',
 		EXCLUDE_DRIVER_LICENSE: 'true'
 	},
-	secretos: {},
-	quitar: [],
 	restaurar: ['INCLUDE_KEYWORDS', 'MAX_YEARS_EXPERIENCE', 'EXCLUDE_DRIVER_LICENSE'],
 	perfiles: [{ id: 0, nombre: 'soporte', consultas: 'soporte ti', ubicaciones: 'remoto' }],
 	restaurarPerfiles: false,
@@ -31,69 +31,24 @@ const propuestaBase = (extra: Partial<PropuestaCv> = {}): PropuestaCv => ({
 	ubicaciones: ['Antofagasta'],
 	anios_experiencia: 3,
 	licencia: false,
+	ia: null,
 	...extra
 });
 
 describe('ocultarDatos', () => {
+	// El servidor pasa los mismos casos: crates/core/src/anonimo/tests.rs.
+	const casos: { ocultar: [string, string][]; intactos: string[] } = JSON.parse(
+		readFileSync('../tests/fixtures/datos_personales.json', 'utf8')
+	);
+
 	it('reemplaza RUT, correos y teléfonos chilenos', () => {
-		const casos: [string, string][] = [
-			['RUT: 12.345.678-5', 'RUT: [RUT]'],
-			['RUT 12345678-K.', 'RUT [RUT].'],
-			['12.345.678 - 5', '[RUT]'],
-			['9.876.543-k', '[RUT]'],
-			['1234567-8', '[RUT]'],
-			['persona.ejemplo+cv@correo.cl', '[correo]'],
-			['912345678@dominio.cl', '[correo]'],
-			['contacto@mi-empresa.co.cl.', '[correo].'],
-			['+56 9 1234 5678', '[teléfono]'],
-			['+56912345678', '[teléfono]'],
-			['9 1234 5678', '[teléfono]'],
-			['912345678', '[teléfono]'],
-			['(55) 212 3456', '[teléfono]'],
-			['+56 55 2123456', '[teléfono]'],
-			['+56 2 2345 6789', '[teléfono]'],
-			['55 2 234567', '[teléfono]'],
-			['55 2234567', '[teléfono]'],
-			['55 223 4567', '[teléfono]'],
-			['2 2345 6789', '[teléfono]'],
-			['+56 9 123 45 678', '[teléfono]'],
-			['9 123 45 678', '[teléfono]'],
-			['12.345.678–5', '[RUT]'],
-			['12345678K', '[RUT]'],
-			['56912345678', '[teléfono]'],
-			['+56 (9) 1234 5678', '[teléfono]'],
-			['(+569) 1234 5678', '[teléfono]'],
-			['+56.9.1234.5678', '[teléfono]'],
-			['josé.peña@correo.cl', '[correo]'],
-			['(12.345.678-5), +56 9 1234 5678.', '([RUT]), [teléfono].']
-		];
-		for (const [entrada, esperado] of casos) {
+		for (const [entrada, esperado] of casos.ocultar) {
 			expect(ocultarDatos(entrada)).toBe(esperado);
 		}
 	});
 
 	it('no altera rangos de años, montos, IPs ni versiones', () => {
-		const intactos = [
-			'2018 - 2021',
-			'2022–2023',
-			'03/2023 - 06/2024',
-			'$1.200.000',
-			'$912345678',
-			'10.000.000 - 5.000.000',
-			'10.5.0.0/16',
-			'192.168.1.1',
-			'v2.14.3',
-			'Python 3.12.4',
-			'Node 22.17.0',
-			'12345678-90',
-			'9123456789',
-			'1912345678',
-			'9 2020 - 2021',
-			'Nivel 2 2019-2021',
-			'Nivel 2 2019 2021',
-			'45 2020 - 2021'
-		];
-		for (const texto of intactos) {
+		for (const texto of casos.intactos) {
 			expect(ocultarDatos(texto)).toBe(texto);
 		}
 	});
@@ -250,4 +205,29 @@ it('sin palabras clave ni zona, no filtra en silencio', () => {
 	expect(borrador.textos.INCLUDE_KEYWORDS).toBe('');
 	expect(cambios).toContain('Se activa el filtro de zona: solo Antofagasta.');
 	expect(cambios.join()).toContain('se siguen aceptando todas las ofertas');
+});
+
+describe('cambiosIdentidad', () => {
+	const campo = (valor: string, origen: OrigenAjuste): Ajuste => ({
+		valor,
+		configurado: valor !== '',
+		origen
+	});
+
+	it('guardar solo el nombre no toca los otros datos', () => {
+		const campos = { MI_NOMBRE: campo('', 'defecto'), OCULTAR_DATOS: campo('', 'defecto') };
+		expect(cambiosIdentidad(campos, ' Ana Prueba ', '')).toEqual({ MI_NOMBRE: 'Ana Prueba' });
+		const deEnv = { ...campos, OCULTAR_DATOS: campo('Acme; Los Robles', 'env') };
+		expect(cambiosIdentidad(deEnv, 'Ana Prueba', 'Acme\nLos Robles')).toEqual({
+			MI_NOMBRE: 'Ana Prueba'
+		});
+	});
+
+	it('vaciar suelta lo guardado y tapa lo de .env', () => {
+		const campos = {
+			MI_NOMBRE: campo('Ana Prueba', 'env'),
+			OCULTAR_DATOS: campo('Acme', 'ajustes')
+		};
+		expect(cambiosIdentidad(campos, '', ' \n')).toEqual({ MI_NOMBRE: '', OCULTAR_DATOS: null });
+	});
 });

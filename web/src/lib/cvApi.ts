@@ -3,6 +3,16 @@ import { request, type PropuestaCv } from './api.ts';
 
 export type ModoCv = 'local' | AgenteTexto;
 
+/** El texto exacto que recibiría una IA. No sale del equipo que corre radar. */
+export async function verEnvio(texto: string): Promise<string> {
+	const res = await request<{ texto: string }>('/api/cv/anonimizar', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ texto })
+	});
+	return res.texto;
+}
+
 export function analizarCv(texto: string, modo: ModoCv, signal: AbortSignal): Promise<PropuestaCv> {
 	return request<PropuestaCv>('/api/cv/analizar', {
 		method: 'POST',

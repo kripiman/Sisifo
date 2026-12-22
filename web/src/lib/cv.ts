@@ -1,26 +1,28 @@
 import { elementos, type Borrador } from './ajustes.ts';
-import type { PropuestaCv } from './api.ts';
+import type { Ajustes, PropuestaCv } from './api.ts';
+import { valorAlQuitar } from './claves.ts';
 
 const CORREO =
 	/[\p{L}\p{N}._%+-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}\b/gu;
 
 const RUT =
-	/(?<![\dA-Za-z.$/-])(?:\d{1,2}\.\d{3}\.\d{3}|\d{7,8})(?:[^\S\r\n]*[-\u2010-\u2015\u2212][^\S\r\n]*[\dkK]|[kK])(?![\dA-Za-z]|\.\d)/g;
+	/(?<![\dA-Za-z$]|\d[./-])(?:\d{1,2}\.\d{3}\.\d{3}|\d{7,8})(?:[^\S\r\n]*[-\u2010-\u2015\u2212][^\S\r\n]*[\dkK]|[kK])(?![\dA-Za-z]|\.\d)/g;
 
 const SEP = '(?:[^\\S\\r\\n]+|[-.\\u2010-\\u2015])';
+const HOLGADO = '[^\\S\\r\\n]*[-.\\u2010-\\u2015]*[^\\S\\r\\n]*';
 /** Códigos de área de regiones; Santiago es el 2. */
 const AREA = '(?:3[2-5]|4[1-5]|5[1-8]|6[13457]|7[1-35])';
 const TELEFONO = new RegExp(
 	[
 		// Con +56 no hay duda: nueve dígitos agrupados de cualquier forma.
-		`(?<![\\dA-Za-z.$])\\+56(?:${SEP}?\\(?\\d\\)?){9}(?![\\dA-Za-z])`,
-		`(?<![\\dA-Za-z.$+-])9${SEP}\\d{3}${SEP}\\d{2}${SEP}\\d{3}(?![\\dA-Za-z])`,
+		`(?<![\\dA-Za-z$]|\\d\\.)\\+56(?:${HOLGADO}\\(?\\d\\)?){9}(?![\\dA-Za-z])`,
+		`(?<![\\dA-Za-z$+]|\\d[.-])9${SEP}\\d{3}${SEP}\\d{2}${SEP}\\d{3}(?![\\dA-Za-z])`,
 		// «2 2019 2021» son años, no un fijo de Santiago.
-		`(?<![\\dA-Za-z.$+-])0?2${SEP}(?!20\\d{2}${SEP}(?:19|20)\\d{2})[23]\\d{3}${SEP}?\\d{4}(?![\\dA-Za-z])`,
-		`(?<![\\dA-Za-z.$+-])0?${AREA}${SEP}2(?:${SEP}?\\d{3}${SEP}?\\d{3}|\\d{2}${SEP}\\d{4})(?![\\dA-Za-z])`,
-		`(?<![\\dA-Za-z.$])\\(\\+?56${SEP}?9\\)${SEP}?\\d{4}${SEP}?\\d{4}(?![\\dA-Za-z])`,
-		`(?<![\\dA-Za-z.$])\\+?56${SEP}?(?:\\(?2\\)?${SEP}?\\d{4}${SEP}?\\d{4}|\\(?9\\)?${SEP}?\\d{4}${SEP}?\\d{4}|\\(?\\d{2}\\)?${SEP}?\\d{3}${SEP}?\\d{4})(?![\\dA-Za-z])`,
-		`(?<![\\dA-Za-z.$+-])9(?:${SEP}\\d{4}${SEP}?\\d{4}|\\d{8})(?![\\dA-Za-z])`,
+		`(?<![\\dA-Za-z$+]|\\d[.-])0?2${SEP}(?!20\\d{2}${SEP}(?:19|20)\\d{2})[23]\\d{3}${SEP}?\\d{4}(?![\\dA-Za-z])`,
+		`(?<![\\dA-Za-z$+]|\\d[.-])0?${AREA}${SEP}2(?:${SEP}?\\d{3}${SEP}?\\d{3}|\\d{2}${SEP}\\d{4})(?![\\dA-Za-z])`,
+		`(?<![\\dA-Za-z$]|\\d\\.)\\(\\+?56${SEP}?9\\)${SEP}?\\d{4}${SEP}?\\d{4}(?![\\dA-Za-z])`,
+		`(?<![\\dA-Za-z$]|\\d\\.)\\+?56${SEP}?(?:\\(?2\\)?${SEP}?\\d{4}${SEP}?\\d{4}|\\(?9\\)?${SEP}?\\d{4}${SEP}?\\d{4}|\\(?\\d{2}\\)?${SEP}?\\d{3}${SEP}?\\d{4})(?![\\dA-Za-z])`,
+		`(?<![\\dA-Za-z$+]|\\d[.-])9(?:${SEP}\\d{4}${SEP}?\\d{4}|\\d{8})(?![\\dA-Za-z])`,
 		`(?<![\\dA-Za-z])(?:\\(0?2\\)[^\\S\\r\\n]*\\d{4}${SEP}?\\d{4}|\\(0?[2-9]\\d\\)[^\\S\\r\\n]*\\d{3}${SEP}?\\d{4})(?![\\dA-Za-z])`
 	].join('|'),
 	'g'
@@ -38,6 +40,29 @@ const etiquetaAnios = (n: number): string => (n === 1 ? '1 año' : `${n} años`)
 
 export function ocultarDatos(texto: string): string {
 	return texto.replace(CORREO, '[correo]').replace(RUT, '[RUT]').replace(TELEFONO, '[teléfono]');
+}
+
+/** Se escriben uno por línea; la API los separa con «;». */
+export const separarDatos = (valor: string): string[] => limpiar(valor.split(/[;\n]/));
+
+/** Solo lo que cambió: un valor vacío guardado de más taparía el que se ponga en `.env`. */
+export function cambiosIdentidad(
+	campos: Ajustes['campos'],
+	nombre: string,
+	otros: string
+): Record<string, string | null> {
+	const actual = (variable: string): string => campos[variable]?.valor ?? '';
+	const quitar = (variable: string): string | null =>
+		valorAlQuitar(campos[variable]?.origen === 'env');
+	const cambios: Record<string, string | null> = {};
+	if (nombre.trim() !== actual('MI_NOMBRE')) {
+		cambios.MI_NOMBRE = nombre.trim() || quitar('MI_NOMBRE');
+	}
+	const datos = separarDatos(otros).join(';');
+	if (datos !== separarDatos(actual('OCULTAR_DATOS')).join(';')) {
+		cambios.OCULTAR_DATOS = datos || quitar('OCULTAR_DATOS');
+	}
+	return cambios;
 }
 
 export function aplicarPropuesta(
@@ -146,8 +171,6 @@ export function aplicarPropuesta(
 	return {
 		borrador: {
 			textos,
-			secretos: { ...b.secretos },
-			quitar: [...b.quitar],
 			restaurar: b.restaurar.filter((clave) => !escritas.has(clave)),
 			perfiles,
 			restaurarPerfiles

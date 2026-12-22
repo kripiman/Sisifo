@@ -223,7 +223,7 @@ Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y
 `.input` 32px, borde fuerte, radio 4px; hover oscurece el borde, foco lo pasa al acento. `.select-wrap` pone una flecha SVG por máscara. `.seg` / `.seg-item` es el control segmentado: borde de 1px, opción activa con `surface-subtle` y peso 600.
 
 ### Barra superior
-48px. Marca «Radar de empleo» (15px/600), pendientes en una línea, Buscar ahora (principal), Agente (texto; su panel se ancla al botón) y menú de la barra (tema, ocultar barra).
+48px. Marca «Radar de empleo» (15px/600), pendientes en una línea, Buscar ahora (principal), Agente (texto; su panel se ancla al botón) y menú de la barra (Ajustes, Claves, tema, ocultar barra).
 
 ### Pestañas
 Texto de 13px con contador en píldora (Nuevas, Seguimiento, Cerradas, Todas, Filtradas). La activa pasa a texto pleno y lleva subrayado de 2px; la lista corre horizontal con desvanecido en los bordes.
@@ -243,6 +243,13 @@ Rejilla: punto de estado | título y sueldo, meta, motivo | lado | acciones.
 
 ### Detalle
 Cajón lateral (DrawerShell, DetailDrawer). Cabecera con título y empresa; **EstadoOferta**: tinta del estado actual, pasos del recorrido en línea con tramos rellenos hasta el actual, el paso actual con `aria-current="step"`, y acciones de estado (Descartar, Marcar rechazada, Marcar cerrada en `.btn-danger`). Debajo: meta, bitácora, ficha de postulación, otras ofertas de la empresa. Pie de acciones; en móvil, barra inferior (DetalleBarraMovil).
+
+### Ventana de claves
+VentanaClaves, `<dialog>` nativo sobre telón negro al 48%. Centrada, `min(44rem, 100dvw - 3rem)`, radio 8px; hasta 600px de ancho ocupa toda la pantalla. Baja 12px en 320ms al abrir. Se cierra con Cerrar o Escape, no con un clic afuera: puede haber una clave a medio pegar.
+- Fila con clave: puesto en gris, nombre 15px/600, punto de 8px con el estado en texto y la hora de la prueba; debajo, modelo, qué hace el proveedor con los datos y acciones. Probar es secundario; Usar primero, Cambiar clave y Quitar, de texto.
+- Tintas del estado: Funciona, verde de `postulada`; Sin cupo, Modelo no disponible y Sin conexión, ámbar de `entrevista`; Clave inválida y Con error, riesgo; Sin probar, gris.
+- Fila sin clave: nombre y nota a la izquierda, Agregar a la derecha. El campo de la clave ocupa el ancho completo.
+- Quitar pide confirmación en la misma fila, con el foco en Cancelar.
 
 ### Avisos
 AvisosInferiores: toast de 40-48px abajo, 4s (deshacer: 5s). ErrorBanner y AlertaFuentes usan los tonos de riesgo. ListaVacia: frase y una acción, sin ilustración.

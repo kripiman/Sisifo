@@ -18,7 +18,7 @@ docker compose run --rm corrida     # respaldo, búsqueda y recordatorio
 
 Diferencias con la instalación local:
 
-- No incluye las CLI de agentes IA. La IA funciona solo con un [servicio por API](#ia-sin-claude-ni-agy), que busca en LinkedIn pero no en Indeed.
+- No incluye las CLI de agentes IA. La IA funciona solo con [proveedores por API](#ia-sin-claude-ni-agy), que buscan en LinkedIn pero no en Indeed.
 - No hay avisos de escritorio; los de Telegram funcionan igual.
 - La corrida diaria la programa el equipo. Por ejemplo, con cron:
 
@@ -44,7 +44,30 @@ claude mcp add radar -- docker compose -f <ruta-del-repositorio>/compose.yaml ru
 
 ## IA sin Claude ni agy
 
-La interfaz ofrece las IA que encuentra. Basta una de estas, configurada en el `.env` que usa `radar serve`; al cambiarlo, reinícialo.
+La interfaz ofrece las IA que encuentra. Basta una.
+
+### Con una clave
+
+En la app, la web o el celular: menú «Más opciones» → **Claves**.
+
+1. En **Agregar un proveedor**, pulsa **Obtener clave** y créala en la página del proveedor.
+2. Pulsa **Agregar**, pega la clave y guarda. radar hace una consulta corta y muestra el estado.
+3. Para usar la IA con tu CV, escribe tu nombre en **Ajustes** → **Tu CV**: radar lo oculta en todo lo que envía.
+
+Hay 13: Google AI Studio, Groq, Cerebras, Mistral, OpenRouter, NVIDIA NIM, Cohere, Hugging Face, Ollama Cloud, Z.ai, Kimi, DeepSeek y OpenAI. Los tres últimos suelen cobrar. radar usa el primero y, si falla, el siguiente; **Usar primero** cambia el orden. Bajo cada nombre se lee qué hace el proveedor con lo que envías.
+
+| Estado | Qué hacer |
+| --- | --- |
+| Funciona | Nada |
+| Clave inválida | Cámbiala |
+| Sin cupo | Espera a que se renueve o agrega otro proveedor |
+| Modelo no disponible | Elige otro de la lista |
+| Sin conexión | Prueba más tarde |
+| Con error | Lee el detalle bajo el nombre |
+
+### Con un programa o un servicio propio
+
+Se configuran en el `.env` que usa `radar serve`; al cambiarlo, reinícialo.
 
 | IA | Preparación | `.env` |
 | --- | --- | --- |
@@ -52,9 +75,8 @@ La interfaz ofrece las IA que encuentra. Basta una de estas, configurada en el `
 | Kimi Code | `kimi login` | Nada, si `kimi` está en el `PATH` |
 | [Ollama](https://ollama.com), en tu equipo | `ollama pull <modelo>` | `IA_API_URL=http://localhost:11434/v1`<br>`IA_API_MODEL=<modelo>` |
 | [freellmapi](https://github.com/tashfeenahmed/freellmapi) | Instálalo aparte y agrega claves en su panel | `IA_API_URL=http://localhost:3001/v1`<br>`IA_API_MODEL=gpt-oss-120b`<br>`IA_API_KEY=<clave de su panel>`<br>`IA_API_ESFUERZO=low` |
-| API de Kimi u OpenAI | Crea una clave en tu cuenta | `IA_API_URL=https://api.moonshot.ai/v1` o `https://api.openai.com/v1`<br>`IA_API_MODEL=<modelo>`<br>`IA_API_KEY=<clave>` |
 
-Solo hay un servicio por API a la vez. Para combinar varios, freellmapi los agrupa detrás de una sola URL.
+Hay un solo `IA_API_URL`. En la ventana **Claves** aparece como «Servicio propio» y se combina con los demás proveedores.
 
 - **Codex:** funciona con el plan gratis de ChatGPT, que tiene uso limitado. Una búsqueda en una ciudad trajo 13 ofertas en 7 minutos y gastó 620.000 tokens de entrada, 89 % en caché; por API, leer 20 avisos gasta unos 26.000.
 - **Ollama:** con menos de 24 GB de VRAM usa 4.000 tokens de contexto. Alcanza para leer avisos, pero corta el CV y el chat del asistente. Súbelo con `OLLAMA_CONTEXT_LENGTH`.

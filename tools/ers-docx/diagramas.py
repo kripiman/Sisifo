@@ -361,7 +361,7 @@ def despliegue():
     nodo(s, 1180, 400, 380, 560, "Servicios externos", "«nube»")
     ext = [("Portales de empleo", "Get on Board, BNE, UCN, ATS…"), ("Apify", "Laborum · Indeed (vía agy)"),
            ("Telegram Bot API", "avisos y recordatorios"), ("LinkedIn Jobs", "listado público (vía IA)"),
-           ("APIs de los modelos", "CLIs o IA_API_URL")]
+           ("APIs de los modelos", "CLIs o proveedores por API")]
     for i, (t, d) in enumerate(ext):
         artefacto(s, 1210, 470 + i * 96, 320, 80, t, [d], "«servicio»")
 

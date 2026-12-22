@@ -75,7 +75,9 @@ async fn trabajo_corriendo_devuelve_409() {
 #[tokio::test]
 async fn agentes_informa_el_servicio_sin_url_ni_clave() {
     let mut cfg = test_config();
-    cfg.ia_api = Some(radar_core::ia_api::IaApi {
+    cfg.ia.push(radar_core::ia_api::IaApi {
+        id: "propio",
+        nombre: "Servicio propio",
         url: "http://localhost:3001/ruta/v1/".parse().unwrap(),
         modelo: "auto".to_string(),
         clave: Some("secreta-123".to_string()),
@@ -86,7 +88,13 @@ async fn agentes_informa_el_servicio_sin_url_ni_clave() {
     let json = serde_json::to_value(res).unwrap();
     assert_eq!(
         json["api"],
-        serde_json::json!({ "modelo": "auto", "host": "localhost", "local": true })
+        serde_json::json!([{
+            "id": "propio",
+            "nombre": "Servicio propio",
+            "modelo": "auto",
+            "host": "localhost",
+            "local": true
+        }])
     );
     assert!(!json.to_string().contains("secreta-123"));
 }

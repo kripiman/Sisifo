@@ -143,21 +143,24 @@ pub(crate) async fn post_asistente(
         )));
     }
     asistente::validar(&mensajes).map_err(|e| ApiError::bad_request(e.to_string()))?;
+    let cfg = state.cfg();
+    let identidad = cv::identidad_de(&cfg)?;
     let _permiso = state
         .asistente
         .try_acquire()
         .map_err(|_| ApiError::conflict("el asistente ya esta respondiendo; espera o cancela"))?;
-    let cfg = state.cfg();
     let (oferta, perfil, banco) = Db::en_hilo(cfg.db_path.clone(), move |db| {
         Ok((db.get_listing(id)?, db.perfil()?, db.respuestas()?))
     })
     .await?;
     let oferta = oferta.ok_or_else(sin_oferta)?;
-    asistente::responder(&cfg, agente, &oferta, &perfil, &banco, &mensajes)
-        .await
-        .map(Json)
-        .map_err(|e| ApiError {
-            status: StatusCode::BAD_GATEWAY,
-            message: e.to_string(),
-        })
+    asistente::responder(
+        &cfg, &identidad, agente, &oferta, &perfil, &banco, &mensajes,
+    )
+    .await
+    .map(Json)
+    .map_err(|e| ApiError {
+        status: StatusCode::BAD_GATEWAY,
+        message: e.to_string(),
+    })
 }

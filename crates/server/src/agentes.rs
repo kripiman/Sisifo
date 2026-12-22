@@ -46,6 +46,8 @@ fn unir_lineas<S: serde::Serializer>(log: &VecDeque<String>, s: S) -> Result<S::
 /// Sin la URL completa ni la clave: esta API no tiene autenticacion.
 #[derive(Serialize)]
 struct ApiInfo {
+    id: &'static str,
+    nombre: &'static str,
     modelo: String,
     host: String,
     local: bool,
@@ -57,7 +59,8 @@ pub(crate) struct AgentesResponse {
     agy: bool,
     codex: bool,
     kimi: bool,
-    api: Option<ApiInfo>,
+    /// En el orden en que se usan.
+    api: Vec<ApiInfo>,
     trabajo: Option<Trabajo>,
 }
 
@@ -116,11 +119,17 @@ pub(crate) async fn get_agentes(State(state): State<AppState>) -> Json<AgentesRe
         agy: bin_existe(&cfg.agy_bin),
         codex: bin_existe(&cfg.codex_bin),
         kimi: bin_existe(&cfg.kimi_bin),
-        api: cfg.ia_api.as_ref().map(|api| ApiInfo {
-            modelo: api.modelo.clone(),
-            host: api.host().to_string(),
-            local: api.local(),
-        }),
+        api: cfg
+            .ia
+            .iter()
+            .map(|api| ApiInfo {
+                id: api.id,
+                nombre: api.nombre,
+                modelo: api.modelo.clone(),
+                host: api.host().to_string(),
+                local: api.local(),
+            })
+            .collect(),
         trabajo,
     })
 }

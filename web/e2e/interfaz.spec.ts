@@ -1,5 +1,14 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
+const agentes = {
+	claude: false,
+	agy: false,
+	codex: false,
+	kimi: false,
+	api: [],
+	trabajo: null
+};
+
 async function abrirOpcion(page: Page, opcion: string): Promise<void> {
 	await page.getByRole('button', { name: 'Más opciones' }).first().click();
 	await page.getByRole('menuitem', { name: opcion }).click();
@@ -129,6 +138,34 @@ test('un CV guardado una vez sirve para proponer el perfil al volver', async ({ 
 	await expect(texto).toHaveValue('');
 });
 
+test('la IA recibe el CV anonimizado, y sin nombre no recibe nada', async ({ page }) => {
+	await page.request.post('/api/ajustes', {
+		data: { cambios: { MI_NOMBRE: null, OCULTAR_DATOS: null } }
+	});
+	const api = [{ id: 'groq', nombre: 'Groq', modelo: 'm', host: 'api.groq.com', local: false }];
+	await page.route('**/api/agentes', (r) => r.fulfill({ json: { ...agentes, api } }));
+	await page.goto('/');
+	const texto = await abrirCv(page);
+	await texto.fill('Ana Prueba\nSoporte TI en Empresa Ficticia');
+	const ver = page.getByRole('button', { name: 'Ver qué se envía' });
+	await expect(ver).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Proponer perfil con IA por API' })).toBeDisabled();
+
+	await page.getByRole('textbox', { name: 'Tu nombre' }).fill('Ana Prueba');
+	await page.getByRole('textbox', { name: 'Otros datos por ocultar' }).fill('Empresa Ficticia');
+	await ver.click();
+	const envio = page.getByRole('region', { name: 'Esto es lo que recibe la IA' });
+	await expect(envio).toHaveText('[nombre]\nSoporte TI en [dato 1]');
+	await texto.fill('Otro texto');
+	await expect(envio).toHaveCount(0);
+
+	await page.reload();
+	await abrirCv(page);
+	await expect(page.getByRole('textbox', { name: 'Otros datos por ocultar' })).toHaveValue(
+		'Empresa Ficticia'
+	);
+});
+
 for (const tipo of ['pdf', 'docx']) {
 	test(`lee un CV en ${tipo}, oculta los datos y no lo guarda sin pedirlo`, async ({ page }) => {
 		await page.goto('/');
@@ -163,14 +200,12 @@ test('el cambio de tema termina y se recuerda', async ({ page }) => {
 	expect(await fondo()).toBe(oscuro);
 });
 
-const agentes = {
-	claude: false,
-	agy: false,
-	codex: false,
-	kimi: false,
-	api: null,
-	trabajo: null
-};
+async function declararNombre(page: Page): Promise<void> {
+	const res = await page.request.post('/api/ajustes', {
+		data: { cambios: { MI_NOMBRE: 'Ana Prueba' } }
+	});
+	expect(res.ok()).toBe(true);
+}
 
 test('ocultar la barra no corta el aviso del agente', async ({ page }) => {
 	const trabajo = (estado: string) => ({
@@ -201,10 +236,14 @@ test('ocultar la barra no corta el aviso del agente', async ({ page }) => {
 test('sin Claude, el asistente ofrece las otras IA y dice a dónde va el texto', async ({
 	page
 }) => {
-	const api = { modelo: 'auto', host: 'localhost', local: true };
+	await declararNombre(page);
+	const api = [
+		{ id: 'groq', nombre: 'Groq', modelo: 'm', host: 'api.groq.com', local: false },
+		{ id: 'propio', nombre: 'Servicio propio', modelo: 'auto', host: 'localhost', local: true }
+	];
 	await page.route('**/api/agentes', (r) => r.fulfill({ json: { ...agentes, codex: true, api } }));
 	await page.route('**/api/listings/*/asistente', (r) =>
-		r.fulfill({ json: { texto: 'Listo.', respuestas: [] } })
+		r.fulfill({ json: { texto: 'Listo.', respuestas: [], ia: 'Groq' } })
 	);
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Técnico de prueba uno' }).click();
@@ -217,22 +256,25 @@ test('sin Claude, el asistente ofrece las otras IA y dice a dónde va el texto',
 	await expect(selector).toHaveValue('codex');
 	await expect(envio).toContainText('se envían a OpenAI.');
 	await selector.selectOption('IA por API');
-	await expect(envio).toContainText('se envían a localhost.');
+	await expect(envio).toContainText('se envían a Groq; si falla, Servicio propio (localhost).');
 	await expect(envio).toContainText('puede reenviar el texto a otros proveedores');
 
 	await detalle.getByRole('textbox', { name: 'Preguntas del formulario' }).fill('¿Renta?');
 	const pedido = page.waitForRequest('**/api/listings/*/asistente');
 	await detalle.getByRole('button', { name: 'Enviar' }).click();
 	expect((await pedido).postDataJSON().agente).toBe('api');
+	await expect(detalle.getByText('Asistente · Groq')).toBeVisible();
 });
 
 test('redacta, edita y guarda una respuesta de postulación', async ({ page }) => {
+	await declararNombre(page);
 	await page.route('**/api/agentes', (r) => r.fulfill({ json: { ...agentes, claude: true } }));
 	const enviados: { mensajes: { rol: string; texto: string }[] }[] = [];
 	await page.route('**/api/listings/*/asistente', (r) => {
 		enviados.push(r.request().postDataJSON());
 		return r.fulfill({
 			json: {
+				ia: null,
 				texto: 'Revisa la renta.',
 				respuestas: [{ pregunta: '¿Renta?', respuesta: 'A convenir', faltan: ['monto'] }]
 			}

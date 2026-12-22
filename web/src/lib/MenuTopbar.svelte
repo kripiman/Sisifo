@@ -5,8 +5,14 @@
 	let {
 		barraOculta,
 		ontoggleBarra,
-		onajustes
-	}: { barraOculta: boolean; ontoggleBarra: () => void; onajustes: () => void } = $props();
+		onajustes,
+		onclaves
+	}: {
+		barraOculta: boolean;
+		ontoggleBarra: () => void;
+		onajustes: () => void;
+		onclaves: () => void;
+	} = $props();
 
 	const MENU_ID = 'menu-opciones';
 
@@ -113,6 +119,15 @@
 				onclick={() => elegir(onajustes)}
 			>
 				Ajustes
+			</button>
+			<button
+				type="button"
+				class="btn btn-ghost item"
+				role="menuitem"
+				tabindex="-1"
+				onclick={() => elegir(onclaves)}
+			>
+				Claves
 			</button>
 			<button
 				type="button"

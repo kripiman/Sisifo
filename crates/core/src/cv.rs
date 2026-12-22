@@ -26,6 +26,8 @@ pub struct PropuestaCv {
     /// Solo empleos TI, redondeado hacia arriba. `None` si no se detecta.
     pub anios_experiencia: Option<u32>,
     pub licencia: bool,
+    /// El proveedor por API que respondio.
+    pub ia: Option<&'static str>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -336,6 +338,7 @@ pub fn analizar_local(texto: &str, hoy: NaiveDate) -> PropuestaCv {
         ubicaciones,
         anios_experiencia,
         licencia,
+        ia: None,
     }
 }
 

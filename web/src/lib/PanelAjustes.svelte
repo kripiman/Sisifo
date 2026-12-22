@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import AjustesClaves from './AjustesClaves.svelte';
 	import AjustesPerfiles from './AjustesPerfiles.svelte';
 	import { SECCIONES } from './ajustes.ts';
 	import CampoAjuste from './CampoAjuste.svelte';
+	import { clavesGuardadas } from './claves.svelte.ts';
 	import DrawerShell from './DrawerShell.svelte';
 	import MiCv from './MiCv.svelte';
 	import { FormularioAjustes } from './formularioAjustes.svelte.ts';
@@ -11,12 +11,19 @@
 	let {
 		abierto,
 		oncerrar,
-		onguardado
-	}: { abierto: boolean; oncerrar: () => void; onguardado: () => void } = $props();
+		onguardado,
+		onclaves
+	}: {
+		abierto: boolean;
+		oncerrar: () => void;
+		onguardado: () => void;
+		onclaves: () => void;
+	} = $props();
 
 	const form = new FormularioAjustes(() => onguardado());
 
 	$effect(() => {
+		void clavesGuardadas.veces;
 		if (abierto) untrack(() => void form.abrir());
 	});
 
@@ -26,6 +33,11 @@
 	// Estos botones desaparecen al pulsarlos: el foco pasa a uno que sigue en pantalla.
 	function descartar(): void {
 		form.descartar();
+		botonGuardar?.focus();
+	}
+
+	function activarLaborum(): void {
+		form.alternarFuente('laborum');
 		botonGuardar?.focus();
 	}
 
@@ -58,7 +70,7 @@
 			<div class="secciones">
 				<p class="nota">
 					Lo que cambies aquí tiene prioridad sobre .env. Cualquiera que pueda abrir esta interfaz
-					puede cambiarlo, pero las claves guardadas no se muestran.
+					puede cambiarlo.
 				</p>
 
 				{#if form.borrador}
@@ -66,7 +78,12 @@
 						<legend class="sr-only">Ajustes</legend>
 						<section>
 							<h3>Claves</h3>
-							<AjustesClaves {form} />
+							<p class="nota">Proveedores de IA, Apify y Telegram tienen su propia ventana.</p>
+							<div>
+								<button type="button" class="btn btn-secondary" onclick={onclaves}>
+									Abrir claves
+								</button>
+							</div>
 						</section>
 						<section>
 							<h3>Tu CV</h3>
@@ -81,6 +98,16 @@
 								<h3>{seccion.titulo}</h3>
 								{#each seccion.campos as def (def.clave)}
 									<CampoAjuste {def} {form} />
+									{#if def.clave === 'SOURCES' && form.faltaLaborum}
+										<div class="aviso-laborum">
+											<p class="nota">
+												Hay token de Apify, pero Laborum no está entre las fuentes activas.
+											</p>
+											<button type="button" class="btn btn-secondary" onclick={activarLaborum}>
+												Activar Laborum
+											</button>
+										</div>
+									{/if}
 								{/each}
 							</section>
 						{/each}
@@ -216,6 +243,13 @@
 	}
 
 	.acciones {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 0.75rem;
+	}
+
+	.aviso-laborum {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;

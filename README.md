@@ -73,7 +73,7 @@ docker compose up -d --build        # interfaz en http://127.0.0.1:8787
 docker compose run --rm corrida     # primera búsqueda
 ```
 
-La imagen no trae CLI de agentes: ahí la IA funciona solo con un [servicio por API](docs/instalacion.md#ia-sin-claude-ni-agy). El modelo y el tope de gasto de Claude se fijan en `.env` con `CLAUDE_MODEL` y `CLAUDE_MAX_USD`. Detalle en [Docker](docs/instalacion.md#docker).
+La imagen no trae CLI de agentes: ahí la IA funciona solo con [proveedores por API](docs/instalacion.md#ia-sin-claude-ni-agy), que se agregan en la ventana **Claves**. El modelo y el tope de gasto de Claude se fijan en `.env` con `CLAUDE_MODEL` y `CLAUDE_MAX_USD`. Detalle en [Docker](docs/instalacion.md#docker).
 
 ## Documentación
 
@@ -93,7 +93,7 @@ La imagen no trae CLI de agentes: ahí la IA funciona solo con un [servicio por 
 
 ## Seguridad
 
-La API HTTP no tiene autenticación: escucha solo en `127.0.0.1` y el acceso remoto va por `tailscale serve`. El análisis de CV con IA es opcional y envía el texto al proveedor que elijas; RUT, correo y teléfono se ocultan antes por su formato, el nombre y la dirección no. Ver [SECURITY.md](SECURITY.md).
+La API HTTP no tiene autenticación: escucha solo en `127.0.0.1` y el acceso remoto va por `tailscale serve`. El análisis de CV con IA es opcional y envía el texto al proveedor que elijas, anonimizado: radar oculta antes tu nombre, RUT, correo, teléfono, dirección, enlaces y los datos que declares. Ver [SECURITY.md](SECURITY.md).
 
 ## Licencia
 

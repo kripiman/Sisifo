@@ -112,9 +112,13 @@ pub(super) fn comando_preguntar(
             if let Some(modelo) = pregunta.modelo_claude {
                 cmd.args(["--model", modelo]);
             }
-            Ok(terminar(cmd, Some(pregunta.prompt.to_string()), None))
+            Ok(terminar(
+                cmd,
+                Some(pregunta.prompt.as_str().to_string()),
+                None,
+            ))
         }
-        Agente::Codex => codex(cfg, pregunta.esquema, pregunta.prompt, false),
+        Agente::Codex => codex(cfg, pregunta.esquema, pregunta.prompt.as_str(), false),
         Agente::Agy | Agente::Kimi | Agente::Api => {
             bail!(
                 "{} no sirve para textos con datos personales",
@@ -266,7 +270,7 @@ mod tests {
             agente,
             &Pregunta {
                 esquema: &esquema,
-                prompt: "<cv>Ana Prueba</cv>",
+                prompt: &crate::anonimo::tests::anonimo("<cv>Ana Prueba, soporte</cv>"),
                 limite: Duration::from_secs(1),
                 modelo_claude: None,
             },
@@ -291,11 +295,15 @@ mod tests {
     fn los_datos_personales_van_por_stdin() {
         for agente in [Agente::Claude, Agente::Codex] {
             let p = preguntar(agente).unwrap();
-            assert!(!args(&p).iter().any(|a| a.contains("Ana")), "{agente:?}");
-            assert!(p.entrada.as_ref().unwrap().contains("Ana Prueba"));
+            assert!(
+                !args(&p).iter().any(|a| a.contains("soporte")),
+                "{agente:?}"
+            );
+            let entrada = p.entrada.as_ref().unwrap();
+            assert!(entrada.contains("<cv>[nombre], soporte</cv>"), "{entrada}");
             if let Some(archivo) = &p._archivo {
                 let texto = std::fs::read_to_string(archivo.ruta()).unwrap();
-                assert!(!texto.contains("Ana"), "{agente:?}");
+                assert!(!texto.contains("soporte"), "{agente:?}");
             }
         }
         for agente in [Agente::Agy, Agente::Kimi, Agente::Api] {

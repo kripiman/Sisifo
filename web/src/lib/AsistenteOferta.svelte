@@ -16,6 +16,8 @@
 		guardarRespuesta,
 		type Respuesta
 	} from './asistenteApi.ts';
+	import { fetchAjustes } from './api.ts';
+	import { clavesGuardadas } from './claves.svelte.ts';
 	import { conversacionDe } from './conversacion.svelte.ts';
 	import RespuestaOferta from './RespuestaOferta.svelte';
 
@@ -24,9 +26,10 @@
 	let abierto = $state(false);
 	let guardadas = $state<Respuesta[]>([]);
 	let opciones = $state<AgenteTexto[]>([]);
-	let api = $state<ApiIa | null>(null);
+	let api = $state<ApiIa[]>([]);
 	let elegido = $state<AgenteTexto>('claude');
 	let sinPerfil = $state(false);
+	let sinNombre = $state(false);
 	let cargado = $state(false);
 	let error = $state<string | null>(null);
 	let cuadro = $state<HTMLTextAreaElement | null>(null);
@@ -48,14 +51,20 @@
 	});
 
 	$effect(() => {
+		void clavesGuardadas.veces;
 		if (!abierto) return;
 		const control = new AbortController();
-		Promise.all([fetchAgentes(control.signal), fetchPerfil(control.signal)])
-			.then(([info, perfil]) => {
+		Promise.all([
+			fetchAgentes(control.signal),
+			fetchPerfil(control.signal),
+			fetchAjustes(control.signal)
+		])
+			.then(([info, perfil, { campos }]) => {
 				opciones = disponibles(info, AGENTES_TEXTO);
 				if (!opciones.includes(elegido)) elegido = opciones[0] ?? elegido;
 				api = info.api;
 				sinPerfil = !perfil;
+				sinNombre = !campos.MI_NOMBRE?.configurado;
 				cargado = true;
 			})
 			.catch(() => {
@@ -189,7 +198,7 @@
 								</button>
 							</div>
 						{:else}
-							<span class="ayuda">Asistente</span>
+							<span class="ayuda">Asistente{turno.ia ? ` · ${turno.ia}` : ''}</span>
 						{/if}
 						{#if turno.texto}
 							<p class="texto">{turno.texto}</p>
@@ -211,6 +220,12 @@
 		{/if}
 
 		{#if agente}
+			{#if sinNombre}
+				<p class="ayuda">
+					Antes de usarlo, escribe tu nombre en Ajustes, «Tu CV»: radar lo oculta en todo lo que
+					envía a la IA.
+				</p>
+			{/if}
 			{#if sinPerfil}
 				<p class="ayuda">
 					Aún no has guardado tu CV: agrégalo en Ajustes, «Tu CV». Sin él, la IA solo usa lo que
@@ -252,7 +267,7 @@
 					<button
 						type="button"
 						class="btn btn-primary"
-						disabled={!conv.borrador.trim()}
+						disabled={!conv.borrador.trim() || sinNombre}
 						onclick={enviar}
 					>
 						Enviar
@@ -270,13 +285,13 @@
 			{/if}
 			<p class="ayuda" id="asistente-envio">
 				El aviso, tu CV, respuestas guardadas parecidas y este chat se envían a
-				{destino(agente, api)}. {notaEnvio(agente, api)} RUT, correo y teléfono se ocultan por su formato.
-				Revisa cada respuesta antes de enviarla.
+				{destino(agente, api)}. {notaEnvio(agente, api)} Antes se ocultan tu nombre, RUT, correo, teléfono,
+				dirección, enlaces y lo que agregaste en «Tu CV». Revisa cada respuesta antes de enviarla.
 			</p>
 		{:else if cargado}
 			<p class="ayuda">
-				Para redactar respuestas, configura una IA en el equipo que corre radar: Claude, Codex o un
-				servicio por API.
+				Para redactar respuestas, agrega la clave de un proveedor en Más opciones, «Claves», o
+				instala Claude o Codex en el equipo que corre radar.
 			</p>
 		{/if}
 	</div>

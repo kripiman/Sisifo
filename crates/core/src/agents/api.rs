@@ -2,31 +2,143 @@
 
 use reqwest::StatusCode;
 use serde_json::json;
+use tokio::time::Instant;
 
 use super::comando::pedir_json;
 use super::*;
-use crate::ia_api::IaApi;
+use crate::proveedores::{PROPIO, modelo_valido};
 
 const MAX_CUERPO_BYTES: usize = 4 * 1024 * 1024;
+const LIMITE_PRUEBA: Duration = Duration::from_secs(45);
+const MAX_MODELOS: usize = 500;
+const FUERA_DE_PLAZO: &str = "pasó el límite de tiempo";
+pub(super) const SIN_PROVEEDOR: &str =
+    "no hay un proveedor de IA con clave; agrégala en la ventana Claves";
+/// Modelos de las listas que no responden texto.
+const NO_CONVERSAN: [&str; 14] = [
+    "embed",
+    "whisper",
+    "tts",
+    "image",
+    "rerank",
+    "moderation",
+    "guard",
+    "audio",
+    "ocr",
+    "transcribe",
+    "realtime",
+    "dall-e",
+    "sora",
+    "imagen",
+];
+
+/// Que hacer al respecto; la interfaz lo muestra como el estado de la clave.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Motivo {
+    Clave,
+    Cupo,
+    Modelo,
+    Conexion,
+    Error,
+}
+
+/// Nunca cita el cuerpo de la respuesta, que puede repetir el prompt, ni la clave.
+#[derive(Debug, Clone)]
+pub struct Falla {
+    pub motivo: Motivo,
+    pub detalle: String,
+}
+
+impl std::fmt::Display for Falla {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.detalle)
+    }
+}
+
+impl std::error::Error for Falla {}
+
+fn falla(motivo: Motivo, detalle: impl Into<String>) -> Falla {
+    Falla {
+        motivo,
+        detalle: detalle.into(),
+    }
+}
 
 /// Sin redirecciones: el prompt puede traer el CV y solo va al servicio configurado.
-fn cliente(limite: Duration) -> Result<reqwest::Client> {
-    Ok(reqwest::Client::builder()
+fn cliente(limite: Duration) -> Result<reqwest::Client, Falla> {
+    reqwest::Client::builder()
         .timeout(limite)
         .connect_timeout(Duration::from_secs(10))
         .redirect(reqwest::redirect::Policy::none())
-        .build()?)
+        .build()
+        .map_err(|_| falla(Motivo::Error, "no se pudo preparar la conexión"))
 }
 
-/// Respuesta del modelo con la forma `{"response", "usage"}` de los CLI.
-/// Los errores nunca citan el cuerpo, que puede repetir el prompt, ni la clave.
-pub(super) async fn completar(
+/// Pregunta al primero y, si falla, a los que siguen, con `limite` para todos juntos. Devuelve la
+/// posicion del que respondio. `con_esfuerzo`: aplica el `esfuerzo` de cada servicio.
+pub(super) async fn completar_en_orden(
+    apis: &[IaApi],
+    esquema: &Value,
+    prompt: &str,
+    con_esfuerzo: bool,
+    limite: Duration,
+    log: &Log,
+) -> Result<(usize, String)> {
+    let plazo = Instant::now() + limite;
+    let mut fallas: Vec<String> = Vec::new();
+    for (i, api) in apis.iter().enumerate() {
+        let queda = plazo.saturating_duration_since(Instant::now());
+        if queda.is_zero() {
+            break;
+        }
+        let espera = if i + 1 == apis.len() {
+            queda
+        } else {
+            queda.min(api.espera())
+        };
+        let esfuerzo = api.esfuerzo.as_deref().filter(|_| con_esfuerzo);
+        match completar(api, esquema, prompt, esfuerzo, espera).await {
+            Ok(texto) => return Ok((i, texto)),
+            Err(err) => {
+                if let Some(siguiente) = apis.get(i + 1) {
+                    log(&format!(
+                        "{}: {err}; sigo con {}",
+                        api.nombre, siguiente.nombre
+                    ));
+                }
+                fallas.push(format!("{}: {err}", api.nombre));
+            }
+        }
+    }
+    if fallas.is_empty() {
+        bail!(SIN_PROVEEDOR);
+    }
+    bail!("{}", fallas.join(". "))
+}
+
+/// Respuesta del modelo con la forma `{"response", "usage"}` de los CLI. `limite` incluye el
+/// reintento.
+async fn completar(
     api: &IaApi,
     esquema: &Value,
     prompt: &str,
     esfuerzo: Option<&str>,
     limite: Duration,
-) -> Result<String> {
+) -> Result<String, Falla> {
+    let consulta = consultar(api, esquema, prompt, esfuerzo, limite);
+    tokio::time::timeout(limite, consulta)
+        .await
+        .unwrap_or_else(|_| Err(falla(Motivo::Conexion, FUERA_DE_PLAZO)))
+}
+
+async fn consultar(
+    api: &IaApi,
+    esquema: &Value,
+    prompt: &str,
+    esfuerzo: Option<&str>,
+    limite: Duration,
+) -> Result<String, Falla> {
     let http = cliente(limite)?;
     let mut cuerpo = json!({
         "model": api.modelo,
@@ -59,218 +171,162 @@ pub(super) async fn completar(
         }
         resp = enviar(&http, api, &cuerpo).await?;
     }
-    if !resp.status().is_success() {
-        bail!("{}", explicar(resp.status()));
-    }
-    let bytes = leer(&mut resp).await?;
-    let v: Value = serde_json::from_slice(&bytes)
-        .map_err(|_| anyhow!("el servicio de IA no devolvio JSON; revisa IA_API_URL"))?;
+    let bytes = leer(api, resp).await?;
+    let sin_texto = || {
+        falla(
+            Motivo::Error,
+            "respondió algo que no es de una API compatible con OpenAI",
+        )
+    };
+    let v: Value = serde_json::from_slice(&bytes).map_err(|_| sin_texto())?;
     let texto = v["choices"][0]["message"]["content"]
         .as_str()
-        .ok_or_else(|| anyhow!("el servicio de IA no devolvio texto"))?;
-    Ok(sobre(
+        .ok_or_else(sin_texto)?;
+    let salida = sobre(
         recortar_json(texto),
         v["usage"]["prompt_tokens"].as_i64(),
         v["usage"]["completion_tokens"].as_i64(),
-    ))
+    );
+    if lista_exigida(esquema).is_some_and(|lista| objeto_con(&salida, lista).is_none()) {
+        return Err(falla(
+            Motivo::Modelo,
+            "el modelo no respondió en el formato que radar necesita; elige otro",
+        ));
+    }
+    Ok(salida)
 }
 
-async fn enviar(http: &reqwest::Client, api: &IaApi, cuerpo: &Value) -> Result<reqwest::Response> {
-    let mut req = http.post(api.url.join("chat/completions")?).json(cuerpo);
-    if let Some(clave) = &api.clave {
-        req = req.bearer_auth(clave);
-    }
+/// La primera lista que exige el esquema: sin ella la respuesta no sirve.
+fn lista_exigida(esquema: &Value) -> Option<&str> {
+    esquema["required"]
+        .as_array()?
+        .iter()
+        .filter_map(Value::as_str)
+        .find(|campo| esquema["properties"][campo]["type"] == "array")
+}
+
+async fn enviar(
+    http: &reqwest::Client,
+    api: &IaApi,
+    cuerpo: &Value,
+) -> Result<reqwest::Response, Falla> {
+    let url = ruta(api, "chat/completions")?;
+    pedir(http.post(url).json(cuerpo), api).await
+}
+
+fn ruta(api: &IaApi, final_: &str) -> Result<reqwest::Url, Falla> {
+    api.url
+        .join(final_)
+        .map_err(|_| falla(Motivo::Error, "la dirección del servicio no es válida"))
+}
+
+async fn pedir(req: reqwest::RequestBuilder, api: &IaApi) -> Result<reqwest::Response, Falla> {
+    let req = match &api.clave {
+        Some(clave) => req.bearer_auth(clave),
+        None => req,
+    };
     req.send().await.map_err(|e| explicar_red(&e))
 }
 
-fn explicar_red(e: &reqwest::Error) -> anyhow::Error {
-    if e.is_timeout() {
-        anyhow!("el servicio de IA paso el limite de tiempo")
+fn explicar_red(e: &reqwest::Error) -> Falla {
+    let detalle = if e.is_timeout() {
+        FUERA_DE_PLAZO
     } else if e.is_connect() {
-        anyhow!("no se pudo conectar al servicio de IA; revisa que este corriendo y IA_API_URL")
+        "no se pudo conectar"
     } else {
-        anyhow!("se corto la conexion con el servicio de IA")
-    }
-}
-
-fn explicar(estado: StatusCode) -> String {
-    let pista = match estado.as_u16() {
-        300..=399 => "; redirige a otra direccion, revisa IA_API_URL",
-        401 | 403 => "; revisa IA_API_KEY",
-        404 => "; revisa IA_API_URL y IA_API_MODEL",
-        429 => "; sin cuota por ahora",
-        _ => "",
+        "se cortó la conexión"
     };
-    format!("el servicio de IA respondio {}{pista}", estado.as_u16())
+    falla(Motivo::Conexion, detalle)
 }
 
-async fn leer(resp: &mut reqwest::Response) -> Result<Vec<u8>> {
+/// `cuerpo` solo sirve para distinguir el motivo: nunca pasa al mensaje.
+fn explicar(api: &IaApi, estado: StatusCode, cuerpo: &str) -> Falla {
+    let (clave, modelo) = if api.id == PROPIO {
+        ("revisa IA_API_KEY", "revisa IA_API_URL e IA_API_MODEL")
+    } else {
+        ("revisa la clave", "elige otro modelo")
+    };
+    let cuerpo = cuerpo.to_lowercase();
+    let habla_de = |temas: &[&str]| temas.iter().any(|t| cuerpo.contains(t));
+    let codigo = estado.as_u16();
+    let (motivo, pista) = match codigo {
+        300..=399 => (Motivo::Error, "redirige a otra dirección"),
+        401 => (Motivo::Clave, clave),
+        // Google responde 400 a una clave invalida.
+        400 | 403 if habla_de(&["api key", "api_key"]) => (Motivo::Clave, clave),
+        // Un modelo que la cuenta no puede usar.
+        400 | 403 | 422 if habla_de(&["model", "subscription"]) => (Motivo::Modelo, modelo),
+        403 => (Motivo::Clave, clave),
+        404 | 410 => (Motivo::Modelo, modelo),
+        402 | 429 => (Motivo::Cupo, "sin cupo por ahora"),
+        500..=599 => (Motivo::Conexion, "el servicio está fallando"),
+        _ => (Motivo::Error, "no aceptó la consulta"),
+    };
+    falla(motivo, format!("respondió {codigo}; {pista}"))
+}
+
+/// El cuerpo de una respuesta correcta; de las demas, el motivo.
+async fn leer(api: &IaApi, mut resp: reqwest::Response) -> Result<Vec<u8>, Falla> {
+    let estado = resp.status();
     let mut bytes = Vec::new();
     while let Some(trozo) = resp.chunk().await.map_err(|e| explicar_red(&e))? {
         if bytes.len() + trozo.len() > MAX_CUERPO_BYTES {
-            bail!(
-                "la respuesta del servicio de IA supera {} MiB",
-                MAX_CUERPO_BYTES / (1024 * 1024)
-            );
+            return Err(falla(
+                Motivo::Error,
+                format!(
+                    "la respuesta supera {} MiB",
+                    MAX_CUERPO_BYTES / (1024 * 1024)
+                ),
+            ));
         }
         bytes.extend_from_slice(&trozo);
+    }
+    if !estado.is_success() {
+        return Err(explicar(api, estado, &String::from_utf8_lossy(&bytes)));
     }
     Ok(bytes)
 }
 
-#[cfg(test)]
-pub(super) mod tests {
-    use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    use tokio::net::TcpListener;
-    use tokio::task::JoinHandle;
-
-    use super::*;
-
-    /// Sirve una respuesta por conexion y devuelve lo que recibio.
-    pub(in crate::agents) async fn servidor(
-        respuestas: Vec<(u16, String)>,
-    ) -> (IaApi, JoinHandle<Vec<String>>) {
-        let escucha = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let puerto = escucha.local_addr().unwrap().port();
-        let tarea = tokio::spawn(async move {
-            let mut pedidos = Vec::new();
-            for (estado, cuerpo) in respuestas {
-                let (mut con, _) = escucha.accept().await.unwrap();
-                pedidos.push(leer_pedido(&mut con).await);
-                let cabeza = format!(
-                    "HTTP/1.1 {estado} X\r\nlocation: http://127.0.0.1:{puerto}/otro\r\n\
-content-length: {}\r\nconnection: close\r\n\r\n",
-                    cuerpo.len()
-                );
-                // El cliente puede cortar antes: es lo que se prueba con el cuerpo enorme.
-                let _ = con.write_all(cabeza.as_bytes()).await;
-                let _ = con.write_all(cuerpo.as_bytes()).await;
-            }
-            pedidos
-        });
-        let api = IaApi {
-            url: format!("http://127.0.0.1:{puerto}/v1/").parse().unwrap(),
-            modelo: "m".to_string(),
-            clave: Some("secreta-123".to_string()),
-            esfuerzo: None,
-        };
-        (api, tarea)
-    }
-
-    async fn leer_pedido(con: &mut tokio::net::TcpStream) -> String {
-        let mut datos = Vec::new();
-        let mut buf = [0u8; 4096];
-        loop {
-            let n = con.read(&mut buf).await.unwrap();
-            datos.extend_from_slice(&buf[..n]);
-            let texto = String::from_utf8_lossy(&datos).into_owned();
-            let Some((cabeza, _)) = texto.split_once("\r\n\r\n") else {
-                assert!(n > 0, "pedido incompleto");
-                continue;
-            };
-            let largo: usize = cabeza
-                .lines()
-                .find_map(|l| {
-                    l.to_ascii_lowercase()
-                        .strip_prefix("content-length: ")
-                        .map(|v| v.trim().parse().unwrap())
-                })
-                .unwrap_or(0);
-            if n == 0 || datos.len() >= cabeza.len() + 4 + largo {
-                return texto;
-            }
-        }
-    }
-
-    pub(in crate::agents) fn contenido(texto: &str) -> String {
-        json!({
-            "choices": [{ "message": { "content": texto } }],
-            "usage": { "prompt_tokens": 9, "completion_tokens": 4 }
-        })
-        .to_string()
-    }
-
-    async fn pedir(api: &IaApi) -> Result<String> {
-        let esquema = json!({ "type": "object", "properties": {} });
-        completar(
-            api,
-            &esquema,
-            "Ana Prueba",
-            api.esfuerzo.as_deref(),
-            Duration::from_secs(5),
-        )
-        .await
-    }
-
-    #[tokio::test]
-    async fn responde_con_texto_y_consumo() {
-        let (api, tarea) = servidor(vec![(200, contenido("```json\n{\"a\":[1]}\n```"))]).await;
-        let salida = pedir(&api).await.unwrap();
-        assert_eq!(objeto_con(&salida, "a").unwrap()["a"][0], 1);
-        let consumo = Consumo::de_salida(&salida);
-        assert_eq!(
-            (consumo.tokens_entrada, consumo.tokens_salida),
-            (Some(9), Some(4))
-        );
-        let pedido = &tarea.await.unwrap()[0];
-        assert!(pedido.starts_with("POST /v1/chat/completions "), "{pedido}");
-        assert!(pedido.contains("Bearer secreta-123"));
-        assert!(pedido.contains("json_schema"));
-        assert!(!pedido.contains("\"tools\""));
-        assert!(!pedido.contains("reasoning_effort"));
-    }
-
-    #[tokio::test]
-    async fn reintenta_una_vez_sin_los_campos_opcionales() {
-        let (mut api, tarea) = servidor(vec![
-            (400, "{}".to_string()),
-            (200, contenido("{\"a\":[]}")),
-        ])
-        .await;
-        api.esfuerzo = Some("low".to_string());
-        assert!(pedir(&api).await.is_ok());
-        let pedidos = tarea.await.unwrap();
-        for campo in ["\"response_format\"", "\"reasoning_effort\":\"low\""] {
-            assert!(pedidos[0].contains(campo), "{campo}");
-            assert!(!pedidos[1].contains(campo), "{campo}");
-        }
-    }
-
-    #[tokio::test]
-    async fn los_errores_no_citan_cuerpo_ni_clave() {
-        for (estado, espera) in [(500, "500"), (401, "IA_API_KEY"), (307, "redirige")] {
-            let eco = "Ana Prueba secreta-123".to_string();
-            let (api, tarea) = servidor(vec![(estado, eco)]).await;
-            let err = format!("{:?}", pedir(&api).await.unwrap_err());
-            assert!(err.contains(espera), "{err}");
-            assert!(!err.contains("Ana") && !err.contains("secreta"), "{err}");
-            assert_eq!(tarea.await.unwrap().len(), 1);
-        }
-    }
-
-    #[tokio::test]
-    async fn corta_una_respuesta_enorme() {
-        let (api, _tarea) = servidor(vec![(200, "x".repeat(MAX_CUERPO_BYTES + 1))]).await;
-        let err = pedir(&api).await.unwrap_err().to_string();
-        assert!(err.contains("supera 4 MiB"), "{err}");
-    }
-
-    #[tokio::test]
-    async fn vence_el_plazo_si_no_responde() {
-        let escucha = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let api = IaApi {
-            url: format!("http://{}/v1/", escucha.local_addr().unwrap())
-                .parse()
-                .unwrap(),
-            modelo: "m".to_string(),
-            clave: None,
-            esfuerzo: None,
-        };
-        let esquema = json!({ "type": "object", "properties": {} });
-        let err = completar(&api, &esquema, "p", None, Duration::from_millis(200))
-            .await
-            .unwrap_err()
-            .to_string();
-        assert!(err.contains("limite de tiempo"), "{err}");
-    }
+/// Modelos que la clave puede usar y resultado de una consulta minima. Pedir solo la lista no
+/// prueba la clave: varios proveedores la entregan sin revisarla.
+pub async fn probar(api: &IaApi) -> (Vec<String>, Result<(), Falla>) {
+    let (modelos, resultado) = tokio::join!(modelos(api), consulta_minima(api));
+    // La lista es una ayuda para elegir: si falla, vale lo que diga la consulta.
+    (modelos.unwrap_or_default(), resultado)
 }
+
+async fn consulta_minima(api: &IaApi) -> Result<(), Falla> {
+    let esquema = json!({
+        "type": "object",
+        "properties": { "ok": { "type": "array", "items": { "type": "string" } } },
+        "required": ["ok"]
+    });
+    let pedido = "Responde {\"ok\": [\"si\"]}.";
+    completar(api, &esquema, pedido, None, LIMITE_PRUEBA)
+        .await
+        .map(|_| ())
+}
+
+async fn modelos(api: &IaApi) -> Result<Vec<String>, Falla> {
+    let http = cliente(LIMITE_PRUEBA)?;
+    let resp = pedir(http.get(ruta(api, "models")?), api).await?;
+    let v: Value = serde_json::from_slice(&leer(api, resp).await?)
+        .map_err(|_| falla(Motivo::Error, "la lista de modelos no es JSON"))?;
+    let mut ids: Vec<String> = v["data"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|m| m["id"].as_str())
+        // Google los lista con este prefijo y los acepta sin el.
+        .map(|id| id.strip_prefix("models/").unwrap_or(id))
+        .filter(|id| modelo_valido(id) && !NO_CONVERSAN.iter().any(|n| id.contains(n)))
+        .take(MAX_MODELOS)
+        .map(String::from)
+        .collect();
+    ids.sort_unstable();
+    ids.dedup();
+    Ok(ids)
+}
+
+#[cfg(test)]
+pub(super) mod tests;

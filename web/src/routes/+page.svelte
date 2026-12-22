@@ -15,6 +15,7 @@
 	import SubirArriba from '#lib/SubirArriba.svelte';
 	import TabsBar from '#lib/TabsBar.svelte';
 	import Topbar from '#lib/Topbar.svelte';
+	import VentanaClaves from '#lib/VentanaClaves.svelte';
 	import { Tablero } from '#lib/tablero.svelte.ts';
 	import {
 		conteoEstacion,
@@ -50,6 +51,7 @@
 		escritorio={t.escritorio}
 		ontoggleBarra={t.toggleBarra}
 		onajustes={() => (t.ajustesAbiertos = true)}
+		onclaves={() => (t.clavesAbiertas = true)}
 		onrun={t.handleRunNow}
 		onbusquedaTerminada={() => Promise.all([t.loadListings(), meta.cargar()])}
 		onabrir={t.openDrawerById}
@@ -175,7 +177,10 @@
 	abierto={t.ajustesAbiertos}
 	oncerrar={() => (t.ajustesAbiertos = false)}
 	onguardado={t.handleAjustesGuardados}
+	onclaves={() => (t.clavesAbiertas = true)}
 />
+
+<VentanaClaves abierta={t.clavesAbiertas} oncerrar={() => (t.clavesAbiertas = false)} />
 
 <style>
 	.shell {

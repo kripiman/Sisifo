@@ -1,5 +1,6 @@
 pub mod agents;
 pub mod ajustes;
+pub mod anonimo;
 pub mod asistente;
 pub mod bloqueo;
 pub mod config;
@@ -14,6 +15,7 @@ pub mod notify;
 pub mod pipeline;
 pub mod postulacion;
 mod proceso;
+pub mod proveedores;
 pub mod red;
 pub mod sources;
 pub mod urls;

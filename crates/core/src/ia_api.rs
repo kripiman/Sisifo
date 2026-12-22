@@ -1,11 +1,17 @@
+use std::time::Duration;
+
 use anyhow::{Result, anyhow, bail};
 
 use crate::config::{Lookup, env_opt};
+use crate::proveedores::{PROPIO, problema_clave};
 use crate::red::url_publica;
 
-/// Servicio de IA con API compatible con OpenAI: freellmapi, Ollama, Kimi, OpenAI.
-#[derive(Clone)]
+/// Servicio de IA con API compatible con OpenAI: el de `IA_API_URL` o uno del catalogo.
+#[derive(Clone, PartialEq, Eq)]
 pub struct IaApi {
+    /// `propio` o el id del catalogo.
+    pub id: &'static str,
+    pub nombre: &'static str,
     /// Base que termina antes de `/chat/completions`, por ejemplo `http://localhost:11434/v1`.
     pub url: reqwest::Url,
     pub modelo: String,
@@ -15,12 +21,14 @@ pub struct IaApi {
     pub esfuerzo: Option<String>,
 }
 
+pub const NOMBRE_PROPIO: &str = "Servicio propio";
 const ESFUERZOS: [&str; 3] = ["low", "medium", "high"];
 
 /// Sin la clave: `Config` se puede imprimir al depurar.
 impl std::fmt::Debug for IaApi {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("IaApi")
+            .field("id", &self.id)
             .field("url", &self.url.as_str())
             .field("modelo", &self.modelo)
             .field("clave", &self.clave.as_ref().map(|_| "***"))
@@ -32,6 +40,12 @@ impl std::fmt::Debug for IaApi {
 impl IaApi {
     pub fn host(&self) -> &str {
         self.url.host_str().unwrap_or_default()
+    }
+
+    /// Cuanto se espera antes de pasar al siguiente. Un modelo local puede tardar en cargar, pero
+    /// debe quedar tiempo para los demas.
+    pub(crate) fn espera(&self) -> Duration {
+        Duration::from_secs(if self.local() { 180 } else { 90 })
     }
 
     /// El servicio esta en este equipo o en la red local. Igual puede reenviar a terceros.
@@ -68,11 +82,8 @@ pub(crate) fn leer_ia_api(get: Lookup) -> Result<Option<IaApi>> {
     let modelo = env_opt(get, "IA_API_MODEL")
         .ok_or_else(|| anyhow!("falta IA_API_MODEL: IA_API_URL necesita un modelo"))?;
     let clave = env_opt(get, "IA_API_KEY");
-    if clave
-        .as_ref()
-        .is_some_and(|c| !c.bytes().all(|b| b.is_ascii_graphic()))
-    {
-        bail!("IA_API_KEY invalido: tiene espacios o caracteres no ASCII");
+    if let Some(problema) = clave.as_deref().and_then(problema_clave) {
+        bail!("IA_API_KEY invalido: {problema}");
     }
     let esfuerzo = env_opt(get, "IA_API_ESFUERZO");
     if esfuerzo
@@ -82,6 +93,8 @@ pub(crate) fn leer_ia_api(get: Lookup) -> Result<Option<IaApi>> {
         bail!("IA_API_ESFUERZO invalido: usa {}", ESFUERZOS.join(", "));
     }
     Ok(Some(IaApi {
+        id: PROPIO,
+        nombre: NOMBRE_PROPIO,
         url,
         modelo,
         clave,
@@ -105,13 +118,13 @@ mod tests {
     #[test]
     fn ia_api_exige_modelo_y_https_fuera_de_la_red_local() {
         let con = |url: &str| desde(&[("IA_API_URL", url), ("IA_API_MODEL", "m")]);
-        assert!(desde(&[]).unwrap().ia_api.is_none());
+        assert!(desde(&[]).unwrap().ia.is_empty());
         for (url, local) in [
             ("http://localhost:11434/v1", true),
             ("http://host.docker.internal:3001/v1/", true),
             ("https://api.moonshot.ai/v1", false),
         ] {
-            let api = con(url).unwrap().ia_api.unwrap();
+            let api = con(url).unwrap().ia.remove(0);
             assert!(api.url.path().ends_with("/v1/"), "{url}");
             assert_eq!(api.local(), local, "{url}");
         }
@@ -136,7 +149,7 @@ mod tests {
                 ("IA_API_ESFUERZO", e),
             ])
         };
-        let esfuerzo = |e| con(e).unwrap().ia_api.unwrap().esfuerzo;
+        let esfuerzo = |e| con(e).unwrap().ia.remove(0).esfuerzo;
         assert_eq!(esfuerzo(""), None);
         assert_eq!(esfuerzo("low").as_deref(), Some("low"));
         assert!(con("poco").is_err());

@@ -9,21 +9,17 @@ use anyhow::{Context, Result, anyhow, bail};
 use serde::Serialize;
 
 use crate::config::{self, Config};
-use crate::red::url_publica;
-use crate::sources::FUENTES;
+use crate::proveedores;
+
+mod validar;
+pub(crate) use validar::problema_termino;
+use validar::validar_valor;
 
 pub type Ajustes = BTreeMap<String, String>;
 /// `None` borra el ajuste y vuelve al valor del `.env`.
 pub type Cambios = BTreeMap<String, Option<String>>;
 
-const MAX_VALOR_BYTES: usize = 8 * 1024;
 const MAX_CLAVES: usize = 200;
-
-const MAX_PERFILES: usize = 10;
-/// Cada consulta es una peticion por fuente, y de pago en Laborum.
-const MAX_TERMINOS: usize = 20;
-const MAX_TERMINO_CHARS: usize = 50;
-const MAX_TERMINO_PALABRAS: usize = 6;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Tipo {
@@ -49,13 +45,17 @@ const fn campo_de(clave: &'static str, defecto: &'static str, tipo: Tipo) -> Cam
     }
 }
 
-/// Variables editables, ademas de `PROFILE_<NOMBRE>_QUERIES` y `PROFILE_<NOMBRE>_LOCATIONS`.
+/// Variables editables, ademas de `PROFILE_<NOMBRE>_QUERIES` y `PROFILE_<NOMBRE>_LOCATIONS`, y de
+/// las claves y modelos de `proveedores`, que se muestran en su propia ruta.
 /// Fuera a proposito: rutas, red y binarios. La API no tiene autenticacion y un `*_BIN`
 /// editable permitiria ejecutar cualquier programa.
 pub const CAMPOS: &[Campo] = &[
     campo_de("APIFY_TOKEN", "", Tipo::Secreto),
     campo_de("TELEGRAM_BOT_TOKEN", "", Tipo::Secreto),
     campo_de("TELEGRAM_CHAT_ID", "", Tipo::Secreto),
+    campo_de("IA_ORDEN", "", Tipo::Texto),
+    campo_de("MI_NOMBRE", "", Tipo::Texto),
+    campo_de("OCULTAR_DATOS", "", Tipo::Texto),
     campo_de("DESKTOP_NOTIFY", "true", Tipo::SiNo),
     campo_de("PROFILES", "", Tipo::Texto),
     campo_de("INCLUDE_KEYWORDS", "", Tipo::Texto),
@@ -98,102 +98,11 @@ fn es_de_perfil(clave: &str) -> bool {
 }
 
 pub fn editable(clave: &str) -> bool {
-    campo(clave).is_some() || es_de_perfil(clave)
+    campo(clave).is_some() || es_de_perfil(clave) || proveedores::variable(clave).is_some()
 }
 
 fn elementos(valor: &str) -> impl Iterator<Item = &str> {
     valor.split(',').map(str::trim).filter(|s| !s.is_empty())
-}
-
-/// Las consultas y ubicaciones de un perfil entran en el prompt de los agentes y la API no tiene
-/// autenticacion: solo terminos cortos, sin signos para armar frases ni URL.
-pub(crate) fn problema_termino(t: &str) -> Option<String> {
-    if t.chars().count() > MAX_TERMINO_CHARS || t.split_whitespace().count() > MAX_TERMINO_PALABRAS
-    {
-        return Some(format!(
-            "pasa de {MAX_TERMINO_PALABRAS} palabras o {MAX_TERMINO_CHARS} caracteres"
-        ));
-    }
-    let admitidos =
-        |c: char| c.is_alphanumeric() || matches!(c, ' ' | '.' | '+' | '#' | '-' | '/' | '&');
-    (!t.chars().all(admitidos))
-        .then(|| "solo admite letras, numeros, espacios y . + # - / &".to_string())
-}
-
-fn validar_terminos(clave: &str, valor: &str) -> Result<()> {
-    if elementos(valor).count() > MAX_TERMINOS {
-        bail!("{clave} invalido: maximo {MAX_TERMINOS} elementos");
-    }
-    for t in elementos(valor) {
-        if let Some(problema) = problema_termino(t) {
-            bail!("{clave} invalido: «{t}» {problema}");
-        }
-    }
-    Ok(())
-}
-
-/// Los mensajes nunca incluyen el valor de un secreto.
-fn validar_valor(clave: &str, valor: &str) -> Result<()> {
-    if valor.len() > MAX_VALOR_BYTES {
-        bail!("{clave} invalido: maximo {MAX_VALOR_BYTES} bytes");
-    }
-    if valor.chars().any(char::is_control) {
-        bail!("{clave} invalido: no admite saltos de linea ni caracteres de control");
-    }
-    let valor = valor.trim();
-    if valor.is_empty() {
-        return Ok(());
-    }
-    match campo(clave).map(|c| c.tipo) {
-        // El token de Telegram va dentro de la ruta de una URL. `@` es para canales publicos.
-        Some(Tipo::Secreto)
-            if !valor
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b':' | b'_' | b'-' | b'@')) =>
-        {
-            bail!("{clave} invalido: tiene caracteres que no van en una clave");
-        }
-        Some(Tipo::Entero(max)) if !valor.parse::<u64>().is_ok_and(|n| n <= max) => {
-            bail!("{clave} invalido ({valor}): debe ser un entero entre 0 y {max}");
-        }
-        Some(Tipo::Decimal) if !valor.parse::<f64>().is_ok_and(|n| n.is_finite() && n > 0.0) => {
-            bail!("{clave} invalido ({valor}): debe ser un numero mayor que 0");
-        }
-        None => validar_terminos(clave, valor)?,
-        _ => {}
-    }
-    match clave {
-        "SOURCES" => {
-            if let Some(f) = elementos(valor).find(|f| !FUENTES.contains(f)) {
-                bail!("SOURCES invalido: fuente desconocida: {f}");
-            }
-        }
-        "PROFILES" => {
-            let mut vistos = Vec::new();
-            for nombre in elementos(valor) {
-                if !nombre_perfil_valido(nombre) {
-                    bail!(
-                        "PROFILES invalido: {nombre} (solo letras sin acento, numeros y _, maximo 40)"
-                    );
-                }
-                let nombre = nombre.to_ascii_uppercase();
-                if vistos.contains(&nombre) {
-                    bail!("PROFILES invalido: {nombre} esta repetido");
-                }
-                vistos.push(nombre);
-            }
-            if vistos.len() > MAX_PERFILES {
-                bail!("PROFILES invalido: maximo {MAX_PERFILES} perfiles");
-            }
-        }
-        "CAREER_PAGES" => {
-            if let Some(p) = elementos(valor).find(|p| !url_publica(p)) {
-                bail!("CAREER_PAGES invalido: {p} (debe ser una URL http o https publica)");
-            }
-        }
-        _ => {}
-    }
-    Ok(())
 }
 
 /// Valida los cambios y devuelve los ajustes resultantes, sin guardarlos.
@@ -369,7 +278,6 @@ impl Config {
             codex_model: base.codex_model,
             kimi_bin: base.kimi_bin,
             kimi_model: base.kimi_model,
-            ia_api: base.ia_api,
             ..nueva
         })
     }

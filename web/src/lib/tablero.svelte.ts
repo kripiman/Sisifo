@@ -55,6 +55,7 @@ export class Tablero {
 	focusSearchTick = $state(0);
 	atajosAbiertos = $state(false);
 	ajustesAbiertos = $state(false);
+	clavesAbiertas = $state(false);
 	barraOculta = $state(false);
 	escritorio = $state(false);
 
@@ -280,7 +281,7 @@ export class Tablero {
 		const accion = accionTecla({
 			key: event.key,
 			modificador: event.metaKey || event.ctrlKey || event.altKey,
-			drawerAbierto: this.openListingId !== null || this.ajustesAbiertos,
+			drawerAbierto: this.openListingId !== null || this.ajustesAbiertos || this.clavesAbiertas,
 			editable: isEditableTarget(event.target),
 			hayDeshacer: this.deshacer.pendiente !== null,
 			total: listings.length,

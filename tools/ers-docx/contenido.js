@@ -4,7 +4,7 @@ const ITERACIONES = {
   '1.0': [1, 2, 3, 4, 5, 6, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
   '1.1': [7, 27, 28], '1.2': [29, 30, 31], '1.3': [32, 33, 34], '1.4': [35], '1.5': [36, 37],
   '1.6': [38, 39, 40], '1.7': [41, 42], '1.8': [43], '1.9': [44], '1.18': [45],
-  '1.19': [46], '1.20': [47], '1.21': [48], '1.24': [49],
+  '1.19': [46], '1.20': [47], '1.21': [48], '1.24': [49], '1.26': [50, 51],
 };
 
 // Versiones del ERS que no agregaron requisitos funcionales.
@@ -70,6 +70,8 @@ const NOMBRES = {
   'RF-47': ['Documentos por oferta', 'Usuario'],
   'RF-48': ['Asistente de postulación', 'Usuario'],
   'RF-49': ['IA sin claude ni agy', 'Usuario'],
+  'RF-50': ['Claves de proveedores de IA', 'Usuario'],
+  'RF-51': ['Anonimización de lo que recibe la IA', 'Sistema'],
 };
 
 const CASOS = [
@@ -144,7 +146,7 @@ const CASOS = [
     exc: '**EXC 5a.** Nombre vacío, `Confidencial` o de más de 200 caracteres, lista inexistente o campo desconocido: `400`.<br>**EXC 3b.** La empresa a quitar no existe: `404`.',
   },
   {
-    id: 'CU-08', nombre: 'Buscar con agente IA', actores: 'Usuario. Secundario: Agente IA (`claude`, `agy`, `codex`, `kimi` o un servicio por API).',
+    id: 'CU-08', nombre: 'Buscar con agente IA', actores: 'Usuario. Secundario: Agente IA (`claude`, `agy`, `codex`, `kimi` o un proveedor por API).',
     desc: 'Buscar ofertas en portales sin fuente nativa (LinkedIn Jobs, Indeed Chile y otros) mediante un agente IA externo.',
     resumen: 'El usuario lanza una búsqueda con uno de los agentes disponibles. El sistema ejecuta el agente aislado, verifica las URLs que devuelve e ingiere las ofertas válidas con el mismo filtro de las fuentes nativas.',
     refs: 'RF-23, RF-25, RF-27, RF-43, RF-49, RNF-05, RNF-06 y RNF-10 del presente documento.',
@@ -171,7 +173,7 @@ const CASOS = [
     id: 'CU-19', nombre: 'Cambiar ajustes', actores: 'Usuario. Secundario: Telegram.',
     desc: 'Configurar claves, perfiles, filtros, fuentes y límites sin editar `.env`.',
     resumen: 'El usuario abre «Ajustes», edita los valores y guarda. El sistema los valida, los guarda en `ajustes.json`, re-filtra la base y los aplica sin reiniciar.',
-    refs: 'RF-45, RF-46, RF-48, RF-26 y RF-31 del presente documento.',
+    refs: 'RF-45, RF-46, RF-48, RF-50, RF-51, RF-26 y RF-31 del presente documento.',
     curso: [
       { a: '1. El usuario abre el menú «Más opciones» y elige «Ajustes».', s: ['2. La SPA pide `GET /api/ajustes` y muestra cada valor vigente y su origen. De las claves muestra solo si están configuradas.'] },
       { a: '3. El usuario edita los campos y pulsa «Guardar».', s: ['4. La SPA envía `POST /api/ajustes` solo con lo que cambió.', '5. El sistema toma el bloqueo de corridas y valida todos los cambios.', '6. En una transacción re-filtra la base, escribe `ajustes.json` y reemplaza la configuración en memoria.', '7. Responde con los valores vigentes y la interfaz recarga la lista.'] },

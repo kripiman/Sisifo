@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { AGENTES, disponibles, NOMBRES } from './agentes.ts';
+	import { AGENTES, destinosApi, disponibles, NOMBRES } from './agentes.ts';
 	import {
 		buscarConAgente,
 		cancelarTrabajo,
@@ -10,6 +10,8 @@
 		type AgentesInfo,
 		type Trabajo
 	} from './agentesApi.ts';
+
+	import { clavesGuardadas } from './claves.svelte.ts';
 
 	interface Props {
 		onBusquedaTerminada: () => void;
@@ -156,6 +158,18 @@
 		};
 	});
 
+	$effect(() => {
+		if (clavesGuardadas.veces === 0) return;
+		void fetchAgentes()
+			.then((data) => {
+				if (destroyed) return;
+				info = data;
+				const hay = disponibles(data, AGENTES);
+				if (!hay.includes(agente)) agente = hay[0] ?? agente;
+			})
+			.catch(() => {});
+	});
+
 	async function handleBuscar(): Promise<void> {
 		if (busy || !info) return;
 		submitting = true;
@@ -258,8 +272,8 @@
 				Buscar con agente
 			</button>
 		</div>
-		{#if agente === 'api' && info.api}
-			<p class="agent-note">Busca solo en LinkedIn, con {info.api.modelo} en {info.api.host}.</p>
+		{#if agente === 'api'}
+			<p class="agent-note">Busca solo en LinkedIn, con {destinosApi(info.api)}.</p>
 		{/if}
 
 		<div class="agent-status" class:empty={!hasOutput} role="status" aria-live="polite">

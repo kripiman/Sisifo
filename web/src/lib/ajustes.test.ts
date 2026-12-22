@@ -2,7 +2,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-	CLAVES,
 	SECCIONES,
 	alternarFuente,
 	calcularCambios,
@@ -11,6 +10,7 @@ import {
 	errorConEtiqueta,
 	errorPerfiles
 } from './ajustes.ts';
+import { OTRAS_CLAVES } from './claves.ts';
 import type { Ajuste, Ajustes } from './api.ts';
 
 const campo = (valor: string | null, origen: Ajuste['origen'] = 'env'): Ajuste => ({
@@ -65,19 +65,6 @@ describe('calcularCambios', () => {
 		expect(calcularCambios(a, b)).toEqual({ SEGUIMIENTO_DIAS: null });
 	});
 
-	it('un secreto en blanco no cambia nada; quitar lo vacía', () => {
-		const a = ajustes();
-		const b = crearBorrador(a);
-		b.secretos.APIFY_TOKEN = '  ';
-		expect(calcularCambios(a, b)).toEqual({});
-		b.secretos.APIFY_TOKEN = ' nuevo ';
-		expect(calcularCambios(a, b)).toEqual({ APIFY_TOKEN: 'nuevo' });
-		b.quitar = ['APIFY_TOKEN'];
-		expect(calcularCambios(a, b)).toEqual({ APIFY_TOKEN: '' });
-		b.restaurar = ['APIFY_TOKEN'];
-		expect(calcularCambios(a, b)).toEqual({ APIFY_TOKEN: null });
-	});
-
 	it('quitar un perfil borra solo lo guardado desde la interfaz', () => {
 		const a = ajustes();
 		const b = crearBorrador(a);
@@ -110,8 +97,12 @@ describe('campos del panel', () => {
 	it('son los mismos que acepta la API', () => {
 		const rust: string = readFileSync('../crates/core/src/ajustes.rs', 'utf8');
 		const enRust = [...rust.matchAll(/^\s+campo_de\(\s*"([A-Z_]+)"/gm)].map((m) => m[1]);
-		const enPanel = [...CLAVES, ...SECCIONES.flatMap((s) => s.campos)].map((d) => d.clave);
-		expect([...enPanel, 'PROFILES'].sort()).toEqual(enRust.sort());
+		const enPanel = SECCIONES.flatMap((s) => s.campos).map((d) => d.clave);
+		const enClaves = OTRAS_CLAVES.map((c) => c.variable);
+		const enCv = ['MI_NOMBRE', 'OCULTAR_DATOS'];
+		expect([...enPanel, ...enClaves, ...enCv, 'PROFILES', 'IA_ORDEN'].sort()).toEqual(
+			enRust.sort()
+		);
 	});
 });
 

@@ -1,7 +1,9 @@
 use anyhow::{Result, anyhow, bail};
 
 use crate::ajustes;
-use crate::ia_api::{IaApi, leer_ia_api};
+use crate::anonimo;
+use crate::ia_api::IaApi;
+use crate::proveedores;
 use crate::sources::{SearchQuery, ats};
 
 #[derive(Debug, Clone)]
@@ -25,6 +27,9 @@ pub struct Config {
     pub apify_token: Option<String>,
     pub telegram_bot_token: Option<String>,
     pub telegram_chat_id: Option<String>,
+    /// Se oculta, junto a `ocultar_datos`, en todo texto personal que va a una IA.
+    pub mi_nombre: Option<String>,
+    pub ocultar_datos: Vec<String>,
     pub desktop_notify: bool,
     pub apify_max_items: u32,
     pub career_pages: Vec<String>,
@@ -40,7 +45,8 @@ pub struct Config {
     pub codex_model: Option<String>,
     pub kimi_bin: String,
     pub kimi_model: Option<String>,
-    pub ia_api: Option<IaApi>,
+    /// Servicios de IA por API, en el orden en que se usan.
+    pub ia: Vec<IaApi>,
     pub agente_timeout_min: u64,
     pub fuente_alerta_corridas: u32,
     pub respaldos_max: usize,
@@ -207,6 +213,8 @@ impl Config {
             apify_token: env_opt(get, "APIFY_TOKEN"),
             telegram_bot_token: env_opt(get, "TELEGRAM_BOT_TOKEN"),
             telegram_chat_id: env_opt(get, "TELEGRAM_CHAT_ID"),
+            mi_nombre: env_opt(get, "MI_NOMBRE"),
+            ocultar_datos: anonimo::datos_ocultos(get)?,
             desktop_notify: env_bool(get, "DESKTOP_NOTIFY", true)?,
             apify_max_items: env_parse(get, "APIFY_MAX_ITEMS", 5)?,
             career_pages,
@@ -222,7 +230,7 @@ impl Config {
             codex_model: env_opt(get, "CODEX_MODEL"),
             kimi_bin: env_opt(get, "KIMI_BIN").unwrap_or_else(|| "kimi".to_string()),
             kimi_model: env_opt(get, "KIMI_MODEL"),
-            ia_api: leer_ia_api(get)?,
+            ia: proveedores::leer(get)?,
             agente_timeout_min,
             fuente_alerta_corridas,
             respaldos_max,

@@ -27,13 +27,16 @@ const FIN_ENCABEZADO: [&str; 2] = ["Denunciar este empleo", "Report this job"];
 
 pub(super) async fn buscar_en_linkedin(
     cfg: &Config,
-    api: &IaApi,
     q: &SearchQuery,
     conocidas: &[Conocida],
     limite: Duration,
     log: &Log,
 ) -> (Result<Vec<OfertaAgente>>, Consumo) {
     let mut consumo = Consumo::default();
+    let mut apis = cfg.ia.clone();
+    if apis.is_empty() {
+        return (Err(anyhow!(api::SIN_PROVEEDOR)), consumo);
+    }
     let plazo = Instant::now() + limite;
     let urls = match timeout_at(plazo, juntar_avisos(cfg, q, conocidas, log)).await {
         Ok(Ok(urls)) => urls,
@@ -46,12 +49,14 @@ pub(super) async fn buscar_en_linkedin(
     let mut ultimo_error = None;
     let mut fallas_seguidas = 0;
     for (i, url) in urls.iter().enumerate() {
-        let Ok(respuesta) = timeout_at(plazo, leer_aviso(cfg, api, url)).await else {
+        let Ok(respuesta) = timeout_at(plazo, leer_aviso(cfg, &apis, url, log)).await else {
             log("se acabo el tiempo; quedan avisos sin leer");
             ultimo_error = Some(anyhow!("se acabo el tiempo leyendo avisos"));
             break;
         };
-        let leido = respuesta.and_then(|(texto, salida)| {
+        let leido = respuesta.and_then(|(texto, salida, respondio)| {
+            // Los que fallaron quedan al final: puede ser un limite por minuto.
+            apis.rotate_left(respondio);
             consumo.sumar(&Consumo::de_salida(&salida));
             oferta_de(&salida, url, &texto)
         });
@@ -74,7 +79,7 @@ pub(super) async fn buscar_en_linkedin(
         }
     }
     if ofertas.is_empty() && urls.len() >= MAX_FALLAS_SEGUIDAS {
-        let nada = || anyhow!("ninguna pagina se pudo leer como aviso; revisa IA_API_MODEL");
+        let nada = || anyhow!("ninguna pagina se pudo leer como aviso; prueba otro modelo");
         return (Err(ultimo_error.unwrap_or_else(nada)), consumo);
     }
     match ultimo_error {
@@ -227,22 +232,28 @@ Deja vacio lo que el aviso no diga.\n<aviso>\n{texto}\n</aviso>"
     )
 }
 
-/// El texto del aviso y lo que respondio el modelo.
-async fn leer_aviso(cfg: &Config, api: &IaApi, url: &str) -> Result<(String, String)> {
+/// El texto del aviso, lo que respondio el modelo y cual de `apis` fue.
+async fn leer_aviso(
+    cfg: &Config,
+    apis: &[IaApi],
+    url: &str,
+    log: &Log,
+) -> Result<(String, String, usize)> {
     let pagina = abrir(cfg, url, "text", AVISO_SECS).await?;
     let texto = texto_aviso(&pagina);
     if texto.is_empty() {
         bail!("aviso sin texto");
     }
-    let salida = api::completar(
-        api,
+    let (respondio, salida) = api::completar_en_orden(
+        apis,
         &esquema_aviso(),
         &prompt_aviso(&texto),
-        api.esfuerzo.as_deref(),
+        true,
         LIMITE_API,
+        log,
     )
     .await?;
-    Ok((texto, salida))
+    Ok((texto, salida, respondio))
 }
 
 /// `None`: el modelo respondio que la pagina no es un aviso. La descripcion es el texto del aviso:
@@ -473,19 +484,32 @@ Solicitar\nDenunciar este empleo\nInstalación de equipos.\nTurno 5x2 rotativo.\
             links: &str,
             respuestas: Vec<(u16, String)>,
         ) -> (Result<Vec<OfertaAgente>>, Consumo) {
+            correr_con(segundos, nombre, script, links, vec![respuestas]).await
+        }
+
+        /// Un proveedor por cada lista de respuestas.
+        async fn correr_con(
+            segundos: u64,
+            nombre: &str,
+            script: &str,
+            links: &str,
+            proveedores: Vec<Vec<(u16, String)>>,
+        ) -> (Result<Vec<OfertaAgente>>, Consumo) {
             let ruta =
                 std::env::temp_dir().join(format!("radar_navegar_{nombre}_{}", std::process::id()));
             crate::proceso::ejecutable_falso(&ruta, &format!("LINKS='{links}'\n{script}"));
             let mut cfg = Config::from_lookup(|_| None).unwrap();
             cfg.obscura_bin = ruta.to_string_lossy().into_owned();
-            let (api, _tarea) = api::tests::servidor(respuestas).await;
+            for respuestas in proveedores {
+                cfg.ia.push(api::tests::servidor(respuestas).await.0);
+            }
             let q = SearchQuery {
                 queries: vec![],
                 locations: vec![],
             };
             let log: Log = std::sync::Arc::new(|_: &str| {});
             let limite = Duration::from_secs(segundos);
-            let res = buscar_en_linkedin(&cfg, &api, &q, &[], limite, &log).await;
+            let res = buscar_en_linkedin(&cfg, &q, &[], limite, &log).await;
             std::fs::remove_file(&ruta).unwrap();
             res
         }
@@ -501,6 +525,22 @@ Solicitar\nDenunciar este empleo\nInstalación de equipos.\nTurno 5x2 rotativo.\
             assert_eq!(ofertas.len(), 1);
             assert!(ofertas[0].url.ends_with("4497560590"));
             assert_eq!(consumo.tokens_entrada, Some(9));
+        }
+
+        #[tokio::test]
+        async fn un_proveedor_que_fallo_se_vuelve_a_usar_si_falla_el_otro() {
+            let bien = || {
+                (
+                    200,
+                    api::tests::contenido(r#"{"ofertas":[{"titulo":"Redes"}]}"#),
+                )
+            };
+            let proveedores = vec![
+                vec![(429, String::new()), bien()],
+                vec![bien(), (500, String::new())],
+            ];
+            let (res, _) = correr_con(60, "rota", NORMAL, LINKS, proveedores).await;
+            assert_eq!(res.unwrap().len(), 2);
         }
 
         #[tokio::test]

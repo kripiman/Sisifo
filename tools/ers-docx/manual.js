@@ -210,7 +210,7 @@ add(tabla(['ID', 'Caso de uso', 'Actores', 'Requisitos'], [
   ['CU-16', 'Enviar recordatorio por Telegram', 'Telegram', 'RF-38'],
   ['CU-17', 'Ejecutar agente y verificar URLs', 'Agente IA', 'RF-23, RF-43'],
   ['CU-18', 'Operar por MCP', 'Asistente IA', 'RF-20'],
-  ['CU-19', 'Cambiar ajustes', 'Usuario', 'RF-45, RF-46, RF-48'],
+  ['CU-19', 'Cambiar ajustes', 'Usuario', 'RF-45, RF-46, RF-48, RF-50, RF-51'],
 ], [900, 3300, 2260, 2900], { size: 17 }), vacio());
 
 add(H(2, '2.2. Casos de Uso Extendidos'));
@@ -301,12 +301,12 @@ add(H(2, '4.1. Estrategia de Pruebas'));
 add(H(2, '4.2. Resultados de Ejecución'));
 add(P(`Ejecución del ${fechaCl(fechaIso)} sobre la rama de desarrollo. \`make ci\` terminó sin errores ni advertencias.`));
 add(tabla(['Suite', 'Comando', 'Pruebas', 'Resultado'], [
-  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '399', '399 pasan, 0 fallan'],
-  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '52', '52 pasan, 0 fallan'],
+  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '424', '424 pasan, 0 fallan'],
+  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '57', '57 pasan, 0 fallan'],
   ['`radar` (CLI y MCP)', '`cargo test --workspace --exclude radar-app`', '13', '13 pasan, 0 fallan'],
-  ['Frontend', '`cd web && npm test`', '136', '136 pasan, 0 fallan'],
+  ['Frontend', '`cd web && npm test`', '159', '159 pasan, 0 fallan'],
   ['Formato y lints', '`make ci`', '—', 'Sin errores'],
-  ['Imagen Docker', '`make docker-prueba`', '—', 'Imagen OK (21-12-2026)'],
+  ['Imagen Docker', '`make docker-prueba`', '—', 'Imagen OK (22-12-2026)'],
 ], [1900, 3860, 1000, 2600], { alinear: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.CENTER, AlignmentType.LEFT] }), vacio());
 
 add(H(2, '4.3. Casos de Prueba'));

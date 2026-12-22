@@ -21,6 +21,8 @@ export interface Propuesta {
 export interface TurnoIa {
 	texto: string;
 	respuestas: Propuesta[];
+	/** El proveedor por API que respondió. */
+	ia: string | null;
 }
 
 export type Turno = { rol: 'usuario'; texto: string } | ({ rol: 'asistente' } & TurnoIa);

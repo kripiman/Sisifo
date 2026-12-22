@@ -1,11 +1,11 @@
 use super::*;
 
-fn sin_entorno(_: &str) -> Option<String> {
+pub(super) fn sin_entorno(_: &str) -> Option<String> {
     None
 }
 
 /// `ajustes.json` queda junto a la base: cada prueba usa su propia carpeta.
-fn api(label: &str) -> (Api, PathBuf) {
+pub(super) fn api(label: &str) -> (Api, PathBuf) {
     let dir = std::env::temp_dir().join(format!("radar_server_aj_{label}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -20,7 +20,7 @@ fn api(label: &str) -> (Api, PathBuf) {
     (api, dir)
 }
 
-async fn guardar(api: &Api, cuerpo: &str) -> (StatusCode, serde_json::Value) {
+pub(super) async fn guardar(api: &Api, cuerpo: &str) -> (StatusCode, serde_json::Value) {
     api.pedir("POST", "/api/ajustes", Some(cuerpo)).await
 }
 

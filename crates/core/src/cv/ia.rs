@@ -12,6 +12,7 @@ use super::{
 };
 use crate::agents::{Agente, Pregunta, objeto_con, preguntar};
 use crate::ajustes::problema_termino;
+use crate::anonimo::{Anonimo, Identidad};
 use crate::config::Config;
 use crate::filter::{contains_word, normalize};
 
@@ -57,6 +58,8 @@ herramientas ni tecnologias.\n\
 - anios_experiencia: años en empleos del mismo rubro que los cargos, sin sumar periodos \
 superpuestos, otros rubros, estudios ni proyectos, redondeados hacia arriba. Omitelo si no se sabe.\n\
 - licencia: true solo si declara licencia de conducir.\n\
+- Marcas como [nombre 1] o [dato 1] son datos ocultos: si una ocupa el lugar de la ciudad, \
+cópiala tal cual.\n\
 No inventes: deja vacio lo que no aparezca.\n<cv>\n{texto}\n</cv>"
     )
 }
@@ -79,8 +82,11 @@ fn terminos(lista: Vec<String>, max: usize) -> Vec<String> {
     out
 }
 
-fn propuesta(stdout: &str) -> Option<PropuestaCv> {
+fn propuesta(stdout: &str, enviado: &Anonimo) -> Option<PropuestaCv> {
     let r: Respuesta = serde_json::from_value(objeto_con(stdout, "cargos")?).ok()?;
+    let terminos = |lista: Vec<String>, max| {
+        terminos(lista.iter().map(|t| enviado.restaurar(t)).collect(), max)
+    };
     let cargos = terminos(r.cargos, MAX_CARGOS);
     Some(PropuestaCv {
         palabras_clave: palabras_de(&cargos),
@@ -92,6 +98,7 @@ fn propuesta(stdout: &str) -> Option<PropuestaCv> {
             .and_then(|a| u32::try_from(a).ok())
             .filter(|a| (1..=MAX_ANIOS).contains(a)),
         licencia: r.licencia.unwrap_or_default(),
+        ia: None,
     })
 }
 
@@ -170,29 +177,35 @@ fn contrastar(mut p: PropuestaCv, texto: &str, hoy: NaiveDate) -> PropuestaCv {
 /// Los errores nunca citan la salida ni stderr: pueden repetir el CV.
 pub async fn analizar_ia(
     cfg: &Config,
+    identidad: &Identidad,
     agente: Agente,
     texto: &str,
     hoy: NaiveDate,
 ) -> Result<PropuestaCv> {
-    let salida = preguntar(
+    let enviado = identidad.ocultar(&prompt(texto, hoy));
+    let contestacion = preguntar(
         cfg,
         agente,
         Pregunta {
             esquema: &esquema(),
-            prompt: &prompt(texto, hoy),
+            prompt: &enviado,
             limite: LIMITE,
             modelo_claude: None,
         },
     )
     .await?;
-    propuesta(&salida)
-        .map(|p| contrastar(p, texto, hoy))
+    propuesta(&contestacion.texto, &enviado)
+        .map(|p| PropuestaCv {
+            ia: contestacion.ia,
+            ..contrastar(p, texto, hoy)
+        })
         .ok_or_else(|| anyhow!("{} no devolvio una propuesta valida", agente.nombre()))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::anonimo::tests::anonimo;
 
     fn hoy() -> NaiveDate {
         NaiveDate::from_ymd_opt(2026, 12, 22).unwrap()
@@ -218,7 +231,7 @@ mod tests {
             "anios_experiencia": 900
         }})
         .to_string();
-        let p = propuesta(&raw).unwrap();
+        let p = propuesta(&raw, &anonimo("")).unwrap();
         assert_eq!(p.cargos, ["Soporte TI"]);
         assert_eq!(p.ubicaciones, ["Antofagasta", "remoto"]);
         assert_eq!(p.anios_experiencia, None);
@@ -229,7 +242,7 @@ mod tests {
     #[test]
     fn propuesta_corta_detalles_en_vez_de_perder_el_termino() {
         let raw = r#"{"cargos":["Soporte TI (Nivel 2)"],"ubicaciones":["Antofagasta, Chile"],"licencia":null}"#;
-        let p = propuesta(raw).unwrap();
+        let p = propuesta(raw, &anonimo("")).unwrap();
         assert_eq!(p.cargos, ["Soporte TI"]);
         assert_eq!(p.ubicaciones, ["Antofagasta"]);
     }
@@ -272,15 +285,24 @@ mod tests {
             let raw = format!(
                 r#"{{"cargos":["Soporte TI"],"ubicaciones":["Calama"],"anios_experiencia":{anios}}}"#
             );
-            let p = propuesta(&raw).unwrap();
+            let p = propuesta(&raw, &anonimo("")).unwrap();
             assert_eq!(p.ubicaciones, ["Calama"], "{anios}");
             assert_eq!(p.anios_experiencia, None, "{anios}");
         }
     }
 
     #[test]
+    fn una_ciudad_que_tambien_es_parte_del_nombre_no_se_pierde() {
+        let enviado = anonimo("Vive en María Elena");
+        assert_eq!(enviado.as_str(), "Vive en [nombre 1] Elena");
+        let raw = r#"{"cargos":["Soporte TI"],"ubicaciones":["[nombre 1] Elena"]}"#;
+        let p = propuesta(raw, &enviado).unwrap();
+        assert_eq!(p.ubicaciones, ["María Elena"]);
+    }
+
+    #[test]
     fn propuesta_exige_cargos() {
-        assert!(propuesta(r#"{"result":"no puedo"}"#).is_none());
+        assert!(propuesta(r#"{"result":"no puedo"}"#, &anonimo("")).is_none());
     }
 
     #[test]
@@ -323,14 +345,17 @@ mod tests {
             crate::proceso::ejecutable_falso(&ruta, script);
             let mut cfg = cfg();
             cfg.claude_bin = ruta.to_string_lossy().into_owned();
-            let res = analizar_ia(&cfg, Agente::Claude, "Ana Prueba", hoy()).await;
+            let identidad = crate::anonimo::tests::identidad(&[]);
+            let res =
+                analizar_ia(&cfg, &identidad, Agente::Claude, "CV de Ana Prueba", hoy()).await;
             std::fs::remove_file(&ruta).unwrap();
             res
         }
 
         #[tokio::test]
-        async fn recibe_el_cv_por_stdin() {
-            let script = r#"grep -q 'Ana Prueba' && echo '{"cargos":["noc"],"ubicaciones":[]}'"#;
+        async fn recibe_el_cv_anonimizado_por_stdin() {
+            let script =
+                r#"grep -q 'CV de \[nombre\]$' && echo '{"cargos":["noc"],"ubicaciones":[]}'"#;
             assert_eq!(correr("ok", script).await.unwrap().cargos, ["noc"]);
         }
 

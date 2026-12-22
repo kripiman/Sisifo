@@ -15,6 +15,7 @@ mod cv;
 mod documentos;
 mod empresas;
 mod ofertas;
+mod proveedores;
 mod resumen;
 mod seguridad;
 
@@ -32,6 +33,8 @@ fn test_config() -> Config {
         apify_token: None,
         telegram_bot_token: None,
         telegram_chat_id: None,
+        mi_nombre: Some("Ana Prueba".to_string()),
+        ocultar_datos: Vec::new(),
         desktop_notify: false,
         apify_max_items: 50,
         career_pages: Vec::new(),
@@ -46,7 +49,7 @@ fn test_config() -> Config {
         codex_model: None,
         kimi_bin: "kimi".to_string(),
         kimi_model: None,
-        ia_api: None,
+        ia: Vec::new(),
         agente_timeout_min: 15,
         fuente_alerta_corridas: 3,
         respaldos_max: 7,

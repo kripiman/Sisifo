@@ -11,7 +11,8 @@ test('mensajesPara envía las respuestas como quedaron tras editarlas', () => {
 			texto: 'Listo',
 			respuestas: [
 				{ pregunta: '¿Renta?', respuesta: 'Editada, +56 9 1234 5678', faltan: ['monto'] }
-			]
+			],
+			ia: 'Groq'
 		},
 		usuario('más corta')
 	];
@@ -29,7 +30,9 @@ test('mensajesPara conserva los últimos 20', () => {
 });
 
 test('un turno largo de la IA se recorta sin partir caracteres', () => {
-	const [m] = mensajesPara([{ rol: 'asistente', texto: 'x' + 'ñ'.repeat(10_000), respuestas: [] }]);
+	const [m] = mensajesPara([
+		{ rol: 'asistente', texto: 'x' + 'ñ'.repeat(10_000), respuestas: [], ia: null }
+	]);
 	expect(bytes(m.texto)).toBeLessThanOrEqual(16 * 1024);
 	expect(m.texto).toMatch(/^xñ+$/);
 });

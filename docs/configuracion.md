@@ -40,7 +40,12 @@ Si usas `.env`, edítalo antes de ejecutar `radar`. Los valores que contengan es
 | `AGY_MODEL` | Modelo de agy en la búsqueda por agente (`gemini-4-neon-medium` por defecto; lista en `agy models`). |
 | `CODEX_BIN`, `KIMI_BIN` | Binario o ruta a las CLI de Codex y Kimi Code (`codex` y `kimi` por defecto). En Windows deben ser un `.exe`. |
 | `CODEX_MODEL`, `KIMI_MODEL` | Modelo de cada CLI (opcional; vacío usa el que tenga por defecto). El de Codex vale también para el CV y el asistente. |
-| `IA_API_URL` | Base de un servicio con API compatible con OpenAI, hasta antes de `/chat/completions` (opcional, p. ej. `http://localhost:11434/v1`). Sin usuario, parámetros ni fragmento. `http` solo sirve para hosts locales o privados; el resto exige `https`. |
+| `IA_KEY_<ID>` | Clave de un proveedor de IA. Ids: `GOOGLE`, `GROQ`, `CEREBRAS`, `MISTRAL`, `OPENROUTER`, `NVIDIA`, `COHERE`, `HUGGINGFACE`, `OLLAMA`, `ZAI`, `KIMI`, `DEEPSEEK` y `OPENAI`. Se agregan mejor en la ventana [Claves](instalacion.md#con-una-clave). |
+| `IA_MODEL_<ID>` | Modelo de ese proveedor (opcional; vacío usa el sugerido por radar). |
+| `IA_ORDEN` | Orden de uso, con ids en minúscula separados por coma; `propio` es el de `IA_API_URL`. Los que no nombras van al final. Si uno falla, sigue el siguiente. |
+| `MI_NOMBRE` | Tu nombre completo, que radar oculta en lo que recibe una IA. Sin él, el análisis de CV con IA y el asistente no envían nada. |
+| `OCULTAR_DATOS` | Otros datos por ocultar, separados por `;` (opcional). |
+| `IA_API_URL` | Base de un servicio propio con API compatible con OpenAI, hasta antes de `/chat/completions` (opcional, p. ej. `http://localhost:11434/v1`). Sin usuario, parámetros ni fragmento. `http` solo sirve para hosts locales o privados; el resto exige `https`. |
 | `IA_API_MODEL` | Modelo que se pide a ese servicio. Obligatorio si hay `IA_API_URL`. |
 | `IA_API_KEY` | Clave del servicio (opcional; Ollama no usa). |
 | `IA_API_ESFUERZO` | Cuánto razona el modelo al leer avisos: `low`, `medium` o `high` (opcional). Se envía como `reasoning_effort`; vacío, lo decide el servicio. No se aplica al CV ni al asistente: con `low`, `gpt-oss-120b` sumó mal los años de experiencia. |
@@ -50,10 +55,10 @@ Si usas `.env`, edítalo antes de ejecutar `radar`. Los valores que contengan es
 
 El panel guarda los cambios en `ajustes.json`, junto a la base (`DB_PATH`), con permisos `0600`. `.env` no se modifica.
 
-- **Prioridad:** `ajustes.json`, luego el entorno y `.env`, luego el valor por defecto. Un valor vacío guardado en la interfaz anula el de `.env` y deja el valor por defecto; «Restaurar» borra el ajuste y vuelve al de `.env`.
+- **Prioridad:** `ajustes.json`, luego el entorno y `.env`, luego el valor por defecto. Un valor vacío guardado en la interfaz anula el de `.env` y deja el valor por defecto; «Restaurar» borra el ajuste y vuelve al de `.env`. En la ventana **Claves**, «Quitar» borra la clave guardada; si `.env` trae otra, se usa esa hasta que la quites también. Una clave de `.env` quitada en la ventana no vuelve sola: pégala ahí para usarla otra vez.
 - **Cuándo se aplica:** al guardar, en `radar serve` y la app. `radar run` lo lee al partir. Una sesión `radar mcp` abierta los relee en cada búsqueda; para el resto debe reiniciarse. Con una búsqueda en curso, guardar responde `409`.
-- **Claves:** `APIFY_TOKEN`, `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` se pueden reemplazar o quitar, pero la API nunca devuelve su valor. Quedan en texto plano en el disco, igual que en `.env`, y no entran en `radar respaldar`.
-- **Solo en `.env`:** `DB_PATH`, `HTTP_BIND`, `ALLOWED_HOSTS`, `OBSCURA_BIN`, `CLAUDE_BIN`, `AGY_BIN`, `AGY_MODEL`, `CLAUDE_MODEL`, `CLAUDE_MAX_USD`, `CODEX_*`, `KIMI_*` e `IA_API_*`. La API no tiene autenticación: un binario editable por red permitiría ejecutar cualquier programa, y una `IA_API_URL` editable, desviar tu CV.
+- **Claves:** `IA_KEY_*`, `APIFY_TOKEN`, `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` tienen su ventana, en «Más opciones» → **Claves**. Se guardan al momento y se pueden cambiar o quitar, pero la API nunca devuelve su valor. Quedan en texto plano en el disco, igual que en `.env`, y no entran en `radar respaldar`.
+- **Solo en `.env`:** `DB_PATH`, `HTTP_BIND`, `ALLOWED_HOSTS`, `OBSCURA_BIN`, `CLAUDE_BIN`, `AGY_BIN`, `AGY_MODEL`, `CLAUDE_MODEL`, `CLAUDE_MAX_USD`, `CODEX_*`, `KIMI_*` e `IA_API_*`. La API no tiene autenticación: un binario editable por red permitiría ejecutar cualquier programa, y una dirección editable, desviar tu CV. Por eso tampoco se cambia la de los proveedores de la ventana **Claves**.
 - **Límites de los perfiles:** desde la interfaz, hasta 10 perfiles y 20 cargos o ubicaciones por lista, cada uno de hasta 6 palabras y 50 caracteres, con letras, números, espacios y `. + # - / &`. Esos textos entran en las instrucciones de los agentes IA; en `.env` no hay límite.
 - **Riesgo:** cualquiera que pueda abrir la interfaz, también por tu tailnet, puede cambiar o borrar estos ajustes.
 - Dos bases en la misma carpeta comparten `ajustes.json`.
