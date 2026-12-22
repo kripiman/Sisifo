@@ -8,7 +8,7 @@ edition = "2024"
 # Mínimo que piden las dependencias (Tauri y wry); el código usa let chains (1.88).
 rust-version = "1.92"
 license = "MIT"
-authors = ["gabrielpinones"]
+authors = ["kripiman"]
 publish = false
 
 [workspace.lints.rust]

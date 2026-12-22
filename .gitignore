@@ -11,5 +11,5 @@ web/.svelte-kit
 crates/radar-app/shell/tokens.css
 # Se generan con tools/ers-docx o quedan solo en local
 docs/*.docx
-# El manual sí se versiona, generado con AUTOR=gabrielpinones (sin nombre personal)
+# El manual sí se versiona, generado con AUTOR=kripiman
 !docs/ERS-radar-empleo.docx
