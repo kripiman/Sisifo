@@ -7,7 +7,7 @@ Docker, app de escritorio, cliente Android, avisos por Telegram, ejecución diar
 La imagen (solo `amd64`) trae `radar` con la interfaz embebida y `obscura`. Requiere Docker con Compose 2.
 
 ```bash
-cp .env.example .env
+install -m 600 .env.example .env    # solo tú lo lees: guarda claves
 docker compose up -d --build        # interfaz en http://127.0.0.1:8787
 docker compose run --rm corrida     # respaldo, búsqueda y recordatorio
 ```
@@ -18,7 +18,7 @@ docker compose run --rm corrida     # respaldo, búsqueda y recordatorio
 
 Diferencias con la instalación local:
 
-- No incluye `claude` ni `agy`, así que no hay búsqueda con agentes IA (LinkedIn e Indeed).
+- No incluye las CLI de agentes IA. La IA funciona solo con un [servicio por API](#ia-sin-claude-ni-agy), que busca en LinkedIn pero no en Indeed.
 - No hay avisos de escritorio; los de Telegram funcionan igual.
 - La corrida diaria la programa el equipo. Por ejemplo, con cron:
 
@@ -41,6 +41,32 @@ Como servidor MCP:
 ```bash
 claude mcp add radar -- docker compose -f <ruta-del-repositorio>/compose.yaml run --rm -T radar mcp
 ```
+
+## IA sin Claude ni agy
+
+La interfaz ofrece las IA que encuentra. Basta una de estas, configurada en el `.env` que usa `radar serve`; al cambiarlo, reinícialo.
+
+| IA | Preparación | `.env` |
+| --- | --- | --- |
+| Codex (cuenta de ChatGPT) | `codex login` | Nada, si `codex` está en el `PATH` |
+| Kimi Code | `kimi login` | Nada, si `kimi` está en el `PATH` |
+| [Ollama](https://ollama.com), en tu equipo | `ollama pull <modelo>` | `IA_API_URL=http://localhost:11434/v1`<br>`IA_API_MODEL=<modelo>` |
+| [freellmapi](https://github.com/tashfeenahmed/freellmapi) | Instálalo aparte y agrega claves en su panel | `IA_API_URL=http://localhost:3001/v1`<br>`IA_API_MODEL=gpt-oss-120b`<br>`IA_API_KEY=<clave de su panel>`<br>`IA_API_ESFUERZO=low` |
+| API de Kimi u OpenAI | Crea una clave en tu cuenta | `IA_API_URL=https://api.moonshot.ai/v1` o `https://api.openai.com/v1`<br>`IA_API_MODEL=<modelo>`<br>`IA_API_KEY=<clave>` |
+
+Solo hay un servicio por API a la vez. Para combinar varios, freellmapi los agrupa detrás de una sola URL.
+
+- **Codex:** funciona con el plan gratis de ChatGPT, que tiene uso limitado. Una búsqueda en una ciudad trajo 13 ofertas en 7 minutos y gastó 620.000 tokens de entrada, 89 % en caché; por API, leer 20 avisos gasta unos 26.000.
+- **Ollama:** con menos de 24 GB de VRAM usa 4.000 tokens de contexto. Alcanza para leer avisos, pero corta el CV y el chat del asistente. Súbelo con `OLLAMA_CONTEXT_LENGTH`.
+- **freellmapi:** corre en tu equipo, pero reenvía el texto a proveedores gratuitos. Fija un modelo en vez de usar `auto`:
+  - Con `auto`, tu CV puede llegar a cualquier proveedor con clave. Eso incluye AI Horde (equipos de voluntarios, activo sin registro) y la versión gratis de Gemini, cuyos [términos](https://ai.google.dev/gemini-api/terms) piden no enviar datos personales.
+  - Con un modelo fijo, solo rota entre los proveedores que lo ofrecen y tienen clave. `gpt-oss-120b` está en Groq, Cloudflare y OVH, que declaran no entrenar con tus datos. Si agregas claves de otros, revisa en su panel quién más lo ofrece.
+  - La cuota gratis tiene tope por día y por minuto; al pasarlo, la búsqueda se detiene con error 400 o 429 y conserva lo leído. Cada aviso gasta unos 1.800 tokens, o 1.300 con `IA_API_ESFUERZO=low`. Codex y Kimi Code la agotan antes, porque reenvían toda la conversación en cada paso.
+  - Su documentación lo define como experimentación personal.
+- **Kimi Code:** solo busca ofertas. No recibe el texto por stdin y en los argumentos quedaría a la vista de otros usuarios del equipo, así que no se usa con tu CV.
+- **Búsqueda por API:** requiere `obscura` y cubre solo LinkedIn. Codex también usa `obscura` si está instalado; en Kimi Code debes registrarlo como servidor MCP con el nombre `obscura`.
+
+En Docker, `localhost` es el propio contenedor. Usa `http://host.docker.internal:<puerto>/v1` y, en Linux, agrega `extra_hosts: ["host.docker.internal:host-gateway"]` a `x-radar` en `compose.yaml`. El servicio debe escuchar en una dirección que el contenedor alcance: uno abierto solo en `127.0.0.1` del equipo no responde.
 
 ## App de escritorio y Android
 
@@ -104,7 +130,7 @@ apksigner sign --ks ~/radar-empleo.keystore --ks-key-alias radar --out radar-emp
 
 5. Instala el APK en el teléfono con Tailscale iniciado en la misma tailnet. Al abrirla por primera vez pide la dirección `https://<pc>.<tailnet>.ts.net` que entrega `tailscale serve`. En los inicios siguientes reconecta y muestra el botón "Cambiar servidor" al arrancar.
 
-Nota de seguridad: la API no tiene autenticación; cualquiera en tu tailnet puede abrirla, así que restringe el acceso con ACLs de Tailscale si compartes la red.
+Nota de seguridad: la API no tiene autenticación; cualquiera en tu tailnet puede abrirla y descargar los CV de `documentos/`, así que restringe el acceso con ACLs de Tailscale si compartes la red.
 
 ## Telegram
 
@@ -121,7 +147,7 @@ Los archivos en `contrib/systemd/` ejecutan `radar run --notify --origin timer` 
 ```bash
 cargo install --path crates/radar
 mkdir -p ~/.config/radar-empleo ~/.config/systemd/user
-cp .env ~/.config/radar-empleo/.env
+install -m 600 .env ~/.config/radar-empleo/.env
 cp contrib/systemd/radar.service contrib/systemd/radar.timer ~/.config/systemd/user/
 systemctl --user daemon-reload && systemctl --user enable --now radar.timer
 ```
@@ -164,7 +190,7 @@ CLAUDE_BIN=C:/Users/<usuario>/.local/bin/claude.exe
 ```
 
 - **`obscura`:** descarga `obscura-x86_64-windows-stealth.zip` desde sus [Releases](https://github.com/h4ckf0r0day/obscura/releases). La variante sin `stealth` no sirve: `radar` usa esa opción. Deja las DLL junto al ejecutable.
-- **Agentes IA:** tienen que ser un `.exe`. El `claude.cmd` que instala npm aparece como no disponible; usa el instalador nativo de Claude Code.
+- **Agentes IA:** las CLI tienen que ser un `.exe`. El `claude.cmd` que instala npm aparece como no disponible; usa el instalador nativo de Claude Code.
 
 ### Ejecución diaria en Windows
 

@@ -43,7 +43,9 @@
 		"@fontsource-variable/overpass": "^5.3.0",
 		"@ssgoi/svelte": "^8.0.0",
 		"@tauri-apps/api": "^2.13.0",
-		"@tauri-apps/plugin-opener": "^2.7.3"
+		"@tauri-apps/plugin-opener": "^2.7.3",
+		"mammoth": "^1.13.1",
+		"pdfjs-dist": "^6.5.438"
 	},
 	"engines": {
 		"node": ">=22.17"

@@ -1,97 +1,142 @@
-use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Result, anyhow, bail};
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, BufReader};
-use tokio::process::{ChildStderr, Command};
-use tokio::task::JoinHandle;
+use tokio::process::Command;
 
 use crate::config::Config;
 use crate::db::Conocida;
 use crate::filter;
+use crate::ia_api::IaApi;
 use crate::model::Listing;
-use crate::proceso::{GrupoGuard, aislar};
+pub use crate::proceso::{Log, bin_existe};
+use crate::proceso::{Salida, aislar, ejecutar};
 use crate::red::{cliente_verificacion, verificar_urls};
 use crate::sources::SearchQuery;
-use crate::urls::{portal_desde, source_job_id};
+use crate::urls::{id_portal, portal_desde, source_job_id, url_canonica};
 
+mod api;
+mod comando;
+mod consumo;
+mod formato;
+mod navegar;
 mod prompt;
 mod salida;
+use comando::{Preparado, comando_buscar, comando_preguntar};
+pub use consumo::Consumo;
+use formato::{esquema_estricto, leido, navego, normalizar, recortar_json, sobre, url_leida};
 pub use prompt::{esquema_ofertas, prompt_buscar};
+pub(crate) use salida::objeto_con;
 pub use salida::{OfertaAgente, a_listing, parsear_salida};
+
+/// Un modelo local puede tardar minutos en cargar.
+const LIMITE_API: Duration = Duration::from_secs(300);
 
 pub const CONOCIDAS_DIAS: i64 = 30;
 pub const CONOCIDAS_MAX: usize = 150;
-/// Tope de la salida del agente: una respuesta valida trae a lo mas unas decenas de ofertas.
-const MAX_STDOUT_BYTES: usize = 4 * 1024 * 1024;
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Agente {
     Claude,
     Agy,
+    Codex,
+    Kimi,
+    /// Servicio de `IA_API_URL`.
+    Api,
 }
 
 impl Agente {
-    pub fn bin<'a>(&self, cfg: &'a Config) -> &'a str {
-        match self {
-            Agente::Claude => &cfg.claude_bin,
-            Agente::Agy => &cfg.agy_bin,
-        }
-    }
-
     pub fn nombre(&self) -> &'static str {
         match self {
             Agente::Claude => "claude",
             Agente::Agy => "agy",
+            Agente::Codex => "codex",
+            Agente::Kimi => "kimi",
+            Agente::Api => "api",
         }
+    }
+
+    /// `agy` no corre sin herramientas y Kimi Code solo recibe el texto en los argumentos.
+    pub fn admite_datos_personales(self) -> bool {
+        !matches!(self, Agente::Agy | Agente::Kimi)
     }
 }
 
-pub fn comando_buscar(cfg: &Config, agente: Agente, prompt: &str) -> Command {
-    let esquema = esquema_ofertas().to_string();
-    let mut cmd = Command::new(agente.bin(cfg));
-    match agente {
-        Agente::Claude => {
-            cmd.args([
-                "-p",
-                prompt,
-                "--output-format",
-                "json",
-                "--json-schema",
-                &esquema,
-                "--allowedTools",
-                "mcp__claude_ai_Indeed__search_jobs mcp__claude_ai_Indeed__get_job_details WebSearch WebFetch",
-                "--disallowedTools",
-                "Bash Edit Write NotebookEdit",
-            ]);
-        }
-        Agente::Agy => {
-            cmd.args([
-                "-p",
-                prompt,
-                "--output-format",
-                "json",
-                "--json-schema",
-                &esquema,
-                "--model",
-                &cfg.agy_model,
-                "--sandbox",
-                "--settings",
-                r#"{"permissions":{"allow":["read_url(*)","mcp(obscura/*)","mcp(apify/*)"]}}"#,
-            ]);
-        }
-    }
-    cmd.current_dir(std::env::temp_dir());
-    aislar(&mut cmd);
-    cmd
+/// Consulta sin herramientas ni web, para textos con datos personales.
+pub(crate) struct Pregunta<'a> {
+    pub esquema: &'a Value,
+    pub prompt: &'a str,
+    pub limite: Duration,
+    /// `None`: el modelo por defecto del CLI.
+    pub modelo_claude: Option<&'a str>,
 }
 
-pub type Log = Arc<dyn Fn(&str) + Send + Sync>;
+fn ia_api(cfg: &Config) -> Result<&IaApi> {
+    cfg.ia_api
+        .as_ref()
+        .ok_or_else(|| anyhow!("falta IA_API_URL en la configuracion"))
+}
 
+/// Los errores nunca citan la salida ni stderr: pueden repetir los datos personales.
+pub(crate) async fn preguntar(
+    cfg: &Config,
+    agente: Agente,
+    pregunta: Pregunta<'_>,
+) -> Result<String> {
+    if agente == Agente::Api {
+        return api::completar(
+            ia_api(cfg)?,
+            pregunta.esquema,
+            pregunta.prompt,
+            None,
+            LIMITE_API,
+        )
+        .await;
+    }
+    let nombre = agente.nombre();
+    let sin_log: Log = std::sync::Arc::new(|_: &str| {});
+    let salida = correr(
+        comando_preguntar(cfg, agente, &pregunta)?,
+        agente,
+        pregunta.limite,
+        sin_log,
+    )
+    .await
+    .map_err(|e| {
+        // Trae la ruta del ejecutable: va al registro, no a la API.
+        eprintln!("agente: {e}");
+        anyhow!("{nombre} no arranco o paso el limite de tiempo; revisa el registro de radar serve")
+    })?;
+    if !salida.estado.success() {
+        bail!(
+            "{nombre} fallo ({}); revisa que tenga la sesion iniciada",
+            salida.estado
+        );
+    }
+    Ok(normalizar(agente, salida.stdout))
+}
+
+async fn correr(
+    mut preparado: Preparado,
+    agente: Agente,
+    limite: Duration,
+    log: Log,
+) -> Result<Salida> {
+    let entrada = preparado.entrada.take();
+    ejecutar(
+        &mut preparado.cmd,
+        agente.nombre(),
+        entrada.as_deref(),
+        limite,
+        log,
+    )
+    .await
+}
+
+/// El consumo va aparte del resultado: una corrida que falla tambien gasta.
 pub async fn buscar(
     cfg: &Config,
     agente: Agente,
@@ -99,101 +144,191 @@ pub async fn buscar(
     conocidas: &[Conocida],
     desde: Option<&str>,
     log: Log,
-) -> Result<Vec<Listing>> {
+) -> (Result<Vec<Listing>>, Consumo) {
     log(&format!(
         "{} ofertas conocidas; desde {}",
         conocidas.len(),
         desde.unwrap_or("-")
     ));
-    let prompt = prompt_buscar(agente, q, conocidas, desde);
-    let mut cmd = comando_buscar(cfg, agente, &prompt);
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| anyhow!("no se pudo lanzar {}: {e}", agente.bin(cfg)))?;
-    let mut guard = GrupoGuard::new(&child);
-
-    let mut stdout = child.stdout.take().ok_or_else(|| anyhow!("sin stdout"))?;
-    let stderr = child.stderr.take().ok_or_else(|| anyhow!("sin stderr"))?;
-
-    let stderr_task = cola_stderr(stderr, log.clone());
-
-    let collect = async {
-        // Si pasa el tope, el error suelta `guard` sin desarmar y mata al agente.
-        let out_bytes = leer_acotado(&mut stdout, MAX_STDOUT_BYTES)
-            .await
-            .map_err(|e| anyhow!("{}: {e}", agente.nombre()))?;
-        let status = child.wait().await?;
-        let stderr_tail = stderr_task.await.unwrap_or_default();
-        Ok::<_, anyhow::Error>((status, out_bytes, stderr_tail))
-    };
-
-    let (status, out_bytes, stderr_tail) =
-        tokio::time::timeout(Duration::from_secs(cfg.agente_timeout_min * 60), collect)
-            .await
-            .map_err(|_| {
-                anyhow!(
-                    "timeout de {} min ejecutando {}",
-                    cfg.agente_timeout_min,
-                    agente.nombre()
+    let limite = Duration::from_secs(cfg.agente_timeout_min * 60);
+    let (ofertas, consumo) = if agente == Agente::Api {
+        match ia_api(cfg) {
+            Ok(api) => navegar::buscar_en_linkedin(cfg, api, q, conocidas, limite, &log).await,
+            Err(err) => (Err(err), Consumo::default()),
+        }
+    } else {
+        let prompt = prompt_buscar(agente, q, conocidas, desde);
+        let corrida = match comando_buscar(cfg, agente, &prompt) {
+            Ok(preparado) => correr(preparado, agente, limite, log.clone()).await,
+            Err(err) => Err(err),
+        };
+        match corrida {
+            Ok(salida) => {
+                let texto = normalizar(agente, salida.stdout.clone());
+                (
+                    ofertas_de(agente, &salida, &texto, &log),
+                    Consumo::de_salida(&texto),
                 )
-            })??;
-    guard.desarmar();
+            }
+            Err(err) => (Err(err), Consumo::default()),
+        }
+    };
+    let gasto = consumo.resumen();
+    if !gasto.is_empty() {
+        log(&format!("consumo: {gasto}"));
+    }
+    let verificadas = match ofertas {
+        Ok(ofertas) => verificar(ofertas).await,
+        Err(err) => Err(err),
+    };
+    (verificadas, consumo)
+}
 
-    let stdout_str = String::from_utf8_lossy(&out_bytes);
-    if !status.success() {
-        let detail = stderr_tail.trim();
+async fn verificar(ofertas: Vec<OfertaAgente>) -> Result<Vec<Listing>> {
+    let listings = ofertas.into_iter().map(a_listing).collect();
+    Ok(verificar_urls(&cliente_verificacion()?, listings).await)
+}
+
+/// `texto` es la salida ya normalizada.
+fn ofertas_de(
+    agente: Agente,
+    salida: &Salida,
+    texto: &str,
+    log: &Log,
+) -> Result<Vec<OfertaAgente>> {
+    if !salida.estado.success() {
+        let detail = salida.cola_stderr.trim();
         let detail = if detail.is_empty() {
-            filter::take_last_chars(stdout_str.trim(), 300)
+            filter::take_last_chars(salida.stdout.trim(), 300)
         } else {
             detail
         };
         if detail.is_empty() {
-            bail!("{} salio con estado {status}", agente.nombre());
+            bail!("{} salio con estado {}", agente.nombre(), salida.estado);
         }
-        bail!("{} fallo ({status}): {detail}", agente.nombre());
+        bail!("{} fallo ({}): {detail}", agente.nombre(), salida.estado);
     }
 
-    let ofertas = parsear_salida(&stdout_str)?;
-    let listings: Vec<Listing> = ofertas.into_iter().map(a_listing).collect();
-    let http = cliente_verificacion()?;
-    Ok(verificar_urls(&http, listings).await)
-}
-
-async fn leer_acotado<R: AsyncRead + Unpin>(lector: R, max: usize) -> Result<Vec<u8>> {
-    let mut bytes = Vec::new();
-    lector.take(max as u64 + 1).read_to_end(&mut bytes).await?;
-    if bytes.len() > max {
-        bail!("la salida supera {} MiB", max / (1024 * 1024));
+    if !navego(agente, &salida.stdout) {
+        bail!(
+            "{} respondio sin abrir ninguna pagina: sus ofertas pueden ser inventadas y no se guardan",
+            agente.nombre()
+        );
     }
-    Ok(bytes)
-}
-
-/// Registra cada linea de stderr y devuelve las ultimas 15 para el mensaje de error.
-fn cola_stderr(stderr: ChildStderr, log: Log) -> JoinHandle<String> {
-    tokio::spawn(async move {
-        let mut lines = BufReader::new(stderr).lines();
-        let mut tail: Vec<String> = Vec::new();
-        while let Ok(Some(line)) = lines.next_line().await {
-            log(&line);
-            if tail.len() >= 15 {
-                tail.remove(0);
+    let mut ofertas = parsear_salida(texto)?;
+    if let Some(leido) = leido(agente, &salida.stdout) {
+        let total = ofertas.len();
+        ofertas.retain(|o| url_leida(o, &leido));
+        let inventadas = total - ofertas.len();
+        if inventadas > 0 {
+            let aviso = format!(
+                "{inventadas} de {total} ofertas con una URL que no estaba en las paginas leidas"
+            );
+            if ofertas.is_empty() {
+                bail!("{aviso}: pueden ser inventadas y no se guardan");
             }
-            tail.push(line);
+            log(&format!("{aviso}; no se guardan"));
         }
-        tail.join("\n")
-    })
+    }
+    Ok(ofertas)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// `buscar` con un CLI falso que escribe `salida` y termina con `estado`.
+    #[cfg(unix)]
+    async fn buscar_con(
+        agente: Agente,
+        nombre: &str,
+        salida: &str,
+        estado: i32,
+    ) -> (Result<Vec<Listing>>, Consumo) {
+        let ruta = std::env::temp_dir().join(format!("radar_{nombre}_{}", std::process::id()));
+        crate::proceso::ejecutable_falso(
+            &ruta,
+            &format!("cat <<'FIN'\n{salida}\nFIN\nexit {estado}"),
+        );
+        let mut cfg = Config::from_lookup(|_| None).unwrap();
+        let bin = ruta.to_string_lossy().into_owned();
+        cfg.claude_bin.clone_from(&bin);
+        cfg.codex_bin = bin;
+        let q = SearchQuery {
+            queries: vec![],
+            locations: vec![],
+        };
+        let log: Log = std::sync::Arc::new(|_: &str| {});
+        let res = buscar(&cfg, agente, &q, &[], None, log).await;
+        std::fs::remove_file(&ruta).unwrap();
+        res
+    }
+
+    #[cfg(unix)]
     #[tokio::test]
-    async fn leer_acotado_corta_la_salida_que_pasa_el_tope() {
-        let dos_mib = vec![b'x'; 2 * 1024 * 1024];
-        let leido = leer_acotado(&dos_mib[..], dos_mib.len()).await.unwrap();
-        assert_eq!(leido.len(), dos_mib.len());
-        let err = leer_acotado(&dos_mib[..], 1024 * 1024).await.unwrap_err();
-        assert_eq!(err.to_string(), "la salida supera 1 MiB");
+    async fn una_corrida_que_falla_informa_su_consumo() {
+        let salida = r#"{"total_cost_usd":1.02,"usage":{"input_tokens":9,"output_tokens":1}}"#;
+        let (res, consumo) = buscar_con(Agente::Claude, "gasto", salida, 1).await;
+        assert!(res.is_err());
+        assert_eq!(consumo.costo_usd, Some(1.02));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn solo_quedan_las_ofertas_con_una_url_leida() {
+        use std::os::unix::process::ExitStatusExt;
+
+        let correr = |respuesta: &str| {
+            let stdout = format!(
+                "{}\n{}",
+                r#"{"role":"tool","content":"Soporte https://cl.linkedin.com/jobs/view/a-4496467626?trk=x"}"#,
+                serde_json::json!({ "role": "assistant", "content": respuesta })
+            );
+            let salida = Salida {
+                estado: std::process::ExitStatus::from_raw(0),
+                stdout: stdout.clone(),
+                cola_stderr: String::new(),
+            };
+            let log: Log = std::sync::Arc::new(|_: &str| {});
+            ofertas_de(
+                Agente::Kimi,
+                &salida,
+                &normalizar(Agente::Kimi, stdout),
+                &log,
+            )
+        };
+        let oferta = |id: &str| {
+            format!(
+                r#"{{"fuente":"LinkedIn Jobs","titulo":"Soporte","url":"https://cl.linkedin.com/jobs/view/a-{id}"}}"#
+            )
+        };
+        let (real, falsa) = (oferta("4496467626"), oferta("3850123456"));
+
+        let quedan = correr(&format!(r#"{{"ofertas":[{real},{falsa}]}}"#)).unwrap();
+        assert_eq!(quedan.len(), 1);
+        assert!(quedan[0].url.ends_with("4496467626"));
+
+        let err = correr(&format!(r#"{{"ofertas":[{falsa}]}}"#)).unwrap_err();
+        assert!(err.to_string().contains("no estaba en las paginas leidas"));
+        assert!(correr(r#"{"ofertas":[]}"#).unwrap().is_empty());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn ofertas_de_un_agente_que_no_navego_no_se_guardan() {
+        let salida = r#"{"type":"item.completed","item":{"type":"agent_message","text":"{\"ofertas\":[{\"fuente\":\"LinkedIn\",\"titulo\":\"Soporte\",\"url\":\"https://www.linkedin.com/jobs/view/1234567890\"}]}"}}
+{"type":"turn.completed","usage":{"input_tokens":10349,"output_tokens":1698}}"#;
+        let (res, consumo) = buscar_con(Agente::Codex, "inventa", salida, 0).await;
+        assert!(res.unwrap_err().to_string().contains("sin abrir"));
+        assert_eq!(consumo.tokens_entrada, Some(10349));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn un_mensaje_previo_no_tapa_el_motivo_de_la_falla() {
+        let salida = r#"{"type":"item.completed","item":{"type":"agent_message","text":"Voy a buscar"}}
+{"type":"turn.failed","error":{"message":"usage limit reached"}}"#;
+        let (res, _) = buscar_con(Agente::Codex, "limite", salida, 1).await;
+        assert!(res.unwrap_err().to_string().contains("usage limit reached"));
     }
 }

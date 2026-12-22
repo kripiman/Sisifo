@@ -6,22 +6,22 @@ Agregador de ofertas de soporte TI en Chile. Rust + SvelteKit. Una sola base SQL
 
 Workspace Cargo (edition 2024), 4 crates:
 
-- `crates/core` (`radar-core`): config, modelo (`Status`), SQLite (`db.rs` con submódulos por tema en `db/`), filtro (`filter.rs`, más `filter/requisitos.rs` y `filter/puntaje.rs`), pipeline, notificaciones, fuentes en `sources/` (`bne.rs`, `getonboard.rs`, `career.rs`, `chiletrabajos.rs`, `computrabajo.rs`, `trabajando.rs`, `empleospublicos.rs`, `laborum.rs`, `ucn.rs`, `ats/` con `teamtailor.rs`, `workday.rs` y `hiringroom.rs`, helper `obscura.rs`, `html_a_texto` en `sources/mod.rs`). También `bloqueo.rs` (lock de corrida), `exportar.rs` (CSV), `postulacion.rs`, `red.rs`, `urls.rs`..
-- `crates/server` (`radar-server`): API HTTP axum 0.8; rutas en `lib.rs`, handlers por tema (`ofertas.rs`, `empresas.rs`, `resumen.rs`, `corrida.rs`, `agentes.rs`, `ajustes.rs`, `seguridad.rs`); sirve el frontend embebido con rust-embed.
+- `crates/core` (`radar-core`): config, modelo (`Status`), SQLite (`db.rs` con submódulos por tema en `db/`), filtro (`filter.rs`, más `filter/requisitos.rs` y `filter/puntaje.rs`), pipeline, notificaciones, fuentes en `sources/` (`bne.rs`, `getonboard.rs`, `career.rs`, `chiletrabajos.rs`, `computrabajo.rs`, `trabajando.rs`, `empleospublicos.rs`, `laborum.rs`, `ucn.rs`, `ats/` con `teamtailor.rs`, `workday.rs` y `hiringroom.rs`, helper `obscura.rs`, `html_a_texto` en `sources/mod.rs`). También `bloqueo.rs` (lock de corrida), `exportar.rs` (CSV), `documentos.rs` (PDF y DOCX por oferta), `asistente.rs` (respuestas a preguntas de postulación), `postulacion.rs`, `ia_api.rs`, `agents/` (`comando.rs`, `api.rs`, `navegar.rs`, `formato.rs`), `red.rs`, `urls.rs`.
+- `crates/server` (`radar-server`): API HTTP axum 0.8; rutas en `lib.rs`, handlers por tema (`ofertas.rs`, `documentos.rs`, `empresas.rs`, `resumen.rs`, `corrida.rs`, `agentes.rs`, `ajustes.rs`, `seguridad.rs`); sirve el frontend embebido con rust-embed.
 - `crates/radar`: binario `radar`. Subcomandos: `run [--profile] [--notify] [--origin manual|timer]`, `serve`, `mcp`, `notify-test`, `refiltrar`, `respaldar`, `exportar <ruta>`, `recordar`, `canonicalizar`. `mcp.rs` expone las herramientas MCP por stdio (rmcp).
 - `crates/radar-app`: Tauri 2. Escritorio Linux y Windows (`tauri.windows.conf.json`) y cliente Android (abre `radar serve` por Tailscale; no busca por sí mismo).
 - `web/`: SPA SvelteKit (Svelte 5, adapter-static). `web/build` se embebe en el binario `radar` al compilar.
-- `contrib/`: unidades systemd (`radar-serve.service`, `radar.service`, `radar.timer`), `.desktop` y `windows/tareas.ps1` (Programador de tareas).
+- `contrib/`: unidades systemd (`radar-serve.service`, `radar.service`, `radar.timer`), `.desktop`, `windows/tareas.ps1` (Programador de tareas) y `career-ops/` (puente con career-ops y CV anónimo; `docs/career-ops.md`).
 - `tests/fixtures/`: datos de prueba.
 
 ## Comandos
 
 - Frontend: `cd web && npm ci && npm run build`. Compilar antes que `radar`; el binario embebe `web/build`.
-- Chequeo frontend: `cd web && npm run check && npm test` (Vitest, 106 tests).
+- Chequeo frontend: `cd web && npm run check && npm test` (Vitest, 133 tests).
 - Todo junto: `make ci` (rustfmt, clippy `-D warnings`, Prettier, ESLint, svelte-check y tests). `make fmt` formatea; `make hooks` activa `.githooks/pre-commit`.
 - Lints de Rust en `[workspace.lints]` del `Cargo.toml` raíz; cada crate los hereda con `[lints] workspace = true`.
 - Binario: `cargo install --path crates/radar`.
-- Tests: `cargo test --workspace --exclude radar-app` (279 en `radar-core`, 39 en `radar-server`, 13 en `radar`).
+- Tests: `cargo test --workspace --exclude radar-app` (388 en `radar-core`, 51 en `radar-server`, 13 en `radar`).
 - App de escritorio: `cd crates/radar-app && cargo tauri build --no-bundle`. Requiere `webkit2gtk-4.1` y `tauri-cli` 2.
 - Docker: `make docker` construye la imagen y `make docker-prueba` la revisa. `make e2e` corre Playwright (`web/e2e/`) contra ella con una base temporal. `compose.yaml` tiene los servicios `radar` y `corrida`.
 - CI/CD: `.github/workflows/ci.yml` (PR y llamado por el otro) y `publicar.yml` (push a `main` y tags `v*`), `seguridad.yml` (gitleaks, `cargo audit`, `npm audit`; lo llaman `ci.yml` y `semanal.yml`) y `latest.yml` (al publicar una Release; a mano, rollback).
@@ -35,7 +35,7 @@ Todo en `.env` (copiar de `.env.example`). El CLI `radar` lee el `.env` del dire
 - Valores con espacios van entre comillas dobles (dotenvy falla si no).
 - Perfiles: `PROFILES=a,b` más `PROFILE_<A>_QUERIES` y `PROFILE_<A>_LOCATIONS`.
 - Fuentes: `SOURCES=getonboard,career,chiletrabajos,computrabajo,trabajandocl,empleospublicos,laborum,bne,ucn,ats`. `CAREER_PAGES` (URLs `http`/`https`; se validan al cargar) para `career`; `ATS_PAGES` (URLs completas `*.teamtailor.com`, `*.myworkdayjobs.com`, `*.hiringroom.com`; se validan al cargar) para `ats`; `OBSCURA_BIN` para `career`, `trabajandocl` y `empleospublicos`; `APIFY_TOKEN` y `APIFY_MAX_ITEMS` para `laborum`.
-- Agentes IA: `CLAUDE_BIN` (`claude`) y `AGY_BIN` (`agy`).
+- Agentes IA: `CLAUDE_BIN` (`claude`), `AGY_BIN` (`agy`), `CODEX_BIN` (`codex`), `KIMI_BIN` (`kimi`) y un servicio compatible con OpenAI (`IA_API_URL`, `IA_API_MODEL`, `IA_API_KEY`, `IA_API_ESFUERZO`), todos solo en `.env`. Los textos con datos personales pasan siempre por `agents::preguntar`, sin herramientas; `agy` y `kimi` solo buscan.
 - La lista completa de variables está en `.env.example` y la tabla de `docs/configuracion.md`.
 - Variable nueva: agregarla a `config.rs`, a `CAMPOS` de `ajustes.rs` si es editable desde la interfaz (y al panel), `.env.example` y la tabla de `docs/configuracion.md`.
 
@@ -50,7 +50,7 @@ Orden de descarte; guarda el primer motivo que aplica: `empresa en lista negra`,
 
 ## Reglas
 
-- Fuentes activas: `getonboard` (API v0), `career` (`obscura`), `chiletrabajos` y `computrabajo` (HTML `reqwest` + `scraper`), `trabajandocl` (`obscura`), `empleospublicos` (`obscura` + `reqwest`/`scraper`), `laborum` (Apify `jobsapi/laborum-jobs-search-scraper`, requiere `APIFY_TOKEN`) `bne` (API JSON pública de `bne.gob.cl`, sin token), `ucn` (API JSON de `egresadosucn.trabajando.cl`; las exclusivas requieren sesión y quedan con el resumen) y `ats` (Teamtailor JSON Feed, Workday CXS, HiringRoom). Buk y Firstjob no se soportan (robots.txt y términos). LinkedIn e Indeed solo por agente IA (agy: MCP `obscura` para LinkedIn y MCP de Apify `valig/indeed-jobs-scraper` para Indeed); no hay Upwork.
+- Fuentes activas: `getonboard` (API v0), `career` (`obscura`), `chiletrabajos` y `computrabajo` (HTML `reqwest` + `scraper`), `trabajandocl` (`obscura`), `empleospublicos` (`obscura` + `reqwest`/`scraper`), `laborum` (Apify `jobsapi/laborum-jobs-search-scraper`, requiere `APIFY_TOKEN`) `bne` (API JSON pública de `bne.gob.cl`, sin token), `ucn` (API JSON de `egresadosucn.trabajando.cl`; las exclusivas requieren sesión y quedan con el resumen) y `ats` (Teamtailor JSON Feed, Workday CXS, HiringRoom). Buk y Firstjob no se soportan (robots.txt y términos). LinkedIn e Indeed solo por agente IA (agy: MCP `obscura` para LinkedIn y MCP de Apify `valig/indeed-jobs-scraper` para Indeed; con `IA_API_URL`, radar abre LinkedIn con `obscura` solo cuando la persona lanza la búsqueda y el modelo extrae los datos); no hay Upwork.
 - `.env`, `data/` y `target/` fuera de git. Nunca poner tokens, claves ni datos personales en archivos del repo.
 - Repo público: sin transcripciones de conversación ni datos personales.
 - La API HTTP no tiene autenticación. `HTTP_BIND` queda en `127.0.0.1` (en Docker, `0.0.0.0` solo dentro del contenedor y el puerto publicado en `127.0.0.1`); el acceso remoto va solo por `tailscale serve`.

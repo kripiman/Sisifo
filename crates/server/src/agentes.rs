@@ -1,4 +1,5 @@
 use super::*;
+pub(crate) use radar_core::agents::bin_existe;
 
 pub(crate) const MAX_LOG_LINES: usize = 60;
 
@@ -42,10 +43,21 @@ fn unir_lineas<S: serde::Serializer>(log: &VecDeque<String>, s: S) -> Result<S::
     s.serialize_str(&lineas.join("\n"))
 }
 
+/// Sin la URL completa ni la clave: esta API no tiene autenticacion.
+#[derive(Serialize)]
+struct ApiInfo {
+    modelo: String,
+    host: String,
+    local: bool,
+}
+
 #[derive(Serialize)]
 pub(crate) struct AgentesResponse {
     claude: bool,
     agy: bool,
+    codex: bool,
+    kimi: bool,
+    api: Option<ApiInfo>,
     trabajo: Option<Trabajo>,
 }
 
@@ -54,26 +66,6 @@ pub(crate) struct AgentesResponse {
 struct BuscarAgenteBody {
     agente: Agente,
     profile: Option<String>,
-}
-
-pub(crate) fn bin_existe(bin: &str) -> bool {
-    let bin = bin.trim();
-    if bin.is_empty() {
-        return false;
-    }
-    // Windows completa `.exe` al ejecutar; el `claude` y el `claude.cmd` de npm no son ejecutables.
-    let archivo = if cfg!(windows) && !bin.to_ascii_lowercase().ends_with(".exe") {
-        format!("{bin}.exe")
-    } else {
-        bin.to_string()
-    };
-    if archivo.contains(std::path::is_separator) {
-        std::path::Path::new(&archivo).exists()
-    } else {
-        std::env::var_os("PATH").is_some_and(|paths| {
-            std::env::split_paths(&paths).any(|dir| dir.join(&archivo).is_file())
-        })
-    }
 }
 
 pub(crate) fn append_log(slot: &Mutex<SlotTrabajo>, inicio: &str, line: &str) {
@@ -118,11 +110,35 @@ pub(crate) fn iniciar_trabajo(
 
 pub(crate) async fn get_agentes(State(state): State<AppState>) -> Json<AgentesResponse> {
     let trabajo = state.slot().actual.clone();
+    let cfg = state.cfg();
     Json(AgentesResponse {
-        claude: bin_existe(&state.cfg().claude_bin),
-        agy: bin_existe(&state.cfg().agy_bin),
+        claude: bin_existe(&cfg.claude_bin),
+        agy: bin_existe(&cfg.agy_bin),
+        codex: bin_existe(&cfg.codex_bin),
+        kimi: bin_existe(&cfg.kimi_bin),
+        api: cfg.ia_api.as_ref().map(|api| ApiInfo {
+            modelo: api.modelo.clone(),
+            host: api.host().to_string(),
+            local: api.local(),
+        }),
         trabajo,
     })
+}
+
+/// Una busqueda fallida tambien gasta: queda en `runs` con su error.
+async fn registrar_falla(cfg: &Config, inicio: &str, error: String, consumo: agents::Consumo) {
+    let inicio = inicio.to_string();
+    let res = Db::en_hilo(cfg.db_path.clone(), move |db| {
+        db.en_transaccion(|db| {
+            let fin = Utc::now().to_rfc3339();
+            db.insert_run(&inicio, &fin, "agente", 0, 0, Some(&error))?;
+            db.anotar_consumo(&consumo)
+        })
+    })
+    .await;
+    if let Err(err) = res {
+        eprintln!("agente: no se pudo registrar el consumo: {err}");
+    }
 }
 
 pub(crate) async fn post_agentes_buscar(
@@ -151,7 +167,14 @@ pub(crate) async fn post_agentes_buscar(
                 ))
             })
             .await?;
-            agents::buscar(&cfg, agente, &q, &conocidas, desde.as_deref(), log).await
+            let (ofertas, consumo) =
+                agents::buscar(&cfg, agente, &q, &conocidas, desde.as_deref(), log).await;
+            if let Err(err) = &ofertas
+                && consumo.informado()
+            {
+                registrar_falla(&cfg, &inicio, err.to_string(), consumo.clone()).await;
+            }
+            ofertas.map(|o| (o, consumo))
         };
 
         let encontradas = tokio::select! {
@@ -162,7 +185,12 @@ pub(crate) async fn post_agentes_buscar(
         // La ingesta no se cancela: el resumen debe decir lo que quedo guardado.
         state_bg.slot().cancelar = None;
         let outcome = match encontradas {
-            Some(Ok(listings)) => {
+            Some(Ok((listings, consumo))) => {
+                let sin_verificar = listings
+                    .iter()
+                    .filter(|l| l.verificada == Some(false))
+                    .count();
+                let gasto = consumo.resumen();
                 let started = inicio.clone();
                 let state_db = state_bg.clone();
                 // Sin el bloqueo de corrida: la ingesta es una transaccion y espera a la otra.
@@ -180,11 +208,20 @@ pub(crate) async fn post_agentes_buscar(
                             &started,
                             listings,
                         )?;
+                        db.anotar_consumo(&consumo)?;
                         Ok((total, nuevas))
                     })
                 })
                 .await;
-                Some(ingesta)
+                Some(ingesta.map(|(total, nuevas)| {
+                    let mut resumen =
+                        format!("{total} ofertas, {nuevas} nuevas, {sin_verificar} sin verificar");
+                    if !gasto.is_empty() {
+                        resumen.push_str("; ");
+                        resumen.push_str(&gasto);
+                    }
+                    (resumen, nuevas)
+                }))
             }
             Some(Err(err)) => Some(Err(err)),
             None => None,
@@ -195,9 +232,9 @@ pub(crate) async fn post_agentes_buscar(
         if let Some(t) = slot.actual.as_mut().filter(|t| t.inicio == inicio) {
             t.fin = Some(fin);
             match outcome {
-                Some(Ok((total, nuevas))) => {
+                Some(Ok((resumen, nuevas))) => {
                     t.estado = "ok".to_string();
-                    t.resumen = Some(format!("{total} ofertas, {nuevas} nuevas"));
+                    t.resumen = Some(resumen);
                     t.nuevas = Some(nuevas);
                 }
                 Some(Err(err)) => {

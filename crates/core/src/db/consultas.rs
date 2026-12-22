@@ -194,10 +194,13 @@ impl Db {
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
+    /// URLs que la fuente no vuelve a bajar. Las de agentes no cuentan: su detalle es un resumen y
+    /// el del portal lo reemplaza.
     pub fn known_urls(&self, source_prefix: &str) -> Result<HashSet<String>> {
-        let mut stmt = self
-            .conn
-            .prepare("SELECT url FROM listings WHERE source LIKE (?1 || '%')")?;
+        let mut stmt = self.conn.prepare(
+            "SELECT url FROM listings
+             WHERE source LIKE (?1 || '%') AND origin NOT LIKE 'agente-%'",
+        )?;
         let rows = stmt.query_map(params![source_prefix], |r| r.get::<_, String>(0))?;
         Ok(rows.collect::<rusqlite::Result<HashSet<_>>>()?)
     }

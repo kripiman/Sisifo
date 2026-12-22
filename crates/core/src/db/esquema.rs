@@ -128,6 +128,35 @@ ALTER TABLE runs ADD COLUMN alerta_avisada INTEGER NOT NULL DEFAULT 0;
 PRAGMA user_version = 11;
 ";
 
+/// Las ofertas de agentes ya guardadas nunca se compararon con su aviso.
+pub(super) const MIGRATION_V12: &str = "
+ALTER TABLE listings ADD COLUMN verificada INTEGER;
+UPDATE listings SET verificada = 0 WHERE origin LIKE 'agente-%';
+ALTER TABLE runs ADD COLUMN tokens_entrada INTEGER;
+ALTER TABLE runs ADD COLUMN tokens_salida INTEGER;
+ALTER TABLE runs ADD COLUMN turnos INTEGER;
+ALTER TABLE runs ADD COLUMN costo_usd REAL;
+PRAGMA user_version = 12;
+";
+
+/// Perfil de quien postula y respuestas aprobadas a preguntas de postulacion.
+pub(super) const MIGRATION_V13: &str = "
+CREATE TABLE IF NOT EXISTS perfil (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    texto TEXT NOT NULL,
+    actualizado_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS respuestas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    listing_id INTEGER NOT NULL REFERENCES listings(id),
+    pregunta TEXT NOT NULL,
+    respuesta TEXT NOT NULL,
+    actualizada_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_respuestas_listing ON respuestas(listing_id);
+PRAGMA user_version = 13;
+";
+
 pub(super) const MIGRACIONES: &[&str] = &[
     MIGRATION_V1,
     MIGRATION_V2,
@@ -140,6 +169,8 @@ pub(super) const MIGRACIONES: &[&str] = &[
     MIGRATION_V9,
     MIGRATION_V10,
     MIGRATION_V11,
+    MIGRATION_V12,
+    MIGRATION_V13,
 ];
 
 /// `norm(x)`: `filter::normalize` en SQL, para buscar sin distinguir tildes ni mayusculas.

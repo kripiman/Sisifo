@@ -123,6 +123,35 @@ El cuerpo es completo y reemplaza los cuatro valores (`null` o texto vacío los 
 
 Cada oferta lleva `postulaste_empresa`: es `true` si otra oferta de la misma empresa, sin contar sus copias en otros portales (sin acentos ni mayúsculas; vacía, `Confidencial` o un nombre de relleno como `Importante empresa del sector` nunca cuenta) ya tiene `applied_at`. `GET /api/listings/{id}` agrega `postulaciones_empresa` (`id`, `title`, `source`, `status`, `applied_at` de esas otras ofertas) y `empresa_listable`, falso si la empresa es vacía, `Confidencial` o de relleno.
 
+### Documentos
+
+El detalle de cada oferta muestra los PDF y DOCX guardados en `documentos/<id>/`, junto a la base, y los de sus copias en otras fuentes. En la app de escritorio y en Android se abren con el navegador del sistema. Los genera [el puente con career-ops](career-ops.md); también puedes copiarlos a mano. El nombre admite letras sin tilde, números, `.`, `_` y `-`, y cada archivo hasta 20 MB. `radar respaldar` no los incluye.
+
+- `GET /api/listings/{id}/documentos`: `[{"oferta_id", "nombre", "bytes"}]`. `404` si la oferta no existe.
+- `GET /api/listings/{id}/documentos/{nombre}`: el archivo. `404` si no existe o el nombre no es válido.
+
+### Preguntas de postulación
+
+Algunos avisos piden responder preguntas al postular. El asistente redacta borradores; radar no lee las preguntas del portal ni envía la postulación.
+
+1. En **Ajustes** → **Tu CV**, carga tu CV y agrega lo que no dice: renta, disponibilidad, nivel de inglés. Pulsa **Guardar CV**. El mismo texto sirve para [proponer un perfil](#perfil-desde-un-cv).
+2. En el detalle de la oferta, abre **Preguntas de postulación**, pega las preguntas y pulsa **Enviar** (`Ctrl+Enter`).
+3. Edita la respuesta o pide un cambio («más corta»). «Falta» nombra los datos que no están en tu CV ni en el chat: la IA tiene la instrucción de no inventarlos, pero revisa cada respuesta. Si dice «respaldo para…», la respuesta afirma años que no escribiste y que no caben desde el primer empleo de tu CV.
+4. **Volver aquí**, en un mensaje tuyo, lo quita del chat con todo lo que sigue y deja su texto en el cuadro para corregirlo y enviarlo de nuevo. **Deshacer** lo recupera hasta que la IA responda otra vez. Lo guardado no cambia.
+5. **Copiar** la lleva al portapapeles. **Guardar** la deja en la oferta y sirve de base para preguntas parecidas en otras.
+
+El chat se pierde al recargar la página. Requiere una de estas IA: Claude, Codex o un [servicio por API](instalacion.md#ia-sin-claude-ni-agy). Con más de una, eliges cuál; bajo el cuadro se lee a dónde va el texto. `agy` y Kimi Code solo buscan ofertas, y `CLAUDE_MAX_USD` no se aplica aquí.
+
+- `GET /api/perfil` y `POST /api/perfil` con `{"texto": "..."}`: hasta 30 KB; vacío lo borra.
+- `GET /api/listings/{id}/respuestas`: `[{"id", "oferta_id", "pregunta", "respuesta", "actualizada_at"}]`, con las de sus copias.
+- `POST /api/listings/{id}/respuestas` con `{"pregunta", "respuesta"}` (hasta 2 y 8 KB): si la oferta o una copia ya tiene esa pregunta, la reemplaza.
+- `DELETE /api/listings/{id}/respuestas/{respuesta_id}`: `204`.
+- `POST /api/listings/{id}/asistente` con `{"agente": "claude"|"codex"|"api", "mensajes": [{"rol": "usuario"|"asistente", "texto"}]}`: devuelve `{"texto", "respuestas": [{"pregunta", "respuesta", "faltan"}]}`. Hasta 20 mensajes, de 4 KB los del usuario y 16 KB los del asistente. `409` si hay otra consulta en curso, `502` si la IA falla.
+
+Las rutas con `{id}` responden `404` si la oferta no existe, y todas `400` si el cuerpo no valida.
+
+Como el resto de la API, no piden contraseña: cualquier equipo de tu tailnet puede descargarlos.
+
 ## Pendientes y recordatorios
 
 `GET /api/pendientes` devuelve cuatro listas. Cada elemento es `{"id", "title", "company", "source", "status", "fecha", "dias"}`; los días son de calendario local. Un grupo de duplicados aparece una sola vez por lista, y cada lista viene ordenada por urgencia.
@@ -175,6 +204,19 @@ Menú «Más opciones» → **Ajustes**: claves, perfiles, filtros, fuentes, avi
 - `POST /api/ajustes` con `{"cambios": {"<VARIABLE>": "valor"|null}}`: guarda y re-filtra la base; `null` vuelve al valor de `.env`. `400` si algún valor no valida (no se guarda nada), `409` si hay una búsqueda corriendo.
 - `POST /api/ajustes/probar-telegram`: envía un mensaje de prueba con las claves guardadas. `204`; `400` si faltan claves; `502` si Telegram lo rechaza.
 
+### Perfil desde un CV
+
+En **Ajustes** → **Tu CV**, elige un PDF o DOCX (hasta 5 MB) o pega el texto. **Guardar CV** lo deja en la base, para el asistente de cada oferta y para no volver a cargarlo; proponer un perfil no lo guarda. Otro archivo se agrega al final: para reemplazar el CV, borra antes el texto. RUT, correo y teléfono se ocultan por su formato: revisa que no quede ninguno. Borra a mano el nombre y la dirección si no quieres que se analicen.
+
+- **Proponer perfil en este equipo:** busca cargos TI conocidos. Nada sale del equipo.
+- **Proponer perfil con IA:** aparece si hay Claude, Codex o un [servicio por API](instalacion.md#ia-sin-claude-ni-agy). El texto del cuadro se envía al proveedor que nombra el panel.
+
+La propuesta queda en el perfil `cv` y en los filtros, sin guardar: revísala y pulsa **Guardar**, o **Descartar cambios**. Los años de experiencia cuentan solo empleos TI con fecha, también cuando los propone la IA. Si tu CV los declara («6 años en soporte TI»), la IA puede usar esa cifra. La propuesta nunca baja tu límite actual. Si no tenías palabras clave, siguen vacías para no esconder ofertas; la ciudad sí activa el filtro de zona.
+
+El CV no necesita un formato especial. Se lee mejor con una columna, títulos comunes («Experiencia», «Educación»), fechas como «mar 2023 – actual» y sin tablas ni gráficos. Un PDF escaneado no tiene texto: usa un DOCX o pega el texto.
+
+Por API: `POST /api/cv/analizar` con `{"texto": "...", "modo": "local"|"claude"|"codex"|"api"}` devuelve `cargos`, `palabras_clave`, `ubicaciones`, `anios_experiencia` (o `null`) y `licencia`, sin guardar nada. `400` si el texto falta o pasa de 100 KB, `409` si ya hay un análisis con IA, `502` si la IA falla.
+
 ## Notificaciones
 
 Probar notificaciones configuradas (escritorio y Telegram):
@@ -204,10 +246,18 @@ Herramientas disponibles:
 
 ## Agentes IA
 
-Desde la interfaz web (`radar serve`) se puede lanzar una búsqueda con las CLIs externas `claude` o `agy` (un solo trabajo a la vez, cancelable). Con Claude consulta 8 portales (Indeed Chile, LinkedIn Jobs, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos, BNE y Empleos Públicos); con agy, LinkedIn Jobs e Indeed Chile por MCP. Verifica las URLs devueltas (descarta redirecciones a hosts no públicos, 404, 410, errores de conexión o DNS y respuestas 200 que dicen que el aviso cerró, por ejemplo "ya no está disponible" o "no longer accepting applications", leyendo los primeros 64 KB; conserva 403 y 429 porque LinkedIn bloquea bots aunque el aviso exista) y pasa las ofertas por el mismo filtro e ingesta SQLite.
+Desde la interfaz web (`radar serve`) se puede lanzar una búsqueda con las CLIs externas `claude`, `agy`, `codex` o `kimi`, o con un servicio por API (un solo trabajo a la vez, cancelable). El panel muestra solo los que están instalados o configurados. Con Claude consulta 8 portales (Indeed Chile, LinkedIn Jobs, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos, BNE y Empleos Públicos); con agy, LinkedIn Jobs e Indeed Chile por MCP; con Codex y Kimi Code, LinkedIn Jobs, hasta 20 ofertas: radar les da las URL de búsqueda y ellos las abren con `obscura`, o con su lectura web si no la tienes. Con un servicio por API el modelo no navega: radar abre LinkedIn con `obscura`, hasta 20 avisos que ningún agente haya traído en los últimos 30 días, y el modelo solo extrae cargo, empresa, lugar, modalidad y fecha: la descripción es el texto del aviso. Si Codex o Kimi Code responden sin haber abierto ninguna página, la búsqueda falla y no guarda nada: un modelo débil puede inventar las ofertas. Tampoco se guarda una oferta si su URL no estaba en las páginas que leyeron. Verifica las URLs devueltas (descarta redirecciones a hosts no públicos, 404, 410, errores de conexión o DNS y respuestas 200 que dicen que el aviso cerró, por ejemplo "ya no está disponible" o "no longer accepting applications", leyendo los primeros 64 KB; conserva 403 y 429 porque LinkedIn bloquea bots aunque el aviso exista) y pasa las ofertas por el mismo filtro e ingesta SQLite.
 
-La búsqueda es incremental: antes de lanzar el agente se envían en el prompt hasta 150 ofertas de agentes vistas en los últimos 30 días y la fecha de la última búsqueda sin error para evitar duplicados. Si ya tienes ofertas antiguas cargadas por agentes, ejecuta `radar canonicalizar` una vez desde `~/.config/radar-empleo` tras respaldar la base (`cp data/radar.db data/radar.db.bak`) para recalcular URLs e IDs por portal y fusionar repetidas sin perder estado ni notas.
+Cada oferta de un agente se compara con su aviso: si la página no nombra todas las palabras de su título y empresa, el aviso no informa empresa o el portal no la deja leer, el detalle muestra «Sin verificar». No se descarta, porque algunos portales cargan el aviso con JavaScript. Las que ya estaban guardadas antes de esta comparación también quedan sin verificar.
 
-Nota para `systemd`: las unidades de usuario corren con un `PATH` mínimo; configura rutas absolutas en `OBSCURA_BIN`, `CLAUDE_BIN` y `AGY_BIN` dentro de `~/.config/radar-empleo/.env`.
+Al terminar, el resumen indica cuántas quedaron sin verificar y, si la CLI lo informa, los tokens y el costo. Quedan en la tabla `runs`, también si la búsqueda falla después de gastar:
 
-Nota de seguridad: la API HTTP no tiene autenticación, así que cualquiera con acceso a tu tailnet puede iniciar trabajos que consumen cuota de `claude` o `agy` y cambiar los ajustes, incluidas las claves (sin verlas). La búsqueda se ejecuta sin herramientas ni shell de edición de archivos.
+```bash
+sqlite3 -readonly data/radar.db "SELECT finished_at, items, new_items, tokens_entrada, tokens_salida, turnos, costo_usd FROM runs WHERE source = 'agente' ORDER BY id DESC LIMIT 10"
+```
+
+La búsqueda es incremental, salvo con un servicio por API: antes de lanzar el agente se envían en el prompt hasta 150 ofertas de agentes vistas en los últimos 30 días y la fecha de la última búsqueda sin error para evitar duplicados. Si ya tienes ofertas antiguas cargadas por agentes, ejecuta `radar canonicalizar` una vez desde `~/.config/radar-empleo` tras respaldar la base (`cp data/radar.db data/radar.db.bak`) para recalcular URLs e IDs por portal y fusionar repetidas sin perder estado ni notas.
+
+Nota para `systemd`: las unidades de usuario corren con un `PATH` mínimo; configura rutas absolutas en `OBSCURA_BIN`, `CLAUDE_BIN`, `AGY_BIN`, `CODEX_BIN` y `KIMI_BIN` dentro de `~/.config/radar-empleo/.env`.
+
+Nota de seguridad: la API HTTP no tiene autenticación, así que cualquiera con acceso a tu tailnet puede iniciar trabajos que consumen cuota de tus agentes IA y cambiar los ajustes, incluidas las claves (sin verlas). La búsqueda se ejecuta sin herramientas ni shell de edición de archivos.

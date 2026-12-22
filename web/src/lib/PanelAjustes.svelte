@@ -5,6 +5,7 @@
 	import { SECCIONES } from './ajustes.ts';
 	import CampoAjuste from './CampoAjuste.svelte';
 	import DrawerShell from './DrawerShell.svelte';
+	import MiCv from './MiCv.svelte';
 	import { FormularioAjustes } from './formularioAjustes.svelte.ts';
 
 	let {
@@ -68,6 +69,10 @@
 							<AjustesClaves {form} />
 						</section>
 						<section>
+							<h3>Tu CV</h3>
+							<MiCv {form} {abierto} />
+						</section>
+						<section>
 							<h3>Perfiles</h3>
 							<AjustesPerfiles {form} />
 						</section>
@@ -100,7 +105,10 @@
 						type="submit"
 						class="btn btn-primary"
 						bind:this={botonGuardar}
-						aria-disabled={!form.hayCambios || form.guardando || form.errorPerfiles !== null}
+						aria-disabled={!form.hayCambios ||
+							form.guardando ||
+							form.analisisCv !== null ||
+							form.errorPerfiles !== null}
 						aria-busy={form.guardando}
 					>
 						{form.guardando ? 'Guardando…' : 'Guardar'}

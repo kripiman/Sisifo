@@ -87,6 +87,9 @@ pub(super) struct CompactListing {
     pub(super) url: String,
     pub(super) status: Status,
     pub(super) filtered: bool,
+    /// Solo ofertas de agentes: false si no se pudo confirmar en el aviso
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) verificada: Option<bool>,
     pub(super) filter_reason: Option<String>,
     pub(super) posted_at: Option<String>,
     pub(super) first_seen: Option<String>,
@@ -112,6 +115,7 @@ impl From<&Listing> for CompactListing {
             url: l.url.clone(),
             status: l.status,
             filtered: l.filtered,
+            verificada: l.verificada,
             filter_reason: l.filter_reason.clone(),
             posted_at: l.posted_at.clone(),
             first_seen: l.first_seen.clone(),

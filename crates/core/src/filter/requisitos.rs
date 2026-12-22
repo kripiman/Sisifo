@@ -94,6 +94,79 @@ fn parse_year_token(tok: &str) -> Option<u32> {
     core.parse::<u32>().ok().filter(|&n| (1..=20).contains(&n))
 }
 
+const BUSCA: &[&str] = &[
+    "busca",
+    "buscamos",
+    "requiere",
+    "requerimos",
+    "necesita",
+    "necesitamos",
+    "solicita",
+    "solicitamos",
+];
+
+/// Si el «N años» de `tokens[i]` es un requisito, y no la edad, la antigüedad de la empresa o la
+/// vigencia de un curso. Mira solo su frase. En la duda cuenta como requisito.
+fn es_exigencia(tokens: &[&str], i: usize) -> bool {
+    let cierra = |t: &str| t.ends_with(['.', ';']);
+    let limpio = |t: &str| {
+        t.trim_matches(|c: char| !c.is_ascii_alphanumeric())
+            .to_string()
+    };
+    // De la palabra mas cercana al numero hacia atras.
+    let antes: Vec<String> = tokens[i.saturating_sub(11)..i - 1]
+        .iter()
+        .rev()
+        .take_while(|t| !cierra(t))
+        .map(|t| limpio(t))
+        .collect();
+    let mut despues: Vec<String> = Vec::new();
+    if !cierra(tokens[i]) {
+        for t in tokens[i + 1..].iter().take(4) {
+            despues.push(limpio(t));
+            if cierra(t) {
+                break;
+            }
+        }
+    }
+    let hay = |palabras: &[String], n: usize, buscadas: &[&str]| {
+        palabras
+            .iter()
+            .take(n)
+            .any(|p| buscadas.contains(&p.as_str()))
+    };
+    let experiencia = |p: &String| p.contains("experiencia");
+    let minimo = hay(&antes, 3, &["minimo", "minima", "menos"]);
+
+    let edad = parse_year_token(tokens[i - 1]).is_some_and(|n| n >= 18)
+        && (hay(&antes, 4, &["edad", "mayor", "mayores"])
+            || hay(&despues, 2, &["edad"])
+            || hay(&despues, 1, &["cumplidos"]));
+    if edad {
+        return false;
+    }
+    if antes.iter().take(3).any(experiencia) {
+        return true;
+    }
+    // «Empresa busca técnico con 5 años»: lo que va despues del verbo ya es del cargo.
+    let de_la_empresa = antes
+        .iter()
+        .take_while(|p| !BUSCA.contains(&p.as_str()))
+        .any(|p| matches!(p.as_str(), "empresa" | "somos" | "llevamos"));
+    if !minimo && de_la_empresa {
+        return false;
+    }
+    if antes.iter().chain(&despues).any(experiencia) {
+        return true;
+    }
+    if hay(&despues, 4, &["antiguedad", "vigencia"]) {
+        return false;
+    }
+    minimo
+        || !(hay(&antes, 4, &["ultimos", "cumplir", "hijos", "hijos/as"])
+            || hay(&despues, 4, &["mercado", "compania", "trayectoria"]))
+}
+
 fn detect_years_experience(norm: &str) -> Option<u32> {
     let tokens: Vec<&str> = norm.split_whitespace().collect();
     let mut best: Option<u32> = None;
@@ -114,14 +187,6 @@ fn detect_years_experience(norm: &str) -> Option<u32> {
             continue;
         }
 
-        // Ignore age requirements like "mayor de 18 anos"
-        if i >= 3 {
-            let prev3 = tokens[i - 3].trim_matches(|c: char| !c.is_ascii_alphanumeric());
-            if matches!(prev3, "mayor" | "mayores" | "edad") {
-                continue;
-            }
-        }
-
         let Some(mut val) = parse_year_token(tokens[i - 1]) else {
             continue;
         };
@@ -135,7 +200,9 @@ fn detect_years_experience(norm: &str) -> Option<u32> {
             }
         }
 
-        best = Some(best.map_or(val, |b| b.min(val)));
+        if es_exigencia(&tokens, i) {
+            best = Some(best.map_or(val, |b| b.min(val)));
+        }
     }
 
     best
@@ -226,6 +293,57 @@ mod tests {
 
         let r3 = detect_requirements("deseable licencia clase B");
         assert_eq!(r3.driver_license.as_deref(), Some("deseable"));
+    }
+
+    #[test]
+    fn anios_que_no_son_experiencia_exigida() {
+        for texto in [
+            "Edad: a partir de 18 años",
+            "Años de experiencia Edad: a partir de 18 años",
+            "Requisitos: ser mayor de 18 años. Cédula vigente",
+            "Experiencia en bodega mayor de 18 años",
+            "18 años cumplidos",
+            "Empresa de tecnología con más de 20 años en el mercado",
+            "Somos una empresa con más de 12 años de experiencia en redes",
+            "Llevamos más de 15 años en servicios",
+            "Un holding con más de 10 años de trayectoria en retail",
+            "Curso con vigencia dentro de los últimos 5 años",
+            "Licencia clase B con mínimo 3 años de antigüedad",
+            "El equipo es tuyo al cumplir los 2 años en la compañía",
+            "Jardín infantil para hijos/as hasta 4 años",
+        ] {
+            assert_eq!(detect_requirements(texto).years_experience, None, "{texto}");
+        }
+    }
+
+    #[test]
+    fn anios_exigidos_sin_la_formula_habitual() {
+        for (texto, anios) in [
+            ("Experiencia requerida: 3 años", 3),
+            ("Aportar a la empresa experiencia requerida: 1 años", 1),
+            ("Mínimo 3 años liderando equipos", 3),
+            (
+                "Empresa minera busca técnico con mínimo 4 años en soporte",
+                4,
+            ),
+            ("Al menos 5 años de trayectoria en redes", 5),
+            (
+                "Importante empresa busca técnico en soporte con 5 años de experiencia",
+                5,
+            ),
+            ("Experiencia mayor o igual a 5 años en soporte", 5),
+            ("Experiencia: 3 años\nEdad: 25 a 40", 3),
+            ("Mínimo 5 años en compañía de telecomunicaciones", 5),
+            ("Cumplir con mínimo 5 años en cargos similares", 5),
+            ("Experiencia igual o superior a 3 años en el sector", 3),
+            (
+                "Somos líderes hace 20 años en el mercado. Pedimos 2 años en soporte",
+                2,
+            ),
+        ] {
+            let leido = detect_requirements(texto).years_experience;
+            assert_eq!(leido, Some(anios), "{texto}");
+        }
     }
 
     #[test]

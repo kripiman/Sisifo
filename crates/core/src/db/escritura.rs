@@ -33,13 +33,14 @@ impl Db {
                 modality, shift, contract_type, salary_min, salary_max, salary_currency,
                 salary_kind, posted_at, expires_at, description, requirements, matched_keywords,
                 filtered, filter_reason, status, notes, applied_at, origin, group_key,
-                first_seen, last_seen, raw_json, salary_ref_clp, score
+                first_seen, last_seen, raw_json, salary_ref_clp, score,
+                verificada
             ) VALUES (
                 ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
                 ?9, ?10, ?11, ?12, ?13, ?14,
                 ?15, ?16, ?17, ?18, ?19, ?20,
                 ?21, ?22, ?23, ?24, ?25, ?26, ?27,
-                ?28, ?29, ?30, ?31, ?32
+                ?28, ?29, ?30, ?31, ?32, ?33
             )
             ON CONFLICT(source, source_job_id) DO UPDATE SET
                 url = excluded.url,
@@ -64,11 +65,19 @@ impl Db {
                     THEN excluded.filtered ELSE listings.filtered END,
                 filter_reason = CASE WHEN listings.status = 'nueva' AND listings.rescatada = 0
                     THEN excluded.filter_reason ELSE listings.filter_reason END,
+                -- La fuente nativa toma la oferta que encontro un agente.
+                origin = CASE WHEN listings.origin LIKE 'agente-%'
+                    AND excluded.origin NOT LIKE 'agente-%'
+                    THEN excluded.origin ELSE listings.origin END,
                 group_key = excluded.group_key,
                 last_seen = excluded.last_seen,
                 raw_json = excluded.raw_json,
                 salary_ref_clp = excluded.salary_ref_clp,
-                score = excluded.score",
+                score = excluded.score,
+                -- Un bloqueo posterior del portal no borra lo ya verificado, salvo que cambien los datos.
+                verificada = CASE WHEN excluded.verificada IS NULL OR listings.title <> excluded.title
+                        OR listings.company IS NOT excluded.company THEN excluded.verificada
+                    ELSE MAX(excluded.verificada, COALESCE(listings.verificada, 0)) END",
             params![
                 l.source,
                 l.source_job_id,
@@ -102,6 +111,7 @@ impl Db {
                 l.raw_json,
                 l.salary_ref_clp,
                 l.score,
+                l.verificada,
             ],
         )?;
 

@@ -9,11 +9,13 @@
 		type OtherSource,
 		type PostulacionEmpresa
 	} from './api.ts';
+	import AsistenteOferta from './AsistenteOferta.svelte';
 	import Bitacora from './Bitacora.svelte';
 	import DetalleBarraMovil from './DetalleBarraMovil.svelte';
 	import DetalleCabecera from './DetalleCabecera.svelte';
 	import DetalleFooter from './DetalleFooter.svelte';
 	import DetalleMeta from './DetalleMeta.svelte';
+	import DocumentosOferta from './DocumentosOferta.svelte';
 	import DrawerShell from './DrawerShell.svelte';
 	import { cambiosLocales, guardarEstado, type Descarte } from './descarte.ts';
 	import EstadoOferta from './EstadoOferta.svelte';
@@ -261,6 +263,10 @@
 				/>
 
 				<DetalleMeta {oferta} {postulacionesEmpresa} {otherSources} {loading} {onOpenOther} />
+
+				<DocumentosOferta ofertaId={oferta.id} />
+
+				<AsistenteOferta ofertaId={oferta.id} />
 
 				<Bitacora
 					{oferta}

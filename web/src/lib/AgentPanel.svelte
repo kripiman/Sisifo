@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { AGENTES, disponibles, NOMBRES } from './agentes.ts';
 	import {
 		buscarConAgente,
 		cancelarTrabajo,
@@ -8,7 +9,7 @@
 		type Agente,
 		type AgentesInfo,
 		type Trabajo
-	} from './api.ts';
+	} from './agentesApi.ts';
 
 	interface Props {
 		onBusquedaTerminada: () => void;
@@ -37,7 +38,7 @@
 	let destroyed = false;
 	let activeController: AbortController | null = null;
 
-	const visible = $derived(info !== null && (info.claude || info.agy));
+	const opciones = $derived(info ? disponibles(info, AGENTES) : []);
 	const isRunning = $derived(trabajo?.estado === 'corriendo');
 	const busy = $derived(isRunning || submitting);
 	const hasOutput = $derived(trabajo !== null || actionError !== null);
@@ -60,10 +61,6 @@
 			logEl.scrollTop = logEl.scrollHeight;
 		}
 	});
-
-	function agentLabel(a: Agente): string {
-		return a === 'claude' ? 'Claude' : 'agy';
-	}
 
 	function stopTimers(): void {
 		if (pollTimer !== null) {
@@ -135,7 +132,7 @@
 			.then((data) => {
 				if (destroyed) return;
 				info = data;
-				agente = data.claude ? 'claude' : 'agy';
+				agente = disponibles(data, AGENTES)[0] ?? agente;
 				if (data.trabajo) {
 					trabajo = data.trabajo;
 					if (data.trabajo.estado === 'corriendo') {
@@ -208,7 +205,7 @@
 	}
 </script>
 
-{#if visible && info}
+{#if info && opciones.length > 0}
 	<button
 		type="button"
 		class="agent-trigger btn btn-ghost"
@@ -242,42 +239,28 @@
 
 		<div class="agent-controls">
 			<fieldset class="agent-selector" aria-label="Elegir agente">
-				<label
-					class="seg-option"
-					class:selected={agente === 'claude'}
-					class:disabled={!info.claude || busy}
-				>
-					<input
-						type="radio"
-						name="agente-ia"
-						value="claude"
-						checked={agente === 'claude'}
-						disabled={!info.claude || busy}
-						onchange={() => (agente = 'claude')}
-					/>
-					<span>Claude</span>
-				</label>
-				<label
-					class="seg-option"
-					class:selected={agente === 'agy'}
-					class:disabled={!info.agy || busy}
-				>
-					<input
-						type="radio"
-						name="agente-ia"
-						value="agy"
-						checked={agente === 'agy'}
-						disabled={!info.agy || busy}
-						onchange={() => (agente = 'agy')}
-					/>
-					<span>agy</span>
-				</label>
+				{#each opciones as a (a)}
+					<label class="seg-option" class:selected={agente === a} class:disabled={busy}>
+						<input
+							type="radio"
+							name="agente-ia"
+							value={a}
+							checked={agente === a}
+							disabled={busy}
+							onchange={() => (agente = a)}
+						/>
+						<span>{NOMBRES[a]}</span>
+					</label>
+				{/each}
 			</fieldset>
 
 			<button type="button" class="run-btn" aria-busy={busy} disabled={busy} onclick={handleBuscar}>
 				Buscar con agente
 			</button>
 		</div>
+		{#if agente === 'api' && info.api}
+			<p class="agent-note">Busca solo en LinkedIn, con {info.api.modelo} en {info.api.host}.</p>
+		{/if}
 
 		<div class="agent-status" class:empty={!hasOutput} role="status" aria-live="polite">
 			{#if actionError}
@@ -294,7 +277,7 @@
 							<span class="status-dot dot-running" aria-hidden="true"></span>
 							<span>
 								Buscando ofertas con
-								{agentLabel(trabajo.agente)}
+								{NOMBRES[trabajo.agente]}
 							</span>
 							<span class="elapsed num">{elapsedText}</span>
 						</span>
@@ -463,12 +446,21 @@
 
 	.agent-selector {
 		display: inline-flex;
+		flex-wrap: wrap;
+		min-inline-size: 0;
 		margin: 0;
 		padding: 2px;
 		border: 1px solid var(--border);
 		border-radius: var(--radius-sm);
 		background: var(--surface-subtle);
 		gap: 2px;
+	}
+
+	.agent-note {
+		margin: 0;
+		color: var(--text-muted);
+		font-size: var(--text-xs);
+		overflow-wrap: anywhere;
 	}
 
 	.seg-option {

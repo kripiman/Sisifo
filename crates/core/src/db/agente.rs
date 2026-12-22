@@ -1,11 +1,13 @@
 use super::*;
+use crate::agents::Consumo;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Conocida {
     pub source: String,
     pub company: Option<String>,
     pub title: String,
     pub city: Option<String>,
+    pub url: String,
 }
 
 #[derive(Debug, Clone)]
@@ -19,7 +21,11 @@ pub struct FilaAgente {
 pub enum Reasignacion {
     SinCambio,
     Actualizada,
-    Fusionada,
+    /// `queda` conserva los datos de las dos; `borrada` ya no existe.
+    Fusionada {
+        queda: i64,
+        borrada: i64,
+    },
 }
 
 const SELECT_REASIGNAR: &str = "SELECT id, source, source_job_id, url, status, notes, applied_at, \
@@ -96,7 +102,7 @@ impl Db {
     pub fn conocidas_agente(&self, dias: i64, max: usize) -> Result<Vec<Conocida>> {
         let desde = (Utc::now() - chrono::Duration::days(dias)).to_rfc3339();
         let mut stmt = self.conn.prepare(
-            "SELECT source, company, title, city
+            "SELECT source, company, title, city, url
              FROM listings
              WHERE origin LIKE 'agente-%' AND last_seen >= ?1
              ORDER BY last_seen DESC
@@ -108,6 +114,7 @@ impl Db {
                 company: r.get(1)?,
                 title: r.get(2)?,
                 city: r.get(3)?,
+                url: r.get(4)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
@@ -120,6 +127,16 @@ impl Db {
             |r| r.get(0),
         )?;
         Ok(ts)
+    }
+
+    /// Anota el consumo en la ultima corrida de agente; se llama en la transaccion que la inserto.
+    pub fn anotar_consumo(&self, c: &Consumo) -> Result<()> {
+        self.conn.execute(
+            "UPDATE runs SET tokens_entrada = ?1, tokens_salida = ?2, turnos = ?3, costo_usd = ?4
+             WHERE id = (SELECT MAX(id) FROM runs WHERE source = 'agente')",
+            params![c.tokens_entrada, c.tokens_salida, c.turnos, c.costo_usd],
+        )?;
+        Ok(())
     }
 
     pub fn filas_agente(&self) -> Result<Vec<FilaAgente>> {
@@ -239,6 +256,19 @@ impl Db {
             "UPDATE status_history SET listing_id = ?1 WHERE listing_id = ?2",
             params![vieja.id, nueva.id],
         )?;
+        tx.execute(
+            "UPDATE respuestas SET listing_id = ?1 WHERE listing_id = ?2",
+            params![vieja.id, nueva.id],
+        )?;
+        // De cada pregunta repetida queda la respuesta mas reciente.
+        tx.execute(
+            "DELETE FROM respuestas WHERE listing_id = ?1 AND EXISTS (
+                SELECT 1 FROM respuestas o
+                WHERE o.listing_id = ?1 AND norm(o.pregunta) = norm(respuestas.pregunta)
+                    AND (o.actualizada_at, o.id) > (respuestas.actualizada_at, respuestas.id)
+             )",
+            params![vieja.id],
+        )?;
         tx.execute("DELETE FROM listings WHERE id = ?1", params![nueva.id])?;
         if status != vieja.status {
             tx.execute(
@@ -282,6 +312,9 @@ impl Db {
             ],
         )?;
         tx.commit()?;
-        Ok(Reasignacion::Fusionada)
+        Ok(Reasignacion::Fusionada {
+            queda: vieja.id,
+            borrada: nueva.id,
+        })
     }
 }

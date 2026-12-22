@@ -9,6 +9,7 @@ use mcp::RadarMcp;
 use radar_core::bloqueo;
 use radar_core::config::Config;
 use radar_core::db::{Db, Reasignacion, respaldar};
+use radar_core::documentos;
 use radar_core::exportar;
 use radar_core::model::Listing;
 use radar_core::notify;
@@ -22,7 +23,7 @@ use rmcp::{ServiceExt, transport::stdio};
 #[command(name = "radar", about = "Agregador de ofertas TI en Chile")]
 struct Cli {
     #[command(subcommand)]
-    command: Command,
+    command: Subcomando,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -41,7 +42,7 @@ impl Origen {
 }
 
 #[derive(Subcommand)]
-enum Command {
+enum Subcomando {
     Run {
         #[arg(long)]
         profile: Option<String>,
@@ -82,19 +83,19 @@ async fn run() -> Result<ExitCode> {
     let cli = Cli::parse();
     let cfg = Config::from_env()?;
     match cli.command {
-        Command::Run {
+        Subcomando::Run {
             profile,
             notify,
             origin,
         } => cmd_run(&cfg, profile.as_deref(), notify, origin).await,
-        Command::NotifyTest => cmd_notify_test(&cfg).await,
-        Command::Mcp => cmd_mcp(cfg).await,
-        Command::Serve => cmd_serve(cfg).await,
-        Command::Refiltrar => cmd_refiltrar(&cfg),
-        Command::Respaldar => cmd_respaldar(&cfg),
-        Command::Exportar { ruta } => cmd_exportar(&cfg, &ruta),
-        Command::Recordar => cmd_recordar(&cfg).await,
-        Command::Canonicalizar => cmd_canonicalizar(&cfg).await,
+        Subcomando::NotifyTest => cmd_notify_test(&cfg).await,
+        Subcomando::Mcp => cmd_mcp(cfg).await,
+        Subcomando::Serve => cmd_serve(cfg).await,
+        Subcomando::Refiltrar => cmd_refiltrar(&cfg),
+        Subcomando::Respaldar => cmd_respaldar(&cfg),
+        Subcomando::Exportar { ruta } => cmd_exportar(&cfg, &ruta),
+        Subcomando::Recordar => cmd_recordar(&cfg).await,
+        Subcomando::Canonicalizar => cmd_canonicalizar(&cfg).await,
     }
 }
 
@@ -246,7 +247,12 @@ async fn cmd_canonicalizar(cfg: &Config) -> Result<ExitCode> {
         match db.reasignar_id(*id, url, nuevo_id)? {
             Reasignacion::SinCambio => {}
             Reasignacion::Actualizada => actualizadas += 1,
-            Reasignacion::Fusionada => fusionadas += 1,
+            Reasignacion::Fusionada { queda, borrada } => {
+                fusionadas += 1;
+                if let Err(err) = documentos::mover(&cfg.db_path, borrada, queda) {
+                    eprintln!("aviso: documentos de {borrada} sin mover a {queda}: {err}");
+                }
+            }
         }
     }
 
@@ -272,7 +278,7 @@ mod tests {
     fn run_parsea_perfil_y_origen() {
         let cli =
             Cli::try_parse_from(["radar", "run", "--profile", "x", "--origin", "timer"]).unwrap();
-        let Command::Run {
+        let Subcomando::Run {
             profile,
             notify,
             origin,

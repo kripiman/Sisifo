@@ -15,11 +15,11 @@ fn fusionar(nombre: &str, vieja: impl Fn(&Db, i64), nueva: impl Fn(&Db, i64)) ->
     let (id_vieja, id_nueva) = (id_de(&db, "vieja"), id_de(&db, "nueva"));
     vieja(&db, id_vieja);
     nueva(&db, id_nueva);
-    assert_eq!(
+    assert!(matches!(
         db.reasignar_id(id_vieja, "https://example.com/n", "nueva")
             .unwrap(),
-        Reasignacion::Fusionada
-    );
+        Reasignacion::Fusionada { .. }
+    ));
     db.get_listing(id_vieja).unwrap().unwrap()
 }
 

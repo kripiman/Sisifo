@@ -21,6 +21,7 @@ mod esquema;
 mod estados;
 mod pendientes;
 mod respaldo;
+mod respuestas;
 mod stats;
 
 use agente::un_grupo_por_lista;
@@ -33,6 +34,7 @@ pub use estados::{MAX_NOTA_CHARS, NO_APLICA, NotaLarga};
 pub use pendientes::{Pendiente, Pendientes, SIN_VER_DIAS};
 use pendientes::{dia_cierre, dia_local};
 pub use respaldo::respaldar;
+pub use respuestas::Respuesta;
 pub use stats::{AlertaFuente, Stats};
 
 const SELECT_LISTING: &str = "SELECT id, source, source_job_id, url, is_original, title, company, city, region, \
@@ -40,7 +42,7 @@ const SELECT_LISTING: &str = "SELECT id, source, source_job_id, url, is_original
      posted_at, expires_at, description, requirements, matched_keywords, filtered, \
      filter_reason, status, notes, applied_at, origin, group_key, first_seen, last_seen, \
      '' AS raw_json, salary_ref_clp, score, cv_version, carta, contacto, entrevista_at, rescatada, \
-     motivo_descarte FROM listings";
+     motivo_descarte, verificada FROM listings";
 
 pub struct Db {
     conn: Connection,
@@ -211,6 +213,7 @@ fn row_to_listing(row: &Row<'_>) -> rusqlite::Result<Listing> {
         entrevista_at: row.get(36)?,
         rescatada: row.get::<_, i64>(37)? != 0,
         motivo_descarte: row.get(38)?,
+        verificada: row.get(39)?,
         postulaste_empresa: false,
     })
 }

@@ -1,6 +1,7 @@
 use anyhow::{Result, anyhow, bail};
 
 use crate::ajustes;
+use crate::ia_api::{IaApi, leer_ia_api};
 use crate::sources::{SearchQuery, ats};
 
 #[derive(Debug, Clone)]
@@ -30,8 +31,16 @@ pub struct Config {
     pub ats_pages: Vec<String>,
     pub obscura_bin: String,
     pub claude_bin: String,
+    pub claude_model: String,
+    pub claude_max_usd: Option<f64>,
     pub agy_bin: String,
     pub agy_model: String,
+    pub codex_bin: String,
+    /// `None`: el modelo por defecto del CLI.
+    pub codex_model: Option<String>,
+    pub kimi_bin: String,
+    pub kimi_model: Option<String>,
+    pub ia_api: Option<IaApi>,
     pub agente_timeout_min: u64,
     pub fuente_alerta_corridas: u32,
     pub respaldos_max: usize,
@@ -162,6 +171,16 @@ impl Config {
             bail!("AGENTE_TIMEOUT_MIN invalido (0): minimo 1");
         }
 
+        let claude_max_usd = match env_opt(get, "CLAUDE_MAX_USD") {
+            Some(v) => Some(
+                v.parse::<f64>()
+                    .ok()
+                    .filter(|n| n.is_finite() && *n > 0.0)
+                    .ok_or_else(|| anyhow!("CLAUDE_MAX_USD invalido ({v}): numero mayor que 0"))?,
+            ),
+            None => None,
+        };
+
         let http_bind = env_opt(get, "HTTP_BIND").unwrap_or_else(|| "127.0.0.1:8787".to_string());
         http_bind.parse::<std::net::SocketAddr>().map_err(|_| {
             anyhow!("HTTP_BIND invalido: {http_bind} (se espera ip:puerto, p. ej. 127.0.0.1:8787)")
@@ -194,9 +213,16 @@ impl Config {
             ats_pages,
             obscura_bin: env_opt(get, "OBSCURA_BIN").unwrap_or_else(|| "obscura".to_string()),
             claude_bin: env_opt(get, "CLAUDE_BIN").unwrap_or_else(|| "claude".to_string()),
+            claude_model: env_opt(get, "CLAUDE_MODEL").unwrap_or_else(|| "sonnet".to_string()),
+            claude_max_usd,
             agy_bin: env_opt(get, "AGY_BIN").unwrap_or_else(|| "agy".to_string()),
             agy_model: env_opt(get, "AGY_MODEL")
                 .unwrap_or_else(|| "gemini-4-neon-medium".to_string()),
+            codex_bin: env_opt(get, "CODEX_BIN").unwrap_or_else(|| "codex".to_string()),
+            codex_model: env_opt(get, "CODEX_MODEL"),
+            kimi_bin: env_opt(get, "KIMI_BIN").unwrap_or_else(|| "kimi".to_string()),
+            kimi_model: env_opt(get, "KIMI_MODEL"),
+            ia_api: leer_ia_api(get)?,
             agente_timeout_min,
             fuente_alerta_corridas,
             respaldos_max,
@@ -238,9 +264,9 @@ fn validar_portal_ats(portal: &str) -> Result<()> {
     Ok(())
 }
 
-type Lookup<'a> = &'a dyn Fn(&str) -> Option<String>;
+pub(crate) type Lookup<'a> = &'a dyn Fn(&str) -> Option<String>;
 
-fn env_opt(get: Lookup, key: &str) -> Option<String> {
+pub(crate) fn env_opt(get: Lookup, key: &str) -> Option<String> {
     get(key)
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty())
@@ -355,6 +381,18 @@ mod tests {
         assert_eq!(cfg.sources, ["getonboard"]);
         assert_eq!(cfg.http_bind, "127.0.0.1:8787");
         assert!(cfg.profiles.is_empty());
+    }
+
+    #[test]
+    fn claude_max_usd_es_opcional_y_positivo() {
+        let con = |v: &'static str| {
+            Config::from_lookup(|k| (k == "CLAUDE_MAX_USD").then(|| v.to_string()))
+        };
+        assert_eq!(con("").unwrap().claude_max_usd, None);
+        assert_eq!(con("0.5").unwrap().claude_max_usd, Some(0.5));
+        for malo in ["0", "-1", "NaN", "inf", "dos"] {
+            assert!(con(malo).is_err(), "{malo}");
+        }
     }
 
     #[test]

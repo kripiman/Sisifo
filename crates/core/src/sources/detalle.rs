@@ -1,14 +1,14 @@
 use anyhow::{Result, bail};
 use reqwest::StatusCode;
 
-/// Un detalle caido por red, timeout, 5xx o 429 se reintenta en la proxima corrida;
-/// cualquier otro fallo (404/410, cuerpo ilegible) se trata como permanente.
+/// Un aviso guardado sin detalle no se vuelve a pedir: solo es permanente que el portal lo haya
+/// retirado (404/410) o que el cuerpo no se entienda. Un 401, 403 o 408 puede ser pasajero.
 pub(crate) fn detalle_reintentable(err: &anyhow::Error) -> bool {
     let Some(e) = err.downcast_ref::<reqwest::Error>() else {
         return false;
     };
     match e.status() {
-        Some(s) => s.is_server_error() || s == StatusCode::TOO_MANY_REQUESTS,
+        Some(_) => !aviso_retirado(err),
         None => !e.is_decode(),
     }
 }
@@ -157,5 +157,17 @@ mod tests {
         assert!(!detalle_reintentable(&anyhow::anyhow!(
             "detalle sin descripcion"
         )));
+        for (status, reintenta) in [
+            (401, true),
+            (403, true),
+            (408, true),
+            (429, true),
+            (503, true),
+            (404, false),
+            (410, false),
+        ] {
+            let err = error_http(status).await;
+            assert_eq!(detalle_reintentable(&err), reintenta, "{status}");
+        }
     }
 }

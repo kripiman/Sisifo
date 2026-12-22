@@ -62,6 +62,8 @@ export interface Listing {
 	notes: string | null;
 	applied_at: string | null;
 	origin: string;
+	/** Solo ofertas de agentes: `false` si no se pudo confirmar en el aviso. */
+	verificada: boolean | null;
 	group_key: string;
 	first_seen: string | null;
 	last_seen: string | null;
@@ -162,23 +164,13 @@ export interface RunResponse {
 	nuevas: number;
 }
 
-export type Agente = 'claude' | 'agy';
-
-export interface Trabajo {
-	tipo: 'buscar';
-	agente: Agente;
-	estado: 'corriendo' | 'ok' | 'error' | 'cancelado';
-	inicio: string;
-	fin: string | null;
-	resumen: string | null;
-	log: string;
-	nuevas: number | null;
-}
-
-export interface AgentesInfo {
-	claude: boolean;
-	agy: boolean;
-	trabajo: Trabajo | null;
+export interface PropuestaCv {
+	cargos: string[];
+	palabras_clave: string[];
+	ubicaciones: string[];
+	/** Solo empleos TI; `null` si no se detectó. */
+	anios_experiencia: number | null;
+	licencia: boolean;
 }
 
 export type OrigenAjuste = 'ajustes' | 'env' | 'defecto';
@@ -211,7 +203,7 @@ export interface ListingQuery {
 	offset?: number;
 }
 
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
+export async function request<T>(url: string, init?: RequestInit): Promise<T> {
 	let res: Response;
 	try {
 		res = await fetch(url, init);
@@ -358,29 +350,5 @@ export function triggerRun(profile?: string): Promise<RunResponse> {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
 		body: JSON.stringify(profile ? { profile } : {})
-	});
-}
-
-export function fetchAgentes(signal?: AbortSignal): Promise<AgentesInfo> {
-	return request<AgentesInfo>('/api/agentes', { signal });
-}
-
-export function buscarConAgente(agente: Agente, profile?: string): Promise<{ ok: boolean }> {
-	const body: { agente: Agente; profile?: string } = { agente };
-	if (profile) body.profile = profile;
-	return request<{ ok: boolean }>('/api/agentes/buscar', {
-		method: 'POST',
-		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify(body)
-	});
-}
-
-export function fetchTrabajo(signal?: AbortSignal): Promise<Trabajo | null> {
-	return request<Trabajo | null>('/api/agentes/trabajo', { signal });
-}
-
-export function cancelarTrabajo(): Promise<{ ok: boolean }> {
-	return request<{ ok: boolean }>('/api/agentes/cancelar', {
-		method: 'POST'
 	});
 }

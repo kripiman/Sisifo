@@ -197,9 +197,9 @@ add(tabla(['ID', 'Caso de uso', 'Actores', 'Requisitos'], [
   ['CU-03', 'Cambiar estado de una oferta', 'Usuario', 'RF-15, RF-16, RF-17'],
   ['CU-04', 'Descartar con motivo o «No aplica»', 'Usuario', 'RF-15, RF-16, RF-17'],
   ['CU-05', 'Rescatar oferta filtrada', 'Usuario', 'RF-44'],
-  ['CU-06', 'Registrar postulación', 'Usuario', 'RF-36'],
+  ['CU-06', 'Registrar postulación', 'Usuario', 'RF-36, RF-47, RF-48'],
   ['CU-07', 'Gestionar listas de empresas', 'Usuario', 'RF-37'],
-  ['CU-08', 'Buscar con agente IA', 'Usuario', 'RF-23, RF-25, RF-27, RF-43'],
+  ['CU-08', 'Buscar con agente IA', 'Usuario', 'RF-23, RF-25, RF-27, RF-43, RF-49'],
   ['CU-09', 'Consultar pendientes', 'Usuario, Temporizador', 'RF-38, RF-40'],
   ['CU-10', 'Exportar ofertas a CSV', 'Usuario', 'RF-34'],
   ['CU-11', 'Respaldar la base', 'Usuario, Temporizador', 'RF-33'],
@@ -210,7 +210,7 @@ add(tabla(['ID', 'Caso de uso', 'Actores', 'Requisitos'], [
   ['CU-16', 'Enviar recordatorio por Telegram', 'Telegram', 'RF-38'],
   ['CU-17', 'Ejecutar agente y verificar URLs', 'Agente IA', 'RF-23, RF-43'],
   ['CU-18', 'Operar por MCP', 'Asistente IA', 'RF-20'],
-  ['CU-19', 'Cambiar ajustes', 'Usuario', 'RF-45'],
+  ['CU-19', 'Cambiar ajustes', 'Usuario', 'RF-45, RF-46, RF-48'],
 ], [900, 3300, 2260, 2900], { size: 17 }), vacio());
 
 add(H(2, '2.2. Casos de Uso Extendidos'));
@@ -219,12 +219,14 @@ add(P('Se detallan los casos de uso primarios con más reglas. Los pasos citan l
 CASOS.forEach((c) => add(casoExtendido(c)));
 
 add(H(2, '2.3. Diagrama Entidad-Relación (ER)'));
-add(P('La base es un único archivo SQLite en modo WAL, en el esquema v11. La única clave foránea es la de `status_history`; las otras relaciones se resuelven por valor.'));
-add(imagen(imgDir, 'entidad-relacion', 'Figura 2. Diagrama entidad-relación del esquema v11'));
+add(P('La base es un único archivo SQLite en modo WAL, en el esquema v13. Las claves foráneas son las de `status_history` y `respuestas`; las otras relaciones se resuelven por valor.'));
+add(imagen(imgDir, 'entidad-relacion', 'Figura 2. Diagrama entidad-relación del esquema v13'));
 add(tabla(['Entidad', 'Descripción', 'Claves'], [
   ['`listings`', 'Una fila por aviso y fuente. Guarda los datos normalizados, el veredicto del filtro, el estado de seguimiento, la ficha de postulación y el aviso crudo (`raw_json`).', 'PK `id`; UNIQUE `(source, source_job_id)`'],
   ['`status_history`', 'Cada cambio de estado de una oferta, con el estado previo, el nuevo y la fecha.', 'PK `id`; FK `listing_id` → `listings.id`'],
-  ['`runs`', 'Una fila por fuente y corrida, con avisos leídos, avisos nuevos, error y si ya se avisó de su racha. Alimenta la salud de fuentes y la última búsqueda de agentes.', 'PK `id`; índice `(source, id DESC)`'],
+  ['`respuestas`', 'Respuestas aprobadas a preguntas de postulación, por oferta.', 'PK `id`; FK `listing_id` → `listings.id`'],
+  ['`perfil`', 'CV del usuario; una sola fila.', 'PK `id`; CHECK `id = 1`'],
+  ['`runs`', 'Una fila por fuente y corrida, con avisos leídos, avisos nuevos, error, consumo del agente y si ya se avisó de su racha. Alimenta la salud de fuentes y la última búsqueda de agentes.', 'PK `id`; índice `(source, id DESC)`'],
   ['`empresas`', 'Listas negra y blanca. Se cruza con `listings.company` normalizada.', 'PK `nombre_norm`; CHECK `lista IN (negra, blanca)`'],
 ], [1700, 5000, 2660]), vacio());
 
@@ -299,12 +301,12 @@ add(H(2, '4.1. Estrategia de Pruebas'));
 add(H(2, '4.2. Resultados de Ejecución'));
 add(P(`Ejecución del ${fechaCl(fechaIso)} sobre la rama de desarrollo. \`make ci\` terminó sin errores ni advertencias.`));
 add(tabla(['Suite', 'Comando', 'Pruebas', 'Resultado'], [
-  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '278', '278 pasan, 0 fallan'],
-  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '37', '37 pasan, 0 fallan'],
-  ['`radar` (CLI y MCP)', '`cargo test --workspace --exclude radar-app`', '12', '12 pasan, 0 fallan'],
-  ['Frontend', '`cd web && npm test`', '100', '100 pasan, 0 fallan'],
+  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '388', '388 pasan, 0 fallan'],
+  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '51', '51 pasan, 0 fallan'],
+  ['`radar` (CLI y MCP)', '`cargo test --workspace --exclude radar-app`', '13', '13 pasan, 0 fallan'],
+  ['Frontend', '`cd web && npm test`', '133', '133 pasan, 0 fallan'],
   ['Formato y lints', '`make ci`', '—', 'Sin errores'],
-  ['Imagen Docker', '`make docker-prueba`', '—', 'Imagen OK'],
+  ['Imagen Docker', '`make docker-prueba`', '—', 'Imagen OK (21-12-2026)'],
 ], [1900, 3860, 1000, 2600], { alinear: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.CENTER, AlignmentType.LEFT] }), vacio());
 
 add(H(2, '4.3. Casos de Prueba'));

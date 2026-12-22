@@ -229,22 +229,17 @@ https://www.ucn.cl/docs/concurso-soporte.pdf\tConcurso Técnico Soporte
     #[cfg(unix)]
     #[tokio::test]
     async fn detalles_que_fallan_dejan_error_parcial() {
-        use std::os::unix::fs::PermissionsExt;
-
         let dir = std::env::temp_dir().join(format!("radar_career_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let bin = dir.join("obscura-falso");
-        std::fs::write(
+        crate::proceso::ejecutable_falso(
             &bin,
-            "#!/bin/sh\n\
-             case \"$*\" in\n\
+            "case \"$*\" in\n\
              *'--dump links') printf 'https://a.cl/empleo/1\\tSoporte TI\\nhttps://a.cl/empleo/2\\tMesa\\nhttps://a.cl/empleo/3\\tRedes\\nhttps://a.cl/empleo/4\\tNOC\\n';;\n\
              */empleo/1*) echo 'Soporte TI';;\n\
              *) echo bloqueado >&2; exit 1;;\n\
-             esac\n",
-        )
-        .unwrap();
-        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+             esac",
+        );
 
         let env = |clave: &str| match clave {
             "CAREER_PAGES" => Some("https://a.cl/".to_string()),

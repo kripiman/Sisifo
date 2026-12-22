@@ -73,21 +73,14 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[tokio::test]
     async fn timeout_mata_tambien_los_hijos_del_navegador() {
-        use std::os::unix::fs::PermissionsExt;
-
         let dir = std::env::temp_dir().join(format!("radar_obscura_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let pid_hijo = dir.join("hijo.pid");
         let bin = dir.join("obscura-falso");
-        std::fs::write(
+        crate::proceso::ejecutable_falso(
             &bin,
-            format!(
-                "#!/bin/sh\nsleep 30 &\necho $! > {}\nsleep 30\n",
-                pid_hijo.display()
-            ),
-        )
-        .unwrap();
-        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+            &format!("sleep 30 &\necho $! > {}\nsleep 30", pid_hijo.display()),
+        );
 
         let err = run_obscura(bin.to_str().unwrap(), "https://example.com", "text", 1)
             .await

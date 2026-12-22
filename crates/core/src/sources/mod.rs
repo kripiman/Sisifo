@@ -9,7 +9,7 @@ mod detalle;
 pub mod empleospublicos;
 pub mod getonboard;
 pub mod laborum;
-mod obscura;
+pub(crate) mod obscura;
 pub mod trabajando;
 pub mod ucn;
 

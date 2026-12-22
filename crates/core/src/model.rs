@@ -165,6 +165,9 @@ pub struct Listing {
     pub notes: Option<String>,
     pub applied_at: Option<String>,
     pub origin: String,
+    /// Solo ofertas de agentes: si la pagina del aviso nombra su titulo y empresa.
+    #[serde(default)]
+    pub verificada: Option<bool>,
     pub group_key: String,
     pub first_seen: Option<String>,
     pub last_seen: Option<String>,
@@ -213,6 +216,7 @@ impl Default for Listing {
             notes: None,
             applied_at: None,
             origin: "manual".to_string(),
+            verificada: None,
             group_key: String::new(),
             first_seen: None,
             last_seen: None,

@@ -24,6 +24,8 @@ export class FormularioAjustes {
 	probando = $state(false);
 	error = $state<string | null>(null);
 	aviso = $state<string | null>(null);
+	/** Bloquea Guardar: la respuesta del guardado borraría la propuesta recién aplicada. */
+	analisisCv = $state.raw<AbortController | null>(null);
 	resultadoTelegram = $state<{ ok: boolean; texto: string } | null>(null);
 
 	readonly #alGuardar: () => void;
@@ -75,18 +77,20 @@ export class FormularioAjustes {
 
 	/** Las claves escritas y no guardadas no quedan en memoria. */
 	cerrar = (): void => {
+		this.analisisCv?.abort();
 		if (this.borrador) this.borrador.secretos = {};
 		this.resultadoTelegram = null;
 	};
 
 	descartar = (): void => {
+		this.analisisCv?.abort();
 		if (this.guardado) this.#fijar(this.guardado);
 		this.aviso = null;
 		this.error = null;
 	};
 
 	guardar = async (): Promise<void> => {
-		if (!this.hayCambios || this.guardando || this.errorPerfiles) return;
+		if (!this.hayCambios || this.guardando || this.analisisCv || this.errorPerfiles) return;
 		this.guardando = true;
 		this.error = null;
 		this.aviso = null;

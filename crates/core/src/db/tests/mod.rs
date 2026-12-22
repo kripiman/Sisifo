@@ -15,9 +15,12 @@ mod esquema;
 mod estados;
 mod fusion;
 mod pendientes;
+mod reasignar;
 mod respaldo;
+mod respuestas;
 mod stats;
 mod vencidas;
+mod verificacion;
 
 fn temp_db_path(label: &str) -> PathBuf {
     let nanos = SystemTime::now()

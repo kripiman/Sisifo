@@ -111,6 +111,7 @@ fn upsert_agente_no_pisa_nativa_pero_nativa_si_pisa_agente() {
     ag2.origin = "agente-agy".to_string();
     ag2.title = "Hallazgo 2".to_string();
     assert!(!db.upsert_listing(&ag2).unwrap());
+    assert!(!db.known_urls(&ag2.source).unwrap().contains(&ag2.url));
     assert_eq!(
         db.get_listing(id_de(&db, "a1")).unwrap().unwrap().title,
         "Hallazgo 2"
@@ -124,4 +125,5 @@ fn upsert_agente_no_pisa_nativa_pero_nativa_si_pisa_agente() {
         db.get_listing(id_de(&db, "a1")).unwrap().unwrap().title,
         "Aviso Nativo"
     );
+    assert!(db.known_urls(&nat2.source).unwrap().contains(&nat2.url));
 }

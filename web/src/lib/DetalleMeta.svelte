@@ -45,7 +45,10 @@
 		)
 	);
 	const motivoFiltro = $derived(oferta.filtered ? oferta.filter_reason : null);
-	const hayResumen = $derived(Boolean(turnoContrato || hasRequirements || motivoFiltro));
+	const sinVerificar = $derived(oferta.verificada === false);
+	const hayResumen = $derived(
+		Boolean(turnoContrato || hasRequirements || motivoFiltro || sinVerificar)
+	);
 </script>
 
 {#if hayResumen}
@@ -83,6 +86,14 @@
 			<p class="aviso-riesgo">
 				<strong>Descartada por filtro:</strong>
 				{motivoFiltro}
+			</p>
+		{/if}
+
+		{#if sinVerificar}
+			<p class="aviso-riesgo">
+				<strong>Sin verificar:</strong>
+				la trajo un agente IA y no se pudo confirmar su título y empresa en el aviso. Ábrelo antes de
+				postular.
 			</p>
 		{/if}
 	</section>

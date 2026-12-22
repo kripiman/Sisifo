@@ -10,6 +10,9 @@ use tower::ServiceExt;
 
 mod agentes;
 mod ajustes;
+mod asistente;
+mod cv;
+mod documentos;
 mod empresas;
 mod ofertas;
 mod resumen;
@@ -37,6 +40,13 @@ fn test_config() -> Config {
         claude_bin: "claude".to_string(),
         agy_bin: "agy".to_string(),
         agy_model: "gemini-4-neon-medium".to_string(),
+        claude_model: "sonnet".to_string(),
+        claude_max_usd: None,
+        codex_bin: "codex".to_string(),
+        codex_model: None,
+        kimi_bin: "kimi".to_string(),
+        kimi_model: None,
+        ia_api: None,
         agente_timeout_min: 15,
         fuente_alerta_corridas: 3,
         respaldos_max: 7,

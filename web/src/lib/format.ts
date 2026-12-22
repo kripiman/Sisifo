@@ -204,6 +204,9 @@ const PRESENTATION_LABELS: Record<string, string> = {
 	indeed: 'Indeed',
 	'agente-claude': 'Agente Claude',
 	'agente-agy': 'Agente agy',
+	'agente-codex': 'Agente Codex',
+	'agente-kimi': 'Agente Kimi Code',
+	'agente-api': 'Agente por API',
 	manual: 'Manual',
 	timer: 'Automática'
 };

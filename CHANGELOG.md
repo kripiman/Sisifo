@@ -20,6 +20,13 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Soporte de Windows 10 y 11: instalador de la app, `radar.exe`, tareas programadas con `contrib/windows/tareas.ps1` y job de CI.
 - Interfaz web sobria con tema claro y oscuro: lista de filas densas con acción siguiente y menú por oferta, filtros en una fila, detalle con pasos de estado, deslizar para descartar o marcar vista en pantallas táctiles y movimiento reducido respetado.
 - Dos formas de descartar: con motivo (fuera de zona, requiere licencia, pide más experiencia), que queda en `Cerradas`, y «No aplica» (tecla `n`), que manda las ofertas fuera del rubro a `Filtradas`.
+- Perfil de búsqueda a partir de un CV en PDF, DOCX o texto pegado, con análisis local o con Claude y revisión antes de guardar. El CV se carga una vez y, si lo guardas, también responde preguntas de postulación.
+- Puente con career-ops en `contrib/career-ops/`: pasa ofertas, anonimiza el CV antes de que Claude lo lea y repone los datos reales en PDF y DOCX.
+- Documentos por oferta: los PDF y DOCX de `documentos/<id>/` se abren desde el detalle en la web, la app de escritorio y Android.
+- Asistente para preguntas de postulación en cada oferta: redacta con Claude a partir del aviso, tu CV y respuestas que ya aprobaste, señala lo que falta, permite volver a un mensaje anterior y guarda las que elijas.
+- Control de lo que devuelve la IA: ofertas de agentes marcadas «Sin verificar» si el aviso no respalda título y empresa, propuesta de CV contrastada con su texto (los años de otro rubro no cuentan), aviso cuando el asistente afirma años sin respaldo, búsquedas rechazadas si el agente no abrió ninguna página, ofertas descartadas si su URL no estaba en lo que leyó y verificación de hechos antes de generar PDF y DOCX.
+- IA sin Claude ni agy: Codex, Kimi Code o un servicio compatible con OpenAI (Ollama, freellmapi, API de Kimi u OpenAI) para buscar ofertas, analizar el CV y responder preguntas; Kimi Code solo busca. La interfaz dice a dónde va el texto.
+- Consumo de tokens y costo por búsqueda con agentes, modelo y tope de gasto de Claude configurables, `IA_API_ESFUERZO` para el servicio por API y menos herramientas cargadas por búsqueda.
 - Herramientas de desarrollo: `make ci`, rustfmt, clippy con `[workspace.lints]`, Prettier, ESLint, Vitest, pre-commit y workflow de CI.
 - Documentación: arquitectura, ERS, fuentes, configuración, uso, instalación, `CONTRIBUTING.md` y `SECURITY.md`.
 - Imagen Docker con `obscura` incluido y `compose.yaml` con la interfaz y la corrida diaria.

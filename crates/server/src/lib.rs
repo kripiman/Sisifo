@@ -22,12 +22,15 @@ use radar_core::postulacion;
 use radar_core::sources::{self, SearchQuery};
 use rust_embed::Embed;
 use serde::{Deserialize, Serialize};
-use tokio::sync::oneshot;
+use tokio::sync::{Semaphore, oneshot};
 
 mod agentes;
 mod ajustes;
+mod asistente;
 mod assets;
 mod corrida;
+mod cv;
+mod documentos;
 mod empresas;
 mod error;
 mod ofertas;
@@ -41,8 +44,13 @@ use agentes::{
     post_agentes_cancelar,
 };
 use ajustes::{get_ajustes, post_ajustes, post_probar_telegram};
+use asistente::{
+    delete_respuesta, get_perfil, get_respuestas, post_asistente, post_perfil, post_respuesta,
+};
 use assets::static_handler;
 use corrida::{post_run, tomar_bloqueo};
+use cv::post_cv_analizar;
+use documentos::{get_documento, get_documentos};
 use empresas::{delete_empresa, get_empresas, post_empresa};
 use error::ApiError;
 use ofertas::{
@@ -61,6 +69,10 @@ pub struct AppState {
     entorno: Entorno,
     hosts: Arc<HostsPermitidos>,
     trabajo: Arc<Mutex<SlotTrabajo>>,
+    /// Un analisis de CV con IA a la vez: cada uno lanza un proceso y gasta cuota.
+    cv_ia: Arc<Semaphore>,
+    /// Un turno del asistente a la vez, por lo mismo.
+    asistente: Arc<Semaphore>,
 }
 
 impl AppState {
@@ -71,6 +83,8 @@ impl AppState {
             entorno,
             hosts,
             trabajo: Arc::new(Mutex::new(SlotTrabajo::default())),
+            cv_ia: Arc::new(Semaphore::new(1)),
+            asistente: Arc::new(Semaphore::new(1)),
         }
     }
 
@@ -121,10 +135,23 @@ fn router_con_entorno(cfg: Arc<Config>, entorno: Entorno) -> Router {
         .route("/api/listings/{id}/postulacion", post(set_postulacion))
         .route("/api/listings/{id}/rescatar", post(rescatar))
         .route("/api/listings/{id}/no-aplica", post(no_aplica))
+        .route("/api/listings/{id}/documentos", get(get_documentos))
+        .route("/api/listings/{id}/documentos/{nombre}", get(get_documento))
+        .route(
+            "/api/listings/{id}/respuestas",
+            get(get_respuestas).post(post_respuesta),
+        )
+        .route(
+            "/api/listings/{id}/respuestas/{respuesta_id}",
+            delete(delete_respuesta),
+        )
+        .route("/api/listings/{id}/asistente", post(post_asistente))
+        .route("/api/perfil", get(get_perfil).post(post_perfil))
         .route("/api/empresas", get(get_empresas).post(post_empresa))
         .route("/api/empresas/{nombre_norm}", delete(delete_empresa))
         .route("/api/ajustes", get(get_ajustes).post(post_ajustes))
         .route("/api/ajustes/probar-telegram", post(post_probar_telegram))
+        .route("/api/cv/analizar", post(post_cv_analizar))
         .route("/api/salud", get(get_salud))
         .route("/api/stats", get(get_stats))
         .route("/api/pendientes", get(get_pendientes))

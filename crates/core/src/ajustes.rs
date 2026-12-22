@@ -107,23 +107,26 @@ fn elementos(valor: &str) -> impl Iterator<Item = &str> {
 
 /// Las consultas y ubicaciones de un perfil entran en el prompt de los agentes y la API no tiene
 /// autenticacion: solo terminos cortos, sin signos para armar frases ni URL.
+pub(crate) fn problema_termino(t: &str) -> Option<String> {
+    if t.chars().count() > MAX_TERMINO_CHARS || t.split_whitespace().count() > MAX_TERMINO_PALABRAS
+    {
+        return Some(format!(
+            "pasa de {MAX_TERMINO_PALABRAS} palabras o {MAX_TERMINO_CHARS} caracteres"
+        ));
+    }
+    let admitidos =
+        |c: char| c.is_alphanumeric() || matches!(c, ' ' | '.' | '+' | '#' | '-' | '/' | '&');
+    (!t.chars().all(admitidos))
+        .then(|| "solo admite letras, numeros, espacios y . + # - / &".to_string())
+}
+
 fn validar_terminos(clave: &str, valor: &str) -> Result<()> {
     if elementos(valor).count() > MAX_TERMINOS {
         bail!("{clave} invalido: maximo {MAX_TERMINOS} elementos");
     }
     for t in elementos(valor) {
-        if t.chars().count() > MAX_TERMINO_CHARS
-            || t.split_whitespace().count() > MAX_TERMINO_PALABRAS
-        {
-            bail!(
-                "{clave} invalido: «{t}» pasa de {MAX_TERMINO_PALABRAS} palabras o {MAX_TERMINO_CHARS} caracteres"
-            );
-        }
-        if !t
-            .chars()
-            .all(|c| c.is_alphanumeric() || matches!(c, ' ' | '.' | '+' | '#' | '-' | '/' | '&'))
-        {
-            bail!("{clave} invalido: «{t}» solo admite letras, numeros, espacios y . + # - / &");
+        if let Some(problema) = problema_termino(t) {
+            bail!("{clave} invalido: «{t}» {problema}");
         }
     }
     Ok(())
@@ -360,6 +363,13 @@ impl Config {
             claude_bin: base.claude_bin,
             agy_bin: base.agy_bin,
             agy_model: base.agy_model,
+            claude_model: base.claude_model,
+            claude_max_usd: base.claude_max_usd,
+            codex_bin: base.codex_bin,
+            codex_model: base.codex_model,
+            kimi_bin: base.kimi_bin,
+            kimi_model: base.kimi_model,
+            ia_api: base.ia_api,
             ..nueva
         })
     }

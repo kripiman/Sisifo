@@ -26,22 +26,26 @@ Portales que `radar` consulta por sí mismo y los que quedan para la búsqueda c
 
 ## Búsqueda vía agente IA
 
-Bajo demanda desde el botón "Buscar con agente" en la interfaz web; la cobertura depende del agente elegido (`claude` o `agy`).
+Bajo demanda desde el botón "Buscar con agente" en la interfaz web; la cobertura depende del agente elegido.
 
-| Portal | Con Claude | Con agy |
-| --- | --- | --- |
-| Indeed Chile | Conector MCP de Indeed | MCP de Apify (`valig/indeed-jobs-scraper`) |
-| LinkedIn Jobs | Búsqueda web | MCP `obscura` |
-| Laborum | Búsqueda web | — |
-| Computrabajo | Búsqueda web | — |
-| Trabajando.cl | Búsqueda web | — |
-| ChileTrabajos | Búsqueda web | — |
-| BNE | Búsqueda web | — |
-| Empleos Públicos | Búsqueda web | — |
+| Portal | Claude | agy | Codex y Kimi Code | Servicio por API |
+| --- | --- | --- | --- | --- |
+| Indeed Chile | Conector MCP de Indeed | MCP de Apify (`valig/indeed-jobs-scraper`) | — | — |
+| LinkedIn Jobs | Búsqueda web | MCP `obscura` | MCP `obscura` | radar, con `obscura` |
+| Laborum | Búsqueda web | — | — | — |
+| Computrabajo | Búsqueda web | — | — | — |
+| Trabajando.cl | Búsqueda web | — | — | — |
+| ChileTrabajos | Búsqueda web | — | — | — |
+| BNE | Búsqueda web | — | — | — |
+| Empleos Públicos | Búsqueda web | — | — | — |
 
 agy no tiene conector de Indeed (el oficial solo acepta a Claude) e Indeed bloquea la lectura directa con Cloudflare, así que agy lo consulta con el MCP de Apify. Configuración única fuera del repo: `agy mcp add --header "Authorization: Bearer <APIFY_TOKEN>" apify "https://mcp.apify.com?tools=valig/indeed-jobs-scraper"`; el MCP `obscura` debe estar registrado en agy. Por ubicación, agy abre una búsqueda de LinkedIn con las consultas unidas por `OR` y corre el actor de Indeed (costo aproximado: US$0,1 por 1.000 avisos).
 
-Las ofertas quedan con `source` igual al nombre del portal normalizado (`indeed`, `linkedinjobs`, `laborum`, ...) y `origin` igual a `agente-claude` o `agente-agy`.
+Codex y Kimi Code reciben esas mismas URL de LinkedIn. Los demás portales los cubre radar sin IA; Indeed queda solo para Claude y agy.
+
+Con un servicio por API, el modelo no recibe herramientas: radar abre las mismas búsquedas de LinkedIn que abre agy, solo cuando lanzas la búsqueda, y lee hasta 20 avisos repartidos entre tus ubicaciones. El modelo extrae cargo, empresa, lugar, modalidad y fecha; la URL y la descripción las pone radar (`crates/core/src/agents/navegar.rs`).
+
+Las ofertas quedan con `source` igual al nombre del portal normalizado (`indeed`, `linkedinjobs`, `laborum`, ...) y `origin` igual a `agente-claude`, `agente-agy`, `agente-codex`, `agente-kimi` o `agente-api`.
 
 ## Pendientes como fuente nativa
 

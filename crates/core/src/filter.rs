@@ -113,7 +113,7 @@ pub fn group_key(l: &Listing) -> String {
     )
 }
 
-fn contains_word(haystack: &str, needle: &str) -> bool {
+pub(crate) fn contains_word(haystack: &str, needle: &str) -> bool {
     if needle.is_empty() {
         return false;
     }

@@ -57,6 +57,60 @@ test('los ajustes guardados siguen al recargar', async ({ page }) => {
 	await expect(campo).toHaveValue('4');
 });
 
+async function abrirCv(page: Page): Promise<Locator> {
+	await abrirAjustes(page);
+	await page.getByText(/^(Agregar|Ver o editar) tu CV/).click();
+	return page.getByRole('textbox', { name: 'Texto del CV' });
+}
+
+test('un CV guardado una vez sirve para proponer el perfil al volver', async ({ page }) => {
+	await page.goto('/');
+	const texto = await abrirCv(page);
+	await texto.fill('Ana Prueba, RUT 12.345.678-5\nMesa de Ayuda\nAntofagasta, Chile');
+	await page.getByRole('button', { name: 'Guardar CV' }).click();
+	await expect(page.getByText('CV guardado', { exact: true })).toBeVisible();
+
+	await page.reload();
+	await abrirCv(page);
+	await expect(texto).toHaveValue('Ana Prueba, RUT [RUT]\nMesa de Ayuda\nAntofagasta, Chile');
+	await page.getByRole('button', { name: 'Proponer perfil en este equipo' }).click();
+	const perfil = page.getByRole('group', { name: 'Perfil cv' });
+	const cargos = perfil.getByRole('textbox', { name: 'Cargos, uno por línea' });
+	await expect(cargos).toHaveValue('mesa de ayuda');
+	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Descartar cambios' })).toBeHidden();
+
+	await page.reload();
+	await abrirCv(page);
+	await expect(cargos).toHaveValue('mesa de ayuda');
+	await texto.fill('');
+	await page.getByRole('button', { name: 'Guardar CV' }).click();
+	await expect(page.getByText('CV borrado', { exact: true })).toBeVisible();
+	await page.reload();
+	await abrirCv(page);
+	await expect(texto).toHaveValue('');
+});
+
+for (const tipo of ['pdf', 'docx']) {
+	test(`lee un CV en ${tipo}, oculta los datos y no lo guarda sin pedirlo`, async ({ page }) => {
+		await page.goto('/');
+		const texto = await abrirCv(page);
+		await texto.fill('Renta conversable');
+		await page.getByLabel('Agregar desde un PDF o DOCX').setInputFiles(`e2e/cv-inventado.${tipo}`);
+		await expect(texto).toHaveValue(/^Renta conversable\n\n[^]*Técnico de Soporte TI/);
+		await expect(texto).toHaveValue(/\[RUT\] \| \[correo\] \| \[teléfono\]/);
+		await expect(page.getByText('Sin guardar')).toBeVisible();
+
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('dialog', { name: 'Ajustes' })).toBeHidden();
+		await abrirAjustes(page);
+		await expect(texto).toHaveValue(/Técnico de Soporte TI/);
+		await page.reload();
+		await abrirCv(page);
+		await expect(texto).toHaveValue('');
+	});
+}
+
 test('el cambio de tema termina y se recuerda', async ({ page }) => {
 	const fondo = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 	await page.goto('/');
@@ -71,6 +125,15 @@ test('el cambio de tema termina y se recuerda', async ({ page }) => {
 	expect(await fondo()).toBe(oscuro);
 });
 
+const agentes = {
+	claude: false,
+	agy: false,
+	codex: false,
+	kimi: false,
+	api: null,
+	trabajo: null
+};
+
 test('ocultar la barra no corta el aviso del agente', async ({ page }) => {
 	const trabajo = (estado: string) => ({
 		tipo: 'buscar',
@@ -84,7 +147,7 @@ test('ocultar la barra no corta el aviso del agente', async ({ page }) => {
 	});
 	let estado = 'corriendo';
 	await page.route('**/api/agentes', (r) =>
-		r.fulfill({ json: { claude: true, agy: false, trabajo: trabajo(estado) } })
+		r.fulfill({ json: { ...agentes, claude: true, trabajo: trabajo(estado) } })
 	);
 	await page.route('**/api/agentes/trabajo', (r) => r.fulfill({ json: trabajo(estado) }));
 	await page.goto('/');
@@ -95,4 +158,98 @@ test('ocultar la barra no corta el aviso del agente', async ({ page }) => {
 	const recarga = page.waitForRequest(/\/api\/listings/);
 	estado = 'ok';
 	await recarga;
+});
+
+test('sin Claude, el asistente ofrece las otras IA y dice a dónde va el texto', async ({
+	page
+}) => {
+	const api = { modelo: 'auto', host: 'localhost', local: true };
+	await page.route('**/api/agentes', (r) => r.fulfill({ json: { ...agentes, codex: true, api } }));
+	await page.route('**/api/listings/*/asistente', (r) =>
+		r.fulfill({ json: { texto: 'Listo.', respuestas: [] } })
+	);
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Técnico de prueba uno' }).click();
+	const detalle = page.getByRole('dialog', { name: 'Técnico de prueba uno' });
+	await esperarPanel(detalle);
+	await detalle.getByText('Preguntas de postulación').click();
+
+	const selector = detalle.getByRole('combobox', { name: 'IA' });
+	const envio = detalle.locator('#asistente-envio');
+	await expect(selector).toHaveValue('codex');
+	await expect(envio).toContainText('se envían a OpenAI.');
+	await selector.selectOption('IA por API');
+	await expect(envio).toContainText('se envían a localhost.');
+	await expect(envio).toContainText('puede reenviar el texto a otros proveedores');
+
+	await detalle.getByRole('textbox', { name: 'Preguntas del formulario' }).fill('¿Renta?');
+	const pedido = page.waitForRequest('**/api/listings/*/asistente');
+	await detalle.getByRole('button', { name: 'Enviar' }).click();
+	expect((await pedido).postDataJSON().agente).toBe('api');
+});
+
+test('redacta, edita y guarda una respuesta de postulación', async ({ page }) => {
+	await page.route('**/api/agentes', (r) => r.fulfill({ json: { ...agentes, claude: true } }));
+	const enviados: { mensajes: { rol: string; texto: string }[] }[] = [];
+	await page.route('**/api/listings/*/asistente', (r) => {
+		enviados.push(r.request().postDataJSON());
+		return r.fulfill({
+			json: {
+				texto: 'Revisa la renta.',
+				respuestas: [{ pregunta: '¿Renta?', respuesta: 'A convenir', faltan: ['monto'] }]
+			}
+		});
+	});
+	await page.goto('/');
+	const abrir = async () => {
+		await page.getByRole('button', { name: 'Técnico de prueba uno' }).click();
+		const detalle = page.getByRole('dialog', { name: 'Técnico de prueba uno' });
+		await esperarPanel(detalle);
+		await detalle.getByText('Preguntas de postulación').click();
+		return detalle;
+	};
+	const detalle = await abrir();
+	const cuadro = detalle.getByRole('textbox', { name: 'Preguntas del formulario' });
+	await cuadro.fill('¿Renta? Escribe a ana@example.com');
+	await detalle.getByRole('button', { name: 'Enviar' }).click();
+	const respuesta = detalle.getByRole('textbox', { name: '¿Renta?' });
+	await expect(respuesta.first()).toHaveValue('A convenir');
+	await expect(detalle.getByText('Falta: monto')).toBeVisible();
+	expect(enviados[0].mensajes[0].texto).toBe('¿Renta? Escribe a [correo]');
+
+	await respuesta.first().fill('Conversable, escribe a ana@example.com');
+	await detalle.getByRole('button', { name: 'Guardar', exact: true }).click();
+	await expect(detalle.getByText('1 guardada')).toBeVisible();
+	await expect(detalle.getByRole('button', { name: 'Guardada', exact: true })).toHaveCount(2);
+
+	// Volver al primer mensaje: el envío siguiente no arrastra lo anterior.
+	const cambio = detalle.getByRole('textbox', { name: 'Pide un cambio o pega otra' });
+	await cambio.fill('Más corta');
+	await detalle.getByRole('button', { name: 'Enviar' }).click();
+	await expect(detalle.getByText('Revisa la renta.')).toHaveCount(2);
+	expect(enviados[1].mensajes).toHaveLength(3);
+	await respuesta.last().fill('Edición sin guardar');
+	await cambio.fill('Pendiente');
+	const turnos = detalle.getByRole('list', { name: 'Conversación' });
+	await detalle.getByRole('button', { name: /^Volver aquí: ¿Renta/ }).click();
+	await expect(turnos).toHaveCount(0);
+	await expect(cuadro).toHaveValue('¿Renta? Escribe a [correo]\n\nPendiente');
+	await expect(cuadro).toBeFocused();
+	await detalle.getByRole('button', { name: 'Deshacer' }).click();
+	await expect(turnos.getByText('Revisa la renta.')).toHaveCount(2);
+	await expect(respuesta.last()).toHaveValue('Edición sin guardar');
+	await expect(cambio).toHaveValue('Pendiente');
+	await detalle.getByRole('button', { name: /^Volver aquí: ¿Renta/ }).click();
+	await cuadro.fill('¿Renta?');
+	await detalle.getByRole('button', { name: 'Enviar' }).click();
+	await expect(turnos.getByText('Revisa la renta.')).toHaveCount(1);
+	expect(enviados[2].mensajes).toEqual([{ rol: 'usuario', texto: '¿Renta?' }]);
+	await expect(detalle.getByRole('button', { name: 'Deshacer' })).toHaveCount(0);
+	await expect(detalle.getByText('1 guardada')).toBeVisible();
+
+	await page.reload();
+	await abrir();
+	await expect(respuesta).toHaveValue('Conversable, escribe a [correo]');
+	await detalle.getByRole('button', { name: 'Borrar' }).click();
+	await expect(respuesta).toHaveCount(0);
 });

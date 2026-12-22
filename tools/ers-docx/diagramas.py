@@ -132,7 +132,7 @@ def casos_de_uso():
     timer = actor(150, 860, ["Temporizador", "(systemd)"])
     portales = actor(1580, 80, ["Portales", "de empleo"])
     telegram = actor(1580, 390, ["Telegram"])
-    agentes = actor(1580, 670, ["Agente IA", "(claude / agy)"])
+    agentes = actor(1580, 670, ["Agente IA", "(CLI o API)"])
     asistente = actor(1580, 910, ["Asistente IA", "(cliente MCP)"])
 
     for cid, _ in col_a:
@@ -192,7 +192,7 @@ def entidad_relacion():
         ("", "posted_at", "TEXT"), ("", "expires_at", "TEXT"), ("", "description", "TEXT"),
         ("", "requirements", "TEXT"), ("", "matched_keywords", "TEXT"), ("", "filtered", "INTEGER"),
         ("", "filter_reason", "TEXT"), ("", "rescatada", "INTEGER"), ("", "status", "TEXT"),
-        ("", "motivo_descarte", "TEXT"), ("", "notes", "TEXT"), ("", "applied_at", "TEXT"),
+        ("", "motivo_descarte", "TEXT"), ("", "verificada", "INTEGER"), ("", "notes", "TEXT"), ("", "applied_at", "TEXT"),
         ("", "cv_version", "TEXT"), ("", "carta", "INTEGER"), ("", "contacto", "TEXT"),
         ("", "entrevista_at", "TEXT"), ("", "origin", "TEXT"), ("", "group_key", "TEXT"),
         ("", "first_seen", "TEXT"), ("", "last_seen", "TEXT"), ("", "raw_json", "TEXT"),
@@ -208,10 +208,11 @@ def entidad_relacion():
     rx, ry = 1000, 330
     runs = [("PK", "id", "INTEGER"), ("", "started_at", "TEXT"), ("", "finished_at", "TEXT"), ("", "source", "TEXT"),
             ("", "items", "INTEGER"), ("", "new_items", "INTEGER"), ("", "error", "TEXT"),
-            ("", "alerta_avisada", "INTEGER")]
+            ("", "alerta_avisada", "INTEGER"), ("", "tokens_entrada, tokens_salida", "INTEGER"),
+            ("", "turnos", "INTEGER"), ("", "costo_usd", "REAL")]
     rh = tabla(s, rx, ry, hw, "runs", runs)
 
-    ex, ey = 1000, 560
+    ex, ey = 1000, 630
     emp = [("PK", "nombre_norm", "TEXT"), ("", "nombre", "TEXT"), ("", "lista", "TEXT (negra | blanca)")]
     eh = tabla(s, ex, ey, hw, "empresas", emp)
 
@@ -226,6 +227,19 @@ def entidad_relacion():
     s.text((lx + lw + hx) / 2, y1 - 12, "1 : N  (listing_id → listings.id)", 13, color="#222")
     s.text((lx + lw + hx) / 2, y1 + 22, "historial de cambios de estado", 12, color=GRIS, italic=True)
 
+    # listings 1 — N respuestas
+    qx, qy, x = lx, ly + lh + 80, lx + 50
+    tabla(s, qx, qy, 350, "respuestas", [("PK", "id", "INTEGER"), ("FK", "listing_id", "INTEGER"), ("", "pregunta", "TEXT"),
+          ("", "respuesta", "TEXT"), ("", "actualizada_at", "TEXT")])
+    s.line(x, ly + lh, x, qy, color="#222", w=1.6)
+    s.line(x - 9, ly + lh + 10, x + 9, ly + lh + 10, color="#222", w=1.6)
+    s.line(x - 9, ly + lh + 16, x + 9, ly + lh + 16, color="#222", w=1.6)
+    s.line(x - 10, qy, x, qy - 16, color="#222", w=1.6)
+    s.line(x + 10, qy, x, qy - 16, color="#222", w=1.6)
+    s.add(f'<circle cx="{x}" cy="{qy-24}" r="6" fill="white" stroke="#222" stroke-width="1.6"/>')
+    s.text(x + 130, qy - 20, "1 : N  (listing_id → listings.id)", 13, color="#222")
+    tabla(s, 430, qy, 290, "perfil", [("PK", "id", "INTEGER (= 1)"), ("", "texto", "TEXT"), ("", "actualizado_at", "TEXT")])
+
     # relaciones lógicas
     y2 = ry + rh / 2
     s.line(lx + lw, y2, rx, y2, dash=True, color="#555", w=1.4)
@@ -233,11 +247,12 @@ def entidad_relacion():
     s.text((lx + lw + rx) / 2, y2 + 20, "una fila por fuente y corrida", 12, color=GRIS, italic=True)
 
     y3 = ey + eh / 2
-    s.line(lx + lw, y3, ex, y3, dash=True, color="#555", w=1.4)
-    s.text((lx + lw + ex) / 2, y3 - 10, "lógica: company normalizada = nombre_norm", 13, color="#222")
+    s.line(lx + lw - 10, ly + lh, lx + lw - 10, y3, dash=True, color="#555", w=1.4)
+    s.line(lx + lw - 10, y3, ex, y3, dash=True, color="#555", w=1.4)
+    s.text((lx + lw + ex) / 2, y3 - 10, "company normalizada = nombre_norm", 13, color="#222")
     s.text((lx + lw + ex) / 2, y3 + 20, "lista negra filtra · lista blanca suma 20", 12, color=GRIS, italic=True)
 
-    s.text(400, 790, "Esquema v11 (PRAGMA user_version = 11)", 13, color=GRIS)
+    s.text(400, 790, "Esquema v13 (PRAGMA user_version = 13)", 13, color=GRIS)
     s.text(400, 810, "Línea continua: clave foránea · discontinua: relación por valor", 12, color=GRIS)
     s.save("entidad-relacion")
 
@@ -332,7 +347,7 @@ def despliegue():
     art(1, 0, "radar serve", ["API HTTP + SPA embebida", "127.0.0.1:8787"])
     art(2, 0, "tailscale serve", ["proxy HTTPS", "<pc>.<tailnet>.ts.net"], "«servicio»")
     art(0, 1, "radar run", ["corrida de búsqueda", "respaldar · recordar"])
-    art(1, 1, "claude / agy", ["CLIs de agentes IA", "subprocesos aislados"])
+    art(1, 1, "CLIs de IA", ["claude, agy, codex, kimi", "subprocesos aislados"])
     art(2, 1, "radar-app (escritorio)", ["WebView WebKitGTK 4.1", "abre la SPA local"])
     art(0, 2, "obscura", ["navegador headless", "career · trabajando · EP"])
     art(1, 2, "radar.db", ["SQLite en modo WAL", "data/ · respaldos/"], "«archivo»")
@@ -345,8 +360,8 @@ def despliegue():
     artefacto(s, 1210, 140, 320, 110, "radar-app (APK)", ["WebView Android aarch64", "sin base local"])
     nodo(s, 1180, 400, 380, 560, "Servicios externos", "«nube»")
     ext = [("Portales de empleo", "Get on Board, BNE, UCN, ATS…"), ("Apify", "Laborum · Indeed (vía agy)"),
-           ("Telegram Bot API", "avisos y recordatorios"), ("LinkedIn Jobs", "listado público (vía agy)"),
-           ("APIs de los modelos", "de claude y agy")]
+           ("Telegram Bot API", "avisos y recordatorios"), ("LinkedIn Jobs", "listado público (vía IA)"),
+           ("APIs de los modelos", "CLIs o IA_API_URL")]
     for i, (t, d) in enumerate(ext):
         artefacto(s, 1210, 470 + i * 96, 320, 80, t, [d], "«servicio»")
 

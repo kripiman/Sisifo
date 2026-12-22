@@ -10,6 +10,10 @@ use crate::filter::normalize;
 use crate::model::Listing;
 use crate::urls::destino_canonico;
 
+mod respaldo;
+use respaldo::respaldada;
+pub(crate) use respaldo::todas_presentes;
+
 fn es_ipv4_restringida(ip: Ipv4Addr) -> bool {
     let [a, b, ..] = ip.octets();
     a == 0
@@ -95,7 +99,8 @@ impl reqwest::dns::Resolve for DnsPublico {
 }
 
 enum Resolucion {
-    Resuelta(String),
+    /// URL final y texto visible, si el aviso respondio 2xx.
+    Resuelta(String, Option<String>),
     Conservar,
     Descartar,
 }
@@ -144,12 +149,12 @@ fn texto_visible(html: &str) -> String {
     texto
 }
 
-fn texto_indica_cierre(html: &str) -> bool {
-    let texto = normalize(&texto_visible(html));
+fn texto_indica_cierre(texto: &str) -> bool {
+    let texto = normalize(texto);
     FRASES_CIERRE.iter().any(|f| texto.contains(f))
 }
 
-async fn aviso_cerrado(resp: &mut reqwest::Response) -> bool {
+async fn leer_texto(resp: &mut reqwest::Response) -> String {
     let mut cuerpo = Vec::new();
     while cuerpo.len() < MAX_CUERPO {
         match resp.chunk().await {
@@ -158,7 +163,7 @@ async fn aviso_cerrado(resp: &mut reqwest::Response) -> bool {
         }
     }
     cuerpo.truncate(MAX_CUERPO);
-    texto_indica_cierre(&String::from_utf8_lossy(&cuerpo))
+    texto_visible(&String::from_utf8_lossy(&cuerpo))
 }
 
 async fn consultar_url(http: &reqwest::Client, url: &str) -> Resolucion {
@@ -176,10 +181,14 @@ async fn consultar_url(http: &reqwest::Client, url: &str) -> Resolucion {
             if !url_publica(&final_url) {
                 return Resolucion::Descartar;
             }
-            if resp.status().is_success() && aviso_cerrado(&mut resp).await {
+            if !resp.status().is_success() {
+                return Resolucion::Resuelta(final_url, None);
+            }
+            let texto = leer_texto(&mut resp).await;
+            if texto_indica_cierre(&texto) {
                 return Resolucion::Descartar;
             }
-            Resolucion::Resuelta(final_url)
+            Resolucion::Resuelta(final_url, Some(texto))
         }
         Err(err) if err.is_connect() || err.is_builder() => Resolucion::Descartar,
         Err(_) => Resolucion::Conservar,
@@ -188,11 +197,12 @@ async fn consultar_url(http: &reqwest::Client, url: &str) -> Resolucion {
 
 pub async fn resolver_url(http: &reqwest::Client, url: &str) -> Option<String> {
     match consultar_url(http, url).await {
-        Resolucion::Resuelta(final_url) => Some(final_url),
+        Resolucion::Resuelta(final_url, _) => Some(final_url),
         Resolucion::Conservar | Resolucion::Descartar => None,
     }
 }
 
+/// Descarta avisos caidos o cerrados y marca en `verificada` si la pagina respalda los datos.
 pub async fn verificar_urls(http: &reqwest::Client, listings: Vec<Listing>) -> Vec<Listing> {
     let mut set = JoinSet::new();
     for (idx, mut listing) in listings.into_iter().enumerate() {
@@ -202,12 +212,14 @@ pub async fn verificar_urls(http: &reqwest::Client, listings: Vec<Listing>) -> V
         let client = http.clone();
         set.spawn(async move {
             let keep = match consultar_url(&client, &listing.url).await {
-                Resolucion::Resuelta(final_url) => {
+                Resolucion::Resuelta(final_url, texto) => {
+                    listing.verificada = Some(respaldada(&listing, texto.as_deref()));
                     (listing.url, listing.source_job_id) =
                         destino_canonico(&listing.source, &listing.url, &final_url);
                     true
                 }
                 Resolucion::Conservar => {
+                    listing.verificada = Some(false);
                     (listing.url, listing.source_job_id) =
                         destino_canonico(&listing.source, &listing.url, &listing.url);
                     true
@@ -320,7 +332,10 @@ mod tests {
             "<p>Esta oferta ya no <b>est\u{e1}</b> disponible</p>",
             "<title>Oferta cerrada</title><script>{\"a\":1}</script>",
         ] {
-            assert!(texto_indica_cierre(html), "debio detectar {html}");
+            assert!(
+                texto_indica_cierre(&texto_visible(html)),
+                "debio detectar {html}"
+            );
         }
     }
 
@@ -336,7 +351,10 @@ mod tests {
             // Cuerpo cortado en 64 KB a mitad de un script.
             r#"<h1>Soporte TI</h1><script>var t = {"x":"oferta cerrada"#,
         ] {
-            assert!(!texto_indica_cierre(html), "no debio detectar {html}");
+            assert!(
+                !texto_indica_cierre(&texto_visible(html)),
+                "no debio detectar {html}"
+            );
         }
     }
 

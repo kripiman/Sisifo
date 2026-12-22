@@ -35,7 +35,15 @@ Si usas `.env`, edítalo antes de ejecutar `radar`. Los valores que contengan es
 | `CIERRE_AVISO_DIAS` | Días antes del cierre (`expires_at`) en que un aviso `nueva` o `vista` aparece en `por_cerrar` (`3` por defecto, mínimo `0`). |
 | `CLAUDE_BIN` | Binario o ruta a la CLI `claude` (`claude` por defecto). En Windows debe ser un `.exe`. |
 | `AGY_BIN` | Binario o ruta a la CLI `agy` (`agy` por defecto). En Windows debe ser un `.exe`. |
+| `CLAUDE_MODEL` | Modelo de Claude en la búsqueda por agente (`sonnet` por defecto). No afecta el análisis de CV. |
+| `CLAUDE_MAX_USD` | Tope de gasto en USD por búsqueda con Claude (opcional, mayor que `0`; sin tope por defecto). Al llegar al tope la corrida puede terminar en error y perder lo encontrado: fíjalo después de ver el consumo de algunas. |
 | `AGY_MODEL` | Modelo de agy en la búsqueda por agente (`gemini-4-neon-medium` por defecto; lista en `agy models`). |
+| `CODEX_BIN`, `KIMI_BIN` | Binario o ruta a las CLI de Codex y Kimi Code (`codex` y `kimi` por defecto). En Windows deben ser un `.exe`. |
+| `CODEX_MODEL`, `KIMI_MODEL` | Modelo de cada CLI (opcional; vacío usa el que tenga por defecto). El de Codex vale también para el CV y el asistente. |
+| `IA_API_URL` | Base de un servicio con API compatible con OpenAI, hasta antes de `/chat/completions` (opcional, p. ej. `http://localhost:11434/v1`). Sin usuario, parámetros ni fragmento. `http` solo sirve para hosts locales o privados; el resto exige `https`. |
+| `IA_API_MODEL` | Modelo que se pide a ese servicio. Obligatorio si hay `IA_API_URL`. |
+| `IA_API_KEY` | Clave del servicio (opcional; Ollama no usa). |
+| `IA_API_ESFUERZO` | Cuánto razona el modelo al leer avisos: `low`, `medium` o `high` (opcional). Se envía como `reasoning_effort`; vacío, lo decide el servicio. No se aplica al CV ni al asistente: con `low`, `gpt-oss-120b` sumó mal los años de experiencia. |
 | `AGENTE_TIMEOUT_MIN` | Minutos máximos de la búsqueda por agente antes de cortarla (`15` por defecto, mínimo 1). |
 
 ## Ajustes desde la interfaz
@@ -45,7 +53,7 @@ El panel guarda los cambios en `ajustes.json`, junto a la base (`DB_PATH`), con 
 - **Prioridad:** `ajustes.json`, luego el entorno y `.env`, luego el valor por defecto. Un valor vacío guardado en la interfaz anula el de `.env` y deja el valor por defecto; «Restaurar» borra el ajuste y vuelve al de `.env`.
 - **Cuándo se aplica:** al guardar, en `radar serve` y la app. `radar run` lo lee al partir. Una sesión `radar mcp` abierta los relee en cada búsqueda; para el resto debe reiniciarse. Con una búsqueda en curso, guardar responde `409`.
 - **Claves:** `APIFY_TOKEN`, `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` se pueden reemplazar o quitar, pero la API nunca devuelve su valor. Quedan en texto plano en el disco, igual que en `.env`, y no entran en `radar respaldar`.
-- **Solo en `.env`:** `DB_PATH`, `HTTP_BIND`, `ALLOWED_HOSTS`, `OBSCURA_BIN`, `CLAUDE_BIN`, `AGY_BIN` y `AGY_MODEL`. La API no tiene autenticación y un binario editable por red permitiría ejecutar cualquier programa.
+- **Solo en `.env`:** `DB_PATH`, `HTTP_BIND`, `ALLOWED_HOSTS`, `OBSCURA_BIN`, `CLAUDE_BIN`, `AGY_BIN`, `AGY_MODEL`, `CLAUDE_MODEL`, `CLAUDE_MAX_USD`, `CODEX_*`, `KIMI_*` e `IA_API_*`. La API no tiene autenticación: un binario editable por red permitiría ejecutar cualquier programa, y una `IA_API_URL` editable, desviar tu CV.
 - **Límites de los perfiles:** desde la interfaz, hasta 10 perfiles y 20 cargos o ubicaciones por lista, cada uno de hasta 6 palabras y 50 caracteres, con letras, números, espacios y `. + # - / &`. Esos textos entran en las instrucciones de los agentes IA; en `.env` no hay límite.
 - **Riesgo:** cualquiera que pueda abrir la interfaz, también por tu tailnet, puede cambiar o borrar estos ajustes.
 - Dos bases en la misma carpeta comparten `ajustes.json`.
@@ -63,6 +71,6 @@ El filtro evalúa las reglas en este orden y guarda el primer motivo que aplica:
 - `empresa en lista negra`: la empresa (comparada sin acentos ni mayúsculas) está en la lista negra.
 - `excluye: <palabra>`: el título o la descripción contiene una entrada de `EXCLUDE_KEYWORDS`.
 - `licencia de conducir excluyente`: se detectó licencia clase B como requisito excluyente y `EXCLUDE_DRIVER_LICENSE=true`.
-- `experiencia: <N> años`: los años mínimos de experiencia detectados superan `MAX_YEARS_EXPERIENCE`.
+- `experiencia: <N> años`: los años mínimos de experiencia detectados superan `MAX_YEARS_EXPERIENCE`. No cuentan la edad, la antigüedad de la empresa o de la licencia ni la vigencia de cursos.
 - `fuera de zona: <ubicacion>`: la ciudad o región informada no coincide con ninguna ubicación de los perfiles ni aplica `remoto`.
 - `sin palabras clave`: `INCLUDE_KEYWORDS` tiene valores y ninguno aparece como palabra completa en título o descripción.

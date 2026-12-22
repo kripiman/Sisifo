@@ -67,7 +67,16 @@ mod tests {
         assert_eq!(err.to_string(), "ya hay una busqueda corriendo");
         assert!(err.is::<Ocupado>());
         drop(primero);
-        let segundo = tomar(path).unwrap();
+        // Un proceso que otro test lance en paralelo hereda el descriptor hasta su `exec`.
+        let limite = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        let segundo = loop {
+            match tomar(path) {
+                Err(e) if e.is::<Ocupado>() && std::time::Instant::now() < limite => {
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                }
+                res => break res.unwrap(),
+            }
+        };
         drop(segundo);
         let _ = std::fs::remove_file(format!("{path}.lock"));
 

@@ -71,3 +71,22 @@ async fn trabajo_corriendo_devuelve_409() {
     };
     assert_eq!(err_otro.status, StatusCode::CONFLICT);
 }
+
+#[tokio::test]
+async fn agentes_informa_el_servicio_sin_url_ni_clave() {
+    let mut cfg = test_config();
+    cfg.ia_api = Some(radar_core::ia_api::IaApi {
+        url: "http://localhost:3001/ruta/v1/".parse().unwrap(),
+        modelo: "auto".to_string(),
+        clave: Some("secreta-123".to_string()),
+        esfuerzo: None,
+    });
+    let state = AppState::new(Arc::new(cfg), |_| None);
+    let Json(res) = get_agentes(State(state)).await;
+    let json = serde_json::to_value(res).unwrap();
+    assert_eq!(
+        json["api"],
+        serde_json::json!({ "modelo": "auto", "host": "localhost", "local": true })
+    );
+    assert!(!json.to_string().contains("secreta-123"));
+}

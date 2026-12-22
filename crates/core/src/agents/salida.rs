@@ -31,8 +31,8 @@ fn quitar_fences(s: &str) -> &str {
     body.trim_end().strip_suffix("```").unwrap_or(body).trim()
 }
 
-pub fn parsear_salida(stdout: &str) -> Result<Vec<OfertaAgente>> {
-    let root = serde_json::from_str::<Value>(quitar_fences(stdout))
+pub(super) fn raiz_json(stdout: &str) -> Option<Value> {
+    serde_json::from_str::<Value>(quitar_fences(stdout))
         .ok()
         .or_else(|| {
             stdout
@@ -40,51 +40,51 @@ pub fn parsear_salida(stdout: &str) -> Result<Vec<OfertaAgente>> {
                 .rev()
                 .filter_map(|line| serde_json::from_str::<Value>(line.trim()).ok())
                 .find(serde_json::Value::is_object)
-        });
+        })
+}
 
-    let parsed = root.and_then(|root| {
-        let candidatos = [
-            root.get("structured_output"),
-            root.get("result"),
-            root.get("response"),
-            Some(&root),
-        ];
-        for cand in candidatos.into_iter().flatten() {
-            let obj = match cand {
-                Value::Null => continue,
-                Value::String(s) => match serde_json::from_str::<Value>(quitar_fences(s)) {
-                    Ok(v) => v,
-                    Err(_) => continue,
-                },
-                other => other.clone(),
-            };
-            if let Some(items) = obj.get("ofertas").and_then(Value::as_array) {
-                let mut ofertas = Vec::with_capacity(items.len());
-                let mut descartadas = 0usize;
-                for item in items {
-                    match serde_json::from_value::<OfertaAgente>(item.clone()) {
-                        Ok(oferta) => ofertas.push(oferta),
-                        Err(err) => {
-                            descartadas += 1;
-                            if descartadas == 1 {
-                                eprintln!("agente: oferta descartada, formato invalido: {err}");
-                            }
-                        }
-                    }
-                }
-                if descartadas > 1 {
-                    eprintln!("agente: {descartadas} ofertas descartadas por formato invalido");
-                }
-                return Some(ofertas);
-            }
-        }
-        None
-    });
+/// Busca en la salida de `claude` o `agy` el objeto que trae `clave`, este donde este.
+pub(crate) fn objeto_con(stdout: &str, clave: &str) -> Option<Value> {
+    let root = raiz_json(stdout)?;
 
-    parsed.ok_or_else(|| {
+    let candidatos = [
+        root.get("structured_output"),
+        root.get("result"),
+        root.get("response"),
+        Some(&root),
+    ];
+    candidatos.into_iter().flatten().find_map(|cand| {
+        let obj = match cand {
+            Value::String(s) => serde_json::from_str::<Value>(quitar_fences(s)).ok()?,
+            other => other.clone(),
+        };
+        obj.get(clave).is_some_and(Value::is_array).then_some(obj)
+    })
+}
+
+pub fn parsear_salida(stdout: &str) -> Result<Vec<OfertaAgente>> {
+    let obj = objeto_con(stdout, "ofertas").ok_or_else(|| {
         let preview: String = stdout.chars().take(300).collect();
         anyhow!("salida sin ofertas parseables: {preview}")
-    })
+    })?;
+    let items = obj["ofertas"].as_array().map_or(&[][..], Vec::as_slice);
+    let mut ofertas = Vec::with_capacity(items.len());
+    let mut descartadas = 0usize;
+    for item in items {
+        match serde_json::from_value::<OfertaAgente>(item.clone()) {
+            Ok(oferta) => ofertas.push(oferta),
+            Err(err) => {
+                descartadas += 1;
+                if descartadas == 1 {
+                    eprintln!("agente: oferta descartada, formato invalido: {err}");
+                }
+            }
+        }
+    }
+    if descartadas > 1 {
+        eprintln!("agente: {descartadas} ofertas descartadas por formato invalido");
+    }
+    Ok(ofertas)
 }
 
 fn opt_non_empty(v: Option<String>) -> Option<String> {

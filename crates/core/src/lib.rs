@@ -1,10 +1,14 @@
 pub mod agents;
 pub mod ajustes;
+pub mod asistente;
 pub mod bloqueo;
 pub mod config;
+pub mod cv;
 pub mod db;
+pub mod documentos;
 pub mod exportar;
 pub mod filter;
+pub mod ia_api;
 pub mod model;
 pub mod notify;
 pub mod pipeline;

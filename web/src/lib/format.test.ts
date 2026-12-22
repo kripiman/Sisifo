@@ -135,6 +135,7 @@ describe('formatSource', () => {
 	it('fuentes conocidas', () => {
 		expect(formatSource('getonboard')).toBe('Get on Board');
 		expect(formatSource('agente-claude')).toBe('Agente Claude');
+		expect(formatSource('agente-api')).toBe('Agente por API');
 	});
 
 	it('ATS por host', () => {
