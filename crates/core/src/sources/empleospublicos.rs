@@ -9,7 +9,8 @@ use crate::config::Config;
 use crate::model::Listing;
 use crate::sources::obscura::run_obscura;
 use crate::sources::{
-    BROWSER_UA, Cosecha, MAX_DESC_CHARS, MAX_TITLE_CHARS, collapse_ws, collect_text, truncate_chars,
+    BROWSER_UA, Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_TITLE_CHARS, collapse_ws, collect_text,
+    truncate_chars,
 };
 use crate::urls;
 
@@ -38,6 +39,7 @@ pub async fn fetch(
     let mut listings = Vec::new();
     let mut conocidas = Vec::new();
     let mut seen_new = HashSet::new();
+    let mut caidas = DetalleCaido::default();
 
     for (raw_url, link_text) in parse_links(&raw_links) {
         if listings.len() >= MAX_NEW {
@@ -55,7 +57,7 @@ pub async fn fetch(
         let html = match fetch_detail(http, &url).await {
             Ok(h) => h,
             Err(err) => {
-                eprintln!("empleospublicos: {url}: {err}");
+                caidas.saltar("empleospublicos", &url, &err);
                 continue;
             }
         };
@@ -87,7 +89,7 @@ pub async fn fetch(
     Ok(Cosecha {
         ofertas: listings,
         conocidas,
-        ..Cosecha::default()
+        error_parcial: caidas.ultimo_error(),
     })
 }
 

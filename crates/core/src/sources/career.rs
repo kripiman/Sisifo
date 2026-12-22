@@ -5,8 +5,8 @@ use anyhow::Result;
 use crate::config::Config;
 use crate::filter;
 use crate::model::Listing;
-use crate::sources::Cosecha;
 use crate::sources::obscura::{clean_description, extract_title_from_text, run_obscura};
+use crate::sources::{Cosecha, DetalleCaido};
 
 const LINKS_TIMEOUT_SECS: u64 = 90;
 const PAGE_TIMEOUT_SECS: u64 = 60;
@@ -35,6 +35,7 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Cosecha> {
     let mut seen_new = HashSet::new();
     let mut ok_pages = 0usize;
     let mut last_err = None;
+    let mut caidas = DetalleCaido::default();
 
     for page_url in &cfg.career_pages {
         let raw_links =
@@ -75,7 +76,7 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Cosecha> {
                 {
                     Ok(t) => t,
                     Err(err) => {
-                        eprintln!("career: {cand_url}: {err}");
+                        caidas.saltar("career", &cand_url, &err);
                         continue;
                     }
                 };
@@ -114,7 +115,9 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Cosecha> {
         err => Ok(Cosecha {
             ofertas: listings,
             conocidas,
-            error_parcial: err.map(|e| format!("{e:#}")),
+            error_parcial: err
+                .map(|e| format!("{e:#}"))
+                .or_else(|| caidas.ultimo_error()),
         }),
     }
 }
@@ -221,6 +224,41 @@ https://www.ucn.cl/docs/concurso-soporte.pdf\tConcurso Técnico Soporte
                 ),
             ]
         );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn detalles_que_fallan_dejan_error_parcial() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = std::env::temp_dir().join(format!("radar_career_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let bin = dir.join("obscura-falso");
+        std::fs::write(
+            &bin,
+            "#!/bin/sh\n\
+             case \"$*\" in\n\
+             *'--dump links') printf 'https://a.cl/empleo/1\\tSoporte TI\\nhttps://a.cl/empleo/2\\tMesa\\nhttps://a.cl/empleo/3\\tRedes\\nhttps://a.cl/empleo/4\\tNOC\\n';;\n\
+             */empleo/1*) echo 'Soporte TI';;\n\
+             *) echo bloqueado >&2; exit 1;;\n\
+             esac\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let env = |clave: &str| match clave {
+            "CAREER_PAGES" => Some("https://a.cl/".to_string()),
+            "OBSCURA_BIN" => Some(bin.display().to_string()),
+            _ => None,
+        };
+        let cfg = Config::from_lookup(env).unwrap();
+        let cosecha = fetch(&cfg, &HashSet::new()).await.unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+
+        assert_eq!(cosecha.ofertas.len(), 1);
+        let error = cosecha.error_parcial.unwrap();
+        assert!(error.starts_with("detalle caido:"), "{error}");
+        assert!(error.contains("bloqueado"), "{error}");
     }
 
     #[test]

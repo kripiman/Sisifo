@@ -127,8 +127,9 @@ async fn cmd_run(
             eprintln!("aviso: {err}");
         }
         let alertas = db.alertas_fuentes(&sources::activas(cfg), cfg.fuente_alerta_corridas)?;
-        for err in notify::avisar_fuentes(cfg, &alertas).await {
-            eprintln!("aviso: {err}");
+        match notify::avisar_fuentes(cfg, &alertas).await {
+            Ok(avisadas) => db.marcar_alertas_avisadas(&avisadas)?,
+            Err(err) => eprintln!("aviso: {err}"),
         }
     }
 

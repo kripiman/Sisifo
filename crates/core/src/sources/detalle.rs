@@ -1,0 +1,161 @@
+use anyhow::{Result, bail};
+use reqwest::StatusCode;
+
+/// Un detalle caido por red, timeout, 5xx o 429 se reintenta en la proxima corrida;
+/// cualquier otro fallo (404/410, cuerpo ilegible) se trata como permanente.
+pub(crate) fn detalle_reintentable(err: &anyhow::Error) -> bool {
+    let Some(e) = err.downcast_ref::<reqwest::Error>() else {
+        return false;
+    };
+    match e.status() {
+        Some(s) => s.is_server_error() || s == StatusCode::TOO_MANY_REQUESTS,
+        None => !e.is_decode(),
+    }
+}
+
+/// El portal retiro el aviso entre el listado y el detalle: no es una falla de la fuente.
+fn aviso_retirado(err: &anyhow::Error) -> bool {
+    err.downcast_ref::<reqwest::Error>()
+        .and_then(reqwest::Error::status)
+        .is_some_and(|s| matches!(s, StatusCode::NOT_FOUND | StatusCode::GONE))
+}
+
+/// Con el detalle caido en tantos avisos se deja de pedirlo: cada intento puede tardar 30 s.
+pub(crate) const MAX_DETALLE_CAIDO: usize = 5;
+
+/// Desde cuantos detalles caidos la corrida lleva error. Un aviso con el detalle roto se reintenta en
+/// cada corrida y dejaria la fuente en alerta fija; un bloqueo del portal acumula avisos y llega igual.
+const MIN_DETALLE_CAIDO: usize = 3;
+
+/// Detalles caidos de una cosecha. El ultimo error va en `Cosecha::error_parcial`: esos avisos
+/// no se guardan, y sin el error la corrida pareceria sana.
+#[derive(Default)]
+pub(crate) struct DetalleCaido {
+    caidos: usize,
+    ultimo_error: Option<String>,
+}
+
+impl DetalleCaido {
+    /// Registra una caida. `Ok(true)`: seguir con el proximo aviso; `Ok(false)`: dejar de pedir
+    /// detalle y quedarse con lo guardado; error si llego al tope sin guardar ningun aviso.
+    pub(crate) fn registrar(
+        &mut self,
+        fuente: &str,
+        guardados: usize,
+        err: &anyhow::Error,
+    ) -> Result<bool> {
+        self.recordar(err);
+        if self.caidos < MAX_DETALLE_CAIDO {
+            return Ok(true);
+        }
+        if guardados == 0 {
+            bail!("{fuente}: detalle caido en {} avisos: {err}", self.caidos);
+        }
+        Ok(false)
+    }
+
+    /// Avisa de un aviso que se salta por su detalle, sin tope de caidas.
+    pub(crate) fn saltar(&mut self, fuente: &str, url: &str, err: &anyhow::Error) {
+        eprintln!("{fuente}: {url}: {err}");
+        if !aviso_retirado(err) {
+            self.recordar(err);
+        }
+    }
+
+    pub(crate) fn ultimo_error(self) -> Option<String> {
+        self.ultimo_error
+            .filter(|_| self.caidos >= MIN_DETALLE_CAIDO)
+    }
+
+    fn recordar(&mut self, err: &anyhow::Error) {
+        self.caidos += 1;
+        self.ultimo_error = Some(format!("detalle caido: {err:#}"));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{Read, Write};
+
+    use super::*;
+
+    /// Error de `error_for_status` ante un servidor local que responde `status`.
+    async fn error_http(status: u16) -> anyhow::Error {
+        let servidor = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/", servidor.local_addr().unwrap());
+        let hilo = std::thread::spawn(move || {
+            let (mut conexion, _) = servidor.accept().unwrap();
+            let _ = conexion.read(&mut [0; 1024]).unwrap();
+            write!(
+                conexion,
+                "HTTP/1.1 {status} X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            )
+            .unwrap();
+        });
+        let cliente = reqwest::Client::builder().no_proxy().build().unwrap();
+        let res = cliente.get(url).send().await.unwrap();
+        hilo.join().unwrap();
+        res.error_for_status().unwrap_err().into()
+    }
+
+    #[test]
+    fn detalle_caido_sigue_hasta_el_tope() {
+        let err = anyhow::anyhow!("HTTP 503");
+        let mut caidas = DetalleCaido::default();
+        for _ in 1..MAX_DETALLE_CAIDO {
+            assert!(caidas.registrar("bne", 0, &err).unwrap());
+        }
+        let mut con_guardados = DetalleCaido {
+            caidos: caidas.caidos,
+            ..DetalleCaido::default()
+        };
+        assert!(!con_guardados.registrar("bne", 3, &err).unwrap());
+        assert_eq!(
+            con_guardados.ultimo_error().as_deref(),
+            Some("detalle caido: HTTP 503")
+        );
+        assert_eq!(
+            caidas.registrar("bne", 0, &err).unwrap_err().to_string(),
+            "bne: detalle caido en 5 avisos: HTTP 503"
+        );
+    }
+
+    #[tokio::test]
+    async fn saltar_recuerda_el_bloqueo_pero_no_el_aviso_retirado() {
+        for (status, falla) in [(403, true), (500, true), (404, false), (410, false)] {
+            let err = error_http(status).await;
+            let mut caidas = DetalleCaido::default();
+            for _ in 0..MIN_DETALLE_CAIDO {
+                caidas.saltar("computrabajo", "u", &err);
+            }
+            let error = caidas.ultimo_error();
+            assert_eq!(error.is_some(), falla, "{status}: {error:?}");
+        }
+    }
+
+    #[test]
+    fn pocos_detalles_caidos_no_marcan_la_corrida() {
+        let err = anyhow::anyhow!("HTTP 403");
+        let mut caidas = DetalleCaido::default();
+        for _ in 1..MIN_DETALLE_CAIDO {
+            caidas.saltar("career", "u", &err);
+        }
+        assert_eq!(caidas.ultimo_error(), None);
+    }
+
+    #[tokio::test]
+    async fn detalle_reintentable_distingue_red_de_otros_errores() {
+        let caido = reqwest::Client::builder()
+            .no_proxy()
+            .build()
+            .unwrap()
+            .get("http://127.0.0.1:1/")
+            .send()
+            .await
+            .unwrap_err();
+        assert!(detalle_reintentable(&anyhow::Error::from(caido)));
+        assert!(!detalle_reintentable(&anyhow::anyhow!(
+            "detalle sin descripcion"
+        )));
+    }
+}

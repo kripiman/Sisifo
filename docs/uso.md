@@ -25,7 +25,7 @@ radar refiltrar
 
 Imprime cuántas ofertas cambiaron. El veredicto del filtro (`filtered` y `filter_reason`) solo se actualiza en ofertas en estado `nueva`; las que ya marcaste conservan el suyo. El sueldo de referencia y el puntaje se recalculan en todas las ofertas, también las ya marcadas; así un cambio de `USD_CLP` o `SALARY_MIN_CLP` se aplica con este mismo comando.
 
-Al actualizar a esta versión la base migra sola (`user_version = 9`), pero las ofertas existentes quedan con puntaje `0` y sin sueldo de referencia hasta que corras `radar refiltrar` una vez (el timer lo hace al final de cada corrida).
+Al actualizar a esta versión la base migra sola (`user_version = 11`), pero las ofertas existentes quedan con puntaje `0` y sin sueldo de referencia hasta que corras `radar refiltrar` una vez (el timer lo hace al final de cada corrida).
 
 ## Prioridad, sueldo y puntaje
 
@@ -40,7 +40,7 @@ El sueldo de referencia es el tope del rango (o el mínimo si falta), en CLP: un
 
 ## Salud de las fuentes
 
-Una fuente de `SOURCES` queda en alerta cuando sus últimas `FUENTE_ALERTA_CORRIDAS` corridas, seguidas, trajeron 0 ofertas o terminaron con error. Los avisos que la fuente vuelve a listar y ya estaban guardados cuentan como ofertas. Una fuente sin su variable obligatoria (`laborum` sin `APIFY_TOKEN`, `career` sin `CAREER_PAGES`, `ats` sin `ATS_PAGES`) se omite: no aparece en el resumen ni queda en alerta. Si falla una consulta y otras responden, las ofertas se guardan y el error queda en la corrida; si se repite, la fuente termina en alerta con ese error. `GET /api/stats` y la herramienta MCP `resumen` la listan en `alertas_fuentes` (`fuente`, `corridas`, `ultimo_error`). `radar run --notify` avisa por Telegram solo cuando la fuente cruza el umbral, no en cada corrida siguiente; sin Telegram configurado no avisa.
+Una fuente de `SOURCES` queda en alerta cuando sus últimas `FUENTE_ALERTA_CORRIDAS` corridas, seguidas, trajeron 0 ofertas o terminaron con error. Los avisos que la fuente vuelve a listar y ya estaban guardados cuentan como ofertas. Una fuente sin su variable obligatoria (`laborum` sin `APIFY_TOKEN`, `career` sin `CAREER_PAGES`, `ats` sin `ATS_PAGES`) se omite: no aparece en el resumen ni queda en alerta. Si falla una consulta y otras responden, las ofertas se guardan y el error queda en la corrida; si se repite, la fuente termina en alerta con ese error. Un aviso nuevo cuyo detalle falla no se guarda y se reintenta en la próxima corrida; con 3 o más en la misma corrida, el error también queda registrado. Un `404` o `410` no cuenta en las fuentes que descartan el aviso, porque el portal ya lo retiró. `GET /api/stats` y la herramienta MCP `resumen` la listan en `alertas_fuentes` (`fuente`, `corridas`, `ultimo_error`). `radar run --notify` avisa por Telegram una vez por racha, aunque el umbral se haya cruzado en una búsqueda manual; si el envío falla, reintenta en la corrida siguiente. Una corrida con ofertas y sin error corta la racha. Si ya avisó por errores parciales y la fuente pasa a no traer nada durante `FUENTE_ALERTA_CORRIDAS` corridas, avisa otra vez. Sin Telegram configurado no avisa.
 
 ## Respaldo y exportación
 

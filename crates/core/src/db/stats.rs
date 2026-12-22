@@ -30,6 +30,9 @@ pub struct AlertaFuente {
     pub fuente: String,
     pub corridas: u32,
     pub ultimo_error: Option<String>,
+    /// Ya se aviso por Telegram de esta racha.
+    #[serde(skip)]
+    pub avisada: bool,
 }
 
 impl Db {
@@ -122,14 +125,16 @@ impl Db {
 
     /// Fuentes cuyas corridas mas recientes, seguidas, trajeron 0 ofertas o error.
     pub fn alertas_fuentes(&self, fuentes: &[String], n: u32) -> Result<Vec<AlertaFuente>> {
-        let mut stmt = self
-            .conn
-            .prepare("SELECT items, error FROM runs WHERE source = ?1 ORDER BY id DESC")?;
+        let mut stmt = self.conn.prepare(
+            "SELECT items, error, alerta_avisada FROM runs WHERE source = ?1 ORDER BY id DESC",
+        )?;
         let mut alertas = Vec::new();
         for fuente in fuentes {
             let mut rows = stmt.query(params![fuente])?;
             let mut corridas = 0u32;
             let mut ultimo_error: Option<String> = None;
+            let mut avisada = false;
+            let mut vacias = 0u32;
             while let Some(row) = rows.next()? {
                 let items: i64 = row.get(0)?;
                 let error: Option<String> = row.get(1)?;
@@ -139,6 +144,11 @@ impl Db {
                 if corridas == 0 {
                     ultimo_error = error;
                 }
+                if items == 0 && vacias == corridas {
+                    vacias += 1;
+                }
+                // Avisar de errores parciales no cubre una caida total posterior.
+                avisada |= row.get::<_, i64>(2)? != 0 && (items == 0 || vacias < n);
                 corridas += 1;
             }
             if corridas >= n {
@@ -146,9 +156,23 @@ impl Db {
                     fuente: fuente.clone(),
                     corridas,
                     ultimo_error,
+                    avisada,
                 });
             }
         }
         Ok(alertas)
+    }
+
+    /// Marca la ultima corrida de cada fuente: su racha no se vuelve a avisar hasta que se corte.
+    pub fn marcar_alertas_avisadas(&self, fuentes: &[String]) -> Result<()> {
+        let tx = self.escritura()?;
+        for fuente in fuentes {
+            tx.execute(
+                "UPDATE runs SET alerta_avisada = 1
+                 WHERE id = (SELECT MAX(id) FROM runs WHERE source = ?1)",
+                params![fuente],
+            )?;
+        }
+        tx.commit()
     }
 }

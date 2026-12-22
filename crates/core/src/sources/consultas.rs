@@ -30,7 +30,9 @@ impl Consultas {
         match self.ultimo_error {
             Some(err) if self.respondidas == 0 => Err(err),
             error => {
-                cosecha.error_parcial = error.map(|err| format!("{err:#}"));
+                cosecha.error_parcial = error
+                    .map(|err| format!("{err:#}"))
+                    .or(cosecha.error_parcial);
                 Ok(cosecha)
             }
         }
@@ -63,6 +65,28 @@ mod tests {
             assert_eq!(cosecha.conocidas.len(), 1);
             assert_eq!(cosecha.error_parcial.as_deref(), Some("HTTP 403"));
         }
+    }
+
+    #[test]
+    fn el_error_de_detalle_se_conserva_si_no_fallo_ninguna_consulta() {
+        let con_detalle = || Cosecha {
+            error_parcial: Some("detalle caido: HTTP 403".to_string()),
+            ..cosecha()
+        };
+        let mut c = Consultas::default();
+        c.anotar("x", "soporte", Ok(1));
+        assert_eq!(
+            c.cerrar(con_detalle()).unwrap().error_parcial.as_deref(),
+            Some("detalle caido: HTTP 403")
+        );
+
+        let mut c = Consultas::default();
+        c.anotar("x", "soporte", Ok(1));
+        c.anotar::<()>("x", "redes", Err(anyhow!("timeout")));
+        assert_eq!(
+            c.cerrar(con_detalle()).unwrap().error_parcial.as_deref(),
+            Some("timeout")
+        );
     }
 
     #[test]

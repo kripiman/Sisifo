@@ -6,8 +6,8 @@ use scraper::{Html, Node, Selector};
 
 use crate::model::Listing;
 use crate::sources::{
-    Consultas, Cosecha, DEFAULT_QUERY, MAX_DESC_CHARS, SearchQuery, collapse_ws, collect_text,
-    truncate_chars,
+    Consultas, Cosecha, DEFAULT_QUERY, DetalleCaido, MAX_DESC_CHARS, SearchQuery, collapse_ws,
+    collect_text, truncate_chars,
 };
 use crate::urls;
 
@@ -34,6 +34,7 @@ pub async fn fetch(
     let mut listings = Vec::new();
     let mut conocidas = Vec::new();
     let mut consultas = Consultas::default();
+    let mut caidas = DetalleCaido::default();
 
     'queries: for query in queries {
         let res = buscar(http, query).await;
@@ -57,7 +58,7 @@ pub async fn fetch(
             let detail_html = match fetch_detail(http, &url).await {
                 Ok(text) => text,
                 Err(err) => {
-                    eprintln!("chiletrabajos: {url}: {err}");
+                    caidas.saltar("chiletrabajos", &url, &err);
                     continue;
                 }
             };
@@ -83,7 +84,7 @@ pub async fn fetch(
     consultas.cerrar(Cosecha {
         ofertas: listings,
         conocidas,
-        ..Cosecha::default()
+        error_parcial: caidas.ultimo_error(),
     })
 }
 

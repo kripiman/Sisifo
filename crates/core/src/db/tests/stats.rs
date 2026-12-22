@@ -88,7 +88,8 @@ fn alertas_racha_de_n_corridas_vacias_o_con_error() {
         vec![AlertaFuente {
             fuente: "bne".to_string(),
             corridas: 3,
-            ultimo_error: None
+            ultimo_error: None,
+            avisada: false,
         }]
     );
 }
@@ -117,6 +118,47 @@ fn alertas_racha_cortada_por_corrida_con_ofertas_no_alerta() {
     let fuentes = vec!["bne".to_string()];
     assert!(db.alertas_fuentes(&fuentes, 3).unwrap().is_empty());
     assert_eq!(db.alertas_fuentes(&fuentes, 2).unwrap()[0].corridas, 2);
+}
+
+#[test]
+fn alerta_avisada_dura_hasta_que_la_racha_se_corta() {
+    let db = Db::open(":memory:").unwrap();
+    let fuentes = vec!["bne".to_string()];
+    let avisada = |db: &Db| db.alertas_fuentes(&fuentes, 3).unwrap()[0].avisada;
+
+    // La tercera falla fue en una busqueda manual, que no avisa: la cuarta sigue pendiente.
+    insert_corridas(&db, "bne", &[(0, None), (0, None), (0, None), (0, None)]);
+    insert_corridas(&db, "ucn", &[(0, None)]);
+    assert!(!avisada(&db));
+
+    db.marcar_alertas_avisadas(&fuentes).unwrap();
+    assert!(avisada(&db));
+    insert_corridas(&db, "bne", &[(0, None)]);
+    assert!(avisada(&db));
+    let ucn = db.alertas_fuentes(&["ucn".to_string()], 1).unwrap();
+    assert!(!ucn[0].avisada);
+
+    insert_corridas(&db, "bne", &[(4, None), (0, None), (0, None), (0, None)]);
+    assert!(!avisada(&db));
+}
+
+#[test]
+fn caida_total_se_avisa_aunque_ya_se_avisara_de_errores_parciales() {
+    let db = Db::open(":memory:").unwrap();
+    let fuentes = vec!["bne".to_string()];
+    let avisada = |db: &Db| db.alertas_fuentes(&fuentes, 3).unwrap()[0].avisada;
+
+    let parcial = (180, Some("HTTP 403"));
+    insert_corridas(&db, "bne", &[parcial, parcial, parcial]);
+    db.marcar_alertas_avisadas(&fuentes).unwrap();
+    insert_corridas(&db, "bne", &[(0, None), (0, None)]);
+    assert!(avisada(&db));
+
+    insert_corridas(&db, "bne", &[(0, None)]);
+    assert!(!avisada(&db));
+    db.marcar_alertas_avisadas(&fuentes).unwrap();
+    insert_corridas(&db, "bne", &[(0, None)]);
+    assert!(avisada(&db));
 }
 
 #[test]

@@ -5,7 +5,7 @@ use anyhow::Result;
 use crate::config::Config;
 use crate::model::Listing;
 use crate::sources::obscura::{clean_description, run_obscura};
-use crate::sources::{Cosecha, DEFAULT_QUERY, SearchQuery};
+use crate::sources::{Cosecha, DEFAULT_QUERY, DetalleCaido, SearchQuery};
 use crate::urls;
 
 const LINKS_TIMEOUT_SECS: u64 = 90;
@@ -20,6 +20,7 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Re
     let mut seen_new = HashSet::new();
     let mut ok_queries = 0usize;
     let mut last_err = None;
+    let mut caidas = DetalleCaido::default();
 
     for query in queries {
         if listings.len() >= MAX_NEW {
@@ -56,7 +57,7 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Re
             let text = match run_obscura(&cfg.obscura_bin, &url, "text", PAGE_TIMEOUT_SECS).await {
                 Ok(t) => t,
                 Err(err) => {
-                    eprintln!("trabajandocl: {url}: {err}");
+                    caidas.saltar("trabajandocl", &url, &err);
                     continue;
                 }
             };
@@ -92,7 +93,9 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Re
         err => Ok(Cosecha {
             ofertas: listings,
             conocidas,
-            error_parcial: err.map(|e| format!("{e:#}")),
+            error_parcial: err
+                .map(|e| format!("{e:#}"))
+                .or_else(|| caidas.ultimo_error()),
         }),
     }
 }

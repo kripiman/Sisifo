@@ -96,7 +96,7 @@ pub async fn fetch(
     consultas.cerrar(Cosecha {
         ofertas: listings,
         conocidas,
-        ..Cosecha::default()
+        error_parcial: caidas.ultimo_error(),
     })
 }
 

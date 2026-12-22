@@ -122,6 +122,12 @@ ALTER TABLE listings ADD COLUMN motivo_descarte TEXT;
 PRAGMA user_version = 10;
 ";
 
+/// Marca la corrida en que se aviso por Telegram de la racha de su fuente.
+pub(super) const MIGRATION_V11: &str = "
+ALTER TABLE runs ADD COLUMN alerta_avisada INTEGER NOT NULL DEFAULT 0;
+PRAGMA user_version = 11;
+";
+
 pub(super) const MIGRACIONES: &[&str] = &[
     MIGRATION_V1,
     MIGRATION_V2,
@@ -133,6 +139,7 @@ pub(super) const MIGRACIONES: &[&str] = &[
     MIGRATION_V8,
     MIGRATION_V9,
     MIGRATION_V10,
+    MIGRATION_V11,
 ];
 
 /// `norm(x)`: `filter::normalize` en SQL, para buscar sin distinguir tildes ni mayusculas.

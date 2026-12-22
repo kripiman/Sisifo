@@ -5,6 +5,7 @@ pub mod career;
 pub mod chiletrabajos;
 pub mod computrabajo;
 mod consultas;
+mod detalle;
 pub mod empleospublicos;
 pub mod getonboard;
 pub mod laborum;
@@ -15,7 +16,6 @@ pub mod ucn;
 use std::collections::HashSet;
 
 use anyhow::{Result, bail};
-use reqwest::StatusCode;
 use scraper::node::Text;
 use scraper::{ElementRef, Html, Node};
 use serde_json::Value;
@@ -25,6 +25,7 @@ use crate::model::Listing;
 
 pub use activas::{activas, sin_configurar};
 pub(crate) use consultas::Consultas;
+pub(crate) use detalle::{DetalleCaido, detalle_reintentable};
 
 pub(crate) const MAX_TITLE_CHARS: usize = 120;
 pub(crate) const MAX_DESC_CHARS: usize = 6000;
@@ -32,7 +33,7 @@ pub(crate) const MAX_DESC_CHARS: usize = 6000;
 pub(crate) const BROWSER_UA: &str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 
 /// `conocidas`: URLs ya guardadas que la fuente volvio a listar sin bajar su detalle.
-/// `error_parcial`: ultima consulta que fallo aunque otras respondieron; queda en `runs`.
+/// `error_parcial`: ultima consulta o detalle que fallo aunque lo demas respondio; queda en `runs`.
 #[derive(Debug, Default)]
 pub struct Cosecha {
     pub ofertas: Vec<Listing>,
@@ -157,47 +158,6 @@ pub(crate) fn truncate_chars(s: &str, max_chars: usize) -> String {
     }
 }
 
-/// Un detalle caido por red, timeout, 5xx o 429 se reintenta en la proxima corrida;
-/// cualquier otro fallo (404/410, cuerpo ilegible) se trata como permanente.
-pub(crate) fn detalle_reintentable(err: &anyhow::Error) -> bool {
-    let Some(e) = err.downcast_ref::<reqwest::Error>() else {
-        return false;
-    };
-    match e.status() {
-        Some(s) => s.is_server_error() || s == StatusCode::TOO_MANY_REQUESTS,
-        None => !e.is_decode(),
-    }
-}
-
-/// Con el detalle caido en tantos avisos se deja de pedirlo: cada intento puede tardar 30 s.
-pub(crate) const MAX_DETALLE_CAIDO: usize = 5;
-
-/// Cuenta los detalles caidos de una cosecha.
-#[derive(Default)]
-pub(crate) struct DetalleCaido {
-    caidos: usize,
-}
-
-impl DetalleCaido {
-    /// Registra una caida. `Ok(true)`: seguir con el proximo aviso; `Ok(false)`: dejar de pedir
-    /// detalle y quedarse con lo guardado; error si llego al tope sin guardar ningun aviso.
-    pub(crate) fn registrar(
-        &mut self,
-        fuente: &str,
-        guardados: usize,
-        err: &anyhow::Error,
-    ) -> Result<bool> {
-        self.caidos += 1;
-        if self.caidos < MAX_DETALLE_CAIDO {
-            return Ok(true);
-        }
-        if guardados == 0 {
-            bail!("{fuente}: detalle caido en {} avisos: {err}", self.caidos);
-        }
-        Ok(false)
-    }
-}
-
 const ETIQUETAS_BLOQUE: &[&str] = &[
     "p",
     "div",
@@ -319,23 +279,6 @@ mod tests {
     }
 
     #[test]
-    fn detalle_caido_sigue_hasta_el_tope() {
-        let err = anyhow::anyhow!("HTTP 503");
-        let mut caidas = DetalleCaido::default();
-        for _ in 1..MAX_DETALLE_CAIDO {
-            assert!(caidas.registrar("bne", 0, &err).unwrap());
-        }
-        let mut con_guardados = DetalleCaido {
-            caidos: caidas.caidos,
-        };
-        assert!(!con_guardados.registrar("bne", 3, &err).unwrap());
-        assert_eq!(
-            caidas.registrar("bne", 0, &err).unwrap_err().to_string(),
-            "bne: detalle caido en 5 avisos: HTTP 503"
-        );
-    }
-
-    #[test]
     fn html_a_texto_bloques_y_entidades() {
         let t = html_a_texto(
             "<p>Hola&nbsp;mundo<br />linea 2</p><p></p><p></p><ul><li>a &amp; b</li></ul>",
@@ -377,21 +320,5 @@ mod tests {
     fn html_a_texto_colapsa_lineas_vacias() {
         assert_eq!(html_a_texto("a<br><br><br>b"), "a\n\nb");
         assert_eq!(html_a_texto("  <p> </p>\n<div>\n x  y \n</div> "), "x y");
-    }
-
-    #[tokio::test]
-    async fn detalle_reintentable_distingue_red_de_otros_errores() {
-        let caido = reqwest::Client::builder()
-            .no_proxy()
-            .build()
-            .unwrap()
-            .get("http://127.0.0.1:1/")
-            .send()
-            .await
-            .unwrap_err();
-        assert!(detalle_reintentable(&anyhow::Error::from(caido)));
-        assert!(!detalle_reintentable(&anyhow::anyhow!(
-            "detalle sin descripcion"
-        )));
     }
 }

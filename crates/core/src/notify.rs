@@ -47,19 +47,14 @@ pub async fn notify(cfg: &Config, new: &[Listing]) -> Vec<String> {
     errors
 }
 
-/// Avisa por Telegram de las fuentes que acaban de cruzar el umbral. Sin Telegram configurado no hace nada.
-pub async fn avisar_fuentes(cfg: &Config, alertas: &[AlertaFuente]) -> Vec<String> {
-    let nuevas = alertas_nuevas(alertas, cfg.fuente_alerta_corridas);
-    let (Some(token), Some(chat_id)) = (&cfg.telegram_bot_token, &cfg.telegram_chat_id) else {
-        return Vec::new();
-    };
-    if nuevas.is_empty() {
-        return Vec::new();
+/// Avisa por Telegram de las fuentes en alerta cuya racha no se ha avisado y devuelve sus nombres,
+/// para marcarlas con `Db::marcar_alertas_avisadas`. Sin Telegram configurado no hace nada.
+pub async fn avisar_fuentes(cfg: &Config, alertas: &[AlertaFuente]) -> anyhow::Result<Vec<String>> {
+    let nuevas = alertas_nuevas(alertas);
+    if nuevas.is_empty() || !enviar_telegram(cfg, &alertas_texto(&nuevas)).await? {
+        return Ok(Vec::new());
     }
-    match send_telegram(token, chat_id, &alertas_texto(&nuevas)).await {
-        Ok(()) => Vec::new(),
-        Err(err) => vec![err],
-    }
+    Ok(nuevas.iter().map(|a| a.fuente.clone()).collect())
 }
 
 /// Envia `text` por Telegram. `Ok(false)` si Telegram no esta configurado.
@@ -182,9 +177,9 @@ fn dias_sin_respuesta(d: i64) -> String {
     format!("{d} días sin respuesta")
 }
 
-/// Solo las que cruzan el umbral en esta corrida: avisar en cada corrida repetiria el mensaje.
-fn alertas_nuevas(alertas: &[AlertaFuente], n: u32) -> Vec<&AlertaFuente> {
-    alertas.iter().filter(|a| a.corridas == n).collect()
+/// Una racha se avisa una vez. No se compara con el umbral: puede cruzarlo una corrida sin `--notify`.
+fn alertas_nuevas(alertas: &[AlertaFuente]) -> Vec<&AlertaFuente> {
+    alertas.iter().filter(|a| !a.avisada).collect()
 }
 
 /// Alertas separadas por linea en blanco, cortadas en una alerta completa antes de `TELEGRAM_MAX_CHARS`.
@@ -499,23 +494,22 @@ mod tests {
             fuente: fuente.to_string(),
             corridas,
             ultimo_error: error.map(str::to_string),
+            avisada: false,
         }
     }
 
     #[test]
-    fn alertas_nuevas_solo_las_que_cruzan_el_umbral() {
-        let alertas = [
-            alerta("bne", 3, None),
-            alerta("laborum", 4, None),
-            alerta("getonboard", 5, Some("x")),
-            alerta("career", 3, Some("timeout")),
-        ];
-        let fuentes: Vec<&str> = alertas_nuevas(&alertas, 3)
+    fn alertas_nuevas_solo_las_no_avisadas() {
+        let avisada = AlertaFuente {
+            avisada: true,
+            ..alerta("laborum", 4, None)
+        };
+        let alertas = [alerta("bne", 3, None), avisada, alerta("career", 4, None)];
+        let fuentes: Vec<&str> = alertas_nuevas(&alertas)
             .iter()
             .map(|a| a.fuente.as_str())
             .collect();
         assert_eq!(fuentes, vec!["bne", "career"]);
-        assert!(alertas_nuevas(&alertas, 2).is_empty());
     }
 
     #[test]
