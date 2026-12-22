@@ -175,6 +175,17 @@ fn linea_siguiente<'a>(
         .then_some(linea)
 }
 
+/// Inicio del primer empleo con un rango de fechas, de cualquier rubro.
+pub(super) fn primer_mes(lineas: &[&str], hoy: NaiveDate) -> Option<u32> {
+    let hoy_idx = hoy_a_mes_idx(hoy)?;
+    lineas
+        .iter()
+        .filter_map(|l| extraer_rangos_linea(l, hoy_idx))
+        .flat_map(|r| r.rangos)
+        .map(|(inicio, _)| inicio)
+        .min()
+}
+
 pub(super) fn anios_ti(lineas: &[&str], hoy: NaiveDate) -> Option<u32> {
     let hoy_idx = hoy_a_mes_idx(hoy)?;
     let parsed: Vec<_> = lineas

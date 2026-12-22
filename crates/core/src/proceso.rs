@@ -10,7 +10,7 @@ use tokio::task::JoinHandle;
 pub type Log = Arc<dyn Fn(&str) + Send + Sync>;
 
 /// Tope de la salida de un agente: una respuesta valida trae a lo mas unas decenas de ofertas.
-const MAX_STDOUT_BYTES: usize = 4 * 1024 * 1024;
+pub(crate) const MAX_STDOUT_BYTES: usize = 4 * 1024 * 1024;
 
 /// Sin esto, cada subproceso abre una consola cuando el padre no tiene una (la app de escritorio).
 #[cfg(windows)]
@@ -127,6 +127,7 @@ pub(crate) async fn ejecutar(
     cmd: &mut Command,
     nombre: &str,
     entrada: Option<&str>,
+    max_stdout: usize,
     limite: Duration,
     log: Log,
 ) -> Result<Salida> {
@@ -156,7 +157,7 @@ pub(crate) async fn ejecutar(
         // Si pasa el tope, el error suelta `guard` sin desarmar y mata al agente.
         // `try_join`: con `join`, un hijo que tampoco lee su stdin lo dejaria esperando el plazo.
         let leer = async {
-            leer_acotado(&mut stdout, MAX_STDOUT_BYTES)
+            leer_acotado(&mut stdout, max_stdout)
                 .await
                 .map_err(|e| anyhow!("{nombre}: {e}"))
         };
@@ -238,6 +239,7 @@ mod tests {
             &mut cmd,
             "sh",
             Some(&entrada),
+            MAX_STDOUT_BYTES,
             limite,
             Arc::new(|_: &str| {}),
         )

@@ -1,10 +1,11 @@
 use std::time::Duration;
 
 use anyhow::{Result, anyhow};
-use chrono::{Datelike, NaiveDate};
+use chrono::NaiveDate;
 use serde::Deserialize;
 
-use super::experiencia::es_texto_ti;
+use super::experiencia::{es_texto_ti, primer_mes};
+use super::fechas::hoy_a_mes_idx;
 use super::{
     MAX_CARGOS, PropuestaCv, Seccion, analizar_local, detectar_encabezado, palabras_de,
     quiere_remoto, tiene_licencia,
@@ -94,25 +95,31 @@ fn propuesta(stdout: &str) -> Option<PropuestaCv> {
     })
 }
 
-fn numeros(linea: &str) -> impl Iterator<Item = u32> + '_ {
-    linea
-        .split(|c: char| !c.is_ascii_digit())
-        .filter_map(|n| n.parse().ok())
-}
-
-/// Años que nombra la seccion de experiencia: los de nacimiento y estudios no cuentan.
-fn primer_anio_laboral(texto: &str, actual: u32) -> Option<u32> {
+fn lineas_de_experiencia(texto: &str) -> Vec<&str> {
     let mut seccion = Seccion::Header;
-    let mut primero = None;
+    let mut lineas = Vec::new();
     for linea in texto.lines() {
         if let Some(nueva) = detectar_encabezado(linea) {
             seccion = nueva;
         } else if seccion == Seccion::Experiencia {
-            let anio = numeros(linea).filter(|n| (1950..=actual).contains(n)).min();
-            primero = primero.into_iter().chain(anio).min();
+            lineas.push(linea);
         }
     }
-    primero
+    lineas
+}
+
+/// Los años que caben entre el primer empleo con un rango de fechas y hoy.
+fn anios_desde_el_primer_empleo(texto: &str, hoy: NaiveDate) -> Option<u32> {
+    let primero = primer_mes(&lineas_de_experiencia(texto), hoy)?;
+    Some((hoy_a_mes_idx(hoy)? - primero + 1).div_ceil(12))
+}
+
+/// Aunque no forme un rango: «Vendedora, Tienda Demo (2019)».
+fn trae_algun_anio(texto: &str) -> bool {
+    lineas_de_experiencia(texto)
+        .iter()
+        .flat_map(|l| l.split(|c: char| !c.is_ascii_digit()))
+        .any(|n| n.len() == 4 && (n.starts_with("19") || n.starts_with("20")))
 }
 
 fn dice_anios(anios: u32, todo: &str) -> bool {
@@ -121,9 +128,8 @@ fn dice_anios(anios: u32, todo: &str) -> bool {
 
 /// El CV dice «N años», o N cabe entre el primer empleo con fecha y hoy. `todo`: `texto` normalizado.
 pub(crate) fn anios_respaldados(anios: u32, texto: &str, todo: &str, hoy: NaiveDate) -> bool {
-    let actual = u32::try_from(hoy.year()).unwrap_or_default();
     dice_anios(anios, todo)
-        || primer_anio_laboral(texto, actual).is_some_and(|p| anios <= actual - p + 1)
+        || anios_desde_el_primer_empleo(texto, hoy).is_some_and(|max| anios <= max)
 }
 
 /// Los modelos suman empleos de otro rubro. Vale lo que el CV declara en TI; si no, el tope son los
@@ -136,10 +142,9 @@ fn anios_del_rubro(anios: u32, texto: &str, lineas: &[String], hoy: NaiveDate) -
     if let Some(ti) = analizar_local(texto, hoy).anios_experiencia {
         return Some(anios.min(ti));
     }
-    let actual = u32::try_from(hoy.year()).unwrap_or_default();
     let sin_rubro =
         dichos.any(|l| contains_word(l, "experiencia") && !l.contains("experiencia en "));
-    (sin_rubro && primer_anio_laboral(texto, actual).is_none()).then_some(anios)
+    (sin_rubro && !trae_algun_anio(texto)).then_some(anios)
 }
 
 /// Quita lo que el CV no respalda. Los cargos son sugerencias y los revisa la persona.
@@ -256,6 +261,9 @@ mod tests {
             assert_eq!(anios(5, &format!("{ajeno}\n{cine}")), None, "{ajeno}");
         }
         assert_eq!(anios(5, "5 años de experiencia en retail"), None);
+        let suelto =
+            "Vendedora con 5 años de experiencia\nExperiencia\nVendedora, Tienda Demo (2019)";
+        assert_eq!(anios(5, suelto), None);
     }
 
     #[test]

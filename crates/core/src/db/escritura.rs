@@ -56,7 +56,11 @@ impl Db {
                 salary_max = excluded.salary_max,
                 salary_currency = excluded.salary_currency,
                 salary_kind = excluded.salary_kind,
-                posted_at = excluded.posted_at,
+                -- La fecha de un agente sale de «hace 1 mes»: al repetirse solo puede afinarse hacia atras.
+                posted_at = CASE WHEN excluded.origin LIKE 'agente-%'
+                    THEN COALESCE(MIN(listings.posted_at, excluded.posted_at),
+                        excluded.posted_at, listings.posted_at)
+                    ELSE excluded.posted_at END,
                 expires_at = excluded.expires_at,
                 description = excluded.description,
                 requirements = excluded.requirements,

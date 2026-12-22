@@ -12,7 +12,7 @@ use crate::filter;
 use crate::ia_api::IaApi;
 use crate::model::Listing;
 pub use crate::proceso::{Log, bin_existe};
-use crate::proceso::{Salida, aislar, ejecutar};
+use crate::proceso::{MAX_STDOUT_BYTES, Salida, aislar, ejecutar};
 use crate::red::{cliente_verificacion, verificar_urls};
 use crate::sources::SearchQuery;
 use crate::urls::{id_portal, portal_desde, source_job_id, url_canonica};
@@ -20,19 +20,25 @@ use crate::urls::{id_portal, portal_desde, source_job_id, url_canonica};
 mod api;
 mod comando;
 mod consumo;
+mod fecha;
 mod formato;
 mod navegar;
 mod prompt;
 mod salida;
 use comando::{Preparado, comando_buscar, comando_preguntar};
 pub use consumo::Consumo;
-use formato::{esquema_estricto, leido, navego, normalizar, recortar_json, sobre, url_leida};
+use formato::{
+    esquema_estricto, leido, motivo, navego, normalizar, recortar_json, sobre, url_leida,
+};
 pub use prompt::{esquema_ofertas, prompt_buscar};
 pub(crate) use salida::objeto_con;
 pub use salida::{OfertaAgente, a_listing, parsear_salida};
 
 /// Un modelo local puede tardar minutos en cargar.
 const LIMITE_API: Duration = Duration::from_secs(300);
+
+/// Codex y Kimi Code escriben en stdout las paginas que leen, no solo la respuesta.
+const MAX_STDOUT_NAVEGA: usize = 32 * 1024 * 1024;
 
 pub const CONOCIDAS_DIAS: i64 = 30;
 pub const CONOCIDAS_MAX: usize = 150;
@@ -101,6 +107,7 @@ pub(crate) async fn preguntar(
     let salida = correr(
         comando_preguntar(cfg, agente, &pregunta)?,
         agente,
+        MAX_STDOUT_BYTES,
         pregunta.limite,
         sin_log,
     )
@@ -122,6 +129,7 @@ pub(crate) async fn preguntar(
 async fn correr(
     mut preparado: Preparado,
     agente: Agente,
+    max_stdout: usize,
     limite: Duration,
     log: Log,
 ) -> Result<Salida> {
@@ -130,6 +138,7 @@ async fn correr(
         &mut preparado.cmd,
         agente.nombre(),
         entrada.as_deref(),
+        max_stdout,
         limite,
         log,
     )
@@ -158,8 +167,13 @@ pub async fn buscar(
         }
     } else {
         let prompt = prompt_buscar(agente, q, conocidas, desde);
+        let max_stdout = if matches!(agente, Agente::Codex | Agente::Kimi) {
+            MAX_STDOUT_NAVEGA
+        } else {
+            MAX_STDOUT_BYTES
+        };
         let corrida = match comando_buscar(cfg, agente, &prompt) {
-            Ok(preparado) => correr(preparado, agente, limite, log.clone()).await,
+            Ok(preparado) => correr(preparado, agente, max_stdout, limite, log.clone()).await,
             Err(err) => Err(err),
         };
         match corrida {
@@ -185,7 +199,8 @@ pub async fn buscar(
 }
 
 async fn verificar(ofertas: Vec<OfertaAgente>) -> Result<Vec<Listing>> {
-    let listings = ofertas.into_iter().map(a_listing).collect();
+    let hoy = chrono::Local::now().date_naive();
+    let listings = ofertas.into_iter().map(|o| a_listing(o, hoy)).collect();
     Ok(verificar_urls(&cliente_verificacion()?, listings).await)
 }
 
@@ -197,11 +212,11 @@ fn ofertas_de(
     log: &Log,
 ) -> Result<Vec<OfertaAgente>> {
     if !salida.estado.success() {
-        let detail = salida.cola_stderr.trim();
-        let detail = if detail.is_empty() {
-            filter::take_last_chars(salida.stdout.trim(), 300)
-        } else {
-            detail
+        let motivo = motivo(agente, &salida.stdout);
+        let detail = match (&motivo, salida.cola_stderr.trim()) {
+            (Some(motivo), _) => filter::take_last_chars(motivo.trim(), 300),
+            (None, "") => filter::take_last_chars(salida.stdout.trim(), 300),
+            (None, stderr) => stderr,
         };
         if detail.is_empty() {
             bail!("{} salio con estado {}", agente.nombre(), salida.estado);
@@ -330,5 +345,33 @@ mod tests {
 {"type":"turn.failed","error":{"message":"usage limit reached"}}"#;
         let (res, _) = buscar_con(Agente::Codex, "limite", salida, 1).await;
         assert!(res.unwrap_err().to_string().contains("usage limit reached"));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn una_advertencia_de_codex_no_tapa_el_motivo_de_la_falla() {
+        let salida = r#"FIN
+echo 'WARNING: could not create PATH aliases' >&2
+cat <<'FIN'
+{"type":"error","message":"reconectando"}
+{"type":"turn.failed","error":{"message":"usage limit reached"}}"#;
+        let (res, _) = buscar_con(Agente::Codex, "aviso", salida, 1).await;
+        let err = res.unwrap_err().to_string();
+        assert!(err.ends_with(": usage limit reached"), "{err}");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn las_paginas_que_lee_codex_pueden_pasar_de_4_mib() {
+        let salida = r#"FIN
+head -c 5242880 /dev/zero | tr '\0' 'x'
+cat <<'FIN'
+
+{"type":"item.completed","item":{"type":"mcp_tool_call","tool":"browser_navigate","status":"completed","result":{}}}
+{"type":"item.completed","item":{"type":"agent_message","text":"{\"ofertas\":[]}"}}
+{"type":"turn.completed","usage":{"input_tokens":5,"output_tokens":1}}"#;
+        let (res, consumo) = buscar_con(Agente::Codex, "largo", salida, 0).await;
+        assert!(res.unwrap().is_empty());
+        assert_eq!(consumo.tokens_entrada, Some(5));
     }
 }

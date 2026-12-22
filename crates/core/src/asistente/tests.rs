@@ -107,7 +107,7 @@ fn turno_exige_contenido() {
 
 #[test]
 fn los_anios_que_nadie_dijo_quedan_como_faltantes() {
-    const PERFIL: &str = "Ana Prueba\nExperiencia\n2023-2026 Mesa de ayuda\n2021-2023 Terreno";
+    const PERFIL: &str = "Ana Prueba\nExperiencia\n2023-2026 Mesa de ayuda\n2021-2023 Terreno\nAtención a 2000 usuarios";
     let faltan = |respuesta: &str, banco: &[Respuesta], dicho: &str| {
         let mut t = Turno {
             texto: String::new(),
@@ -122,6 +122,10 @@ fn los_anios_que_nadie_dijo_quedan_como_faltantes() {
         t.respuestas.remove(0).faltan
     };
     let siete = ["respaldo para «7 años»"];
+    assert_eq!(
+        faltan("Tengo 10 años de experiencia.", &[], "x"),
+        ["respaldo para «10 años»"]
+    );
     assert_eq!(
         faltan("Tengo 7 años de experiencia. Son 7 años.", &[], "x"),
         siete

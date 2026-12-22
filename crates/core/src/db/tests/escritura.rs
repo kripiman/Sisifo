@@ -127,3 +127,31 @@ fn upsert_agente_no_pisa_nativa_pero_nativa_si_pisa_agente() {
     );
     assert!(db.known_urls(&nat2.source).unwrap().contains(&nat2.url));
 }
+
+#[test]
+fn repetir_una_oferta_de_agente_no_la_rejuvenece() {
+    let db = Db::open(":memory:").unwrap();
+    let fecha_tras = |origin: &str, posted_at: Option<&str>| {
+        db.upsert_listing(&Listing {
+            source: "linkedinjobs".to_string(),
+            source_job_id: "1".to_string(),
+            origin: origin.to_string(),
+            posted_at: posted_at.map(str::to_string),
+            ..Listing::default()
+        })
+        .unwrap();
+        db.todas().unwrap()[0].posted_at.clone()
+    };
+    for (nueva, esperada) in [
+        (None, None),
+        (Some("2026-11-30"), Some("2026-11-30")),
+        (Some("2026-12-29"), Some("2026-11-30")),
+        (None, Some("2026-11-30")),
+        (Some("2026-11-20"), Some("2026-11-20")),
+    ] {
+        assert_eq!(fecha_tras("agente-codex", nueva).as_deref(), esperada);
+    }
+    // La fuente nativa informa una fecha exacta.
+    let nativa = fecha_tras("timer", Some("2026-12-01"));
+    assert_eq!(nativa.as_deref(), Some("2026-12-01"));
+}

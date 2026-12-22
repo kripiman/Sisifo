@@ -64,6 +64,52 @@ pub fn modalidad(texto: &str) -> Option<&'static str> {
     }
 }
 
+/// Atender a distancia no es trabajar a distancia. Van normalizadas.
+const REMOTO_AJENO: &[&str] = &[
+    "soporte remoto",
+    "soporte tecnico remoto",
+    "acceso remoto",
+    "accesos remotos",
+    "escritorio remoto",
+    "control remoto",
+    "monitoreo remoto",
+    "diagnostico remoto",
+    "atencion remota",
+    "asistencia remota",
+    "conexion remota",
+    "conexiones remotas",
+    "gestion remota",
+    "administracion remota",
+    "equipos remotos",
+    "sitios remotos",
+    "zona remota",
+    "zonas remotas",
+    "instalaciones remotas",
+];
+
+pub(crate) fn sin_remoto_ajeno(norm: &str) -> String {
+    REMOTO_AJENO
+        .iter()
+        .fold(norm.to_string(), |t, frase| t.replace(frase, ""))
+}
+
+const DESDE_CASA: &[&str] = &[
+    "desde tu casa",
+    "desde su casa",
+    "desde casa",
+    "desde el hogar",
+    "trabajo a distancia",
+];
+
+/// Como `modalidad`, para el texto completo de un aviso, que tambien describe las tareas.
+pub(crate) fn modalidad_del_aviso(texto: &str) -> Option<&'static str> {
+    let mut norm = sin_remoto_ajeno(&normalize(texto));
+    if DESDE_CASA.iter().any(|f| norm.contains(f)) {
+        norm.push_str(" remoto");
+    }
+    modalidad(&norm)
+}
+
 pub const SIN_EMPRESA: &str = "sin-empresa:";
 
 fn sin_identidad(norm: &str) -> bool {

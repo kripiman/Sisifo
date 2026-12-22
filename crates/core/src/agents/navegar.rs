@@ -271,14 +271,17 @@ fn oferta_de(salida: &str, url: &str, texto: &str) -> Result<Option<OfertaAgente
             .map(|l| l.trim().to_string());
         campos.insert(lugar.to_string(), respaldado.into());
     }
-    let declarada = campos.get("modalidad").and_then(Value::as_str);
-    if matches!(
-        declarada.and_then(filter::modalidad),
-        Some("hibrido" | "remoto")
-    ) {
-        // El modelo llama hibrido a lo que solo es presencial, y remoto salta el filtro de zona.
-        campos.insert("modalidad".to_string(), filter::modalidad(texto).into());
-    }
+    let declarada = campos
+        .get("modalidad")
+        .and_then(Value::as_str)
+        .and_then(filter::modalidad);
+    // El modelo llama hibrido a lo que solo es presencial, y remoto salta el filtro de zona.
+    let respaldada = match (declarada, filter::modalidad_del_aviso(texto)) {
+        (Some("hibrido"), Some("remoto")) => Some("hibrido"),
+        (Some("hibrido" | "remoto"), del_aviso) => del_aviso,
+        (declarada, _) => declarada,
+    };
+    campos.insert("modalidad".to_string(), respaldada.into());
     serde_json::from_value::<OfertaAgente>(item.take())
         .ok()
         .filter(|o| !o.titulo.trim().is_empty())
@@ -405,6 +408,13 @@ Solicitar\nDenunciar este empleo\nInstalación de equipos.\nTurno 5x2 rotativo.\
         assert_eq!(
             modalidad_de("remoto", "Trabajo remoto").as_deref(),
             Some("remoto")
+        );
+        let casa = "3 días en oficina y 2 en casa. Brindar soporte remoto a usuarios";
+        assert_eq!(modalidad(casa), None);
+        assert_eq!(modalidad_de("remoto", casa), None);
+        assert_eq!(
+            modalidad("Trabajo remoto dos días, tres en oficina").as_deref(),
+            Some("hibrido")
         );
     }
 

@@ -100,12 +100,14 @@ fn modalidad_agente(
     descripcion: &str,
 ) -> Option<&'static str> {
     match declarada.and_then(filter::modalidad) {
-        Some("remoto") if !lugar.is_empty() => filter::modalidad(&format!("{lugar} {descripcion}")),
+        Some("remoto") if !lugar.is_empty() => {
+            filter::modalidad_del_aviso(&format!("{lugar} {descripcion}"))
+        }
         m => m,
     }
 }
 
-pub fn a_listing(o: OfertaAgente) -> Listing {
+pub fn a_listing(o: OfertaAgente, hoy: NaiveDate) -> Listing {
     let raw_json = serde_json::to_string(&o).unwrap_or_default();
     let source = portal_desde(&o.fuente, &o.url);
     let source_job_id = source_job_id(&source, &o.url);
@@ -119,10 +121,7 @@ pub fn a_listing(o: OfertaAgente) -> Listing {
         .join(" ");
     let modality =
         modalidad_agente(o.modalidad.as_deref(), &lugar, &description).map(str::to_string);
-    let posted_at = opt_non_empty(o.publicado).filter(|s| {
-        s.get(..10)
-            .is_some_and(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").is_ok())
-    });
+    let posted_at = o.publicado.and_then(|p| fecha::publicado(&p, hoy));
 
     Listing {
         source,
@@ -144,6 +143,10 @@ pub fn a_listing(o: OfertaAgente) -> Listing {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn listing(o: OfertaAgente) -> Listing {
+        a_listing(o, NaiveDate::from_ymd_opt(2026, 12, 22).unwrap())
+    }
 
     #[test]
     fn parsear_salida_estilo_claude() {
@@ -200,7 +203,7 @@ mod tests {
             ("Empleos Públicos", "empleospublicos"),
         ];
         for (fuente, esperado) in casos {
-            let l = a_listing(OfertaAgente {
+            let l = listing(OfertaAgente {
                 fuente: fuente.to_string(),
                 titulo: "Soporte".to_string(),
                 url: "https://example.com/1".to_string(),
@@ -219,7 +222,7 @@ mod tests {
     #[test]
     fn hash_url_estable() {
         let mk = |url: &str| {
-            a_listing(OfertaAgente {
+            listing(OfertaAgente {
                 fuente: "BNE".to_string(),
                 titulo: "Soporte".to_string(),
                 url: url.to_string(),
@@ -279,7 +282,7 @@ mod tests {
     #[test]
     fn a_listing_empresa_confidencial_es_none() {
         let mk = |empresa: &str| {
-            a_listing(OfertaAgente {
+            listing(OfertaAgente {
                 fuente: "Indeed".to_string(),
                 titulo: "Soporte".to_string(),
                 url: "https://example.com/1".to_string(),
@@ -302,7 +305,7 @@ mod tests {
     #[test]
     fn a_listing_normaliza_source_modality_y_posted_at() {
         let mk = |fuente: &str, modalidad: Option<&str>, publicado: Option<&str>| {
-            a_listing(OfertaAgente {
+            listing(OfertaAgente {
                 fuente: fuente.to_string(),
                 titulo: "Soporte".to_string(),
                 url: "https://example.com/1".to_string(),
@@ -356,12 +359,15 @@ mod tests {
             mk("Indeed", None, Some("2026-04-15")).posted_at.as_deref(),
             Some("2026-04-15")
         );
-        assert_eq!(mk("Indeed", None, Some("hace 2 días")).posted_at, None);
+        assert_eq!(
+            mk("Indeed", None, Some("hace 2 días")).posted_at.as_deref(),
+            Some("2026-12-20")
+        );
         assert_eq!(mk("Indeed", None, Some("2026-02-30")).posted_at, None);
     }
 
     fn agente(ciudad: Option<&str>, modalidad: &str, descripcion: &str) -> Listing {
-        a_listing(OfertaAgente {
+        listing(OfertaAgente {
             fuente: "LinkedIn".to_string(),
             titulo: "Soporte TI".to_string(),
             url: "https://www.linkedin.com/jobs/view/1".to_string(),
@@ -383,12 +389,28 @@ mod tests {
         );
         assert_eq!(sin_senal.modality, None);
 
+        let en_casa = agente(
+            Some("Santiago"),
+            "remoto",
+            "Soporte remoto a clientes, trabajas desde tu casa.",
+        );
+        assert_eq!(en_casa.modality.as_deref(), Some("remoto"));
+
         let con_senal = agente(
             Some("Santiago"),
             "remoto",
             "Trabajo 100% remoto desde Chile.",
         );
         assert_eq!(con_senal.modality.as_deref(), Some("remoto"));
+
+        for ajeno in [
+            "Ingeniero de soporte remoto para faenas.",
+            "Soporte por teléfono, correo y acceso remoto.",
+            "Monitoreo remoto de equipos remotos.",
+        ] {
+            let l = agente(Some("Santiago"), "remoto", ajeno);
+            assert_eq!(l.modality, None, "{ajeno}");
+        }
 
         let hibrida = agente(
             Some("Santiago"),

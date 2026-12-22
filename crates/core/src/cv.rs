@@ -3,13 +3,15 @@
 use chrono::NaiveDate;
 use serde::Serialize;
 
-use crate::filter::{contains_word, normalize};
+use crate::filter::{contains_word, normalize, sin_remoto_ajeno};
 use diccionario::{CIUDADES, FAMILIAS};
+use licencia::tiene_licencia;
 
 mod diccionario;
 mod experiencia;
 mod fechas;
 mod ia;
+mod licencia;
 
 pub use ia::analizar_ia;
 pub(crate) use ia::anios_respaldados;
@@ -94,33 +96,6 @@ const RELLENO_ENCABEZADO: &[&str] = &[
     "adicionales",
 ];
 
-const LICENCIA_POSITIVOS: &[&str] = &[
-    "licencia de conducir",
-    "licencia de conduccion",
-    "licencia clase",
-];
-
-const LICENCIA_NEGATIVOS: &[&str] = &[
-    "sin licencia",
-    "no tengo",
-    "no tiene",
-    "no posee",
-    "no poseo",
-    "no cuento con",
-    "no dispongo de",
-    "conducir: no",
-    "conducir no",
-    "conduccion: no",
-];
-
-/// Atender a distancia no es buscar trabajo remoto.
-const REMOTO_AJENO: &[&str] = &[
-    "soporte remoto",
-    "acceso remoto",
-    "escritorio remoto",
-    "control remoto",
-];
-
 fn detectar_encabezado(linea: &str) -> Option<Seccion> {
     let raw = linea.trim();
     if raw.is_empty() || raw.ends_with('.') {
@@ -200,18 +175,43 @@ fn ciudad_en_linea(linea: &str, ciudad: &str) -> bool {
     contains_word(linea, ciudad) && !(institucion && contains_word(linea, &format!("de {ciudad}")))
 }
 
+const TITULOS_CV: &[&str] = &["curriculum vitae", "curriculum", "cv", "hoja de vida"];
+
 /// La primera linea suele ser el nombre, y hay apellidos que son ciudades.
 fn parece_nombre(linea: &str) -> bool {
     let palabras = linea.split_whitespace().count();
     (2..=5).contains(&palabras) && linea.chars().all(|c| c.is_alphabetic() || c == ' ')
 }
 
+/// Lo que sigue al nombre en «Nombre: Ana Prueba | Ciudad: Calama» o «Currículum - Ana Prueba - Calama».
+fn sin_nombre(linea: &str) -> String {
+    let linea = linea.replace(" - ", "|");
+    let mut partes = linea
+        .split(['|', ',', ';', ':', '·', '•', '–', '—'])
+        .skip(1);
+    let segunda = partes.next().unwrap_or_default();
+    let resto: Vec<&str> = partes.collect();
+    if linea.starts_with("nombre") || parece_nombre(segunda) {
+        resto.join(" ")
+    } else {
+        format!("{segunda} {}", resto.join(" "))
+    }
+}
+
 fn quiere_remoto(lineas_norm: &[String]) -> bool {
     let pide = lineas_norm.iter().any(|l| {
-        let l = REMOTO_AJENO.iter().fold(l.clone(), |l, r| l.replace(r, ""));
-        contains_word(&l, "remoto") || contains_word(&l, "teletrabajo")
+        let l = sin_remoto_ajeno(l);
+        // «Resolución remota de incidentes» es una tarea: «remota» necesita contexto.
+        contains_word(&l, "remoto")
+            || contains_word(&l, "teletrabajo")
+            || (contains_word(&l, "remota")
+                && ["modalidad", "jornada", "100%", "hibrida", "presencial"]
+                    .iter()
+                    .any(|p| l.contains(p)))
     });
-    pide && !lineas_norm.iter().any(|l| contains_word(l, "no remoto"))
+    pide && !lineas_norm
+        .iter()
+        .any(|l| contains_word(l, "no remoto") || contains_word(l, "no remota"))
 }
 
 fn detectar_ubicaciones(lineas_norm: &[String]) -> Vec<String> {
@@ -225,13 +225,6 @@ fn detectar_ubicaciones(lineas_norm: &[String]) -> Vec<String> {
         out.push("remoto".to_string());
     }
     out
-}
-
-fn tiene_licencia(todas_norm: &[String]) -> bool {
-    todas_norm.iter().any(|l| {
-        LICENCIA_POSITIVOS.iter().any(|p| contains_word(l, p))
-            && !LICENCIA_NEGATIVOS.iter().any(|n| contains_word(l, n))
-    })
 }
 
 pub(crate) fn palabras_de(cargos: &[String]) -> Vec<String> {
@@ -297,9 +290,16 @@ pub fn analizar_local(texto: &str, hoy: NaiveDate) -> PropuestaCv {
             continue;
         }
 
+        let al_inicio = todas_norm.is_empty() && seccion == Seccion::Header;
+        if al_inicio && TITULOS_CV.contains(&norm.trim_matches(|c: char| !c.is_alphanumeric())) {
+            continue;
+        }
+
         match seccion {
             Seccion::Header | Seccion::Perfil => {
-                if !(todas_norm.is_empty() && parece_nombre(&norm)) {
+                if norm.starts_with("nombre") || (al_inicio && norm.starts_with("curriculum")) {
+                    ubic_norm.push(sin_nombre(&norm));
+                } else if !(al_inicio && parece_nombre(&norm)) {
                     ubic_norm.push(norm.clone());
                 }
                 perfil_norm.push(norm.clone());

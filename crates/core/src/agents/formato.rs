@@ -94,7 +94,22 @@ pub(super) fn navego(agente: Agente, stdout: &str) -> bool {
     }
 }
 
-/// `content` es un texto o una lista de partes con `text`.
+/// El motivo de la falla. Codex lo informa en stdout y deja advertencias en stderr.
+pub(super) fn motivo(agente: Agente, stdout: &str) -> Option<String> {
+    if agente != Agente::Codex {
+        return None;
+    }
+    stdout
+        .lines()
+        .rev()
+        .filter_map(|l| serde_json::from_str::<Value>(l.trim()).ok())
+        .find_map(|e| match e["type"].as_str()? {
+            "turn.failed" => e["error"]["message"].as_str().map(str::to_string),
+            "error" => e["message"].as_str().map(str::to_string),
+            _ => None,
+        })
+}
+
 /// Lo que las herramientas le mostraron al agente, en minusculas. `None` si el CLI no lo informa:
 /// Codex no da los resultados de su busqueda web.
 pub(super) fn leido(agente: Agente, stdout: &str) -> Option<String> {

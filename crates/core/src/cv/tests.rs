@@ -4,6 +4,8 @@ use super::{
     PropuestaCv, analizar_local, diccionario::FAMILIAS, experiencia::anios_ti, palabras_de,
 };
 
+mod datos;
+
 fn hoy() -> NaiveDate {
     NaiveDate::from_ymd_opt(2026, 12, 22).expect("fecha valida")
 }
@@ -273,22 +275,6 @@ fn palabras_de_fallback_y_dedup() {
 }
 
 #[test]
-fn encabezado_oracion_no_abre_experiencia() {
-    let texto = "\
-Marta Demo
-PERFIL
-Experiencia en soporte a usuarios.
-2020 - 2024
-DISPONIBILIDAD
-Solo presencial, no remoto.
-";
-    let p = analizar_local(texto, hoy());
-    assert_eq!(p.cargos, vec!["soporte ti"]);
-    assert!(p.ubicaciones.is_empty());
-    assert_eq!(p.anios_experiencia, None);
-}
-
-#[test]
 fn fallback_habilidades_y_ciudad_en_experiencia_ignorada() {
     let texto = "\
 Tomás Demo
@@ -374,32 +360,6 @@ fn variantes_de_encabezado() {
     let estudios = "EXPERIENCIA LABORAL\nVendedora | Tienda | 2021 - 2025\n\
 ANTECEDENTES ACADÉMICOS\nIngeniería en Informática | 2016 - 2022";
     assert_eq!(analizar_local(estudios, hoy()).anios_experiencia, None);
-}
-
-#[test]
-fn licencia_negada() {
-    for linea in [
-        "No cuento con licencia de conducir",
-        "Licencia de conducir: No",
-        "Sin licencia de conducir",
-    ] {
-        assert!(!analizar_local(linea, hoy()).licencia, "{linea}");
-    }
-    assert!(analizar_local("Licencia de conducir: clase B", hoy()).licencia);
-}
-
-#[test]
-fn ubicacion_no_sale_de_apellidos_universidades_ni_soporte_remoto() {
-    let ubic = |t: &str| analizar_local(t, hoy()).ubicaciones;
-    assert_eq!(
-        ubic("Pedro Valdivia\nSoporte TI\nAntofagasta"),
-        ["Antofagasta"]
-    );
-    assert!(ubic("PERFIL\nIngeniera de la Universidad de Concepción").is_empty());
-    assert_eq!(
-        ubic("PERFIL\nSoporte remoto a usuarios en Antofagasta"),
-        ["Antofagasta"]
-    );
 }
 
 #[test]
