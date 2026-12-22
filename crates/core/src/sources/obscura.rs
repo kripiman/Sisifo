@@ -28,7 +28,7 @@ pub(crate) async fn run_obscura(
         .spawn()
         .map_err(|e| anyhow!("no se pudo ejecutar obscura ({bin}): {e}; revisa OBSCURA_BIN"))?;
     // Al vencer el timeout se suelta el guard y muere todo el arbol del navegador.
-    let mut guard = GrupoGuard::new(child.id());
+    let mut guard = GrupoGuard::new(&child);
     let output = tokio::time::timeout(Duration::from_secs(timeout_secs), child.wait_with_output())
         .await
         .map_err(|_| anyhow!("timeout ({timeout_secs}s) en {url}"))??;
@@ -107,6 +107,45 @@ mod tests {
             intentos += 1;
         }
         assert!(!vivo(), "el hijo {pid} sigue vivo");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn timeout_mata_tambien_los_hijos_del_navegador() {
+        let dir = std::env::temp_dir().join(format!("radar_obscura_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let latido = dir.join("latido.txt");
+        // El hijo escribe un latido por segundo: si deja de crecer, murio.
+        std::fs::write(
+            dir.join("hijo.cmd"),
+            format!(
+                "@echo off\r\n:otra\r\necho x>>\"{}\"\r\nping -n 2 127.0.0.1 >nul\r\ngoto otra\r\n",
+                latido.display()
+            ),
+        )
+        .unwrap();
+        let bin = dir.join("obscura-falso.cmd");
+        std::fs::write(
+            &bin,
+            format!(
+                "@echo off\r\nstart \"\" /b cmd /c \"{}\"\r\nping -n 30 127.0.0.1 >nul\r\n",
+                dir.join("hijo.cmd").display()
+            ),
+        )
+        .unwrap();
+
+        let err = run_obscura(bin.to_str().unwrap(), "https://example.com", "text", 3)
+            .await
+            .unwrap_err();
+        assert!(err.to_string().starts_with("timeout"), "{err}");
+
+        let tam = || std::fs::metadata(&latido).map_or(0, |m| m.len());
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        let al_morir = tam();
+        assert!(al_morir > 0, "el hijo no alcanzo a partir");
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        assert_eq!(tam(), al_morir, "el hijo sigue vivo");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

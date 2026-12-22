@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { slide } from 'svelte/transition';
 	import type { FilterState } from './api.ts';
 	import FiltrosAvanzados from './FiltrosAvanzados.svelte';
 	import { contarFiltrosActivos } from './urlState.ts';
@@ -127,14 +128,16 @@
 	</div>
 
 	{#if masVisible}
-		<FiltrosAvanzados
-			id="filtros-mas"
-			{filters}
-			{sources}
-			{activeCount}
-			onpatch={patch}
-			{onClear}
-		/>
+		<div transition:slide={{ duration: 320 }}>
+			<FiltrosAvanzados
+				id="filtros-mas"
+				{filters}
+				{sources}
+				{activeCount}
+				onpatch={patch}
+				{onClear}
+			/>
+		</div>
 	{/if}
 </section>
 

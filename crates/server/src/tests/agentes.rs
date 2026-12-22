@@ -1,8 +1,27 @@
 use super::*;
 
 #[test]
+fn bin_existe_busca_en_path_y_por_ruta() {
+    let del_path = if cfg!(windows) { "cmd" } else { "sh" };
+    assert!(bin_existe(del_path));
+    assert!(!bin_existe("radar-no-existe"));
+    assert!(!bin_existe("  "));
+
+    let actual = std::env::current_exe().unwrap();
+    let ruta = actual.to_str().unwrap();
+    assert!(bin_existe(ruta));
+    assert!(!bin_existe(&format!("{ruta}-no-existe")));
+    #[cfg(windows)]
+    {
+        assert!(bin_existe(ruta.strip_suffix(".exe").unwrap()));
+        assert!(bin_existe(&ruta.replace('\\', "/")));
+        assert!(!bin_existe("cmd.cmd"));
+    }
+}
+
+#[test]
 fn append_log_conserva_las_ultimas_lineas_y_las_acorta() {
-    let state = AppState::new(Arc::new(test_config()));
+    let state = AppState::new(Arc::new(test_config()), |_| None);
     let Ok((inicio, _rx)) = iniciar_trabajo(&state, "buscar", Agente::Claude) else {
         panic!("el slot debia estar libre");
     };
@@ -23,7 +42,7 @@ fn append_log_conserva_las_ultimas_lineas_y_las_acorta() {
 
 #[tokio::test]
 async fn trabajo_corriendo_devuelve_409() {
-    let state = AppState::new(Arc::new(test_config()));
+    let state = AppState::new(Arc::new(test_config()), |_| None);
     {
         state.slot().actual = Some(Trabajo {
             tipo: "buscar".to_string(),

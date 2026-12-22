@@ -4,7 +4,10 @@ use super::*;
 async fn error_interno_no_expone_detalles() {
     let mut cfg = test_config();
     cfg.http_bind = "127.0.0.1:8787".to_string();
-    cfg.db_path = "/dev/null/radar.db".to_string();
+    // La base cuelga de un archivo, no de una carpeta: abrirla falla en cualquier sistema.
+    let archivo = std::env::current_exe().unwrap();
+    let ruta = archivo.to_str().unwrap();
+    cfg.db_path = format!("{ruta}/radar.db");
     let resp = router(Arc::new(cfg))
         .oneshot(
             Request::builder()
@@ -21,7 +24,7 @@ async fn error_interno_no_expone_detalles() {
         serde_json::from_slice(&to_bytes(resp.into_body(), 1024).await.unwrap()).unwrap();
     let msg = body["error"].as_str().unwrap();
     assert!(msg.starts_with("error interno del servidor"));
-    assert!(!msg.contains("/dev/null"));
+    assert!(!msg.contains(ruta));
 }
 
 #[tokio::test]

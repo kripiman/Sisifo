@@ -4,6 +4,7 @@ use anyhow::Result;
 
 use crate::config::Config;
 use crate::model::Listing;
+use crate::red::url_con_segmento;
 use crate::sources::obscura::{clean_description, run_obscura};
 use crate::sources::{Cosecha, DEFAULT_QUERY, DetalleCaido, SearchQuery};
 use crate::urls;
@@ -26,8 +27,7 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Re
         if listings.len() >= MAX_NEW {
             break;
         }
-        let encoded = query.replace(' ', "%20");
-        let search_url = format!("https://www.trabajando.cl/trabajo-empleo/{encoded}");
+        let search_url = url_con_segmento("https://www.trabajando.cl/trabajo-empleo", query)?;
         let raw_links =
             match run_obscura(&cfg.obscura_bin, &search_url, "links", LINKS_TIMEOUT_SECS).await {
                 Ok(out) => {

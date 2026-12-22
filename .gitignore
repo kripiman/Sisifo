@@ -4,6 +4,8 @@
 web/node_modules
 web/build
 web/.svelte-kit
+web/playwright-report
+web/test-results
 /graphify-out
 .hiring-panel/
 

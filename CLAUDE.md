@@ -7,36 +7,37 @@ Agregador de ofertas de soporte TI en Chile. Rust + SvelteKit. Una sola base SQL
 Workspace Cargo (edition 2024), 4 crates:
 
 - `crates/core` (`radar-core`): config, modelo (`Status`), SQLite (`db.rs` con submódulos por tema en `db/`), filtro (`filter.rs`, más `filter/requisitos.rs` y `filter/puntaje.rs`), pipeline, notificaciones, fuentes en `sources/` (`bne.rs`, `getonboard.rs`, `career.rs`, `chiletrabajos.rs`, `computrabajo.rs`, `trabajando.rs`, `empleospublicos.rs`, `laborum.rs`, `ucn.rs`, `ats/` con `teamtailor.rs`, `workday.rs` y `hiringroom.rs`, helper `obscura.rs`, `html_a_texto` en `sources/mod.rs`). También `bloqueo.rs` (lock de corrida), `exportar.rs` (CSV), `postulacion.rs`, `red.rs`, `urls.rs`..
-- `crates/server` (`radar-server`): API HTTP axum 0.8; rutas en `lib.rs`, handlers por tema (`ofertas.rs`, `empresas.rs`, `resumen.rs`, `corrida.rs`, `agentes.rs`, `seguridad.rs`); sirve el frontend embebido con rust-embed.
+- `crates/server` (`radar-server`): API HTTP axum 0.8; rutas en `lib.rs`, handlers por tema (`ofertas.rs`, `empresas.rs`, `resumen.rs`, `corrida.rs`, `agentes.rs`, `ajustes.rs`, `seguridad.rs`); sirve el frontend embebido con rust-embed.
 - `crates/radar`: binario `radar`. Subcomandos: `run [--profile] [--notify] [--origin manual|timer]`, `serve`, `mcp`, `notify-test`, `refiltrar`, `respaldar`, `exportar <ruta>`, `recordar`, `canonicalizar`. `mcp.rs` expone las herramientas MCP por stdio (rmcp).
-- `crates/radar-app`: Tauri 2. Escritorio Linux y cliente Android (abre `radar serve` por Tailscale; no busca por sí mismo).
+- `crates/radar-app`: Tauri 2. Escritorio Linux y Windows (`tauri.windows.conf.json`) y cliente Android (abre `radar serve` por Tailscale; no busca por sí mismo).
 - `web/`: SPA SvelteKit (Svelte 5, adapter-static). `web/build` se embebe en el binario `radar` al compilar.
-- `contrib/`: unidades systemd (`radar-serve.service`, `radar.service`, `radar.timer`) y `.desktop`.
+- `contrib/`: unidades systemd (`radar-serve.service`, `radar.service`, `radar.timer`), `.desktop` y `windows/tareas.ps1` (Programador de tareas).
 - `tests/fixtures/`: datos de prueba.
 
 ## Comandos
 
 - Frontend: `cd web && npm ci && npm run build`. Compilar antes que `radar`; el binario embebe `web/build`.
-- Chequeo frontend: `cd web && npm run check && npm test` (Vitest, 88 tests).
+- Chequeo frontend: `cd web && npm run check && npm test` (Vitest, 106 tests).
 - Todo junto: `make ci` (rustfmt, clippy `-D warnings`, Prettier, ESLint, svelte-check y tests). `make fmt` formatea; `make hooks` activa `.githooks/pre-commit`.
 - Lints de Rust en `[workspace.lints]` del `Cargo.toml` raíz; cada crate los hereda con `[lints] workspace = true`.
 - Binario: `cargo install --path crates/radar`.
-- Tests: `cargo test --workspace --exclude radar-app` (268 en `radar-core`, 31 en `radar-server`, 12 en `radar`).
+- Tests: `cargo test --workspace --exclude radar-app` (279 en `radar-core`, 39 en `radar-server`, 13 en `radar`).
 - App de escritorio: `cd crates/radar-app && cargo tauri build --no-bundle`. Requiere `webkit2gtk-4.1` y `tauri-cli` 2.
-- Docker: `make docker` construye la imagen y `make docker-prueba` la revisa. `compose.yaml` tiene los servicios `radar` y `corrida`.
-- CI/CD: `.github/workflows/ci.yml` (PR y llamado por el otro) y `publicar.yml` (push a `main` y tags `v*`) y `latest.yml` (al publicar una Release).
+- Docker: `make docker` construye la imagen y `make docker-prueba` la revisa. `make e2e` corre Playwright (`web/e2e/`) contra ella con una base temporal. `compose.yaml` tiene los servicios `radar` y `corrida`.
+- CI/CD: `.github/workflows/ci.yml` (PR y llamado por el otro) y `publicar.yml` (push a `main` y tags `v*`), `seguridad.yml` (gitleaks, `cargo audit`, `npm audit`; lo llaman `ci.yml` y `semanal.yml`) y `latest.yml` (al publicar una Release; a mano, rollback).
 - Detalle de instalación, Docker, APK, systemd y publicación: `docs/instalacion.md`. Uso, API y MCP: `docs/uso.md`. Fuentes: `docs/fuentes.md`.
 
 ## Configuración
 
-Todo en `.env` (copiar de `.env.example`). El CLI `radar` lee el `.env` del directorio actual (`dotenvy::dotenv()`); `radar-app` lee `~/.config/radar-empleo/.env`. Las unidades systemd usan la copia en `~/.config/radar-empleo/`.
+Todo en `.env` (copiar de `.env.example`). El CLI `radar` lee el `.env` del directorio actual (`dotenvy::dotenv()`); `radar-app` lee `~/.config/radar-empleo/.env` (`%APPDATA%\radar-empleo\.env` en Windows). Las unidades systemd usan la copia en `~/.config/radar-empleo/`.
 
+- La interfaz guarda ajustes en `ajustes.json`, junto a la base; pesan más que `.env` (`crates/core/src/ajustes.rs`). Los `*_BIN`, rutas y red nunca van en `CAMPOS`: la API no tiene autenticación.
 - Valores con espacios van entre comillas dobles (dotenvy falla si no).
 - Perfiles: `PROFILES=a,b` más `PROFILE_<A>_QUERIES` y `PROFILE_<A>_LOCATIONS`.
 - Fuentes: `SOURCES=getonboard,career,chiletrabajos,computrabajo,trabajandocl,empleospublicos,laborum,bne,ucn,ats`. `CAREER_PAGES` (URLs `http`/`https`; se validan al cargar) para `career`; `ATS_PAGES` (URLs completas `*.teamtailor.com`, `*.myworkdayjobs.com`, `*.hiringroom.com`; se validan al cargar) para `ats`; `OBSCURA_BIN` para `career`, `trabajandocl` y `empleospublicos`; `APIFY_TOKEN` y `APIFY_MAX_ITEMS` para `laborum`.
 - Agentes IA: `CLAUDE_BIN` (`claude`) y `AGY_BIN` (`agy`).
 - La lista completa de variables está en `.env.example` y la tabla de `docs/configuracion.md`.
-- Variable nueva: agregarla a `config.rs`, `.env.example` y la tabla de `docs/configuracion.md`.
+- Variable nueva: agregarla a `config.rs`, a `CAMPOS` de `ajustes.rs` si es editable desde la interfaz (y al panel), `.env.example` y la tabla de `docs/configuracion.md`.
 
 ## Filtro (`crates/core/src/filter.rs`)
 

@@ -1,5 +1,6 @@
 use anyhow::{Result, anyhow, bail};
 
+use crate::ajustes;
 use crate::sources::{SearchQuery, ats};
 
 #[derive(Debug, Clone)]
@@ -65,14 +66,22 @@ impl Config {
         out
     }
 
-    /// Carga el `.env` del directorio actual (si existe) y lee la configuracion del entorno.
+    /// Carga el `.env` del directorio actual (si existe) y lee la configuracion del entorno,
+    /// con los ajustes de la interfaz encima.
     pub fn from_env() -> Result<Config> {
         match dotenvy::dotenv() {
             Ok(_) => {}
             Err(dotenvy::Error::Io(e)) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(err) => return Err(anyhow!("error al leer .env: {err}")),
         }
-        Config::from_lookup(|key| std::env::var(key).ok())
+        Config::from_lookup(|key| std::env::var(key).ok())?.releer()
+    }
+
+    /// Vuelve a aplicar los ajustes guardados, que la interfaz puede haber cambiado.
+    pub fn releer(&self) -> Result<Config> {
+        self.con_ajustes(&ajustes::leer(&self.db_path)?, |key| {
+            std::env::var(key).ok()
+        })
     }
 
     pub fn from_lookup(get: impl Fn(&str) -> Option<String>) -> Result<Config> {
@@ -251,11 +260,15 @@ fn env_list(get: Lookup, key: &str) -> Vec<String> {
 fn env_bool(get: Lookup, key: &str, default: bool) -> Result<bool> {
     match env_opt(get, key) {
         None => Ok(default),
-        Some(v) => match v.to_ascii_lowercase().as_str() {
-            "true" | "1" | "yes" | "si" => Ok(true),
-            "false" | "0" | "no" => Ok(false),
-            _ => bail!("{key} invalido: {v}"),
-        },
+        Some(v) => leer_bool(&v).ok_or_else(|| anyhow!("{key} invalido: {v}")),
+    }
+}
+
+pub(crate) fn leer_bool(v: &str) -> Option<bool> {
+    match v.to_ascii_lowercase().as_str() {
+        "true" | "1" | "yes" | "si" => Some(true),
+        "false" | "0" | "no" => Some(false),
+        _ => None,
     }
 }
 

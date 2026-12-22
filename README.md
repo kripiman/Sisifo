@@ -40,7 +40,7 @@ flowchart LR
     P --> S
     A --> S
     G --> F
-    DB --> CLI[radar CLI<br/>run · timer systemd]
+    DB --> CLI[radar CLI<br/>run · tarea diaria]
     DB --> API[radar-server<br/>axum + SPA Svelte]
     DB --> MCP[servidor MCP<br/>rmcp stdio]
     API --> W[Navegador]
@@ -61,6 +61,8 @@ radar run               # primera búsqueda
 radar serve             # interfaz en http://127.0.0.1:8787
 ```
 
+Funciona en Linux y Windows. Los comandos de arriba son para Linux; en Windows, sigue [estos pasos](docs/instalacion.md#windows).
+
 Con Docker no hace falta instalar Rust, Node ni obscura:
 
 ```bash
@@ -78,7 +80,7 @@ La imagen no trae `claude` ni `agy`: la búsqueda con agentes IA solo funciona c
 | [Fuentes](docs/fuentes.md) | Portales soportados, cómo se consulta cada uno y qué cubren los agentes IA |
 | [Configuración](docs/configuracion.md) | Variables de `.env`, perfiles, ubicaciones y motivos de descarte |
 | [Uso](docs/uso.md) | Comandos, interfaz web, estados, pendientes, API HTTP y servidor MCP |
-| [Instalación y despliegue](docs/instalacion.md) | Docker, app de escritorio, cliente Android, Telegram, ejecución diaria con systemd y publicación de versiones |
+| [Instalación y despliegue](docs/instalacion.md) | Docker, app de escritorio, cliente Android, Telegram, ejecución diaria con systemd, Windows y publicación de versiones |
 | [Arquitectura](docs/arquitectura.md) | Módulos, flujo de una corrida y esquema de la base |
 | [Requisitos (ERS)](docs/ERS.md) | Especificación de requisitos de software; también como [manual en Word](docs/ERS-radar-empleo.docx) |
 | [Diseño](DESIGN.md) | Sistema visual de la interfaz |

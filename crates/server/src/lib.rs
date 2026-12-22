@@ -1,5 +1,5 @@
 use std::collections::VecDeque;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 
 use axum::body::Bytes;
 use axum::extract::rejection::{PathRejection, QueryRejection};
@@ -11,7 +11,7 @@ use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use chrono::Utc;
 use radar_core::agents::{self, Agente};
-use radar_core::bloqueo;
+use radar_core::bloqueo::{self, BloqueoCorrida};
 use radar_core::config::Config;
 use radar_core::db::{Db, Empresa, ListingQuery, NotaLarga, Pendientes, PostulacionEmpresa, Stats};
 use radar_core::exportar;
@@ -25,6 +25,7 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::oneshot;
 
 mod agentes;
+mod ajustes;
 mod assets;
 mod corrida;
 mod empresas;
@@ -39,8 +40,9 @@ use agentes::{
     SlotTrabajo, bloquear_slot, get_agentes, get_agentes_trabajo, post_agentes_buscar,
     post_agentes_cancelar,
 };
+use ajustes::{get_ajustes, post_ajustes, post_probar_telegram};
 use assets::static_handler;
-use corrida::post_run;
+use corrida::{post_run, tomar_bloqueo};
 use empresas::{delete_empresa, get_empresas, post_empresa};
 use error::ApiError;
 use ofertas::{
@@ -49,21 +51,38 @@ use ofertas::{
 use resumen::{get_exportar_csv, get_pendientes, get_salud, get_sources, get_stats};
 use seguridad::{HostsPermitidos, cabeceras_seguridad, cors_salud, validar_origen};
 
+type Entorno = fn(&str) -> Option<String>;
+
 #[derive(Clone)]
 pub struct AppState {
-    cfg: Arc<Config>,
+    /// Cambia al guardar ajustes: cada handler toma una copia con `cfg()`.
+    cfg: Arc<RwLock<Arc<Config>>>,
+    /// Lee una variable de entorno; las pruebas lo reemplazan.
+    entorno: Entorno,
     hosts: Arc<HostsPermitidos>,
     trabajo: Arc<Mutex<SlotTrabajo>>,
 }
 
 impl AppState {
-    fn new(cfg: Arc<Config>) -> Self {
+    fn new(cfg: Arc<Config>, entorno: Entorno) -> Self {
         let hosts = Arc::new(HostsPermitidos::desde_config(&cfg));
         Self {
-            cfg,
+            cfg: Arc::new(RwLock::new(cfg)),
+            entorno,
             hosts,
             trabajo: Arc::new(Mutex::new(SlotTrabajo::default())),
         }
+    }
+
+    fn cfg(&self) -> Arc<Config> {
+        self.cfg
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    fn cambiar_cfg(&self, cfg: Arc<Config>) {
+        *self.cfg.write().unwrap_or_else(PoisonError::into_inner) = cfg;
     }
 
     fn slot(&self) -> MutexGuard<'_, SlotTrabajo> {
@@ -89,7 +108,11 @@ pub async fn serve(listener: tokio::net::TcpListener, cfg: Config) -> anyhow::Re
 }
 
 pub fn router(cfg: Arc<Config>) -> Router {
-    let state = AppState::new(cfg);
+    router_con_entorno(cfg, |clave| std::env::var(clave).ok())
+}
+
+fn router_con_entorno(cfg: Arc<Config>, entorno: Entorno) -> Router {
+    let state = AppState::new(cfg, entorno);
     Router::new()
         .route("/api/listings", get(list_listings))
         .route("/api/listings/{id}", get(get_listing))
@@ -100,6 +123,8 @@ pub fn router(cfg: Arc<Config>) -> Router {
         .route("/api/listings/{id}/no-aplica", post(no_aplica))
         .route("/api/empresas", get(get_empresas).post(post_empresa))
         .route("/api/empresas/{nombre_norm}", delete(delete_empresa))
+        .route("/api/ajustes", get(get_ajustes).post(post_ajustes))
+        .route("/api/ajustes/probar-telegram", post(post_probar_telegram))
         .route("/api/salud", get(get_salud))
         .route("/api/stats", get(get_stats))
         .route("/api/pendientes", get(get_pendientes))

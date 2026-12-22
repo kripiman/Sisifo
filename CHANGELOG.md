@@ -16,7 +16,8 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - CLI `radar` con `run`, `serve`, `mcp`, `refiltrar`, `respaldar`, `exportar`, `recordar`, `canonicalizar` y `notify-test`; unidades de systemd para la corrida diaria.
 - API HTTP (axum) con la SPA SvelteKit embebida: pestañas por tramo, filtros en la URL, atajos de teclado, deshacer y panel de agentes.
 - Servidor MCP por stdio (`buscar_ofertas`, `ver_oferta`, `ejecutar_busqueda`, `marcar_estado`, `registrar_postulacion`, `resumen`).
-- App de escritorio Linux y cliente Android con Tauri 2 (este último abre `radar serve` por Tailscale).
+- App de escritorio para Linux y Windows y cliente Android con Tauri 2 (este último abre `radar serve` por Tailscale).
+- Soporte de Windows 10 y 11: instalador de la app, `radar.exe`, tareas programadas con `contrib/windows/tareas.ps1` y job de CI.
 - Interfaz web sobria con tema claro y oscuro: lista de filas densas con acción siguiente y menú por oferta, filtros en una fila, detalle con pasos de estado, deslizar para descartar o marcar vista en pantallas táctiles y movimiento reducido respetado.
 - Dos formas de descartar: con motivo (fuera de zona, requiere licencia, pide más experiencia), que queda en `Cerradas`, y «No aplica» (tecla `n`), que manda las ofertas fuera del rubro a `Filtradas`.
 - Herramientas de desarrollo: `make ci`, rustfmt, clippy con `[workspace.lints]`, Prettier, ESLint, Vitest, pre-commit y workflow de CI.
@@ -24,8 +25,11 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Imagen Docker con `obscura` incluido y `compose.yaml` con la interfaz y la corrida diaria.
 - Publicación automática: imagen en GHCR desde `main` y, por cada tag, una Release en borrador con binario, app de escritorio, APK firmado y sumas SHA-256.
 
+- CI con revisión de secretos y dependencias, Trivy sobre la imagen, pruebas E2E con Playwright, revisión semanal y rollback de `latest`.
+
 ### Cambiado
 
+- `rusqlite` 0.44 y `serde_json` 1.0.157, por vulnerabilidades conocidas en las versiones anteriores.
 - Node.js mínimo 22.17, el que exige SvelteKit 3.4 (antes decía 20).
 - Código reorganizado en módulos por tema (`db/`, `agents/`, `filter/`, rutas del servidor, subcomandos del CLI, `mcp/dto.rs`) y la página principal dividida en componentes y estado en `web/src/lib/`; ningún archivo supera las 400 líneas.
 - SQLite corre fuera de los hilos async; lecturas sin `raw_json`, índices nuevos y búsqueda sin tildes.

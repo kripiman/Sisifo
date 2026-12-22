@@ -117,14 +117,9 @@
 		inset-inline-end: anchor(self-end);
 		border-block-end: 2px solid var(--text);
 		pointer-events: none;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.tablist::before {
-			transition:
-				inset var(--dur-2) var(--ease-out),
-				border-color var(--dur-2) ease;
-		}
+		transition:
+			inset var(--dur-3) var(--ease-out),
+			border-color var(--dur-3) ease;
 	}
 
 	.tab {

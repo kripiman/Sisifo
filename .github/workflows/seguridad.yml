@@ -1,0 +1,44 @@
+name: Seguridad
+
+# Lo llaman ci.yml en cada cambio y semanal.yml, porque aparecen vulnerabilidades nuevas sin tocar el código.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    env:
+      CARGO_AUDIT_VERSION: 0.23.0
+      CARGO_AUDIT_SHA256: 4f01c74ed84b2dffd0b1d37012a62cdf2a92c96e25bdf8eec7fcc0d4d3eb7811
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Un secreto borrado sigue en el historial: gitleaks lo revisa completo.
+          fetch-depth: 0
+      - name: Instalar cargo-audit y gitleaks
+        run: |
+          cd "$RUNNER_TEMP"
+          audit="cargo-audit-x86_64-unknown-linux-musl-v$CARGO_AUDIT_VERSION"
+          curl -fsSL -o audit.tgz "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v$CARGO_AUDIT_VERSION/$audit.tgz"
+          curl -fsSL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          printf '%s  %s\n' "$CARGO_AUDIT_SHA256" audit.tgz "$GITLEAKS_SHA256" gitleaks.tgz | sha256sum -c -
+          mkdir bin
+          tar -xzf audit.tgz -C bin --strip-components=1 "$audit/cargo-audit"
+          tar -xzf gitleaks.tgz -C bin gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Secretos en el historial
+        run: gitleaks git --redact --no-banner -v .
+      # Cada auditoría corre aunque falle la anterior: así un solo intento muestra todo.
+      - name: Dependencias de Rust
+        if: "!cancelled()"
+        run: cargo-audit audit
+      - name: Dependencias de la web
+        if: "!cancelled()"
+        working-directory: web
+        run: npm audit --audit-level=high

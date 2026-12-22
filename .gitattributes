@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# Copias de respuestas reales: se conservan con sus saltos de línea originales.
+tests/fixtures/** -text

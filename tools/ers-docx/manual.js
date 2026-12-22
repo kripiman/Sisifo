@@ -210,6 +210,7 @@ add(tabla(['ID', 'Caso de uso', 'Actores', 'Requisitos'], [
   ['CU-16', 'Enviar recordatorio por Telegram', 'Telegram', 'RF-38'],
   ['CU-17', 'Ejecutar agente y verificar URLs', 'Agente IA', 'RF-23, RF-43'],
   ['CU-18', 'Operar por MCP', 'Asistente IA', 'RF-20'],
+  ['CU-19', 'Cambiar ajustes', 'Usuario', 'RF-45'],
 ], [900, 3300, 2260, 2900], { size: 17 }), vacio());
 
 add(H(2, '2.2. Casos de Uso Extendidos'));
@@ -218,12 +219,12 @@ add(P('Se detallan los casos de uso primarios con más reglas. Los pasos citan l
 CASOS.forEach((c) => add(casoExtendido(c)));
 
 add(H(2, '2.3. Diagrama Entidad-Relación (ER)'));
-add(P('La base es un único archivo SQLite en modo WAL, en el esquema v10. La única clave foránea es la de `status_history`; las otras relaciones se resuelven por valor.'));
-add(imagen(imgDir, 'entidad-relacion', 'Figura 2. Diagrama entidad-relación del esquema v10'));
+add(P('La base es un único archivo SQLite en modo WAL, en el esquema v11. La única clave foránea es la de `status_history`; las otras relaciones se resuelven por valor.'));
+add(imagen(imgDir, 'entidad-relacion', 'Figura 2. Diagrama entidad-relación del esquema v11'));
 add(tabla(['Entidad', 'Descripción', 'Claves'], [
   ['`listings`', 'Una fila por aviso y fuente. Guarda los datos normalizados, el veredicto del filtro, el estado de seguimiento, la ficha de postulación y el aviso crudo (`raw_json`).', 'PK `id`; UNIQUE `(source, source_job_id)`'],
   ['`status_history`', 'Cada cambio de estado de una oferta, con el estado previo, el nuevo y la fecha.', 'PK `id`; FK `listing_id` → `listings.id`'],
-  ['`runs`', 'Una fila por fuente y corrida, con avisos leídos, avisos nuevos y error. Alimenta la salud de fuentes y la última búsqueda de agentes.', 'PK `id`; índice `(source, id DESC)`'],
+  ['`runs`', 'Una fila por fuente y corrida, con avisos leídos, avisos nuevos, error y si ya se avisó de su racha. Alimenta la salud de fuentes y la última búsqueda de agentes.', 'PK `id`; índice `(source, id DESC)`'],
   ['`empresas`', 'Listas negra y blanca. Se cruza con `listings.company` normalizada.', 'PK `nombre_norm`; CHECK `lista IN (negra, blanca)`'],
 ], [1700, 5000, 2660]), vacio());
 
@@ -247,6 +248,7 @@ add(tabla(['Nodo o artefacto', 'Descripción'], [
   ['`radar-serve.service`', 'Mantiene `radar serve` activo en `127.0.0.1:8787` y lo reinicia ante fallos (`Restart=on-failure`).'],
   ['`radar.timer` y `radar.service`', 'Corrida diaria a las 08:00 con retardo aleatorio de hasta 10 minutos: respaldo, `radar run --notify --origin timer` y recordatorio.'],
   ['`radar.db`', 'Base SQLite con respaldos rotativos en `respaldos/`. Solo la abren procesos del PC.'],
+  ['`ajustes.json`', 'Ajustes y claves guardados desde la interfaz, junto a la base y con permisos `0600`. Pesan más que `.env`.'],
   ['`tailscale serve`', 'Publica el puerto local por HTTPS dentro de la tailnet. Es la única vía de acceso remoto.'],
   ['`obscura`, `claude`, `agy`', 'Ejecutables externos que el sistema lanza como subprocesos aislados, sin heredar tokens.'],
   ['Imagen Docker `radar-empleo-cl`', 'Alternativa a la instalación local: reúne `radar serve`, `radar run` y `obscura`, con la base en un volumen y el puerto publicado solo en `127.0.0.1`. No incluye los agentes IA.'],
@@ -288,7 +290,7 @@ add(H(2, '4.1. Estrategia de Pruebas'));
   '**Pruebas unitarias** en `radar-core` sobre fixtures HTML y JSON reales de cada portal (`tests/fixtures/`), sin red. Cubren fuentes, filtro, detección de requisitos, base de datos, pendientes, notificaciones y agentes.',
   '**Pruebas de integración de la API** en `radar-server`: recorren el router completo de axum contra una base temporal, incluido el middleware de seguridad.',
   '**Pruebas del servidor MCP** en `radar`: llaman a cada herramienta contra una base temporal.',
-  '**Pruebas del frontend** con Vitest sobre la lógica pura de `web/src/lib/` (estado en la URL, atajos, descarte, gesto de deslizar, formato, tema y cliente HTTP).',
+  '**Pruebas del frontend** con Vitest sobre la lógica pura de `web/src/lib/` (estado en la URL, atajos, descarte, gesto de deslizar, formato, tema, ajustes y cliente HTTP).',
   '**Análisis estático** con `make ci`, que el hook de pre-commit adelanta en parte y el CI repite completo.',
   '**Prueba de la imagen Docker** con `make docker-prueba`: salud, interfaz, rechazo de un `Host` ajeno, usuario sin privilegios y presencia de `obscura`.',
   '**Pruebas manuales** donde no hay prueba automática, descritas en la columna Validación de cada tarjeta (interfaz, atajos, apps Tauri y unidades de systemd).',
@@ -297,10 +299,10 @@ add(H(2, '4.1. Estrategia de Pruebas'));
 add(H(2, '4.2. Resultados de Ejecución'));
 add(P(`Ejecución del ${fechaCl(fechaIso)} sobre la rama de desarrollo. \`make ci\` terminó sin errores ni advertencias.`));
 add(tabla(['Suite', 'Comando', 'Pruebas', 'Resultado'], [
-  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '261', '261 pasan, 0 fallan'],
-  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '31', '31 pasan, 0 fallan'],
+  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '278', '278 pasan, 0 fallan'],
+  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '37', '37 pasan, 0 fallan'],
   ['`radar` (CLI y MCP)', '`cargo test --workspace --exclude radar-app`', '12', '12 pasan, 0 fallan'],
-  ['Frontend', '`cd web && npm test`', '88', '88 pasan, 0 fallan'],
+  ['Frontend', '`cd web && npm test`', '100', '100 pasan, 0 fallan'],
   ['Formato y lints', '`make ci`', '—', 'Sin errores'],
   ['Imagen Docker', '`make docker-prueba`', '—', 'Imagen OK'],
 ], [1900, 3860, 1000, 2600], { alinear: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.CENTER, AlignmentType.LEFT] }), vacio());

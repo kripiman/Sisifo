@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22-trixie-slim AS web
+# Las imágenes base van fijadas por hash; Dependabot propone los cambios.
+FROM node:22-trixie-slim@sha256:45721e27b64d8e502e2f73c1662ecc4ec1e21da6c750402cbff7b508b4e42298 AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json web/.npmrc ./
 RUN npm ci --ignore-scripts
@@ -8,7 +9,7 @@ COPY web/ ./
 RUN npm run build
 
 # La versión mínima de Cargo.toml (rust-version): si deja de compilar, el dato está mal.
-FROM rust:1.92-slim-trixie AS rust
+FROM rust:1.92-slim-trixie@sha256:bf3368a992915f128293ac76917ab6e561e4dda883273c8f5c9f6f8ea37a378e AS rust
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY crates/ crates/
@@ -18,7 +19,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cargo build --release --locked -p radar \
     && cp target/release/radar /usr/local/bin/radar
 
-FROM debian:trixie-slim AS obscura
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS obscura
 ARG OBSCURA_VERSION=v0.2.9
 ARG OBSCURA_SHA256=4404ed0ca6f96152a1f57aae2dc3dd41e138da16ac5182d03cdec97a2de28d2f
 ADD --checksum=sha256:${OBSCURA_SHA256} \
@@ -26,7 +27,7 @@ ADD --checksum=sha256:${OBSCURA_SHA256} \
     /tmp/obscura.tar.gz
 RUN mkdir /opt/obscura && tar -xzf /tmp/obscura.tar.gz -C /opt/obscura
 
-FROM debian:trixie-slim
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 # procps: radar mata el árbol de obscura con `kill`. tini: radar no maneja SIGTERM como PID 1.
 # hadolint ignore=DL3008
 RUN apt-get update \

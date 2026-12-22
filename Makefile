@@ -2,9 +2,10 @@
 # El binario `radar` embebe web/build, así que la web se compila antes que Rust.
 
 CARGO_SCOPE ?= --workspace
+IMAGEN ?= radar-empleo-cl
 TEST_SCOPE ?= --workspace --exclude radar-app
 
-.PHONY: help deps web build install fmt fmt-check lint check test ci hooks docker docker-prueba
+.PHONY: help deps web build install fmt fmt-check lint check test ci hooks docker docker-prueba e2e
 
 help:
 	@echo "deps       instala las dependencias de la web (npm ci)"
@@ -19,6 +20,7 @@ help:
 	@echo "ci         fmt-check, lint, check y test"
 	@echo "docker     construye la imagen radar-empleo-cl"
 	@echo "docker-prueba  arranca la imagen y revisa que responda"
+	@echo "e2e        pruebas con navegador contra la imagen, con una base temporal"
 	@echo "hooks      activa el pre-commit de .githooks"
 
 web/node_modules: web/package-lock.json
@@ -61,11 +63,11 @@ hooks:
 	git config core.hooksPath .githooks
 
 docker:
-	docker build -t radar-empleo-cl .
+	docker build -t $(IMAGEN) .
 
 # Sin -p: revisa desde dentro del contenedor, así no choca con un radar serve del equipo.
 docker-prueba:
-	@id=$$(docker run -d --rm radar-empleo-cl) && \
+	@id=$$(docker run -d --rm $(IMAGEN)) && \
 	trap 'docker stop "$$id" >/dev/null' EXIT && \
 	for i in 1 2 3 4 5 6 7 8 9 10; do \
 		docker exec "$$id" curl -fsS http://127.0.0.1:8787/api/salud 2>/dev/null && break; sleep 1; \
@@ -77,3 +79,7 @@ docker-prueba:
 	test "$$(docker exec "$$id" id -u)" = 1000 && \
 	docker exec "$$id" obscura --version && \
 	echo "imagen OK"
+
+# La primera vez: cd web && npx playwright install chromium
+e2e: deps
+	web/e2e/correr.sh $(IMAGEN)

@@ -2,7 +2,7 @@
 
 ## Visión general
 
-`radar-empleo-cl` es un agregador local de ofertas de soporte TI y mesa de ayuda en Chile, escrito en Rust (workspace edition 2024) y SvelteKit (Svelte 5). Recolecta avisos desde fuentes nativas y agentes IA externos, aplica reglas de filtrado sin eliminar las ofertas descartadas, persiste el historial en una sola base SQLite y expone los datos mediante una API HTTP con SPA embebida (accesible desde navegador, app de escritorio Linux y cliente Android por Tailscale), un servidor MCP por `stdio` y notificaciones de escritorio y Telegram.
+`radar-empleo-cl` es un agregador local de ofertas de soporte TI y mesa de ayuda en Chile, escrito en Rust (workspace edition 2024) y SvelteKit (Svelte 5). Recolecta avisos desde fuentes nativas y agentes IA externos, aplica reglas de filtrado sin eliminar las ofertas descartadas, persiste el historial en una sola base SQLite y expone los datos mediante una API HTTP con SPA embebida (accesible desde navegador, app de escritorio para Linux y Windows y cliente Android por Tailscale), un servidor MCP por `stdio` y notificaciones de escritorio y Telegram.
 
 ## Diagrama de componentes
 
@@ -37,7 +37,7 @@ flowchart LR
 
     subgraph Clientes
         WEB["Navegador web (http://127.0.0.1:8787)"]
-        DESK["App Tauri escritorio Linux (radar-app)"]
+        DESK["App Tauri escritorio Linux y Windows (radar-app)"]
         AND["APK Android vía tailscale serve (HTTPS)"]
     end
 
@@ -81,6 +81,7 @@ Biblioteca de dominio compartida por el CLI, el servidor HTTP y la versión de e
 - `pipeline.rs`: coordina `run` (iteración sobre `cfg.sources`, captura de errores por fuente y, al final, `refiltrar` y `db.cerrar_vencidas` con la fecha local), `ingest` (filtrado, `reabrir_si_extendida` antes del upsert, upsert y registro en la tabla `runs`; carga las listas de empresas una vez por llamada) y `refiltrar` (reaplica el filtro vigente a toda la base y recalcula `salary_ref_clp` y `score`).
 - `notify.rs` (recordatorios): `recordatorio_texto(pendientes, seguimiento_dias, cierre_aviso_dias)` arma el HTML escapado de `radar recordar` con entrevistas, avisos por cerrar y postulaciones sin respuesta (hasta 4000 caracteres); de `sin_respuesta` solo incluye las que cruzan `SEGUIMIENTO_DIAS` ese día o cada 7 días después (`toca_recordar`), y de `por_cerrar` solo las que tienen `dias == cierre_aviso_dias` o `dias == 0`. `enviar_telegram` reutiliza el envío de Telegram y devuelve `false` sin configuración.
 - `notify.rs` (aviso de fuentes): `avisar_fuentes` envía un mensaje de Telegram por las alertas cuya racha no se ha avisado (`alertas_nuevas`) y devuelve sus fuentes; `radar run --notify` las marca con `Db::marcar_alertas_avisadas` solo si el envío resultó. La marca vale mientras dure la racha, salvo que se haya avisado de errores parciales y luego la fuente quede vacía durante el umbral completo.
+- `ajustes.rs`: ajustes de la interfaz en `ajustes.json`, junto a la base. `CAMPOS` lista las variables editables, sus valores por defecto y cuáles son secretas; `combinar` valida los cambios, `vigentes` da el valor efectivo de cada una, `leer` y `guardar` (temporal `0600` y `rename`) manejan el archivo y `Config::con_ajustes` los aplica sobre el entorno sin tocar rutas, red ni binarios.
 - `bloqueo.rs`: `tomar` abre `<DB_PATH>.lock` y toma un bloqueo exclusivo del sistema operativo (`File::try_lock`). Devuelve el error `ya hay una busqueda corriendo` si otra corrida lo tiene (lo toman `radar run`, `radar refiltrar`, `radar canonicalizar`, `POST /api/run` y `ejecutar_busqueda`); el bloqueo se suelta al destruir el guardián (`BloqueoCorrida`). Con `DB_PATH=:memory:` no bloquea.
 - `notify.rs`: `agrupar` deja un aviso por `group_key` (si el grupo trae otras fuentes, el título agrega `(también en <fuentes>)`). Envía los avisos al escritorio con `notify-rust` (hasta 5 líneas) y a Telegram vía `sendMessage` con HTML escapado (hasta 15 líneas y tope de 4000 caracteres). Ambos canales cuentan grupos y cierran con `…y N más` cuando recortan. Oculta el token del bot en los mensajes de error.
 - `agents.rs`: invoca `claude` y `agy` en modo búsqueda (`buscar`), genera el esquema JSON de ofertas (`esquema_ofertas`), parsea la salida (`parsear_salida`), normaliza a `Listing` (`a_listing`; el prompt vive en `agents/prompt.rs` y el parseo en `agents/salida.rs`), aísla los procesos hijos (`aislar`) y garantiza la terminación del grupo de procesos (`GrupoGuard`).
@@ -101,7 +102,7 @@ Biblioteca de dominio compartida por el CLI, el servidor HTTP y la versión de e
 
 ### `crates/server` (`radar-server`)
 
-- `lib.rs`: construye el `Router` de Axum 0.8 (`router`, `serve`, `run`), mantiene `AppState` (`Config`, `HostsPermitidos`, ranura única `SlotTrabajo` con el `trabajo` y su canal `oneshot` de cancelación bajo un mismo `Mutex`), aplica el middleware `validar_origen` sobre todo el router (incluido el fallback estático) para validar `Host` (`421`), `Sec-Fetch-Site` y `Origin` en métodos no seguros (`403`) y `Content-Type: application/json` en `POST` con cuerpo (`415`), implementa los endpoints `/api/*` y sirve los archivos estáticos de `../../web/build` embebidos con `rust-embed` (`static_handler` con fallback a `index.html`). Los handlers viven en módulos por tema: `seguridad.rs` (middleware y hosts), `error.rs` (`ApiError`), `ofertas.rs`, `empresas.rs`, `resumen.rs` (salud, stats, pendientes, CSV, fuentes), `corrida.rs`, `agentes.rs` y `assets.rs`; los tests están en `tests/`.
+- `lib.rs`: construye el `Router` de Axum 0.8 (`router`, `serve`, `run`), mantiene `AppState` (`Config`, reemplazable al guardar ajustes, `HostsPermitidos`, ranura única `SlotTrabajo` con el `trabajo` y su canal `oneshot` de cancelación bajo un mismo `Mutex`), aplica el middleware `validar_origen` sobre todo el router (incluido el fallback estático) para validar `Host` (`421`), `Sec-Fetch-Site` y `Origin` en métodos no seguros (`403`) y `Content-Type: application/json` en `POST` con cuerpo (`415`), implementa los endpoints `/api/*` y sirve los archivos estáticos de `../../web/build` embebidos con `rust-embed` (`static_handler` con fallback a `index.html`). Los handlers viven en módulos por tema: `seguridad.rs` (middleware y hosts), `error.rs` (`ApiError`), `ofertas.rs`, `empresas.rs`, `resumen.rs` (salud, stats, pendientes, CSV, fuentes), `corrida.rs`, `agentes.rs` y `assets.rs`; los tests están en `tests/`.
 
 ### `crates/radar` (binario `radar`)
 
@@ -148,6 +149,7 @@ Aplicación estática construida con Svelte 5, TypeScript y `@sveltejs/adapter-s
 - `src/lib/DetailDrawer.svelte`: panel lateral `<dialog>` con detalle completo, cambio de estado, edición de nota personal (`Ctrl+Enter` / `Cmd+Enter`), requisitos, sueldo de referencia en CLP, lista de publicaciones duplicadas en otras fuentes y aviso "Ya postulaste a esta empresa" con las postulaciones previas (`postulaciones_empresa`). Incluye `FichaPostulacion` y `ListaEmpresa`. `DrawerShell.svelte` lleva el `<dialog>`, el deslizamiento con scroll-snap, las fases de apertura y cierre y el retorno de foco (el botón con `data-drawer-close` toma el foco al abrir); `DetalleMeta.svelte` muestra los datos de solo lectura, `Bitacora.svelte` la ficha de postulación y la nota, y `DetalleFooter.svelte` las fechas, la fuente y la lista de la empresa.
 - `src/lib/FichaPostulacion.svelte`: formulario de la ficha de postulación (versión de CV, contacto, entrevista con `datetime-local` y carta enviada); guarda con `POST /api/listings/{id}/postulacion`.
 - `src/lib/ListaEmpresa.svelte`: muestra si la empresa está en la lista blanca o negra y permite cambiarla o quitarla (`/api/empresas`); el detalle no la dibuja si `empresa_listable` es falso (empresa vacía, `Confidencial` o de relleno). Tras un cambio la página recarga el listado y las estadísticas, porque el servidor re-filtra la base.
+- `src/lib/PanelAjustes.svelte`: panel lateral de ajustes. `ajustes.ts` describe los campos y calcula los cambios, `formularioAjustes.svelte.ts` guarda el estado y llama a la API, y `AjustesClaves.svelte`, `AjustesPerfiles.svelte` y `CampoAjuste.svelte` dibujan las secciones. Al cerrar conserva el borrador, salvo las claves escritas.
 - `src/lib/AgentPanel.svelte`: controles para elegir agente (`Claude` / `agy`), lanzar la búsqueda, consultar `/api/agentes/trabajo` cada 3 s, mostrar el log en vivo y cancelar el trabajo.
 - `sources/ucn.rs`: consulta la API JSON de `egresadosucn.trabajando.cl` (`api/searchjob` y detalle `api/ofertas`, hasta 3 páginas por consulta y tope 40 avisos nuevos) sin sesión. Los avisos exclusivos para egresados, que el detalle no entrega sin sesión, se guardan con el resumen del listado y la marca de oferta exclusiva; "Empresa Confidencial" queda sin empresa.
 - `sources/ats/mod.rs`: despachador de la fuente `ats`. Recorre `cfg.ats_pages`, elige el proveedor por host (`es_teamtailor`, `es_workday`, `es_hiringroom`) y concatena las cosechas; el error de un portal se imprime por `stderr` y no detiene a los demás, y la fuente falla solo si fallan todos. Cada oferta queda con `source = ats:<host>`.
@@ -158,7 +160,7 @@ Aplicación estática construida con Svelte 5, TypeScript y `@sveltejs/adapter-s
 ## Flujo de una ejecución (`radar run` / timer systemd)
 
 1. El usuario ejecuta `radar run [--profile <nombre>] [--notify] [--origin manual|timer]` o `radar.timer` activa `radar.service` (`radar run --notify --origin timer`) a las 08:00 (con retardo aleatorio de hasta 10 min) dentro de `~/.config/radar-empleo`.
-2. `Config::from_env()` lee `.env` en el directorio de trabajo actual y valida tipos numéricos y booleanos.
+2. `Config::from_env()` lee `.env` en el directorio de trabajo actual, valida tipos numéricos y booleanos y aplica encima `ajustes.json`.
 3. `bloqueo::tomar(&cfg.db_path)` toma `<DB_PATH>.lock` (igual que `refiltrar` y `canonicalizar`). Si otra corrida lo tiene, el comando falla con `ya hay una busqueda corriendo`.
 4. `Db::open(&cfg.db_path)` crea el directorio padre si falta, abre SQLite con WAL y `busy_timeout(10s)` y aplica las migraciones de `MIGRACIONES` que falten dentro de una transacción `BEGIN IMMEDIATE`, releyendo `user_version` tras tomar el bloqueo para que dos procesos no migren a la vez.
 5. `SearchQuery::from_profiles` arma las listas sin duplicados de consultas y ubicaciones de búsqueda a partir del perfil pedido o de todos los perfiles configurados. El filtro de zona no usa esa lista: recibe `cfg.ubicaciones_filtro()`, la unión de las ubicaciones de todos los perfiles, así que `--profile` solo elige consultas.
@@ -325,7 +327,7 @@ El servidor permite lanzar las CLIs externas `claude` (`CLAUDE_BIN`) o `agy` (`A
 
 - **Un trabajo a la vez**: `AppState` guarda una sola ranura `trabajo`; cualquier intento de iniciar una búsqueda mientras `estado == "corriendo"` responde HTTP `409 Conflict`. El log guarda las últimas 60 líneas, de hasta 500 caracteres cada una, y la salida del agente se corta en 4 MiB (pasado el tope, la búsqueda falla y se mata el grupo de procesos).
 - **Una corrida a la vez por base**: `radar run`, `POST /api/run` y la herramienta MCP `ejecutar_busqueda` toman `bloqueo::tomar` sobre `<DB_PATH>.lock`. Si otra corrida lo tiene, `radar run` y `ejecutar_busqueda` devuelven `ya hay una busqueda corriendo` y `POST /api/run` responde `409 Conflict`. El sistema operativo libera el bloqueo si el proceso muere. La ranura `trabajo` de agentes no usa este bloqueo.
-- **Cancelación por grupo de procesos**: en Unix cada subproceso corre con `process_group(0)` y `kill_on_drop(true)`. Al cancelar por `POST /api/agentes/cancelar` (canal `oneshot` en `tokio::select!`) o vencer el timeout, `GrupoGuard::drop` ejecuta `kill -KILL -<pid>` para detener al agente y a cualquier subproceso derivado.
+- **Cancelación por grupo de procesos**: en Unix cada subproceso corre con `process_group(0)` y `kill_on_drop(true)`. Al cancelar por `POST /api/agentes/cancelar` (canal `oneshot` en `tokio::select!`) o vencer el timeout, `GrupoGuard::drop` ejecuta `kill -KILL -<pid>` para detener al agente y a cualquier subproceso derivado. En Windows, `GrupoGuard` guarda un Job Object que mata a todos sus procesos al cerrarse, y los subprocesos se crean sin ventana de consola.
 - **Variables filtradas**: los subprocesos de agentes y `obscura` eliminan `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` y `APIFY_TOKEN` mediante `env_remove` en `aislar`.
 
 ## API HTTP
@@ -343,6 +345,9 @@ Implementada en `crates/server/src/` (rutas en `lib.rs`, handlers por tema). Tod
 | `GET` | `/api/empresas` | Lista las empresas de las listas negra y blanca (`nombre_norm`, `nombre`, `lista`). |
 | `POST` | `/api/empresas` | Crea o cambia de lista una empresa (`nombre`, `lista`: `negra` o `blanca`). `204`; `400` si el nombre es vacío o `Confidencial` o la lista no existe. Re-filtra si no hay corrida en curso. |
 | `DELETE` | `/api/empresas/{nombre_norm}` | Quita la empresa. `204`; `404` si no existe. Re-filtra si no hay corrida en curso. |
+| `GET` | `/api/ajustes` | Entrega `campos` (por variable: `valor`, `null` en los secretos; `configurado`, `origen`) y `fuentes`, los nombres válidos de `SOURCES`. |
+| `POST` | `/api/ajustes` | Aplica `cambios` (`null` restaura el valor de `.env`): con el bloqueo de corridas tomado valida, re-filtra, guarda `ajustes.json` y reemplaza la `Config` en memoria. Responde igual que el `GET`; `400` si algo no valida, `409` si hay una corrida. |
+| `POST` | `/api/ajustes/probar-telegram` | Envía un mensaje de prueba. `204`; `400` sin claves; `502` si falla el envío. |
 | `GET` | `/api/stats` | Entrega totales por fila (`total`, `nuevas`, `filtradas`, `postuladas`, `vistas`, `entrevistas`, `ofertas`, `cerradas`), `tasa_respuesta` (0 a 1 o `null`), conteo por fuente, `ultima_ejecucion`, `alertas_fuentes` (fuentes de `SOURCES` con `FUENTE_ALERTA_CORRIDAS` corridas seguidas sin ofertas o con error: `fuente`, `corridas`, `ultimo_error`) y `estados_avanzados` (estados donde `p` y `v` harían retroceder una postulación; el frontend no copia el orden). |
 | `GET` | `/api/pendientes` | Devuelve `db.pendientes(SEGUIMIENTO_DIAS, CIERRE_AVISO_DIAS)`: `{"sin_respuesta", "entrevistas", "por_cerrar", "sin_ver"}`, cada una lista de `{"id", "title", "company", "source", "status", "fecha", "dias"}`. |
 | `GET` | `/api/exportar.csv` | Descarga todas las ofertas como CSV (`text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="radar-AAAAMMDD.csv"`). |
@@ -356,15 +361,16 @@ Implementada en `crates/server/src/` (rutas en `lib.rs`, handlers por tema). Tod
 
 ## Despliegue
 
-- **Configuración**: archivo `~/.config/radar-empleo/.env` para la app de escritorio y las unidades `systemd`. Las rutas relativas como `DB_PATH=./data/radar.db` se resuelven dentro de `~/.config/radar-empleo`. En `systemd`, debido al `PATH` mínimo, conviene configurar rutas absolutas en `OBSCURA_BIN`, `CLAUDE_BIN` y `AGY_BIN`.
+- **Configuración**: archivo `~/.config/radar-empleo/.env` para la app de escritorio y las unidades `systemd` (`%APPDATA%\radar-empleo\.env` en Windows). Las rutas relativas como `DB_PATH=./data/radar.db` se resuelven dentro de `~/.config/radar-empleo`. En `systemd`, debido al `PATH` mínimo, conviene configurar rutas absolutas en `OBSCURA_BIN`, `CLAUDE_BIN` y `AGY_BIN`.
 - **Unidades systemd de usuario** (`contrib/systemd/`):
   - `radar.timer`: programa `radar.service` todos los días a las 08:00 (`OnCalendar=*-*-* 08:00`), con `Persistent=true` y `RandomizedDelaySec=10min`.
   - `radar.service`: unidad `oneshot` que espera `network-online.target` y ejecuta `%h/.cargo/bin/radar respaldar` (`ExecStartPre=-`, un fallo no detiene la corrida) luego `%h/.cargo/bin/radar run --notify --origin timer` y, al terminar la corrida (también si falla), `%h/.cargo/bin/radar recordar` (`ExecStopPost=-`, un fallo no marca la unidad como fallida).
   - `radar-serve.service`: unidad `simple` que mantiene activo `%h/.cargo/bin/radar serve` con `Restart=on-failure` y `RestartSec=5`.
+- **Tareas de Windows** (`contrib/windows/tareas.ps1`): registra en el Programador de tareas la corrida diaria (mismos tres pasos y horario que `radar.timer`) y, con `-Servidor`, `radar serve` al iniciar sesión.
 - **Docker** (`Dockerfile`, `compose.yaml`): la imagen compila la SPA y `radar`, y suma `obscura` con SHA-256 fijo. Corre como uid 1000 con la base en el volumen `/data`. El servicio `radar` publica el puerto solo en `127.0.0.1`; `corrida` repite los pasos de `radar.service`. Incluye `procps` porque `proceso.rs` usa `kill`, y `tini` porque `radar` no maneja SIGTERM como PID 1.
-- **CI/CD** (`.github/workflows/`): `ci.yml` corre `make ci` y prueba la imagen; `publicar.yml` lo llama y publica la imagen en GHCR (push a `main`) o la Release en borrador (tags `v*`); `latest.yml` mueve `latest` al publicarla.
+- **CI/CD** (`.github/workflows/`): `ci.yml` corre `make ci`, compila y prueba en Windows, revisa la seguridad (`seguridad.yml`) y, si todo pasa, construye la imagen y la prueba con Trivy y Playwright; `publicar.yml` lo llama y publica la imagen en GHCR (push a `main`) o la Release en borrador (tags `v*`); `latest.yml` mueve `latest` al publicarla o, a mano, la devuelve a una versión anterior; `semanal.yml` repite la revisión de seguridad.
 - **Acceso remoto por Tailscale**: `sudo tailscale serve --bg 8787` publica el puerto local por HTTPS únicamente dentro de la tailnet bajo `https://<pc>.<tailnet>.ts.net`.
-- **App de escritorio (Tauri 2)**: compilada desde `crates/radar-app` con `cargo tauri build --no-bundle` (requiere `webkit2gtk-4.1`), instalada en `~/.local/bin/radar-app` junto al lanzador `contrib/radar-empleo.desktop`.
+- **App de escritorio (Tauri 2)**: compilada desde `crates/radar-app` con `cargo tauri build --no-bundle` (requiere `webkit2gtk-4.1`), instalada en `~/.local/bin/radar-app` junto al lanzador `contrib/radar-empleo.desktop`. En Windows usa WebView2 y se distribuye con un instalador NSIS (`tauri.windows.conf.json`).
 - **APK Android**: compilada con `cargo tauri android build --apk --target aarch64`, alineada con `zipalign` y firmada con `apksigner` usando un keystore fuera del repositorio. Al abrirse pide `https://<pc>.<tailnet>.ts.net` y se conecta al servidor del PC por Tailscale.
 
 ## Seguridad
@@ -375,4 +381,4 @@ Implementada en `crates/server/src/` (rutas en `lib.rs`, handlers por tema). Tod
 - **Riesgos de los agentes IA**:
   - Consumo de cuota: la búsqueda consume cuota de las cuentas locales configuradas en `claude` o `agy`.
   - Red local y SSRF en "Buscar": `verificar_urls` descarta esquemas no HTTP(S) y direcciones privadas, loopback, link-local, CGNAT y dominios `.local`/`.ts.net` antes de realizar los `GET` de comprobación.
-- **Protección de secretos**: `.env`, `data/` y `target/` quedan fuera de git; los errores de transporte hacia Telegram eliminan la URL y sustituyen el token por `[oculto]`.
+- **Protección de secretos**: `.env`, `data/` y `target/` quedan fuera de git; `ajustes.json` se guarda con permisos `0600` y la API nunca devuelve el valor de una clave; los errores de transporte hacia Telegram eliminan la URL y sustituyen el token por `[oculto]`.

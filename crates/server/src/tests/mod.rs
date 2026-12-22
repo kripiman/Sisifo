@@ -1,4 +1,6 @@
-use super::agentes::{MAX_LOG_LINE_CHARS, MAX_LOG_LINES, Trabajo, append_log, iniciar_trabajo};
+use super::agentes::{
+    MAX_LOG_LINE_CHARS, MAX_LOG_LINES, Trabajo, append_log, bin_existe, iniciar_trabajo,
+};
 use super::assets::Assets;
 use super::*;
 use axum::body::{Body, to_bytes};
@@ -7,6 +9,7 @@ use std::path::PathBuf;
 use tower::ServiceExt;
 
 mod agentes;
+mod ajustes;
 mod empresas;
 mod ofertas;
 mod resumen;

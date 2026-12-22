@@ -110,7 +110,7 @@ pub async fn buscar(
     let mut child = cmd
         .spawn()
         .map_err(|e| anyhow!("no se pudo lanzar {}: {e}", agente.bin(cfg)))?;
-    let mut guard = GrupoGuard::new(child.id());
+    let mut guard = GrupoGuard::new(&child);
 
     let mut stdout = child.stdout.take().ok_or_else(|| anyhow!("sin stdout"))?;
     let stderr = child.stderr.take().ok_or_else(|| anyhow!("sin stderr"))?;

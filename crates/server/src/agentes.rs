@@ -56,16 +56,23 @@ struct BuscarAgenteBody {
     profile: Option<String>,
 }
 
-fn bin_existe(bin: &str) -> bool {
+pub(crate) fn bin_existe(bin: &str) -> bool {
     let bin = bin.trim();
     if bin.is_empty() {
         return false;
     }
-    if bin.contains('/') {
-        std::path::Path::new(bin).exists()
+    // Windows completa `.exe` al ejecutar; el `claude` y el `claude.cmd` de npm no son ejecutables.
+    let archivo = if cfg!(windows) && !bin.to_ascii_lowercase().ends_with(".exe") {
+        format!("{bin}.exe")
     } else {
-        std::env::var_os("PATH")
-            .is_some_and(|paths| std::env::split_paths(&paths).any(|dir| dir.join(bin).is_file()))
+        bin.to_string()
+    };
+    if archivo.contains(std::path::is_separator) {
+        std::path::Path::new(&archivo).exists()
+    } else {
+        std::env::var_os("PATH").is_some_and(|paths| {
+            std::env::split_paths(&paths).any(|dir| dir.join(&archivo).is_file())
+        })
     }
 }
 
@@ -112,8 +119,8 @@ pub(crate) fn iniciar_trabajo(
 pub(crate) async fn get_agentes(State(state): State<AppState>) -> Json<AgentesResponse> {
     let trabajo = state.slot().actual.clone();
     Json(AgentesResponse {
-        claude: bin_existe(&state.cfg.claude_bin),
-        agy: bin_existe(&state.cfg.agy_bin),
+        claude: bin_existe(&state.cfg().claude_bin),
+        agy: bin_existe(&state.cfg().agy_bin),
         trabajo,
     })
 }
@@ -124,7 +131,7 @@ pub(crate) async fn post_agentes_buscar(
 ) -> Result<(StatusCode, Json<OkResponse>), ApiError> {
     let payload: BuscarAgenteBody = serde_json::from_slice(&body)
         .map_err(|e| ApiError::bad_request(format!("json invalido: {e}")))?;
-    let q = resolver_query(&state.cfg, payload.profile.as_deref())?;
+    let q = resolver_query(&state.cfg(), payload.profile.as_deref())?;
     let (inicio, rx) = iniciar_trabajo(&state, "buscar", payload.agente)?;
 
     let state_bg = state.clone();
@@ -135,7 +142,7 @@ pub(crate) async fn post_agentes_buscar(
         let log: agents::Log = Arc::new(move |line: &str| {
             append_log(&log_slot, &log_inicio, line);
         });
-        let cfg = state_bg.cfg.clone();
+        let cfg = state_bg.cfg();
         let busqueda = async {
             let (conocidas, desde) = Db::en_hilo(cfg.db_path.clone(), |db| {
                 Ok((
@@ -157,19 +164,24 @@ pub(crate) async fn post_agentes_buscar(
         let outcome = match encontradas {
             Some(Ok(listings)) => {
                 let started = inicio.clone();
+                let state_db = state_bg.clone();
                 // Sin el bloqueo de corrida: la ingesta es una transaccion y espera a la otra.
                 let ingesta = Db::en_hilo(cfg.db_path.clone(), move |db| {
                     let origin = format!("agente-{}", agente.nombre());
-                    let (total, nuevas, _) = pipeline::ingest(
-                        &cfg,
-                        db,
-                        &origin,
-                        "agente",
-                        &cfg.ubicaciones_filtro(),
-                        &started,
-                        listings,
-                    )?;
-                    Ok((total, nuevas))
+                    db.en_transaccion(|db| {
+                        // Dentro de la transaccion: los filtros pueden cambiar mientras la espera.
+                        let cfg = state_db.cfg();
+                        let (total, nuevas, _) = pipeline::ingest(
+                            &cfg,
+                            db,
+                            &origin,
+                            "agente",
+                            &cfg.ubicaciones_filtro(),
+                            &started,
+                            listings,
+                        )?;
+                        Ok((total, nuevas))
+                    })
                 })
                 .await;
                 Some(ingesta)

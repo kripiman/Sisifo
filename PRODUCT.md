@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Una persona que busca trabajo de mesa de ayuda o soporte TI en Chile. Revisa ofertas a diario, en igual medida en el escritorio (app Tauri en Linux) y en el teléfono (APK Android que abre el servidor por Tailscale). Revisa sobre todo de noche, después de clases. Su trabajo en la app: leer la cola de ofertas nuevas, decidir rápido cuáles postular o descartar y llevar el seguimiento de las postuladas.
+Una persona que busca trabajo de mesa de ayuda o soporte TI en Chile. Revisa ofertas a diario, en igual medida en el escritorio (app Tauri en Linux o Windows) y en el teléfono (APK Android que abre el servidor por Tailscale). Revisa sobre todo de noche, después de clases. Su trabajo en la app: leer la cola de ofertas nuevas, decidir rápido cuáles postular o descartar y llevar el seguimiento de las postuladas.
 
 ## Product Purpose
 
@@ -28,7 +28,7 @@ El filtro es propio y explica sus decisiones: descarta por palabra excluida, lic
 
 ## Capabilities and Constraints
 
-- SPA SvelteKit (Svelte 5, adapter-static) embebida en el binario Rust `radar`; también la carga la app Tauri (webkit2gtk en Linux, WebView en Android).
+- SPA SvelteKit (Svelte 5, adapter-static) embebida en el binario Rust `radar`; también la carga la app Tauri (webkit2gtk en Linux, WebView2 en Windows, WebView en Android).
 - API HTTP sin autenticación en 127.0.0.1; acceso remoto solo por `tailscale serve`.
 - Textos de la interfaz en español de Chile.
 - Repo público: sin datos personales ni tokens en el código.

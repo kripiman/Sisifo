@@ -12,6 +12,7 @@ make deps      # npm ci en web/
 make hooks     # pre-commit: rustfmt, Prettier y ESLint de lo que está en stage
 make ci        # lo mismo que corre la integración continua
 make docker docker-prueba   # si tocas Dockerfile o compose.yaml
+make docker e2e             # pruebas con navegador; antes: cd web && npx playwright install chromium
 ```
 
 `make help` lista todas las tareas. El binario `radar` embebe `web/build`, así que `make` compila la web antes que Rust.
@@ -50,6 +51,7 @@ La [arquitectura](docs/arquitectura.md) describe los módulos. En corto:
 - Los parsers de las fuentes se prueban con respuestas reales guardadas en `tests/fixtures/`. Al agregar una fuente, guarda su fixture.
 - Un bug se arregla con un test que lo reproduce.
 - `make test` corre los de Rust (sin `radar-app`) y los de Vitest.
+- `web/e2e/` prueba los flujos principales en la imagen Docker, con una base temporal y ofertas ficticias.
 
 ## Commits
 

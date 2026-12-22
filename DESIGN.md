@@ -250,8 +250,9 @@ AvisosInferiores: toast de 40-48px abajo, 4s (deshacer: 5s). ErrorBanner y Alert
 ## Motion
 
 - Cambio de tinta del punto: 160ms, `ease`. Hover de fondo y botones: 140ms (`--dur-1`). Tokens: `--ease-out` cubic-bezier(0.16, 1, 0.3, 1), `--ease-in-out`, `--dur-1/2/3` = 140/220/320ms.
-- Cajón con scroll-snap y telón enlazado al desplazamiento.
-- Entradas animadas van dentro de `prefers-reduced-motion: no-preference`; con `reduce`, transiciones en `none` (FilaOferta, EstadoOferta, FilaRevela) y el deslizar no anima la salida.
+- Cajón con scroll-snap y telón enlazado al desplazamiento: 500ms al abrir, 380ms al cerrar.
+- Lo que se abre se desliza en 320ms (`--dur-3`): menús, Atajos, Agente y Pendientes bajan 12px; Más filtros, Bitácora y avisos de fuentes despliegan su alto. Los menús se cierran al instante. Las pestañas mueven la lista en horizontal.
+- Cajón, desplegables, pestañas y cambio de tema se animan siempre, aunque el sistema pida `prefers-reduced-motion: reduce`. El resto lo respeta: transiciones en `none` (FilaOferta, EstadoOferta, FilaRevela), y sin animar la entrada de filas, la salida al deslizar ni Subir arriba.
 
 ## Voz del texto
 

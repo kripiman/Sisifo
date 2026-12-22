@@ -16,6 +16,7 @@
 		barraOculta,
 		escritorio,
 		ontoggleBarra,
+		onajustes,
 		onrun,
 		onbusquedaTerminada,
 		onabrir
@@ -27,6 +28,7 @@
 		barraOculta: boolean;
 		escritorio: boolean;
 		ontoggleBarra: () => void;
+		onajustes: () => void;
 		onrun: () => void;
 		onbusquedaTerminada: () => Promise<unknown>;
 		onabrir: (id: number) => void;
@@ -127,9 +129,12 @@
 				>
 					{running ? 'Buscando…' : 'Buscar ahora'}
 				</button>
-				<AgentPanel onBusquedaTerminada={onbusquedaTerminada} />
 			{/if}
-			<MenuTopbar {barraOculta} {ontoggleBarra} />
+			<!-- Oculto pero montado: si se destruye, deja de avisar cuando termina la búsqueda. -->
+			<div class="agente" hidden={barraOculta}>
+				<AgentPanel onBusquedaTerminada={onbusquedaTerminada} />
+			</div>
+			<MenuTopbar {barraOculta} {ontoggleBarra} {onajustes} />
 		</div>
 	</div>
 
@@ -224,6 +229,11 @@
 		align-items: center;
 		gap: 0.5rem;
 		flex: none;
+	}
+
+	/* Sin agentes instalados no debe sumar el espacio de un botón. */
+	.agente:empty {
+		display: none;
 	}
 
 	.alertas {

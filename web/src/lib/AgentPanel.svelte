@@ -380,8 +380,9 @@
 		border-radius: var(--radius);
 		box-shadow: 0 12px 32px -12px color-mix(in oklch, var(--bg-dark) 55%, transparent);
 		opacity: 0;
+		transform: translateY(-12px);
 		transition-property: opacity, transform, display, overlay;
-		transition-duration: var(--dur-1);
+		transition-duration: var(--dur-3);
 		transition-timing-function: var(--ease-out);
 		transition-behavior: allow-discrete;
 	}
@@ -415,24 +416,7 @@
 
 		@starting-style {
 			opacity: 0;
-		}
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.agent-popover {
-			transform: translateY(-4px);
-		}
-
-		.agent-popover:popover-open {
-			@starting-style {
-				transform: translateY(-4px);
-			}
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.agent-popover {
-			transition-duration: 0ms;
+			transform: translateY(-12px);
 		}
 	}
 

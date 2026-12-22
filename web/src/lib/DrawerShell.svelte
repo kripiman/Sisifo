@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { prefersReducedMotion } from 'svelte/motion';
+	import { cubicOut } from 'svelte/easing';
 	import VentanaControles from './VentanaControles.svelte';
 
 	let {
@@ -19,6 +19,9 @@
 		children: Snippet<[() => void]>;
 	} = $props();
 
+	const APERTURA_MS = 500;
+	const CIERRE_MS = 380;
+
 	let dialogEl: HTMLDialogElement | null = $state(null);
 	let scrollerEl: HTMLDivElement | null = $state(null);
 	let sheetEl: HTMLElement | null = $state(null);
@@ -26,13 +29,48 @@
 
 	let phase: 'closed' | 'opening' | 'open' | 'closing' = 'closed';
 	let returnFocusEl: HTMLElement | null = null;
-	let closeTimer: ReturnType<typeof setTimeout> | null = null;
+	let cuadro = 0;
+
+	function detener(): void {
+		cancelAnimationFrame(cuadro);
+		scrollerEl?.style.removeProperty('scroll-snap-type');
+	}
+
+	/**
+	 * Lleva el scroll a `destino` en `duracion` ms: el scroll suave nativo no deja elegir la duración.
+	 * No consulta `prefers-reduced-motion` a propósito: el panel se desliza siempre.
+	 */
+	function desplazar(
+		scroller: HTMLElement,
+		destino: number,
+		duracion: number,
+		alTerminar?: () => void
+	): void {
+		detener();
+		const desde = scroller.scrollLeft;
+		if (desde === destino) {
+			alTerminar?.();
+			return;
+		}
+		// El ajuste a los extremos saltaría al más cercano en cada cuadro.
+		scroller.style.scrollSnapType = 'none';
+		let inicio: number | null = null;
+		const paso = (ahora: number): void => {
+			inicio ??= ahora;
+			const avance = Math.min(1, (ahora - inicio) / duracion);
+			scroller.scrollLeft = desde + (destino - desde) * cubicOut(avance);
+			if (avance < 1) {
+				cuadro = requestAnimationFrame(paso);
+				return;
+			}
+			detener();
+			alTerminar?.();
+		};
+		cuadro = requestAnimationFrame(paso);
+	}
 
 	function finishClose(): void {
-		if (closeTimer) {
-			clearTimeout(closeTimer);
-			closeTimer = null;
-		}
+		detener();
 		if (phase === 'closed') return;
 		phase = 'closed';
 		if (!CSS.supports('animation-timeline: scroll()')) {
@@ -52,11 +90,6 @@
 		const scroller = scrollerEl;
 		if (!dialog || !scroller) return;
 
-		if (closeTimer) {
-			clearTimeout(closeTimer);
-			closeTimer = null;
-		}
-
 		if (!dialog.open) {
 			returnFocusEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 			phase = 'opening';
@@ -64,20 +97,11 @@
 			sheetEl?.querySelector<HTMLElement>('[data-drawer-close]')?.focus({ preventScroll: true });
 
 			scroller.scrollTo({ left: 0, behavior: 'instant' });
-			if (prefersReducedMotion.current) {
-				scroller.scrollTo({ left: scroller.scrollWidth, behavior: 'instant' });
-				if (!CSS.supports('animation-timeline: scroll()')) {
-					dialog.style.setProperty('--drawer-backdrop', '1');
-				}
-				phase = 'open';
-				return;
-			}
-
 			await new Promise<void>((resolve) =>
 				requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
 			);
 			if (!dialog.open || phase !== 'opening') return;
-			scroller.scrollTo({ left: scroller.scrollWidth, behavior: 'auto' });
+			desplazar(scroller, scroller.scrollWidth - scroller.clientWidth, APERTURA_MS);
 		}
 	}
 
@@ -87,16 +111,11 @@
 		if (!dialog?.open || phase === 'closing' || phase === 'closed') return;
 
 		phase = 'closing';
-		if (!scroller || prefersReducedMotion.current) {
-			scroller?.scrollTo({ left: 0, behavior: 'instant' });
+		if (!scroller) {
 			finishClose();
 			return;
 		}
-
-		scroller.scrollTo({ left: 0, behavior: 'auto' });
-		closeTimer = setTimeout(() => {
-			if (phase === 'closing') finishClose();
-		}, 380);
+		desplazar(scroller, 0, CIERRE_MS, finishClose);
 	}
 
 	$effect(() => {
@@ -110,6 +129,8 @@
 			(entries) => {
 				const entry = entries.at(-1);
 				if (!entry || !dialog.open) return;
+				// `open` lo pone el fin de la apertura: un scroll ajeno a mitad de ella (foco con Tab) deja
+				// ver la hoja entera un instante y el cuadro siguiente parecería un cierre.
 				if (entry.intersectionRatio >= 0.99) {
 					phase = 'open';
 				} else if (
@@ -157,7 +178,7 @@
 		}
 
 		return () => {
-			if (closeTimer) clearTimeout(closeTimer);
+			detener();
 			observer.disconnect();
 			dialog.removeEventListener('click', onDialogClick);
 			dialog.removeEventListener('cancel', onCancel);

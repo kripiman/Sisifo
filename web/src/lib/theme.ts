@@ -1,3 +1,5 @@
+import { conOla } from './ola.ts';
+
 export type ColorScheme = 'light' | 'dark';
 
 const CLAVE = 'color-scheme';
@@ -38,7 +40,7 @@ export function esquemaActual(): ColorScheme {
 	return parseScheme(getColorSchemeMeta()?.content) ?? readStoredScheme() ?? getSystemScheme();
 }
 
-export function toggleTheme(): void {
+function alternarEsquema(): void {
 	const system = getSystemScheme();
 	const rendered = esquemaActual();
 	const stored = esquemaAlternado(rendered, system);
@@ -47,6 +49,10 @@ export function toggleTheme(): void {
 		else localStorage.setItem(CLAVE, stored);
 	} catch {}
 	applyColorScheme(stored);
+}
+
+export function toggleTheme(): void {
+	conOla(alternarEsquema);
 }
 
 export function handleStorage(event: StorageEvent): void {

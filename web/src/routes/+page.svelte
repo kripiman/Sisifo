@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { Ssgoi } from '@ssgoi/svelte';
-	import { resolveSsgoiConfig } from '#lib/ssgoi.ts';
+	import { SSGOI_CONFIG } from '#lib/ssgoi.ts';
 	import AvisosInferiores from '#lib/AvisosInferiores.svelte';
 	import DetailDrawer from '#lib/DetailDrawer.svelte';
 	import ErrorBanner from '#lib/ErrorBanner.svelte';
@@ -11,6 +11,7 @@
 	import ListaOfertas from '#lib/ListaOfertas.svelte';
 	import ListaVacia from '#lib/ListaVacia.svelte';
 	import ListToolbar from '#lib/ListToolbar.svelte';
+	import PanelAjustes from '#lib/PanelAjustes.svelte';
 	import SubirArriba from '#lib/SubirArriba.svelte';
 	import TabsBar from '#lib/TabsBar.svelte';
 	import Topbar from '#lib/Topbar.svelte';
@@ -19,7 +20,6 @@
 
 	const t = new Tablero();
 	const { listado, meta, deshacer, aviso } = t;
-	const ssgoiConfig = resolveSsgoiConfig();
 	const reduced = $derived(prefersReducedMotion.current);
 	const vistaClave = $derived(listado.vistaClave);
 	const showQuickStatusShortcuts = $derived(vistaClave === 'nuevas');
@@ -43,6 +43,7 @@
 		barraOculta={t.barraOculta}
 		escritorio={t.escritorio}
 		ontoggleBarra={t.toggleBarra}
+		onajustes={() => (t.ajustesAbiertos = true)}
 		onrun={t.handleRunNow}
 		onbusquedaTerminada={() => Promise.all([t.loadListings(), meta.cargar()])}
 		onabrir={t.openDrawerById}
@@ -123,19 +124,13 @@
 			{/snippet}
 
 			<div class="list-stage">
-				{#if reduced}
-					<div class="list-view">
-						{@render listPanel()}
-					</div>
-				{:else}
-					<Ssgoi config={ssgoiConfig}>
-						{#key vistaClave}
-							<div class="list-view" data-ssgoi-transition={`/${vistaClave}`}>
-								{@render listPanel()}
-							</div>
-						{/key}
-					</Ssgoi>
-				{/if}
+				<Ssgoi config={SSGOI_CONFIG}>
+					{#key vistaClave}
+						<div class="list-view" data-ssgoi-transition={`/${vistaClave}`}>
+							{@render listPanel()}
+						</div>
+					{/key}
+				</Ssgoi>
 			</div>
 		</div>
 	</main>
@@ -157,6 +152,12 @@
 	onOpenOther={t.openDrawerById}
 	onEmpresaChanged={t.handleEmpresaChanged}
 	onPostulacionSaved={meta.refrescar}
+/>
+
+<PanelAjustes
+	abierto={t.ajustesAbiertos}
+	oncerrar={() => (t.ajustesAbiertos = false)}
+	onguardado={t.handleAjustesGuardados}
 />
 
 <style>

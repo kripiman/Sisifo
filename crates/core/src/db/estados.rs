@@ -8,8 +8,8 @@ pub const NO_APLICA: &str = "no aplica (marcada a mano)";
 const DIAS_LISTADA: i64 = 7;
 
 impl ToSql for MotivoDescarte {
-    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
-        Ok(ToSqlOutput::from(self.as_str()))
+    fn to_sql(&self, destino: Assign) -> rusqlite::Result<()> {
+        self.as_str().to_sql(destino)
     }
 }
 
@@ -23,8 +23,8 @@ impl FromSql for MotivoDescarte {
 }
 
 impl ToSql for Status {
-    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
-        Ok(ToSqlOutput::from(self.as_str()))
+    fn to_sql(&self, destino: Assign) -> rusqlite::Result<()> {
+        self.as_str().to_sql(destino)
     }
 }
 

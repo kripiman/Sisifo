@@ -29,8 +29,8 @@ impl std::str::FromStr for ListaEmpresa {
 }
 
 impl ToSql for ListaEmpresa {
-    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
-        Ok(ToSqlOutput::from(self.as_str()))
+    fn to_sql(&self, destino: Assign) -> rusqlite::Result<()> {
+        self.as_str().to_sql(destino)
     }
 }
 

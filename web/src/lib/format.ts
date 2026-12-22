@@ -190,6 +190,7 @@ export function normalizarEmpresa(nombre: string): string {
 }
 
 const PRESENTATION_LABELS: Record<string, string> = {
+	ats: 'Portales ATS',
 	linkedinjobs: 'LinkedIn',
 	getonboard: 'Get on Board',
 	chiletrabajos: 'Chiletrabajos',

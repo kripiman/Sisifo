@@ -6,6 +6,7 @@ use reqwest::header::USER_AGENT;
 use scraper::{Html, Node, Selector};
 
 use crate::model::Listing;
+use crate::red::url_con_segmento;
 use crate::sources::{
     BROWSER_UA, Consultas, Cosecha, DEFAULT_QUERY, DetalleCaido, MAX_DESC_CHARS, SearchQuery,
     collapse_ws, collect_text, truncate_chars,
@@ -42,7 +43,7 @@ pub async fn fetch(
             .split_whitespace()
             .collect::<Vec<_>>()
             .join("-");
-        let search_url = format!("{BASE_URL}/trabajo-de-{slug}");
+        let search_url = url_con_segmento(BASE_URL, &format!("trabajo-de-{slug}"))?;
         let res = fetch_html(http, &search_url).await;
         let Some(html) = consultas.anotar("computrabajo", query, res) else {
             continue;

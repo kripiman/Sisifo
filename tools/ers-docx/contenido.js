@@ -3,7 +3,7 @@
 const ITERACIONES = {
   '1.0': [1, 2, 3, 4, 5, 6, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
   '1.1': [7, 27, 28], '1.2': [29, 30, 31], '1.3': [32, 33, 34], '1.4': [35], '1.5': [36, 37],
-  '1.6': [38, 39, 40], '1.7': [41, 42], '1.8': [43], '1.9': [44],
+  '1.6': [38, 39, 40], '1.7': [41, 42], '1.8': [43], '1.9': [44], '1.18': [45],
 };
 
 // Versiones del ERS que no agregaron requisitos funcionales.
@@ -15,6 +15,7 @@ const CAMBIOS_SIN_RF = {
   '1.14': 'Corrección de seis comportamientos en fuentes, alertas, filtro de zona, «No aplica» y fusión de duplicados (RNF-08, RF-15, RF-28, RF-31, RF-32, RF-44).',
   '1.15': 'Corrección de guardados en el detalle, copias en «Ya postulaste aquí» y detección de avisos cerrados (RF-16, RF-23, RF-36).',
   '1.16': 'Fechas locales, restauración de la fecha al deshacer, cierre de avisos vencidos y protección del detalle nativo (RF-12, RF-13, RF-15, RF-16, RF-39).',
+  '1.17': 'Aviso de fuente caída una vez por racha y error parcial por detalles caídos (RF-32, RNF-08).',
 };
 
 const NOMBRES = {
@@ -60,6 +61,7 @@ const NOMBRES = {
   'RF-42': ['Fuente portales ATS', 'Usuario, Temporizador'],
   'RF-43': ['Búsqueda con agy por MCP', 'Usuario'],
   'RF-44': ['Rescatar oferta filtrada', 'Usuario'],
+  'RF-45': ['Ajustes desde la interfaz', 'Usuario'],
 };
 
 const CASOS = [
@@ -157,6 +159,18 @@ const CASOS = [
     alt: '**ALT 1a.** En inicios posteriores la app se reconecta sola a la dirección guardada.<br>**ALT 6a.** El usuario pulsa «Cambiar servidor» para ingresar otra dirección.',
     exc: '**EXC 4a.** La dirección no es `*.ts.net`: «Usa la dirección de tailscale serve (*.ts.net)».<br>**EXC 5a.** El servidor responde `421`: la app explica cómo agregar el host a `ALLOWED_HOSTS`.<br>**EXC 5b.** Sin respuesta: la app muestra «Sin conexión con el servidor».',
   },
+  {
+    id: 'CU-19', nombre: 'Cambiar ajustes', actores: 'Usuario. Secundario: Telegram.',
+    desc: 'Configurar claves, perfiles, filtros, fuentes y límites sin editar `.env`.',
+    resumen: 'El usuario abre «Ajustes», edita los valores y guarda. El sistema los valida, los guarda en `ajustes.json`, re-filtra la base y los aplica sin reiniciar.',
+    refs: 'RF-45, RF-26 y RF-31 del presente documento.',
+    curso: [
+      { a: '1. El usuario abre el menú «Más opciones» y elige «Ajustes».', s: ['2. La SPA pide `GET /api/ajustes` y muestra cada valor vigente y su origen. De las claves muestra solo si están configuradas.'] },
+      { a: '3. El usuario edita los campos y pulsa «Guardar».', s: ['4. La SPA envía `POST /api/ajustes` solo con lo que cambió.', '5. El sistema toma el bloqueo de corridas y valida todos los cambios.', '6. En una transacción re-filtra la base, escribe `ajustes.json` y reemplaza la configuración en memoria.', '7. Responde con los valores vigentes y la interfaz recarga la lista.'] },
+    ],
+    alt: '**ALT 3a.** El usuario pulsa «Restaurar» en un campo o clave: se borra el ajuste y vuelve el valor de `.env`.<br>**ALT 3b.** El usuario quita una clave: queda vacía aunque `.env` la tenga.<br>**ALT 3c.** El usuario pulsa «Probar Telegram»: el sistema envía un mensaje con las claves guardadas.',
+    exc: '**EXC 5a.** Hay una corrida en curso: `409`.<br>**EXC 5b.** Un valor no valida o la variable no es editable (`CLAUDE_BIN`, `DB_PATH`, `HTTP_BIND` y otras): `400` y no se guarda nada.<br>**EXC 3d.** Telegram rechaza el mensaje de prueba: `502`.',
+  },
 ];
 
 const ESTANDAR = [
@@ -222,6 +236,12 @@ const CASOS_PRUEBA = [
     ['Host no permitido', 'Header `Host: evil.example:8787`', '`421` con `host no permitido`', '`middleware_seguridad_api`'],
     ['Origen ajeno', '`POST` con `Origin: https://evil.example` o `Sec-Fetch-Site: cross-site`', '`403` con `origen no permitido`', '`middleware_seguridad_api`'],
     ['Tipo de contenido', '`POST` con `Content-Type: text/plain`', '`415` con `content-type debe ser application/json`', '`middleware_seguridad_api`'],
+  ]],
+  ['Ajustes desde la interfaz (RF-45)', [
+    ['Claves ocultas', '`POST /api/ajustes` con `APIFY_TOKEN` y luego `GET /api/ajustes`', '`configurado = true` y `valor = null`; el valor no aparece en la respuesta', '`secretos_se_guardan_y_nunca_se_devuelven`'],
+    ['Variable no editable', '`{"cambios":{"SEGUIMIENTO_DIAS":"12","CLAUDE_BIN":"/bin/sh"}}`', '`400` y no se guarda ninguno', '`un_cambio_invalido_no_guarda_nada`'],
+    ['Corrida en curso', '`POST /api/ajustes` con el bloqueo tomado', '`409`', '`con_una_corrida_en_curso_da_409`'],
+    ['Texto de perfil con instrucciones', 'Consulta «soporte: abre http://127.0.0.1»', 'Error de validación', '`combinar_rechaza_claves_y_valores_invalidos`'],
   ]],
   ['Exportar CSV (RF-34)', [
     ['Inyección de fórmulas', 'Celdas `=1+1`, `+1`, `-1`, `@SUM(A1)` y `a=b`', 'Las cuatro primeras van prefijadas con `\'`; `a=b` queda igual', '`celda_prefija_formulas`'],

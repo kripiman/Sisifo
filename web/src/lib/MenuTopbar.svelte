@@ -2,8 +2,11 @@
 	import { tick } from 'svelte';
 	import { esquemaActual, toggleTheme, type ColorScheme } from './theme.ts';
 
-	let { barraOculta, ontoggleBarra }: { barraOculta: boolean; ontoggleBarra: () => void } =
-		$props();
+	let {
+		barraOculta,
+		ontoggleBarra,
+		onajustes
+	}: { barraOculta: boolean; ontoggleBarra: () => void; onajustes: () => void } = $props();
 
 	const MENU_ID = 'menu-opciones';
 
@@ -107,6 +110,15 @@
 				class="btn btn-ghost item"
 				role="menuitem"
 				tabindex="-1"
+				onclick={() => elegir(onajustes)}
+			>
+				Ajustes
+			</button>
+			<button
+				type="button"
+				class="btn btn-ghost item"
+				role="menuitem"
+				tabindex="-1"
 				onclick={() => elegir(toggleTheme)}
 			>
 				{temaDestino}
@@ -144,6 +156,7 @@
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		box-shadow: 0 8px 24px -8px color-mix(in oklch, var(--text) 35%, transparent);
+		animation: desplegar var(--dur-3) var(--ease-out);
 	}
 
 	.item {

@@ -54,6 +54,7 @@ export class Tablero {
 	focusedIndex = $state(-1);
 	focusSearchTick = $state(0);
 	atajosAbiertos = $state(false);
+	ajustesAbiertos = $state(false);
 	barraOculta = $state(false);
 	escritorio = $state(false);
 
@@ -187,6 +188,12 @@ export class Tablero {
 		this.openPreview = null;
 	};
 
+	/** Guardar re-filtra la base en el servidor. */
+	handleAjustesGuardados = (): void => {
+		void this.loadListings();
+		void this.meta.cargar();
+	};
+
 	handleEmpresaChanged = (): void => {
 		void this.loadListings();
 		this.meta.refrescar();
@@ -273,7 +280,7 @@ export class Tablero {
 		const accion = accionTecla({
 			key: event.key,
 			modificador: event.metaKey || event.ctrlKey || event.altKey,
-			drawerAbierto: this.openListingId !== null,
+			drawerAbierto: this.openListingId !== null || this.ajustesAbiertos,
 			editable: isEditableTarget(event.target),
 			hayDeshacer: this.deshacer.pendiente !== null,
 			total: listings.length,

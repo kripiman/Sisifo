@@ -207,16 +207,11 @@
 		inline-size: 1rem;
 		block-size: 1rem;
 		flex: none;
+		transition: rotate var(--dur-3) var(--ease-out);
 	}
 
 	details[open] .chevron {
 		rotate: 180deg;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.chevron {
-			transition: rotate var(--dur-2) var(--ease-out);
-		}
 	}
 
 	.grupos {
@@ -232,6 +227,7 @@
 			1rem;
 		background: var(--barra);
 		border-block-end: 1px solid var(--border);
+		animation: desplegar var(--dur-3) var(--ease-out);
 		color: var(--text);
 		font-size: var(--text-sm);
 	}

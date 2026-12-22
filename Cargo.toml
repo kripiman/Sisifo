@@ -44,10 +44,11 @@ radar-core = { path = "crates/core" }
 radar-server = { path = "crates/server" }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 rmcp = { version = "3.12", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
-rusqlite = { version = "0.32", features = ["bundled", "functions"] }
+rusqlite = { version = "0.44", features = ["bundled", "fallible_uint", "functions"] }
 rust-embed = "8"
 schemars = "1"
 scraper = "0.22"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "time", "net", "io-util", "sync"] }
+win32job = "2"

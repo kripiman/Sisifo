@@ -58,7 +58,7 @@ pub(crate) async fn list_listings(
     }
     q.lista_estados()
         .map_err(|e| ApiError::bad_request(e.to_string()))?;
-    let listings = Db::en_hilo(state.cfg.db_path.clone(), move |db| db.search(&q)).await?;
+    let listings = Db::en_hilo(state.cfg().db_path.clone(), move |db| db.search(&q)).await?;
     Ok(Json(listings))
 }
 
@@ -67,7 +67,7 @@ pub(crate) async fn get_listing(
     path: Result<Path<i64>, PathRejection>,
 ) -> Result<Json<ListingDetail>, ApiError> {
     let Path(id) = path.map_err(|e| ApiError::bad_request(e.to_string()))?;
-    let leido = Db::en_hilo(state.cfg.db_path.clone(), move |db| {
+    let leido = Db::en_hilo(state.cfg().db_path.clone(), move |db| {
         let Some(listing) = db.get_listing(id)? else {
             return Ok(None);
         };
@@ -141,7 +141,7 @@ pub(crate) async fn set_estado(
             ));
         }
     }
-    let existe = Db::en_hilo(state.cfg.db_path.clone(), move |db| {
+    let existe = Db::en_hilo(state.cfg().db_path.clone(), move |db| {
         db.en_transaccion(|db| {
             let ok = if estado == Status::Descartada {
                 db.descartar(id, motivo)?
@@ -167,7 +167,7 @@ pub(crate) async fn no_aplica(
     path: Result<Path<i64>, PathRejection>,
 ) -> Result<StatusCode, ApiError> {
     let Path(id) = path.map_err(|e| ApiError::bad_request(e.to_string()))?;
-    let existe = Db::en_hilo(state.cfg.db_path.clone(), move |db| db.no_aplica(id)).await?;
+    let existe = Db::en_hilo(state.cfg().db_path.clone(), move |db| db.no_aplica(id)).await?;
     if !existe {
         return Err(ApiError::not_found("oferta no encontrada"));
     }
@@ -179,7 +179,7 @@ pub(crate) async fn rescatar(
     path: Result<Path<i64>, PathRejection>,
 ) -> Result<StatusCode, ApiError> {
     let Path(id) = path.map_err(|e| ApiError::bad_request(e.to_string()))?;
-    let resultado = Db::en_hilo(state.cfg.db_path.clone(), move |db| {
+    let resultado = Db::en_hilo(state.cfg().db_path.clone(), move |db| {
         if !db.existe(id)? {
             return Ok(None);
         }
@@ -203,7 +203,7 @@ pub(crate) async fn set_nota(
     let Path(id) = path.map_err(|e| ApiError::bad_request(e.to_string()))?;
     let payload: NotaBody = serde_json::from_slice(&body)
         .map_err(|e| ApiError::bad_request(format!("json invalido: {e}")))?;
-    let existe = Db::en_hilo(state.cfg.db_path.clone(), move |db| {
+    let existe = Db::en_hilo(state.cfg().db_path.clone(), move |db| {
         db.set_nota(id, &payload.nota)
     })
     .await
@@ -235,7 +235,7 @@ pub(crate) async fn set_postulacion(
         payload.entrevista_at.as_deref(),
     )
     .map_err(|e| ApiError::bad_request(e.to_string()))?;
-    let existe = Db::en_hilo(state.cfg.db_path.clone(), move |db| {
+    let existe = Db::en_hilo(state.cfg().db_path.clone(), move |db| {
         db.set_postulacion(
             id,
             p.cv_version.as_deref(),

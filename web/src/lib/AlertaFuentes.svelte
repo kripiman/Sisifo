@@ -63,6 +63,23 @@
 		color: var(--risk-fg);
 	}
 
+	details {
+		interpolate-size: allow-keywords;
+	}
+
+	details::details-content {
+		block-size: 0;
+		overflow-y: clip;
+		overflow-clip-margin: 0.25rem;
+		transition:
+			block-size var(--dur-3) var(--ease-out),
+			content-visibility var(--dur-3) allow-discrete;
+	}
+
+	details[open]::details-content {
+		block-size: auto;
+	}
+
 	summary {
 		display: flex;
 		align-items: center;
@@ -100,6 +117,7 @@
 		height: 1rem;
 		flex: none;
 		color: var(--text-muted);
+		transition: rotate var(--dur-3) var(--ease-out);
 	}
 
 	.con-error .chevron {
@@ -108,12 +126,6 @@
 
 	details[open] .chevron {
 		rotate: 180deg;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.chevron {
-			transition: rotate var(--dur-2) var(--ease-out);
-		}
 	}
 
 	ul {

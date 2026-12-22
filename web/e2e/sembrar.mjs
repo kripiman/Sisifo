@@ -1,0 +1,20 @@
+// Agrega ofertas ficticias a una base que radar ya creó. Uso: node sembrar.mjs <radar.db>
+import { DatabaseSync } from 'node:sqlite';
+
+const OFERTAS = ['Técnico de prueba uno', 'Técnico de prueba dos'];
+
+const db = new DatabaseSync(process.argv[2]);
+const insertar = db.prepare(`
+	INSERT INTO listings (source, source_job_id, url, is_original, title, company, city, modality,
+		salary_kind, description, requirements, matched_keywords, filtered, status, origin,
+		group_key, first_seen, last_seen, raw_json)
+	VALUES ('getonboard', ?, ?, 1, ?, 'Empresa Ficticia', 'Antofagasta', 'presencial',
+		'desconocido', 'Aviso ficticio para las pruebas.', '{}', '[]', 0, 'nueva', 'manual',
+		?, ?, ?, '{}')
+`);
+const ahora = new Date().toISOString();
+for (const [i, titulo] of OFERTAS.entries()) {
+	const id = `e2e-${i}`;
+	insertar.run(id, `https://example.com/${id}`, titulo, id, ahora, ahora);
+}
+db.close();

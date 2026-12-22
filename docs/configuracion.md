@@ -1,8 +1,10 @@
 # Configuración
 
-Todo se configura en `.env` (copia de [`.env.example`](../.env.example)). El CLI lee el `.env` del directorio actual; `radar-app` y las unidades de systemd leen `~/.config/radar-empleo/.env`.
+Todo se configura en `.env` (copia de [`.env.example`](../.env.example)). El CLI lee el `.env` del directorio actual; `radar-app` y las unidades de systemd leen `~/.config/radar-empleo/.env` (en Windows, `%APPDATA%\radar-empleo\.env`; ahí las rutas se escriben con `/`).
 
-Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben ir entre comillas dobles (por ejemplo, `INCLUDE_KEYWORDS="soporte,mesa de ayuda"`).
+También puedes cambiarla sin editar archivos: en la interfaz, menú «Más opciones» → **Ajustes**. Ver [Ajustes desde la interfaz](#ajustes-desde-la-interfaz).
+
+Si usas `.env`, edítalo antes de ejecutar `radar`. Los valores que contengan espacios deben ir entre comillas dobles (por ejemplo, `INCLUDE_KEYWORDS="soporte,mesa de ayuda"`).
 
 | Variable | Descripción |
 | --- | --- |
@@ -31,10 +33,22 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 | `RESPALDOS_MAX` | Respaldos diarios que conserva `radar respaldar` (`7` por defecto, mínimo `1`). |
 | `SEGUIMIENTO_DIAS` | Días sin cambio de estado tras los cuales una postulación queda `sin_respuesta` en pendientes (`10` por defecto, mínimo `1`). |
 | `CIERRE_AVISO_DIAS` | Días antes del cierre (`expires_at`) en que un aviso `nueva` o `vista` aparece en `por_cerrar` (`3` por defecto, mínimo `0`). |
-| `CLAUDE_BIN` | Binario o ruta a la CLI `claude` (`claude` por defecto). |
-| `AGY_BIN` | Binario o ruta a la CLI `agy` (`agy` por defecto). |
+| `CLAUDE_BIN` | Binario o ruta a la CLI `claude` (`claude` por defecto). En Windows debe ser un `.exe`. |
+| `AGY_BIN` | Binario o ruta a la CLI `agy` (`agy` por defecto). En Windows debe ser un `.exe`. |
 | `AGY_MODEL` | Modelo de agy en la búsqueda por agente (`gemini-4-neon-medium` por defecto; lista en `agy models`). |
 | `AGENTE_TIMEOUT_MIN` | Minutos máximos de la búsqueda por agente antes de cortarla (`15` por defecto, mínimo 1). |
+
+## Ajustes desde la interfaz
+
+El panel guarda los cambios en `ajustes.json`, junto a la base (`DB_PATH`), con permisos `0600`. `.env` no se modifica.
+
+- **Prioridad:** `ajustes.json`, luego el entorno y `.env`, luego el valor por defecto. Un valor vacío guardado en la interfaz anula el de `.env` y deja el valor por defecto; «Restaurar» borra el ajuste y vuelve al de `.env`.
+- **Cuándo se aplica:** al guardar, en `radar serve` y la app. `radar run` lo lee al partir. Una sesión `radar mcp` abierta los relee en cada búsqueda; para el resto debe reiniciarse. Con una búsqueda en curso, guardar responde `409`.
+- **Claves:** `APIFY_TOKEN`, `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` se pueden reemplazar o quitar, pero la API nunca devuelve su valor. Quedan en texto plano en el disco, igual que en `.env`, y no entran en `radar respaldar`.
+- **Solo en `.env`:** `DB_PATH`, `HTTP_BIND`, `ALLOWED_HOSTS`, `OBSCURA_BIN`, `CLAUDE_BIN`, `AGY_BIN` y `AGY_MODEL`. La API no tiene autenticación y un binario editable por red permitiría ejecutar cualquier programa.
+- **Límites de los perfiles:** desde la interfaz, hasta 10 perfiles y 20 cargos o ubicaciones por lista, cada uno de hasta 6 palabras y 50 caracteres, con letras, números, espacios y `. + # - / &`. Esos textos entran en las instrucciones de los agentes IA; en `.env` no hay límite.
+- **Riesgo:** cualquiera que pueda abrir la interfaz, también por tu tailnet, puede cambiar o borrar estos ajustes.
+- Dos bases en la misma carpeta comparten `ajustes.json`.
 
 ## Perfiles y ubicaciones
 

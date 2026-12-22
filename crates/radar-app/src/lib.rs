@@ -33,6 +33,7 @@ mod mobile {
 
 #[cfg(desktop)]
 mod desktop {
+    use std::ffi::OsString;
     use std::io::{ErrorKind, Read, Write};
     use std::net::{TcpListener, TcpStream, ToSocketAddrs};
     use std::path::PathBuf;
@@ -131,10 +132,20 @@ mod desktop {
     }
 
     fn config_dir() -> Result<PathBuf, String> {
-        if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME").filter(|v| !v.is_empty()) {
+        config_dir_desde(|clave| std::env::var_os(clave).filter(|v| !v.is_empty()))
+    }
+
+    fn config_dir_desde(var: impl Fn(&str) -> Option<OsString>) -> Result<PathBuf, String> {
+        // En Windows no se mira HOME: Git Bash lo define y la carpeta cambiaria segun quien abra la app.
+        if cfg!(windows) {
+            return var("APPDATA")
+                .map(|dir| PathBuf::from(dir).join("radar-empleo"))
+                .ok_or_else(|| "No se encontró APPDATA".to_string());
+        }
+        if let Some(xdg) = var("XDG_CONFIG_HOME") {
             return Ok(PathBuf::from(xdg).join("radar-empleo"));
         }
-        if let Some(home) = std::env::var_os("HOME").filter(|v| !v.is_empty()) {
+        if let Some(home) = var("HOME") {
             return Ok(PathBuf::from(home).join(".config").join("radar-empleo"));
         }
         Err("No se encontró XDG_CONFIG_HOME ni HOME".to_string())
@@ -204,7 +215,27 @@ mod desktop {
 
     #[cfg(test)]
     mod tests {
-        use super::es_respuesta_radar;
+        use std::ffi::OsString;
+        use std::path::Path;
+
+        use super::{config_dir_desde, es_respuesta_radar};
+
+        #[test]
+        fn carpeta_de_configuracion_segun_el_sistema() {
+            let con = |claves: &'static [&str]| {
+                config_dir_desde(move |c| claves.contains(&c).then(|| OsString::from(c)))
+            };
+            assert!(con(&[]).is_err());
+            let todas = con(&["APPDATA", "XDG_CONFIG_HOME", "HOME"]).unwrap();
+            if cfg!(windows) {
+                assert_eq!(todas, Path::new("APPDATA").join("radar-empleo"));
+                assert!(con(&["HOME"]).is_err());
+            } else {
+                assert_eq!(todas, Path::new("XDG_CONFIG_HOME").join("radar-empleo"));
+                let home = con(&["APPDATA", "HOME"]).unwrap();
+                assert_eq!(home, Path::new("HOME/.config/radar-empleo"));
+            }
+        }
 
         #[test]
         fn reconoce_solo_la_salud_de_radar() {

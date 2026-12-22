@@ -85,10 +85,11 @@ def casos_de_uso():
         ("CU-10", ["Exportar ofertas a CSV"]),
         ("CU-11", ["Respaldar la base"]),
         ("CU-12", ["Conectar desde Android"]),
+        ("CU-19", ["Cambiar ajustes"]),
     ]
     xa = 570
     for i, (cid, txt) in enumerate(col_a):
-        A[cid] = (xa, 105 + i * 80, RX_A)
+        A[cid] = (xa, 105 + i * 75, RX_A)
     xb = 1135
     B = {
         "CU-13": (xb, 75, RX_B, ["Recolectar avisos", "de las fuentes"]),
@@ -206,7 +207,8 @@ def entidad_relacion():
 
     rx, ry = 1000, 330
     runs = [("PK", "id", "INTEGER"), ("", "started_at", "TEXT"), ("", "finished_at", "TEXT"), ("", "source", "TEXT"),
-            ("", "items", "INTEGER"), ("", "new_items", "INTEGER"), ("", "error", "TEXT")]
+            ("", "items", "INTEGER"), ("", "new_items", "INTEGER"), ("", "error", "TEXT"),
+            ("", "alerta_avisada", "INTEGER")]
     rh = tabla(s, rx, ry, hw, "runs", runs)
 
     ex, ey = 1000, 560
@@ -235,7 +237,7 @@ def entidad_relacion():
     s.text((lx + lw + ex) / 2, y3 - 10, "lógica: company normalizada = nombre_norm", 13, color="#222")
     s.text((lx + lw + ex) / 2, y3 + 20, "lista negra filtra · lista blanca suma 20", 12, color=GRIS, italic=True)
 
-    s.text(400, 790, "Esquema v10 (PRAGMA user_version = 10)", 13, color=GRIS)
+    s.text(400, 790, "Esquema v11 (PRAGMA user_version = 11)", 13, color=GRIS)
     s.text(400, 810, "Línea continua: clave foránea · discontinua: relación por valor", 12, color=GRIS)
     s.save("entidad-relacion")
 

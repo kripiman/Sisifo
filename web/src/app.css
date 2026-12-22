@@ -504,12 +504,6 @@ select.input option {
 	scroll-snap-type: x mandatory;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-	.Drawer-scroller {
-		scroll-behavior: smooth;
-	}
-}
-
 .Drawer-scroller::before {
 	content: '';
 	scroll-snap-align: start;
@@ -578,5 +572,34 @@ select.input option {
 		from {
 			--fade-end: var(--fade-size);
 		}
+	}
+}
+
+/* Entrada de menús y desplegables flotantes; `--desde` invierte el sentido si abren hacia arriba. */
+@keyframes desplegar {
+	from {
+		opacity: 0;
+		translate: 0 var(--desde, -12px);
+	}
+}
+
+/* Cambio de tema: ola.ts anima el recorte de la captura nueva sobre la vieja. */
+:root.cambiando-tema {
+	&::view-transition {
+		pointer-events: none;
+	}
+
+	&::view-transition-old(root),
+	&::view-transition-new(root) {
+		animation: none;
+		mix-blend-mode: normal;
+	}
+
+	/* La captura nueva es en vivo: sin esto, los colores llegarían a medio fundir. */
+	&,
+	& *,
+	& *::before,
+	& *::after {
+		transition: none !important;
 	}
 }

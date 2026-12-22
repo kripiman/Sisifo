@@ -181,6 +181,20 @@ export interface AgentesInfo {
 	trabajo: Trabajo | null;
 }
 
+export type OrigenAjuste = 'ajustes' | 'env' | 'defecto';
+
+export interface Ajuste {
+	/** Siempre `null` en los secretos. */
+	valor: string | null;
+	configurado: boolean;
+	origen: OrigenAjuste;
+}
+
+export interface Ajustes {
+	campos: Record<string, Ajuste>;
+	fuentes: string[];
+}
+
 export interface ListingQuery {
 	text?: string;
 	source?: string;
@@ -308,6 +322,23 @@ export function guardarEmpresa(nombre: string, lista: TipoLista): Promise<void> 
 
 export function borrarEmpresa(nombreNorm: string): Promise<void> {
 	return request<void>(`/api/empresas/${encodeURIComponent(nombreNorm)}`, { method: 'DELETE' });
+}
+
+export function fetchAjustes(signal?: AbortSignal): Promise<Ajustes> {
+	return request<Ajustes>('/api/ajustes', { signal });
+}
+
+/** `null` vuelve al valor de `.env`; `''` deja la variable vacía. */
+export function guardarAjustes(cambios: Record<string, string | null>): Promise<Ajustes> {
+	return request<Ajustes>('/api/ajustes', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ cambios })
+	});
+}
+
+export function probarTelegram(): Promise<void> {
+	return request<void>('/api/ajustes/probar-telegram', { method: 'POST' });
 }
 
 export function fetchStats(signal?: AbortSignal): Promise<Stats> {

@@ -5,7 +5,7 @@ pub(crate) async fn get_salud() -> Json<serde_json::Value> {
 }
 
 pub(crate) async fn get_stats(State(state): State<AppState>) -> Result<Json<Stats>, ApiError> {
-    let cfg = state.cfg.clone();
+    let cfg = state.cfg();
     let stats = Db::en_hilo(cfg.db_path.clone(), move |db| {
         db.stats(&sources::activas(&cfg), cfg.fuente_alerta_corridas)
     })
@@ -16,16 +16,14 @@ pub(crate) async fn get_stats(State(state): State<AppState>) -> Result<Json<Stat
 pub(crate) async fn get_pendientes(
     State(state): State<AppState>,
 ) -> Result<Json<Pendientes>, ApiError> {
-    let (dias, aviso) = (state.cfg.seguimiento_dias, state.cfg.cierre_aviso_dias);
-    let pendientes = Db::en_hilo(state.cfg.db_path.clone(), move |db| {
-        db.pendientes(dias, aviso)
-    })
-    .await?;
+    let cfg = state.cfg();
+    let (dias, aviso) = (cfg.seguimiento_dias, cfg.cierre_aviso_dias);
+    let pendientes = Db::en_hilo(cfg.db_path.clone(), move |db| db.pendientes(dias, aviso)).await?;
     Ok(Json(pendientes))
 }
 
 pub(crate) async fn get_exportar_csv(State(state): State<AppState>) -> Result<Response, ApiError> {
-    let csv = Db::en_hilo(state.cfg.db_path.clone(), |db| {
+    let csv = Db::en_hilo(state.cfg().db_path.clone(), |db| {
         let mut csv = Vec::new();
         exportar::csv(db, &mut csv)?;
         Ok(csv)
@@ -48,6 +46,6 @@ pub(crate) async fn get_exportar_csv(State(state): State<AppState>) -> Result<Re
 pub(crate) async fn get_sources(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<String>>, ApiError> {
-    let fuentes = Db::en_hilo(state.cfg.db_path.clone(), radar_core::db::Db::sources).await?;
+    let fuentes = Db::en_hilo(state.cfg().db_path.clone(), radar_core::db::Db::sources).await?;
     Ok(Json(fuentes))
 }

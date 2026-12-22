@@ -36,7 +36,17 @@ fn ip_publica(ip: IpAddr) -> bool {
     }
 }
 
-fn url_publica(url: &str) -> bool {
+/// `base/segmento`, con `#`, `/` y `?` codificados: sin eso cortan la ruta y buscan otra cosa.
+pub(crate) fn url_con_segmento(base: &str, segmento: &str) -> Result<String> {
+    let mut url = reqwest::Url::parse(base)?;
+    url.path_segments_mut()
+        .map_err(|()| anyhow::anyhow!("URL base invalida: {base}"))?
+        .pop_if_empty()
+        .push(segmento);
+    Ok(url.into())
+}
+
+pub(crate) fn url_publica(url: &str) -> bool {
     let Ok(parsed) = reqwest::Url::parse(url) else {
         return false;
     };
@@ -55,7 +65,11 @@ fn url_publica(url: &str) -> bool {
         return ip_publica(IpAddr::V4(ip));
     }
     let host = host.trim_end_matches('.').to_ascii_lowercase();
-    !(host == "localhost"
+    // Un nombre sin punto o de estos dominios solo resuelve en la red local.
+    !(!host.contains('.')
+        || host.ends_with(".lan")
+        || host.ends_with(".internal")
+        || host.ends_with(".home.arpa")
         || host.ends_with(".localhost")
         || host.ends_with(".local")
         || host.ends_with(".ts.net"))
@@ -237,6 +251,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn url_con_segmento_codifica_lo_que_corta_la_ruta() {
+        let url = |s| url_con_segmento("https://example.com/buscar", s).unwrap();
+        assert_eq!(url("C#"), "https://example.com/buscar/C%23");
+        assert_eq!(
+            url("N1/N2 ti?"),
+            "https://example.com/buscar/N1%2FN2%20ti%3F"
+        );
+        assert_eq!(
+            url_con_segmento("https://example.com", "trabajo-de-soporte").unwrap(),
+            "https://example.com/trabajo-de-soporte"
+        );
+    }
+
+    #[test]
     fn url_publica_filtra_locales_y_privadas() {
         for ok in [
             "https://cl.indeed.com/viewjob?jk=abc123",
@@ -257,6 +285,8 @@ mod tests {
             "http://localhost/job",
             "https://api.localhost:8080/job",
             "http://printer.local/job",
+            "http://nas/job",
+            "http://nas.lan/job",
             "https://equipo.tailnet.ts.net/job",
             "http://127.0.0.1/job",
             "http://0x7f000001/job",

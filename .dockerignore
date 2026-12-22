@@ -9,4 +9,8 @@ crates/radar-app/icons
 web/node_modules
 web/build
 web/.svelte-kit
+web/e2e
+web/playwright.config.ts
+web/playwright-report
+web/test-results
 **/.env*

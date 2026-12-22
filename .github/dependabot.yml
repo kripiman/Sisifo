@@ -15,3 +15,21 @@ updates:
       interval: monthly
     commit-message:
       prefix: chore
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
+    groups:
+      web:
+        update-types: [minor, patch]
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
+    groups:
+      rust:
+        update-types: [minor, patch]

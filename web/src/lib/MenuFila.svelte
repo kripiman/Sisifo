@@ -183,9 +183,11 @@
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		box-shadow: 0 8px 24px -8px color-mix(in oklch, var(--text) 35%, transparent);
+		animation: desplegar var(--dur-3) var(--ease-out);
 	}
 
 	.menu.arriba {
+		--desde: 12px;
 		inset-block-start: auto;
 		inset-block-end: calc(100% + 0.25rem);
 	}

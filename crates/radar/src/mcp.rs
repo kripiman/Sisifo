@@ -106,14 +106,15 @@ impl RadarMcp {
                 sources::FUENTES.join(", ")
             ));
         }
+        let bloqueo = bloqueo::tomar(&self.cfg.db_path).map_err(texto)?;
+        // La corrida termina refiltrando todo: con la config del arranque desharia los ajustes.
+        let mut run_cfg = self.cfg.releer().map_err(texto)?;
         for fuente in params.sources.iter().flatten() {
-            if let Some(variable) = sources::sin_configurar(fuente, &self.cfg) {
+            if let Some(variable) = sources::sin_configurar(fuente, &run_cfg) {
                 return Err(format!("{fuente} sin configurar: falta {variable} en .env"));
             }
         }
-        let bloqueo = bloqueo::tomar(&self.cfg.db_path).map_err(texto)?;
-        let mut query = self
-            .cfg
+        let mut query = run_cfg
             .query_de_perfil(params.profile.as_deref())
             .map_err(texto)?;
 
@@ -121,7 +122,6 @@ impl RadarMcp {
             query.queries = queries;
         }
 
-        let mut run_cfg = self.cfg.clone();
         if let Some(sources) = params.sources {
             run_cfg.sources = sources;
         }

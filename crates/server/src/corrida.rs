@@ -20,6 +20,16 @@ pub(crate) struct RunResponse {
     nuevas: usize,
 }
 
+pub(crate) fn tomar_bloqueo(db_path: &str) -> Result<BloqueoCorrida, ApiError> {
+    bloqueo::tomar(db_path).map_err(|e| {
+        if e.is::<bloqueo::Ocupado>() {
+            ApiError::conflict(e.to_string())
+        } else {
+            ApiError::from(e)
+        }
+    })
+}
+
 pub(crate) async fn post_run(
     State(state): State<AppState>,
     body: Bytes,
@@ -31,15 +41,10 @@ pub(crate) async fn post_run(
             .map_err(|e| ApiError::bad_request(format!("json invalido: {e}")))?
     };
 
-    let query = resolver_query(&state.cfg, payload.profile.as_deref())?;
-    let cfg = state.cfg.clone();
-    let bloqueo = bloqueo::tomar(&cfg.db_path).map_err(|e| {
-        if e.is::<bloqueo::Ocupado>() {
-            ApiError::conflict(e.to_string())
-        } else {
-            ApiError::from(e)
-        }
-    })?;
+    // La config se lee con el bloqueo tomado: antes, un guardado de ajustes podria cambiarla.
+    let bloqueo = tomar_bloqueo(&state.cfg().db_path)?;
+    let cfg = state.cfg();
+    let query = resolver_query(&cfg, payload.profile.as_deref())?;
 
     // Db wraps rusqlite::Connection (!Sync), so &Db cannot cross .await inside a Send axum future.
     let handle = tokio::runtime::Handle::current();

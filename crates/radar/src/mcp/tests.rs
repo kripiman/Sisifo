@@ -233,6 +233,31 @@ async fn ejecutar_busqueda_sin_fuentes_y_con_bloqueo_ocupado() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn ejecutar_busqueda_usa_los_ajustes_guardados_despues_de_partir() {
+    let dir = std::env::temp_dir().join(format!("radar-mcp-ajustes-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut t = Temporal::nueva("ajustes");
+    t.db_path = dir.join("radar.db").to_string_lossy().into_owned();
+    t.mcp.cfg.db_path = t.db_path.clone();
+    let id = t.oferta("bne", "camioneta", "g1", false);
+
+    std::fs::write(
+        dir.join("ajustes.json"),
+        r#"{"EXCLUDE_KEYWORDS": "camioneta"}"#,
+    )
+    .unwrap();
+    json(
+        t.mcp
+            .ejecutar_busqueda(params(serde_json::json!({"sources": []})))
+            .await,
+    );
+    let filtrada = t.db().get_listing(id).unwrap().unwrap().filtered;
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(filtrada);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn ejecutar_busqueda_rechaza_fuentes_desconocidas_sin_correr() {
     let t = Temporal::nueva("fuente-mala");
     let salida = t

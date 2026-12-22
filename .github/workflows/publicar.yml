@@ -1,6 +1,6 @@
 name: Publicar
 
-# main: imagen en GHCR. Tag v*: imagen, binario, app de escritorio y APK en una Release en borrador.
+# main: imagen en GHCR. Tag v*: imagen, binarios y apps de escritorio de Linux y Windows, y APK en una Release en borrador.
 on:
   push:
     branches: [main]
@@ -44,10 +44,10 @@ jobs:
 
   imagen:
     # En un tag espera a los otros artefactos: si uno falla, no queda una imagen de una versión sin Release.
-    needs: [ci, linux, android]
+    needs: [ci, linux, windows, android]
     if: >-
       !cancelled() && needs.ci.result == 'success' &&
-      (github.ref_type == 'branch' || (needs.linux.result == 'success' && needs.android.result == 'success'))
+      (github.ref_type == 'branch' || (needs.linux.result == 'success' && needs.windows.result == 'success' && needs.android.result == 'success'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -110,7 +110,7 @@ jobs:
           make build
           nombre="radar-${GITHUB_REF_NAME#v}-linux-x86_64"
           mkdir -p "dist/$nombre"
-          cp -r target/release/radar .env.example LICENSE contrib/systemd "dist/$nombre/"
+          cp -R target/release/radar .env.example LICENSE contrib/systemd "dist/$nombre/"
           tar -czf "dist/$nombre.tar.gz" -C dist "$nombre"
       - name: App de escritorio
         env:
@@ -125,6 +125,53 @@ jobs:
             dist/*.tar.gz
             dist/*.deb
             dist/*.AppImage
+          if-no-files-found: error
+
+  windows:
+    if: github.ref_type == 'tag'
+    needs: ci
+    runs-on: windows-latest
+    env:
+      TAURI_CLI_WIN_SHA256: bc23ef46bd4fa12d8492a7b47c671b3da91aaff1599d127a39782d6fbd87d154
+      # Sin esto, los .exe piden instalar el Visual C++ Redistributable.
+      RUSTFLAGS: -C target-feature=+crt-static
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - name: Instalar tauri-cli
+        run: |
+          curl -fsSL -o tauri.zip "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v$TAURI_CLI_VERSION/cargo-tauri-x86_64-pc-windows-msvc.zip"
+          echo "$TAURI_CLI_WIN_SHA256  tauri.zip" | sha256sum -c -
+          unzip -q tauri.zip -d "$HOME/.cargo/bin"
+          rm tauri.zip
+      - name: Binario radar
+        run: |
+          (cd web && npm ci && npm run build)
+          cargo build --locked --release -p radar
+          nombre="radar-${GITHUB_REF_NAME#v}-windows-x86_64"
+          mkdir -p "dist/$nombre"
+          cp target/release/radar.exe .env.example LICENSE contrib/windows/tareas.ps1 "dist/$nombre/"
+          (cd dist && 7z a "$nombre.zip" "$nombre")
+      - name: App de escritorio
+        run: |
+          (cd crates/radar-app && cargo tauri build)
+          cp target/release/bundle/nsis/*.exe dist/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: |
+            dist/*.zip
+            dist/*.exe
           if-no-files-found: error
 
   android:
@@ -189,7 +236,7 @@ jobs:
 
   release:
     if: github.ref_type == 'tag'
-    needs: [imagen, linux, android]
+    needs: [imagen, linux, windows, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write

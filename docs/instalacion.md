@@ -1,6 +1,6 @@
 # Instalación y despliegue
 
-Docker, app de escritorio, cliente Android, avisos por Telegram, ejecución diaria con systemd y publicación de versiones. La compilación básica está en el [README](../README.md#inicio-rápido).
+Docker, app de escritorio, cliente Android, avisos por Telegram, ejecución diaria con systemd, Windows y publicación de versiones. La compilación básica está en el [README](../README.md#inicio-rápido).
 
 ## Docker
 
@@ -44,9 +44,9 @@ claude mcp add radar -- docker compose -f <ruta-del-repositorio>/compose.yaml ru
 
 ## App de escritorio y Android
 
-El crate `crates/radar-app` empaqueta la interfaz en Tauri 2 para escritorio Linux y como cliente Android.
+El crate `crates/radar-app` empaqueta la interfaz en Tauri 2 para escritorio (Linux y [Windows](#windows)) y como cliente Android.
 
-### Escritorio
+### Escritorio Linux
 
 Requisitos: `webkit2gtk-4.1` en el sistema y la CLI de Tauri:
 
@@ -135,14 +135,99 @@ systemctl --user list-timers
 journalctl --user -u radar.service
 ```
 
+## Windows
+
+Windows 10 u 11 de 64 bits. Cada Release trae el instalador de la app de escritorio (`radar-empleo_<versión>_x64-setup.exe`) y `radar-<versión>-windows-x86_64.zip` con `radar.exe`, `.env.example` y `tareas.ps1`. Los `.exe` no están firmados: SmartScreen muestra una advertencia al abrirlos.
+
+La configuración va en `%APPDATA%\radar-empleo\.env`. Desde la carpeta del zip, en PowerShell:
+
+```powershell
+mkdir "$env:APPDATA\radar-empleo" -Force
+copy .env.example "$env:APPDATA\radar-empleo\.env"
+notepad "$env:APPDATA\radar-empleo\.env"
+```
+
+La app de escritorio lee ese archivo e inicia el servidor por sí sola. `radar.exe` lee el `.env` de la carpeta actual, igual que en Linux:
+
+```powershell
+$radar = "$PWD\radar.exe"
+cd "$env:APPDATA\radar-empleo"
+& $radar run
+& $radar serve
+```
+
+En `.env`, escribe las rutas con `/`; con `\` el archivo no se lee bien:
+
+```ini
+OBSCURA_BIN=C:/herramientas/obscura/obscura.exe
+CLAUDE_BIN=C:/Users/<usuario>/.local/bin/claude.exe
+```
+
+- **`obscura`:** descarga `obscura-x86_64-windows-stealth.zip` desde sus [Releases](https://github.com/h4ckf0r0day/obscura/releases). La variante sin `stealth` no sirve: `radar` usa esa opción. Deja las DLL junto al ejecutable.
+- **Agentes IA:** tienen que ser un `.exe`. El `claude.cmd` que instala npm aparece como no disponible; usa el instalador nativo de Claude Code.
+
+### Ejecución diaria en Windows
+
+`tareas.ps1` crea las tareas en el Programador de tareas para tu usuario. No está pensado para correr como administrador.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tareas.ps1             # búsqueda diaria
+powershell -ExecutionPolicy Bypass -File tareas.ps1 -Servidor   # además, radar serve al iniciar sesión
+powershell -ExecutionPolicy Bypass -File tareas.ps1 -Quitar     # elimina ambas
+```
+
+La tarea diaria repite lo que hace systemd: a las 08:00, con hasta 10 minutos de retardo, ejecuta `respaldar`, `run --notify --origin timer` y `recordar`. Si el PC estaba apagado, corre al volver. Solo funciona con la sesión iniciada. Las tareas guardan la ruta de `radar.exe`: si lo mueves, ejecuta el script otra vez.
+
+### Compilar en Windows
+
+Necesitas Rust con las herramientas de C++ de Visual Studio y Node.js. Desde la raíz del repositorio:
+
+```powershell
+cd web; npm ci; npm run build; cd ..
+cargo install --path crates/radar
+cd crates/radar-app; cargo tauri build
+```
+
+El instalador queda en `target\release\bundle\nsis`.
+
 ## Publicar una versión
 
-`.github/workflows/ci.yml` corre `make ci` y prueba la imagen en cada pull request. `.github/workflows/publicar.yml` llama a ese CI y, si pasa:
+Todo pasa por GitHub Actions (`.github/workflows/`). Cada pull request corre `ci.yml`; `publicar.yml` llama a ese mismo CI y publica solo si pasa.
+
+```mermaid
+flowchart LR
+    E[PR, push a main<br/>o tag] --> C[ci<br/>formato, lints, tipos, tests]
+    E --> W[windows<br/>lints, tests, humo]
+    E --> S[seguridad<br/>gitleaks, cargo audit, npm audit]
+    C & W & S --> I[imagen<br/>build, arranque, Trivy, E2E]
+    I -->|main| G[GHCR]
+    I -->|tag| B[binarios, instaladores y APK] --> R[Release en borrador] -->|la publicas tú| L[latest]
+```
+
+Si un job falla, los que dependen de él no corren y no se publica nada. No hay un servidor de producción: el sistema se instala en tu equipo. El contenedor del job `imagen` hace de staging, y publicar a mano la Release es la aprobación.
+
+| Revisión | Falla cuando |
+| --- | --- |
+| gitleaks | Hay un secreto en cualquier commit del historial. Si pasa, rota la credencial: borrarla del código no basta |
+| `cargo audit` | Una dependencia de Rust tiene una vulnerabilidad conocida; las sin mantenimiento solo avisan |
+| `npm audit` | Una dependencia de la web tiene una vulnerabilidad alta o crítica |
+| Trivy | La imagen tiene una vulnerabilidad alta o crítica que ya tiene arreglo |
+| E2E (Playwright) | Falla abrir una oferta, cambiar su estado, guardar ajustes o cambiar de tema en la imagen real |
+
+`semanal.yml` repite cada lunes la revisión de seguridad y pasa Trivy por la imagen publicada. Dependabot propone cada mes las actualizaciones de Actions, Docker, npm y Cargo.
+
+Para correr las E2E en tu equipo, con una base temporal:
+
+```bash
+make docker
+(cd web && npx playwright install chromium)   # solo la primera vez
+make e2e
+```
 
 | Evento | Publica |
 | --- | --- |
 | Push a `main` | Imagen `ghcr.io/kripiman/radar-empleo-cl` con las etiquetas `main` y `sha-<commit>` |
-| Tag `vX.Y.Z` | La imagen con `X.Y.Z` (si compiló todo lo demás) y una Release en borrador con el binario de Linux, el `.deb`, el AppImage, el APK firmado y `SHA256SUMS` |
+| Tag `vX.Y.Z` | La imagen con `X.Y.Z` (si compiló todo lo demás) y una Release en borrador con los binarios de Linux y Windows, el `.deb`, el AppImage, el instalador de Windows, el APK firmado y `SHA256SUMS` |
 | Publicar la Release | La etiqueta `latest` pasa a esa imagen (`latest.yml`) |
 
 ### Primera vez
@@ -172,3 +257,43 @@ gh run watch
 2. Cierra la sección «Sin publicar» de `CHANGELOG.md`.
 3. `git tag vX.Y.Z && git push origin vX.Y.Z`.
 4. Descarga y prueba los archivos de la Release en borrador, y publícala.
+
+### Volver a una versión anterior
+
+Devuelve `latest` a una versión ya publicada; quienes usan la imagen la reciben con `docker compose pull`:
+
+```bash
+gh workflow run latest.yml -f version=X.Y.Z
+```
+
+La app y el binario se vuelven atrás instalando los archivos de esa Release. Si la versión nueva migró la base, restaura también el respaldo previo (`respaldos/` junto a la base): una versión antigua puede no entender el esquema nuevo.
+
+### Proteger `main`
+
+GitHub solo lo permite en repositorios públicos o con un plan pagado. Mientras tanto, un pull request en rojo avisa pero no impide el merge. Al hacerlo público:
+
+```bash
+gh api -X POST repos/kripiman/radar-empleo-cl/rulesets --input - <<'JSON'
+{
+  "name": "main",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "rules": [
+    { "type": "deletion" },
+    { "type": "non_fast_forward" },
+    { "type": "pull_request", "parameters": {
+      "required_approving_review_count": 0, "dismiss_stale_reviews_on_push": false,
+      "require_code_owner_review": false, "require_last_push_approval": false,
+      "required_review_thread_resolution": false } },
+    { "type": "required_status_checks", "parameters": {
+      "strict_required_status_checks_policy": true,
+      "required_status_checks": [
+        { "context": "ci" }, { "context": "windows" },
+        { "context": "seguridad / revisar" }, { "context": "imagen" } ] } }
+  ]
+}
+JSON
+```
+
+Van los cuatro checks y no solo `imagen`, porque GitHub da por bueno un job omitido. Las aprobaciones quedan en 0: con un solo mantenedor, exigir una bloquearía todos los cambios.

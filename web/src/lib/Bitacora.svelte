@@ -110,6 +110,23 @@
 		border-block-end: 1px solid var(--border);
 	}
 
+	.bitacora {
+		interpolate-size: allow-keywords;
+	}
+
+	.bitacora::details-content {
+		block-size: 0;
+		overflow-y: clip;
+		overflow-clip-margin: 0.25rem;
+		transition:
+			block-size var(--dur-3) var(--ease-out),
+			content-visibility var(--dur-3) allow-discrete;
+	}
+
+	.bitacora[open]::details-content {
+		block-size: auto;
+	}
+
 	.resumen {
 		display: flex;
 		align-items: center;
@@ -146,6 +163,7 @@
 		block-size: 1rem;
 		flex: none;
 		color: var(--text-muted);
+		transition: rotate var(--dur-3) var(--ease-out);
 	}
 
 	.bitacora[open] .chevron {
@@ -207,12 +225,6 @@
 		font-size: var(--text-xs);
 		color: var(--risk-fg);
 		overflow-wrap: anywhere;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.chevron {
-			transition: rotate var(--dur-2) var(--ease-out);
-		}
 	}
 
 	@media (pointer: coarse) {

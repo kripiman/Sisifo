@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Result, anyhow, bail};
 use chrono::{DateTime, Local, NaiveDate, NaiveTime, Utc};
 use rusqlite::functions::FunctionFlags;
-use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ToSqlOutput, Value, ValueRef};
+use rusqlite::types::{Assign, FromSql, FromSqlError, FromSqlResult, Value, ValueRef};
 use rusqlite::{
     Connection, OptionalExtension, Row, ToSql, TransactionBehavior, params, params_from_iter,
 };

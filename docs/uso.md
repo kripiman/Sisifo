@@ -167,6 +167,14 @@ La lista negra descarta ofertas de una empresa y la blanca les suma 20 puntos. S
 
 Tras cada alta o baja el servidor re-filtra la base, salvo que haya una búsqueda corriendo (esa búsqueda re-filtra al terminar). La lista negra solo afecta a ofertas en estado `nueva`.
 
+## Ajustes
+
+Menú «Más opciones» → **Ajustes**: claves, perfiles, filtros, fuentes, avisos y límites. Prioridad y límites en [configuración](configuracion.md#ajustes-desde-la-interfaz). Por API:
+
+- `GET /api/ajustes`: `{"campos": {"<VARIABLE>": {"valor", "configurado", "origen"}}, "fuentes": [...]}`. `valor` es `null` en las claves; `origen` es `ajustes`, `env` o `defecto`.
+- `POST /api/ajustes` con `{"cambios": {"<VARIABLE>": "valor"|null}}`: guarda y re-filtra la base; `null` vuelve al valor de `.env`. `400` si algún valor no valida (no se guarda nada), `409` si hay una búsqueda corriendo.
+- `POST /api/ajustes/probar-telegram`: envía un mensaje de prueba con las claves guardadas. `204`; `400` si faltan claves; `502` si Telegram lo rechaza.
+
 ## Notificaciones
 
 Probar notificaciones configuradas (escritorio y Telegram):
@@ -202,4 +210,4 @@ La búsqueda es incremental: antes de lanzar el agente se envían en el prompt h
 
 Nota para `systemd`: las unidades de usuario corren con un `PATH` mínimo; configura rutas absolutas en `OBSCURA_BIN`, `CLAUDE_BIN` y `AGY_BIN` dentro de `~/.config/radar-empleo/.env`.
 
-Nota de seguridad: la API HTTP no tiene autenticación, así que cualquiera con acceso a tu tailnet puede iniciar trabajos que consumen cuota de `claude` o `agy`. La búsqueda se ejecuta sin herramientas ni shell de edición de archivos.
+Nota de seguridad: la API HTTP no tiene autenticación, así que cualquiera con acceso a tu tailnet puede iniciar trabajos que consumen cuota de `claude` o `agy` y cambiar los ajustes, incluidas las claves (sin verlas). La búsqueda se ejecuta sin herramientas ni shell de edición de archivos.
