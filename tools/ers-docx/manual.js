@@ -314,6 +314,7 @@ add(tabla(['Fecha', 'Revisión', 'Resultado'], [
   ['02-12-2026', 'Revisión cruzada adversarial del cambio que agregó los agentes IA, y segunda ronda sobre la búsqueda incremental y el ID estable por portal (`docs/internos/revision-cruzada.md`).', 'Correcciones en concurrencia, procesos hijos, validación de URLs y parseo; nuevas pruebas de `url_publica`, parseo tolerante y normalización.'],
   ['18-12-2026', 'Auditoría de arquitectura y diseño (`docs/internos/auditorias/2026-12-18/`).', 'Hallazgos priorizados por riesgo y frecuencia de cambio, seguidos en la auditoría siguiente.'],
   ['19-12-2026', 'Auditoría de arquitectura, deuda técnica, `clippy` pedantic y métricas (`docs/internos/auditorias/2026-12-19/`).', 'Seis fases de corrección: ingesta atómica, resolvedor DNS que fija IP públicas, CSP y cabeceras de seguridad, tipos `Status`, módulos de menos de 400 líneas y lints de workspace.'],
+  ['21-12-2026', 'Revisiones de código, de seguridad y cruzada con otro modelo sobre Docker, CI/CD y las correcciones de las versiones 1.13 a 1.16.', 'Sin hallazgos en Docker, CI/CD ni secretos. Correcciones en fuentes, alertas, filtro de zona, fechas, guardados del detalle y deshacer.'],
 ], [1300, 4300, 3760]), vacio());
 
 // ------------------------------------------------------------------ 5. proyecto
@@ -349,7 +350,7 @@ add(P('Todos los requisitos funcionales vigentes están implementados. Queda pen
 [
   '**Probar la app de escritorio y el APK con la CSP nueva y la barra clara.** La IPC de Tauri y la WebView no tienen pruebas automáticas.',
   '**Automatizar las pruebas de la interfaz.** RF-16 y RF-17 se verifican hoy a mano; `npm run check` solo valida tipos.',
-  '**Publicar el repositorio en GitHub**: los workflows de CI/CD están escritos y revisados con `actionlint`, pero no se han ejecutado allí.',
+  '**Ejecutar CI/CD en GitHub**: el repositorio ya existe y los workflows están revisados con `actionlint`, pero aún no corren allí.',
   '**Publicar la versión 1.0.0**: integrar la rama de desarrollo en `main` y etiquetar la versión.',
 ].forEach((t) => add(vineta(t)));
 

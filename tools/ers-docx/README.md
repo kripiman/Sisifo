@@ -1,8 +1,8 @@
 # Generador del manual del sistema en .docx
 
-Convierte `docs/ERS.md` en `docs/ERS-radar-empleo.docx` (ignorado en git: se genera), con el formato de manual del sistema: portada, historia de revisiones, índice, tarjetas de requerimientos, casos de uso, diagrama ER, diseño, gestión de calidad y gestión del proyecto. Los requisitos se leen de `docs/ERS.md`. `manual.js` arma el documento, `docx.js` tiene las piezas (texto, tablas, imágenes, tarjetas) y `contenido.js`, los casos de uso, los casos de prueba y las iteraciones.
+Convierte `docs/ERS.md` en `docs/ERS-radar-empleo.docx` (versionado: regenerarlo cuando cambie el ERS), con el formato de manual del sistema: portada, historia de revisiones, índice, tarjetas de requerimientos, casos de uso, diagrama ER, diseño, gestión de calidad y gestión del proyecto. Los requisitos se leen de `docs/ERS.md`. `manual.js` arma el documento, `docx.js` tiene las piezas (texto, tablas, imágenes, tarjetas) y `contenido.js`, los casos de uso, los casos de prueba y las iteraciones.
 
-Requiere Node.js 20 o superior, Python 3, `rsvg-convert` (librsvg), LibreOffice (`soffice`) y `pdftotext`. Los comandos corren desde `tools/ers-docx/`. `AUTOR` lleva el nombre que aparece en la portada y las tarjetas; no se guarda en el repositorio.
+Requiere Node.js 20 o superior, Python 3, `rsvg-convert` (librsvg), LibreOffice (`soffice`) y `pdftotext`. Los comandos corren desde `tools/ers-docx/`. `AUTOR` es el nombre de la portada y las tarjetas. Para la copia versionada usa `AUTOR=gabrielpinones`; una con nombre personal va a otro archivo de `docs/`, que git ignora.
 
 1. `npm ci`.
 2. Diagramas: `python3 diagramas.py /tmp/manual/img`.

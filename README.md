@@ -80,7 +80,7 @@ La imagen no trae `claude` ni `agy`: la búsqueda con agentes IA solo funciona c
 | [Uso](docs/uso.md) | Comandos, interfaz web, estados, pendientes, API HTTP y servidor MCP |
 | [Instalación y despliegue](docs/instalacion.md) | Docker, app de escritorio, cliente Android, Telegram, ejecución diaria con systemd y publicación de versiones |
 | [Arquitectura](docs/arquitectura.md) | Módulos, flujo de una corrida y esquema de la base |
-| [Requisitos (ERS)](docs/ERS.md) | Especificación de requisitos de software |
+| [Requisitos (ERS)](docs/ERS.md) | Especificación de requisitos de software; también como [manual en Word](docs/ERS-radar-empleo.docx) |
 | [Diseño](DESIGN.md) | Sistema visual de la interfaz |
 | [Contribuir](CONTRIBUTING.md) | Entorno, `make ci`, estilo y convención de commits |
 | [Seguridad](SECURITY.md) | Modelo de amenaza y cómo reportar una vulnerabilidad |
