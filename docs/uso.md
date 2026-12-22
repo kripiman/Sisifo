@@ -200,6 +200,6 @@ Desde la interfaz web (`radar serve`) se puede lanzar una búsqueda con las CLIs
 
 La búsqueda es incremental: antes de lanzar el agente se envían en el prompt hasta 150 ofertas de agentes vistas en los últimos 30 días y la fecha de la última búsqueda sin error para evitar duplicados. Si ya tienes ofertas antiguas cargadas por agentes, ejecuta `radar canonicalizar` una vez desde `~/.config/radar-empleo` tras respaldar la base (`cp data/radar.db data/radar.db.bak`) para recalcular URLs e IDs por portal y fusionar repetidas sin perder estado ni notas.
 
-Nota para `systemd`: las unidades de usuario corren con un `PATH` mínimo; configura rutas absolutas en `CLAUDE_BIN` y `AGY_BIN` dentro de `~/.config/radar-empleo/.env`.
+Nota para `systemd`: las unidades de usuario corren con un `PATH` mínimo; configura rutas absolutas en `OBSCURA_BIN`, `CLAUDE_BIN` y `AGY_BIN` dentro de `~/.config/radar-empleo/.env`.
 
 Nota de seguridad: la API HTTP no tiene autenticación, así que cualquiera con acceso a tu tailnet puede iniciar trabajos que consumen cuota de `claude` o `agy`. La búsqueda se ejecuta sin herramientas ni shell de edición de archivos.

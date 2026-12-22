@@ -24,7 +24,7 @@ Edita `.env` antes de ejecutar `radar`. Los valores que contengan espacios deben
 | `APIFY_MAX_ITEMS` | Avisos por consulta en `laborum` vía Apify (≈US$0,003 c/u; `5` por defecto). |
 | `CAREER_PAGES` | URLs de páginas de empleo de empresas separadas por coma para la fuente `career`. Solo `http` o `https`; se validan al cargar. |
 | `ATS_PAGES` | URLs de páginas de empleo separadas por coma para la fuente `ats`. Cada host debe ser de Teamtailor (`*.teamtailor.com`), Workday (`*.myworkdayjobs.com`) o HiringRoom (`*.hiringroom.com`); otro host o una URL inválida impide arrancar. |
-| `OBSCURA_BIN` | Binario o ruta a `obscura` (`obscura` por defecto). |
+| `OBSCURA_BIN` | Binario o ruta a `obscura` (`obscura` por defecto). Con systemd, usa la ruta absoluta. |
 | `USD_CLP` | Tipo de cambio para convertir sueldos en USD a CLP (`950` por defecto, mayor que `0`). |
 | `SALARY_MIN_CLP` | Sueldo mínimo de referencia en CLP (opcional): las ofertas que lo alcanzan suman puntaje de prioridad. |
 | `FUENTE_ALERTA_CORRIDAS` | Corridas seguidas con 0 ofertas o error tras las cuales una fuente de `SOURCES` ya configurada queda en alerta (`3` por defecto, mínimo `1`). |

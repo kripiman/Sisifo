@@ -355,7 +355,7 @@ Implementada en `crates/server/src/` (rutas en `lib.rs`, handlers por tema). Tod
 
 ## Despliegue
 
-- **Configuración**: archivo `~/.config/radar-empleo/.env` para la app de escritorio y las unidades `systemd`. Las rutas relativas como `DB_PATH=./data/radar.db` se resuelven dentro de `~/.config/radar-empleo`. En `systemd`, debido al `PATH` mínimo, conviene configurar rutas absolutas en `CLAUDE_BIN` y `AGY_BIN`.
+- **Configuración**: archivo `~/.config/radar-empleo/.env` para la app de escritorio y las unidades `systemd`. Las rutas relativas como `DB_PATH=./data/radar.db` se resuelven dentro de `~/.config/radar-empleo`. En `systemd`, debido al `PATH` mínimo, conviene configurar rutas absolutas en `OBSCURA_BIN`, `CLAUDE_BIN` y `AGY_BIN`.
 - **Unidades systemd de usuario** (`contrib/systemd/`):
   - `radar.timer`: programa `radar.service` todos los días a las 08:00 (`OnCalendar=*-*-* 08:00`), con `Persistent=true` y `RandomizedDelaySec=10min`.
   - `radar.service`: unidad `oneshot` que espera `network-online.target` y ejecuta `%h/.cargo/bin/radar respaldar` (`ExecStartPre=-`, un fallo no detiene la corrida) luego `%h/.cargo/bin/radar run --notify --origin timer` y, al terminar la corrida (también si falla), `%h/.cargo/bin/radar recordar` (`ExecStopPost=-`, un fallo no marca la unidad como fallida).

@@ -24,7 +24,9 @@ pub(crate) async fn run_obscura(
         dump,
     ]);
     aislar(&mut cmd);
-    let child = cmd.spawn()?;
+    let child = cmd
+        .spawn()
+        .map_err(|e| anyhow!("no se pudo ejecutar obscura ({bin}): {e}; revisa OBSCURA_BIN"))?;
     // Al vencer el timeout se suelta el guard y muere todo el arbol del navegador.
     let mut guard = GrupoGuard::new(child.id());
     let output = tokio::time::timeout(Duration::from_secs(timeout_secs), child.wait_with_output())
@@ -106,6 +108,17 @@ mod tests {
         }
         assert!(!vivo(), "el hijo {pid} sigue vivo");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn binario_inexistente_nombra_la_ruta_y_la_variable() {
+        let bin = "/no/existe/obscura";
+        let err = run_obscura(bin, "https://example.com", "text", 1)
+            .await
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains(bin), "{err}");
+        assert!(err.contains("OBSCURA_BIN"), "{err}");
     }
 
     #[test]
