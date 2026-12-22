@@ -70,7 +70,7 @@ Abre `http://127.0.0.1:8787` en el navegador (o la dirección definida en `HTTP_
 - `Enter`: abrir el detalle de la oferta enfocada.
 - `p`: marcar como postulada.
 - `d`: marcar como descartada (queda en `Cerradas`).
-- `n`: marcar «No aplica», fuera del rubro (va a `Filtradas`).
+- `n`: marcar «No aplica», fuera del rubro (va a `Filtradas`, en `Otros rubros`).
 - `v`: marcar como vista.
 - `u`: deshacer el último cambio de estado mientras se ve la franja `Deshacer`.
 - `/`: enfocar el buscador.
@@ -107,7 +107,9 @@ Cambiar el estado:
 Descartar tiene dos formas:
 
 - Del rubro pero no calza: `POST /api/listings/{id}/estado` con `{"estado":"descartada","motivo":"fuera-de-zona"}` (`motivo` es opcional y solo vale con `descartada`; otro valor responde `400`). Queda en `Cerradas` con su motivo; salir de `descartada` lo borra.
-- Fuera del rubro: `POST /api/listings/{id}/no-aplica` la deja en `descartada` con `filtered = 1` y `filter_reason = "no aplica (marcada a mano)"`, junto a su grupo. Queda en `Filtradas`, no en `Cerradas`, y el refiltrado no la toca. `Deshacer` la devuelve al estado anterior con su fecha de postulación, y descartarla con un motivo la pasa a `Cerradas`. Una copia nueva del mismo grupo entra igual. Responde `204` o `404`.
+- Fuera del rubro: `POST /api/listings/{id}/no-aplica` la deja en `descartada` con `filtered = 1` y `filter_reason = "no aplica (marcada a mano)"`, junto a su grupo. Queda en `Filtradas`, dentro de `Otros rubros`, no en `Cerradas`, y el refiltrado no la toca. `Deshacer` la devuelve al estado anterior con su fecha de postulación, y descartarla con un motivo la pasa a `Cerradas`. Una copia nueva del mismo grupo entra igual. Responde `204` o `404`.
+
+`Filtradas` abre con `De tu rubro`: las que tienen un cargo de TI o una de tus palabras clave **en el título**. El resto, y lo que marcas «No aplica», está en `Otros rubros`. La descripción no cuenta, porque casi cualquier aviso menciona «soporte». Nada se borra: si un cargo de TI con título poco común cae en `Otros rubros`, se rescata igual. En la API, `GET /api/listings?filtered=true&rubro=true` (o `false`).
 
 `POST /api/listings/{id}/rescatar` saca una oferta de las descartadas por filtro (falso positivo); conserva su estado, así que una `nueva` vuelve a `Nuevas`. Queda marcada `rescatada`: ni `radar refiltrar` ni una nueva corrida la vuelven a descartar. Una marcada «No aplica» vuelve además a `nueva`. Responde `204`, `404` si la oferta no existe y `409` si no está filtrada.
 

@@ -20,6 +20,22 @@ async fn sueldo_minimo_invalido_devuelve_400() {
 }
 
 #[tokio::test]
+async fn rubro_separa_la_lista_y_rechaza_otros_valores() {
+    let api = Api::nueva("rubro");
+    let redes = api.oferta("a", "Acme", "Analista de Redes");
+    let geo = api.oferta("b", "Acme", "Geomensor de Terreno");
+    for (rubro, id) in [(true, redes), (false, geo)] {
+        let uri = format!("/api/listings?rubro={rubro}");
+        let (st, body) = api.pedir("GET", &uri, None).await;
+        assert_eq!(st, StatusCode::OK);
+        let ids: Vec<_> = body.as_array().unwrap().iter().map(|l| &l["id"]).collect();
+        assert_eq!(ids, [id], "{uri}");
+    }
+    let (st, _) = api.pedir("GET", "/api/listings?rubro=ti", None).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
 async fn estado_rechaza_campo_desconocido() {
     let (st, body) = post_json("/api/listings/1/estado", r#"{"estado":"vista","nota":"x"}"#).await;
     assert_eq!(st, StatusCode::BAD_REQUEST);

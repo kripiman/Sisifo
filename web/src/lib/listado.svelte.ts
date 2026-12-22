@@ -1,6 +1,6 @@
 import { expoOut } from 'svelte/easing';
 import { fetchListings, type FilterState, type Listing } from './api.ts';
-import { buildQuery, type EstacionViaje, type TabId } from './urlState.ts';
+import { buildQuery, type Estacion, type TabId } from './urlState.ts';
 
 const PAGE = 50;
 const MAX_LLEGADAS = 8;
@@ -29,6 +29,7 @@ export class Listado {
 	#inicioLote = $state(0);
 	#modoLlegada = $state(false);
 	#ordenLlegada = $state.raw<ReadonlyMap<number, number>>(new Map());
+	#estacion: Estacion = '';
 	#offset = 0;
 	#controller: AbortController | null = null;
 	#opciones: Opciones;
@@ -40,7 +41,7 @@ export class Listado {
 
 	async cargar(
 		tab: TabId,
-		estacion: EstacionViaje,
+		estacion: Estacion,
 		f: FilterState,
 		options?: { highlightNewFrom?: ReadonlySet<number> }
 	): Promise<void> {
@@ -78,16 +79,18 @@ export class Listado {
 			this.listings = nextListings;
 			this.hayMas = more;
 			this.vistaClave = tab;
+			this.#estacion = estacion;
 			this.cargadaUnaVez = true;
 			this.#opciones.alCargar();
 			this.#opciones.setError(null);
 		} catch (err: unknown) {
 			if (err instanceof DOMException && err.name === 'AbortError') return;
-			if (tab !== this.vistaClave) {
+			if (tab !== this.vistaClave || estacion !== this.#estacion) {
 				this.listings = [];
 				this.hayMas = false;
 				this.#offset = 0;
 				this.vistaClave = tab;
+				this.#estacion = estacion;
 			}
 			this.cargadaUnaVez = true;
 			this.#opciones.setError(
@@ -100,7 +103,7 @@ export class Listado {
 		}
 	}
 
-	async cargarMas(tab: TabId, estacion: EstacionViaje, f: FilterState): Promise<void> {
+	async cargarMas(tab: TabId, estacion: Estacion, f: FilterState): Promise<void> {
 		if (this.cargando || this.cargandoMas || !this.hayMas) return;
 		const controller = new AbortController();
 		this.#controller = controller;

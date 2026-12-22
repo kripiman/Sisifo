@@ -44,6 +44,44 @@ test('marcar postulada mueve la oferta a Seguimiento y persiste', async ({ page 
 	await expect(fila).toHaveCount(0);
 });
 
+test('Filtradas separa los otros rubros y permite rescatar', async ({ page }) => {
+	await page.goto('/?tab=filtradas');
+	const soporte = page.getByRole('article', { name: 'Soporte de prueba filtrado' });
+	const geomensor = page.getByRole('article', { name: 'Geomensor de prueba filtrado' });
+	const rubros = page.getByRole('group', { name: 'Filtrar por rubro' });
+	await expect(soporte).toBeVisible();
+	await expect(geomensor).toHaveCount(0);
+
+	await rubros.getByRole('button', { name: 'Otros rubros 1' }).click();
+	await expect(geomensor).toBeVisible();
+	await expect(soporte).toHaveCount(0);
+	await page.reload();
+	await expect(geomensor).toBeVisible();
+
+	await geomensor.getByRole('button', { name: 'Rescatar' }).click();
+	await expect(geomensor).toHaveCount(0);
+	await expect(rubros.getByRole('button', { name: 'Otros rubros 0' })).toBeVisible();
+	await rubros.getByRole('button', { name: 'De tu rubro 1' }).click();
+	await expect(soporte).toBeVisible();
+	await expect(geomensor).toHaveCount(0);
+
+	await page.getByRole('button', { name: 'Soporte de prueba filtrado' }).click();
+	const detalle = page.getByRole('dialog', { name: 'Soporte de prueba filtrado' });
+	await esperarPanel(detalle);
+	await detalle.getByLabel('Descartar por motivo').selectOption('no-aplica');
+	await page.keyboard.press('Escape');
+	await expect(detalle).toBeHidden();
+	await expect(soporte).toHaveCount(0);
+
+	// Si la otra parte no carga, no quedan las filas de la anterior.
+	await rubros.getByRole('button', { name: 'Otros rubros 1' }).click();
+	await expect(soporte).toBeVisible();
+	await page.route('**/api/listings?*rubro=true*', (ruta) => ruta.abort());
+	await rubros.getByRole('button', { name: 'De tu rubro 0' }).click();
+	await expect(page.getByText('No se pudo conectar con radar')).toBeVisible();
+	await expect(soporte).toHaveCount(0);
+});
+
 test('los ajustes guardados siguen al recargar', async ({ page }) => {
 	await page.goto('/');
 	await abrirAjustes(page);

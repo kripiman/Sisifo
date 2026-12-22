@@ -29,7 +29,7 @@ pub use agente::{Conocida, FilaAgente, Reasignacion};
 pub use consultas::{CambioEstado, ListingQuery};
 use empresas::postulaste_otra;
 pub use empresas::{Empresa, ListaEmpresa, ListasEmpresas, PostulacionEmpresa};
-use esquema::{MIGRACIONES, activar_wal, recalcular_group_keys, registrar_norm};
+use esquema::{MIGRACIONES, activar_wal, recalcular_group_keys, registrar_funciones};
 pub use estados::{MAX_NOTA_CHARS, NO_APLICA, NotaLarga};
 pub use pendientes::{Pendiente, Pendientes, SIN_VER_DIAS};
 use pendientes::{dia_cierre, dia_local};
@@ -134,7 +134,7 @@ impl Db {
         let mut conn = Connection::open(path)?;
         conn.busy_timeout(std::time::Duration::from_secs(10))?;
         conn.execute_batch("PRAGMA foreign_keys = ON;")?;
-        registrar_norm(&conn)?;
+        registrar_funciones(&conn)?;
         activar_wal(&conn)?;
         let version: usize = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
         if version < MIGRACIONES.len() {

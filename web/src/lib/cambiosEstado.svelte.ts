@@ -11,14 +11,14 @@ import {
 import type { Deshacer } from './deshacer.svelte.ts';
 import type { Listado } from './listado.svelte.ts';
 import type { Meta } from './meta.svelte.ts';
-import { estadoEnPestana, type EstacionViaje, type TabId } from './urlState.ts';
+import { estadoEnPestana, type Estacion, type TabId } from './urlState.ts';
 
 interface Contexto {
 	listado: Listado;
 	deshacer: Deshacer;
 	meta: Meta;
 	aviso: Aviso;
-	vista: () => { tab: TabId; estacion: EstacionViaje };
+	vista: () => { tab: TabId; estacion: Estacion };
 	setError: (mensaje: string | null) => void;
 	enfocado: () => number;
 	enfocar: (indice: number) => Promise<void>;
@@ -38,9 +38,9 @@ export class CambiosEstado {
 		this.#c = contexto;
 	}
 
-	#visible(status: ListingStatus, filtrada: boolean): boolean {
+	#visible(l: Pick<Listing, 'status' | 'filtered'> & Partial<Listing>): boolean {
 		const { tab, estacion } = this.#c.vista();
-		return estadoEnPestana(tab, estacion, status, filtrada);
+		return estadoEnPestana(tab, estacion, l.status, l.filtered, l.filter_reason === NO_APLICA);
 	}
 
 	#quitarYReenfocar(id: number, idx: number): void {
@@ -55,7 +55,7 @@ export class CambiosEstado {
 	aplicarLocal(id: number, cambios: Partial<Listing> & Pick<Listing, 'status' | 'filtered'>): void {
 		const idx = this.#c.listado.indice(id);
 		if (idx === -1) return;
-		if (!this.#visible(cambios.status, cambios.filtered)) {
+		if (!this.#visible(cambios)) {
 			this.#quitarYReenfocar(id, idx);
 		} else {
 			this.#c.listado.actualizar(id, cambios);
@@ -94,7 +94,7 @@ export class CambiosEstado {
 				!entry.reloaded &&
 				entry.tab === tab &&
 				entry.estacion === estacion &&
-				this.#visible(previa.status, previa.filtered) &&
+				this.#visible(previa) &&
 				listado.indice(entry.id) === -1
 			) {
 				void this.#c.enfocar(listado.reinsertar(previa, entry.index));
@@ -125,7 +125,9 @@ export class CambiosEstado {
 		}
 		const { listado } = this.#c;
 		const prevIndex = listado.indice(listing.id);
-		const quitaFila = prevIndex !== -1 && !this.#visible(cambios.status, cambios.filtered);
+		const quitaFila = prevIndex !== -1 && !this.#visible(cambios);
+		// El motivo anterior del filtro se pierde: deshacer la sacaría de Filtradas.
+		const sinVuelta = descarte === 'no-aplica' && listing.filtered;
 		const { tab, estacion } = this.#c.vista();
 
 		this.#marcarOcupada(listing.id, true);
@@ -136,7 +138,7 @@ export class CambiosEstado {
 			this.aplicarLocal(listing.id, cambios);
 			if (recargar) void this.#c.recargar();
 			this.#c.meta.refrescar();
-			if (quitaFila) {
+			if (quitaFila && !sinVuelta) {
 				this.#c.deshacer.programar({
 					id: listing.id,
 					previousStatus: listing.status,

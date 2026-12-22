@@ -1,3 +1,4 @@
+use super::consultas::COND_RUBRO;
 use super::*;
 
 #[derive(Debug, Clone, Serialize)]
@@ -5,6 +6,8 @@ pub struct Stats {
     pub total: i64,
     pub nuevas: i64,
     pub filtradas: i64,
+    /// Parte de `filtradas` que es del rubro (`ListingQuery::rubro`).
+    pub filtradas_rubro: i64,
     pub postuladas: i64,
     pub vistas: i64,
     pub entrevistas: i64,
@@ -73,6 +76,12 @@ impl Db {
             },
         )?;
 
+        let filtradas_rubro: i64 = self.conn.query_row(
+            &format!("SELECT COUNT(*) FROM listings WHERE filtered != 0 AND {COND_RUBRO}"),
+            params![NO_APLICA, true],
+            |r| r.get(0),
+        )?;
+
         // Por grupo y no por fila: una postulacion repetida en tres portales es una sola. Un
         // grupo respondido lo sigue siendo aunque despues se descarte (p. ej. oferta declinada).
         let (postulados, respondidos): (u32, u32) = self.conn.query_row(
@@ -105,6 +114,7 @@ impl Db {
             total,
             nuevas,
             filtradas,
+            filtradas_rubro,
             postuladas,
             vistas,
             entrevistas,

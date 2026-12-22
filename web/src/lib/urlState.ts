@@ -2,6 +2,9 @@ import type { FilterState, ListingQuery, ListingStatus, SortOption, Stats } from
 
 export type TabId = 'nuevas' | 'en-viaje' | 'cerradas' | 'todas' | 'filtradas';
 export type EstacionViaje = '' | 'vista' | 'postulada' | 'entrevista' | 'oferta';
+/** En Filtradas, `''` son las del rubro. */
+export type EstacionFiltradas = '' | 'otros';
+export type Estacion = EstacionViaje | EstacionFiltradas;
 
 // El id `en-viaje` se mantiene por los enlaces guardados; la etiqueta visible es «Seguimiento».
 export const TABS: readonly { id: TabId; label: string; branch?: boolean }[] = [
@@ -18,6 +21,11 @@ export const ESTACIONES_VIAJE: readonly { id: EstacionViaje; label: string }[] =
 	{ id: 'postulada', label: 'Postulada' },
 	{ id: 'entrevista', label: 'Entrevista' },
 	{ id: 'oferta', label: 'Oferta' }
+];
+
+export const ESTACIONES_FILTRADAS: readonly { id: EstacionFiltradas; label: string }[] = [
+	{ id: '', label: 'De tu rubro' },
+	{ id: 'otros', label: 'Otros rubros' }
 ];
 
 export const EN_VIAJE_ESTADOS: readonly ListingStatus[] = [
@@ -38,7 +46,7 @@ export function parseEstacion(raw: string | null): EstacionViaje {
 export function parseTabAndEstacion(
 	rawTab: string | null,
 	rawEstacion: string | null
-): { tab: TabId; estacion: EstacionViaje; rewrite: boolean } {
+): { tab: TabId; estacion: Estacion; rewrite: boolean } {
 	switch (rawTab) {
 		case 'vistas':
 			return { tab: 'en-viaje', estacion: 'vista', rewrite: true };
@@ -54,10 +62,13 @@ export function parseTabAndEstacion(
 			const estacion = parseEstacion(rawEstacion);
 			return { tab: 'en-viaje', estacion, rewrite: Boolean(rawEstacion && !estacion) };
 		}
+		case 'filtradas': {
+			const estacion = rawEstacion === 'otros' ? 'otros' : '';
+			return { tab: 'filtradas', estacion, rewrite: Boolean(rawEstacion && !estacion) };
+		}
 		case 'nuevas':
 		case 'cerradas':
 		case 'todas':
-		case 'filtradas':
 			return { tab: rawTab, estacion: '', rewrite: Boolean(rawEstacion) };
 		default:
 			return { tab: 'nuevas', estacion: '', rewrite: Boolean(rawTab || rawEstacion) };
@@ -75,7 +86,7 @@ export function parseMinSalary(raw: string | null): string {
 
 export function readFiltersFromUrl(sp: URLSearchParams): {
 	tab: TabId;
-	estacion: EstacionViaje;
+	estacion: Estacion;
 	rewrite: boolean;
 	filters: FilterState;
 } {
@@ -108,7 +119,7 @@ export function contarFiltrosActivos(f: FilterState): number {
 	].filter(Boolean).length;
 }
 
-export function buildQuery(tab: TabId, estacion: EstacionViaje, f: FilterState): ListingQuery {
+export function buildQuery(tab: TabId, estacion: Estacion, f: FilterState): ListingQuery {
 	const q: ListingQuery = {
 		text: f.text,
 		source: f.source,
@@ -136,15 +147,16 @@ export function buildQuery(tab: TabId, estacion: EstacionViaje, f: FilterState):
 		q.filtered = false;
 	} else if (tab === 'filtradas') {
 		q.filtered = true;
+		q.rubro = estacion !== 'otros';
 	}
 	return q;
 }
 
 /** Parametros de URL del estado visible; omite los valores por defecto. */
-export function paramsDeUrl(tab: TabId, estacion: EstacionViaje, f: FilterState): URLSearchParams {
+export function paramsDeUrl(tab: TabId, estacion: Estacion, f: FilterState): URLSearchParams {
 	const params = new URLSearchParams();
 	if (tab !== 'nuevas') params.set('tab', tab);
-	if (tab === 'en-viaje' && estacion) params.set('estacion', estacion);
+	if ((tab === 'en-viaje' || tab === 'filtradas') && estacion) params.set('estacion', estacion);
 	if (f.text.trim()) params.set('text', f.text.trim());
 	if (f.source) params.set('source', f.source);
 	if (f.location.trim()) params.set('location', f.location.trim());
@@ -155,12 +167,13 @@ export function paramsDeUrl(tab: TabId, estacion: EstacionViaje, f: FilterState)
 	return params;
 }
 
-/** Si una oferta en `status` (y filtrada o no) sigue visible en la pestaña; mismo criterio que `buildQuery`. */
+/** Si una oferta en `status` sigue visible en la pestaña; mismo criterio que `buildQuery`. */
 export function estadoEnPestana(
 	tab: TabId,
-	estacion: EstacionViaje,
+	estacion: Estacion,
 	status: ListingStatus,
-	filtrada: boolean
+	filtrada: boolean,
+	noAplica: boolean
 ): boolean {
 	if (tab === 'nuevas') return status === 'nueva' && !filtrada;
 	if (tab === 'en-viaje') {
@@ -173,7 +186,8 @@ export function estadoEnPestana(
 	if (tab === 'cerradas') {
 		return !filtrada && (status === 'rechazada' || status === 'cerrada' || status === 'descartada');
 	}
-	return tab === 'filtradas' ? filtrada : !filtrada;
+	if (tab === 'filtradas') return filtrada && (estacion === 'otros' || !noAplica);
+	return !filtrada;
 }
 
 export function conteoPestana(tab: TabId, stats: Stats | null): number | null {
@@ -206,4 +220,9 @@ export function conteoEstacion(estacion: EstacionViaje, stats: Stats | null): nu
 		case 'oferta':
 			return stats.ofertas;
 	}
+}
+
+export function conteoFiltradas(estacion: EstacionFiltradas, stats: Stats | null): number | null {
+	if (!stats) return null;
+	return estacion === 'otros' ? stats.filtradas - stats.filtradas_rubro : stats.filtradas_rubro;
 }

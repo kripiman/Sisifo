@@ -4,11 +4,13 @@ use crate::model::{Listing, Requirements};
 
 mod puntaje;
 mod requisitos;
+mod rubro;
 
 pub use puntaje::{puntaje, sueldo_ref_clp};
 use requisitos::detect_requirements_norm;
 pub(crate) use requisitos::take_last_chars;
 pub use requisitos::{detect_requirements, detect_shift};
+pub use rubro::titulo_del_rubro;
 
 pub fn normalize(s: &str) -> String {
     let mut out = String::with_capacity(s.len());

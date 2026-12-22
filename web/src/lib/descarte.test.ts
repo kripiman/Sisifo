@@ -56,7 +56,7 @@ describe('cambiosLocales', () => {
 
 describe('textoDescarte', () => {
 	it('nombra el destino o el motivo', () => {
-		expect(textoDescarte('descartada', 'no-aplica')).toBe('Movida a Filtradas: no aplica');
+		expect(textoDescarte('descartada', 'no-aplica')).toBe('Movida a Filtradas, en Otros rubros');
 		expect(textoDescarte('descartada', 'fuera-de-zona')).toBe('Descartada: fuera de zona');
 		expect(textoDescarte('descartada')).toBe('Descartada');
 		expect(textoDescarte('vista')).toBeNull();

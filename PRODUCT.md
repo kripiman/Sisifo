@@ -23,7 +23,7 @@ El filtro es propio y explica sus decisiones: descarta por palabra excluida, lic
 - Escritorio: sesiones con teclado (j/k mover, Enter detalle, p postulada, d descartada, n no aplica, v vista, u deshacer, / buscar).
 - Android: revisión táctil por la misma SPA servida por `radar serve`.
 - Estados de una oferta: nueva, vista, postulada, entrevista, oferta, aceptada, descartada, rechazada y cerrada. Pestañas: Nuevas, Seguimiento (vista a aceptada, con filtro por estado), Cerradas y Todas; aparte, Filtradas (descartadas por el filtro o marcadas «No aplica», con rescate).
-- Dos formas de descartar: con motivo (fuera de zona, licencia, experiencia), que queda en Cerradas, y «No aplica» para lo que es de otro rubro, que va a Filtradas.
+- Dos formas de descartar: con motivo (fuera de zona, licencia, experiencia), que queda en Cerradas, y «No aplica» para lo que es de otro rubro, que va a Filtradas, en Otros rubros.
 - Búsqueda manual ("Buscar ahora") y búsqueda periódica por timer systemd.
 
 ## Capabilities and Constraints

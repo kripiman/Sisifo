@@ -1,5 +1,10 @@
 use super::*;
 
+/// Filas del rubro (o las demas, segun el segundo parametro). El primero es `NO_APLICA`: lo que se
+/// marco a mano fuera del rubro no vuelve por su titulo.
+pub(super) const COND_RUBRO: &str =
+    "(filter_reason IS NOT ? AND del_rubro(title, matched_keywords)) = ?";
+
 #[derive(Debug, Default, Clone, Deserialize)]
 pub struct ListingQuery {
     pub text: Option<String>,
@@ -8,6 +13,8 @@ pub struct ListingQuery {
     /// Lista separada por coma; excluyente con `status`.
     pub estados: Option<String>,
     pub filtered: Option<bool>,
+    /// `true`: solo las del rubro segun el titulo; `false`: solo las demas y las «No aplica».
+    pub rubro: Option<bool>,
     pub location: Option<String>,
     pub modality: Option<String>,
     pub with_salary: Option<bool>,
@@ -99,6 +106,11 @@ impl Db {
         if let Some(filtered) = q.filtered {
             conds.push("filtered = ?");
             values.push(Value::Integer(i64::from(filtered)));
+        }
+        if let Some(rubro) = q.rubro {
+            conds.push(COND_RUBRO);
+            values.push(Value::Text(NO_APLICA.to_string()));
+            values.push(Value::Integer(i64::from(rubro)));
         }
         if let Some(location) = q.location.as_deref() {
             let loc = location.trim();

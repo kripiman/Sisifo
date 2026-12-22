@@ -121,6 +121,8 @@ export interface Stats {
 	total: number;
 	nuevas: number;
 	filtradas: number;
+	/** Parte de `filtradas` que es del rubro. */
+	filtradas_rubro: number;
 	postuladas: number;
 	vistas: number;
 	entrevistas: number;
@@ -193,6 +195,7 @@ export interface ListingQuery {
 	status?: string;
 	estados?: string[];
 	filtered?: boolean;
+	rubro?: boolean;
 	location?: string;
 	modality?: string;
 	with_salary?: boolean;
@@ -239,6 +242,7 @@ export function fetchListings(query: ListingQuery, signal?: AbortSignal): Promis
 	if (query.status) params.set('status', query.status);
 	if (query.estados?.length) params.set('estados', query.estados.join(','));
 	if (query.filtered !== undefined) params.set('filtered', String(query.filtered));
+	if (query.rubro !== undefined) params.set('rubro', String(query.rubro));
 	if (query.location?.trim()) params.set('location', query.location.trim());
 	if (query.modality) params.set('modality', query.modality);
 	if (query.with_salary) params.set('with_salary', 'true');

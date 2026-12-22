@@ -1,20 +1,24 @@
-<script lang="ts">
+<script lang="ts" generics="E extends Estacion">
 	import { formatNumber } from './format.ts';
-	import { ESTACIONES_VIAJE, type EstacionViaje } from './urlState.ts';
+	import type { Estacion } from './urlState.ts';
 
 	let {
+		estaciones,
 		activeEstacion,
+		etiqueta,
 		conteo,
 		onselect
 	}: {
-		activeEstacion: EstacionViaje;
-		conteo: (estacion: EstacionViaje) => number | null;
-		onselect: (estacion: EstacionViaje) => void;
+		estaciones: readonly { id: E; label: string }[];
+		activeEstacion: Estacion;
+		etiqueta: string;
+		conteo: (estacion: E) => number | null;
+		onselect: (estacion: E) => void;
 	} = $props();
 </script>
 
-<div class="seg estacion-filter" role="group" aria-label="Filtrar por estado">
-	{#each ESTACIONES_VIAJE as est (est.id)}
+<div class="seg estacion-filter" role="group" aria-label={etiqueta}>
+	{#each estaciones as est (est.id)}
 		{@const selected = activeEstacion === est.id}
 		{@const count = conteo(est.id)}
 		<button
@@ -25,7 +29,7 @@
 			aria-pressed={selected}
 			onclick={() => onselect(est.id)}
 		>
-			{#if est.id}
+			{#if est.id && est.id !== 'otros'}
 				<span class="punto" aria-hidden="true"></span>
 			{/if}
 			{est.label}

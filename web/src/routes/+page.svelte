@@ -16,7 +16,13 @@
 	import TabsBar from '#lib/TabsBar.svelte';
 	import Topbar from '#lib/Topbar.svelte';
 	import { Tablero } from '#lib/tablero.svelte.ts';
-	import { conteoEstacion, conteoPestana } from '#lib/urlState.ts';
+	import {
+		conteoEstacion,
+		conteoFiltradas,
+		conteoPestana,
+		ESTACIONES_FILTRADAS,
+		ESTACIONES_VIAJE
+	} from '#lib/urlState.ts';
 
 	const t = new Tablero();
 	const { listado, meta, deshacer, aviso } = t;
@@ -62,8 +68,18 @@
 
 		{#if t.activeTab === 'en-viaje'}
 			<EstacionFilter
+				estaciones={ESTACIONES_VIAJE}
 				activeEstacion={t.activeEstacion}
+				etiqueta="Filtrar por estado"
 				conteo={(estacion) => conteoEstacion(estacion, meta.stats)}
+				onselect={t.selectEstacion}
+			/>
+		{:else if t.activeTab === 'filtradas'}
+			<EstacionFilter
+				estaciones={ESTACIONES_FILTRADAS}
+				activeEstacion={t.activeEstacion}
+				etiqueta="Filtrar por rubro"
+				conteo={(estacion) => conteoFiltradas(estacion, meta.stats)}
 				onselect={t.selectEstacion}
 			/>
 		{/if}
@@ -102,6 +118,7 @@
 					<ListaVacia
 						filtrosActivos={t.activeFilterCount}
 						{vistaClave}
+						otrosRubros={t.activeEstacion === 'otros'}
 						ultimaEjecucion={meta.stats?.ultima_ejecucion ?? null}
 						onlimpiar={t.clearFilters}
 					/>

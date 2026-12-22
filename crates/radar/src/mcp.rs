@@ -38,6 +38,7 @@ impl RadarMcp {
             status: params.status,
             estados: params.estados,
             filtered: params.filtered,
+            rubro: None,
             location: params.location,
             modality: params.modality,
             with_salary: params.with_salary,

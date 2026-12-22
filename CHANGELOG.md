@@ -20,6 +20,7 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Soporte de Windows 10 y 11: instalador de la app, `radar.exe`, tareas programadas con `contrib/windows/tareas.ps1` y job de CI.
 - Interfaz web sobria con tema claro y oscuro: lista de filas densas con acción siguiente y menú por oferta, filtros en una fila, detalle con pasos de estado, deslizar para descartar o marcar vista en pantallas táctiles y movimiento reducido respetado.
 - Dos formas de descartar: con motivo (fuera de zona, requiere licencia, pide más experiencia), que queda en `Cerradas`, y «No aplica» (tecla `n`), que manda las ofertas fuera del rubro a `Filtradas`.
+- `Filtradas` en dos partes: las de tu rubro según el título y `Otros rubros`, que reúne lo ajeno que devuelven los portales.
 - Perfil de búsqueda a partir de un CV en PDF, DOCX o texto pegado, con análisis local o con Claude y revisión antes de guardar. El CV se carga una vez y, si lo guardas, también responde preguntas de postulación.
 - Puente con career-ops en `contrib/career-ops/`: pasa ofertas, anonimiza el CV antes de que Claude lo lea y repone los datos reales en PDF y DOCX.
 - Documentos por oferta: los PDF y DOCX de `documentos/<id>/` se abren desde el detalle en la web, la app de escritorio y Android.

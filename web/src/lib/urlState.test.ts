@@ -4,12 +4,13 @@ import { STATUS_ORDER } from './format.ts';
 import {
 	buildQuery,
 	conteoEstacion,
+	conteoFiltradas,
 	conteoPestana,
 	contarFiltrosActivos,
 	ESTACIONES_VIAJE,
 	estadoEnPestana,
 	TABS,
-	type EstacionViaje,
+	type Estacion,
 	paramsDeUrl,
 	parseMinSalary,
 	parseSort,
@@ -40,6 +41,14 @@ describe('readFiltersFromUrl y paramsDeUrl', () => {
 		expect(paramsDeUrl('nuevas', '', vacios).toString()).toBe('');
 		expect(paramsDeUrl('cerradas', 'vista', { ...vacios, text: '  ' }).toString()).toBe(
 			'tab=cerradas'
+		);
+	});
+
+	it('otros rubros de Filtradas va y vuelve por la URL', () => {
+		const leido = readFiltersFromUrl(new URLSearchParams('tab=filtradas&estacion=otros'));
+		expect(leido).toMatchObject({ tab: 'filtradas', estacion: 'otros', rewrite: false });
+		expect(paramsDeUrl('filtradas', 'otros', vacios).toString()).toBe(
+			'tab=filtradas&estacion=otros'
 		);
 	});
 
@@ -77,6 +86,12 @@ describe('parseTabAndEstacion', () => {
 			estacion: '',
 			rewrite: true
 		});
+		for (const [tab, estacion] of [
+			['filtradas', 'vista'],
+			['en-viaje', 'otros']
+		]) {
+			expect(parseTabAndEstacion(tab, estacion)).toEqual({ tab, estacion: '', rewrite: true });
+		}
 		expect(parseTabAndEstacion(null, null)).toEqual({
 			tab: 'nuevas',
 			estacion: '',
@@ -111,7 +126,12 @@ describe('buildQuery', () => {
 			'descartada'
 		]);
 		expect(buildQuery('todas', '', vacios)).toMatchObject({ filtered: false });
-		expect(buildQuery('filtradas', '', vacios)).toMatchObject({ filtered: true });
+		expect(buildQuery('filtradas', '', vacios)).toMatchObject({ filtered: true, rubro: true });
+		expect(buildQuery('filtradas', 'otros', vacios)).toMatchObject({
+			filtered: true,
+			rubro: false
+		});
+		expect(buildQuery('todas', '', vacios).rubro).toBeUndefined();
 	});
 
 	it('convierte el sueldo mínimo y omite with_salary falso', () => {
@@ -128,14 +148,18 @@ describe('estadoEnPestana', () => {
 
 	it('coincide con el filtro de estado de buildQuery en cada pestaña y estación', () => {
 		for (const tab of TABS) {
-			const estaciones: EstacionViaje[] =
-				tab.id === 'en-viaje' ? ESTACIONES_VIAJE.map((e) => e.id) : [''];
+			const estaciones: Estacion[] =
+				tab.id === 'en-viaje'
+					? ESTACIONES_VIAJE.map((e) => e.id)
+					: tab.id === 'filtradas'
+						? ['', 'otros']
+						: [''];
 			for (const estacion of estaciones) {
 				const q = buildQuery(tab.id, estacion, vacios);
 				for (const status of STATUS_ORDER) {
 					for (const filtrada of [false, true]) {
 						expect(
-							estadoEnPestana(tab.id, estacion, status, filtrada),
+							estadoEnPestana(tab.id, estacion, status, filtrada, false),
 							`${tab.id}/${estacion}/${status}/${filtrada}`
 						).toBe(admite(q, status, filtrada));
 					}
@@ -145,11 +169,19 @@ describe('estadoEnPestana', () => {
 	});
 });
 
+describe('estadoEnPestana con «No aplica»', () => {
+	it('sale de las del rubro y sigue en otros rubros', () => {
+		expect(estadoEnPestana('filtradas', '', 'descartada', true, true)).toBe(false);
+		expect(estadoEnPestana('filtradas', 'otros', 'descartada', true, true)).toBe(true);
+	});
+});
+
 describe('conteos', () => {
 	const stats = {
 		total: 120,
 		nuevas: 10,
 		filtradas: 100,
+		filtradas_rubro: 30,
 		vistas: 2,
 		postuladas: 3,
 		entrevistas: 1,
@@ -165,6 +197,12 @@ describe('conteos', () => {
 		expect(conteoEstacion('', stats)).toBe(7);
 		expect(conteoEstacion('postulada', stats)).toBe(3);
 		expect(conteoEstacion('oferta', null)).toBeNull();
+	});
+
+	it('las filtradas se reparten entre el rubro y los demás', () => {
+		expect(conteoFiltradas('', stats)).toBe(30);
+		expect(conteoFiltradas('otros', stats)).toBe(70);
+		expect(conteoFiltradas('otros', null)).toBeNull();
 	});
 
 	it('todas no baja de cero', () => {

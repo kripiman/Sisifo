@@ -19,6 +19,7 @@ const CAMBIOS_SIN_RF = {
   '1.17': 'Aviso de fuente caída una vez por racha y error parcial por detalles caídos (RF-32, RNF-08).',
   '1.22': 'Un solo CV en Ajustes para proponer perfiles y responder preguntas (RF-46, RF-48).',
   '1.23': 'Volver a un mensaje anterior en el asistente (RF-48).',
+  '1.25': 'Filtradas separa las ofertas del rubro de los otros rubros (RF-16).',
 };
 
 const NOMBRES = {
@@ -112,7 +113,7 @@ const CASOS = [
     resumen: 'Desde «Filtradas», el usuario rescata una oferta. El sistema la deja visible y evita que el re-filtrado o una nueva corrida la vuelvan a descartar.',
     refs: 'RF-44, RF-16 y RF-31 del presente documento.',
     curso: [
-      { a: '1. El usuario abre la pestaña «Filtradas».', s: ['2. El sistema lista las ofertas con `filtered = true` y el motivo de cada una.'] },
+      { a: '1. El usuario abre la pestaña «Filtradas» y elige «De tu rubro» u «Otros rubros».', s: ['2. El sistema lista las ofertas con `filtered = true` y el motivo de cada una.'] },
       { a: '3. El usuario pulsa «Rescatar» en una oferta.', s: ['4. La SPA envía `POST /api/listings/{id}/rescatar`.', '5. El sistema deja `filtered = 0`, borra `filter_reason` y marca `rescatada = 1`, sin cambiar el estado.', '6. Responde `204` y la oferta vuelve a la vista de su estado.'] },
     ],
     alt: '**ALT 5a.** La oferta estaba marcada «No aplica»: además vuelve a `nueva`.<br>**ALT 5b.** La oferta ya estaba rescatada: la operación es idempotente y responde `204`.',

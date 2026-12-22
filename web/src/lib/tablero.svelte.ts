@@ -20,7 +20,7 @@ import {
 	contarFiltrosActivos,
 	paramsDeUrl,
 	readFiltersFromUrl,
-	type EstacionViaje,
+	type Estacion,
 	type TabId
 } from './urlState.ts';
 
@@ -43,7 +43,7 @@ export class Tablero {
 			: null;
 
 	activeTab = $state<TabId>(this.#initialUrl?.tab ?? 'nuevas');
-	activeEstacion = $state<EstacionViaje>(this.#initialUrl?.estacion ?? '');
+	activeEstacion = $state<Estacion>(this.#initialUrl?.estacion ?? '');
 	filters = $state<FilterState>(
 		this.#initialUrl?.filters ?? { ...FILTROS_VACIOS, sort: 'recientes' }
 	);
@@ -101,7 +101,7 @@ export class Tablero {
 		};
 	};
 
-	#syncUrl(tab: TabId, estacion: EstacionViaje, f: FilterState): void {
+	#syncUrl(tab: TabId, estacion: Estacion, f: FilterState): void {
 		const qs = paramsDeUrl(tab, estacion, f).toString();
 		const target = qs ? `${page.url.pathname}?${qs}` : page.url.pathname;
 		const current = `${page.url.pathname}${page.url.search}`;
@@ -139,7 +139,7 @@ export class Tablero {
 		void this.loadListings(tab, '', this.filters);
 	};
 
-	selectEstacion = (estacion: EstacionViaje): void => {
+	selectEstacion = (estacion: Estacion): void => {
 		if (this.activeEstacion === estacion) return;
 		this.deshacer.limpiar();
 		this.activeEstacion = estacion;

@@ -5,11 +5,13 @@
 	let {
 		filtrosActivos,
 		vistaClave,
+		otrosRubros,
 		ultimaEjecucion,
 		onlimpiar
 	}: {
 		filtrosActivos: number;
 		vistaClave: TabId;
+		otrosRubros: boolean;
 		ultimaEjecucion: string | null;
 		onlimpiar: () => void;
 	} = $props();
@@ -18,6 +20,9 @@
 <div class="empty-state">
 	{#if filtrosActivos > 0}
 		<p class="empty-title">Ninguna oferta coincide con los filtros</p>
+		{#if vistaClave === 'filtradas'}
+			<p class="empty-meta">Revisa también {otrosRubros ? 'De tu rubro' : 'Otros rubros'}.</p>
+		{/if}
 		<button type="button" class="btn btn-secondary" onclick={onlimpiar}>Limpiar filtros</button>
 	{:else if vistaClave === 'nuevas'}
 		<p class="empty-title">Sin ofertas nuevas</p>
@@ -29,7 +34,11 @@
 		{/if}
 	{:else if vistaClave === 'filtradas'}
 		<p class="empty-title">Sin ofertas descartadas por filtro</p>
-		<p class="empty-meta">Las ofertas que descarta el filtro aparecen aquí con su motivo.</p>
+		<p class="empty-meta">
+			{otrosRubros
+				? 'Aquí quedan las descartadas con un cargo que no es de TI y las que marcas «No aplica».'
+				: 'Las ofertas de tu rubro que descarta el filtro aparecen aquí con su motivo.'}
+		</p>
 	{:else if vistaClave === 'cerradas'}
 		<p class="empty-title">No hay ofertas cerradas</p>
 		<p class="empty-meta">Aquí quedan las descartadas, rechazadas y cerradas.</p>

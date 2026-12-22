@@ -2,19 +2,22 @@
 import { DatabaseSync } from 'node:sqlite';
 
 const OFERTAS = ['Técnico de prueba uno', 'Técnico de prueba dos'];
+// En `vista`: guardar ajustes vuelve a filtrar las `nueva` y las sacaría de Filtradas.
+const FILTRADAS = ['Soporte de prueba filtrado', 'Geomensor de prueba filtrado'];
 
 const db = new DatabaseSync(process.argv[2]);
 const insertar = db.prepare(`
 	INSERT INTO listings (source, source_job_id, url, is_original, title, company, city, modality,
-		salary_kind, description, requirements, matched_keywords, filtered, status, origin,
+		salary_kind, description, requirements, matched_keywords, filtered, filter_reason, status, origin,
 		group_key, first_seen, last_seen, raw_json)
 	VALUES ('getonboard', ?, ?, 1, ?, 'Empresa Ficticia', 'Antofagasta', 'presencial',
-		'desconocido', 'Aviso ficticio para las pruebas.', '{}', '[]', 0, 'nueva', 'manual',
+		'desconocido', 'Aviso ficticio para las pruebas.', '{}', '[]', ?, ?, ?, 'manual',
 		?, ?, ?, '{}')
 `);
 const ahora = new Date().toISOString();
-for (const [i, titulo] of OFERTAS.entries()) {
+for (const [i, titulo] of [...OFERTAS, ...FILTRADAS].entries()) {
 	const id = `e2e-${i}`;
-	insertar.run(id, `https://example.com/${id}`, titulo, id, ahora, ahora);
+	const veredicto = i < OFERTAS.length ? [0, null, 'nueva'] : [1, 'fuera de zona', 'vista'];
+	insertar.run(id, `https://example.com/${id}`, titulo, ...veredicto, id, ahora, ahora);
 }
 db.close();

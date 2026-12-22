@@ -1,6 +1,6 @@
 import type { Listing, ListingStatus } from './api.ts';
 import type { Descarte } from './descarte.ts';
-import type { EstacionViaje, TabId } from './urlState.ts';
+import type { Estacion, TabId } from './urlState.ts';
 
 const DURACION_MS = 5000;
 
@@ -13,7 +13,7 @@ export interface PendingUndo {
 	listing: Listing;
 	index: number;
 	tab: TabId;
-	estacion: EstacionViaje;
+	estacion: Estacion;
 	reloaded: boolean;
 }
 

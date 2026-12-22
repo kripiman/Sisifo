@@ -18,6 +18,7 @@ mod pendientes;
 mod reasignar;
 mod respaldo;
 mod respuestas;
+mod rubro;
 mod stats;
 mod vencidas;
 mod verificacion;
