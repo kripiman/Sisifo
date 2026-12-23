@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
+import { abrirPerfil } from './paneles';
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -54,4 +55,35 @@ test('en escritorio no hay barra inferior', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.getByRole('navigation', { name: 'Principal' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Buscar ahora' })).toBeVisible();
+});
+
+/** Alto visible del campo, descontando lo que tapan la cabecera y el pie fijos. */
+async function altoVisible(campo: Locator): Promise<number> {
+	return campo.evaluate((el) => {
+		const caja = el.getBoundingClientRect();
+		let visibles = 0;
+		for (let y = Math.ceil(caja.top) + 2; y < caja.bottom - 2; y += 1) {
+			if (document.elementFromPoint(caja.left + caja.width / 2, y) === el) visibles += 1;
+		}
+		return visibles / (caja.height - 4);
+	});
+}
+
+test('con el teclado abierto, el campo que se escribe queda a la vista', async ({ page }) => {
+	await page.goto('/');
+	const perfil = await abrirPerfil(page);
+	const guardar = perfil.getByRole('button', { name: 'Guardar', exact: true });
+	await perfil.locator('summary', { hasText: 'Carta base' }).click();
+	for (const campo of [
+		perfil.getByLabel('Comuna'),
+		perfil.getByRole('textbox', { name: 'Texto de la carta' })
+	]) {
+		await campo.focus();
+		await expect(guardar).toBeInViewport();
+		// En el APK la vista encoge cuando sale el teclado.
+		await page.setViewportSize({ width: 390, height: 500 });
+		await expect.poll(() => altoVisible(campo)).toBeGreaterThan(0.95);
+		await page.setViewportSize({ width: 390, height: 844 });
+	}
+	await expect(guardar).toBeInViewport();
 });

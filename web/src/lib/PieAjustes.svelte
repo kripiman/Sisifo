@@ -31,7 +31,7 @@
 	}
 </script>
 
-<footer>
+<footer class="Drawer-pie">
 	{#if error}
 		<p class="fallo" role="alert">{error}</p>
 	{/if}

@@ -169,13 +169,6 @@
 		border: 0;
 	}
 
-	/* iOS y Android agrandan la página al enfocar un campo de menos de 16 px. */
-	@media (pointer: coarse) {
-		fieldset :global(.input) {
-			font-size: 16px;
-		}
-	}
-
 	.cuerpo {
 		display: flex;
 		flex-direction: column;

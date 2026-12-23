@@ -3,6 +3,7 @@
 	import { cubicOut } from 'svelte/easing';
 	import { avisosCajon } from './avisosCajon.ts';
 	import { capaMientras } from './historial.svelte.ts';
+	import { isEditableTarget } from './shortcuts.ts';
 	import VentanaControles from './VentanaControles.svelte';
 
 	let {
@@ -190,6 +191,14 @@
 		};
 	});
 
+	/** Al salir el teclado la vista encoge y el campo que se escribe puede quedar fuera. */
+	function seguirCampo(): void {
+		const campo = document.activeElement;
+		if (campo && isEditableTarget(campo) && sheetEl?.contains(campo)) {
+			campo.scrollIntoView({ block: 'nearest' });
+		}
+	}
+
 	capaMientras(() => clave !== null, requestClose);
 
 	$effect(() => {
@@ -200,6 +209,8 @@
 		void openDrawer();
 	});
 </script>
+
+<svelte:window onresize={seguirCampo} />
 
 <dialog
 	class="Drawer"

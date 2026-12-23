@@ -225,13 +225,6 @@
 		overflow-wrap: anywhere;
 	}
 
-	/* iOS y Android agrandan la página al enfocar un campo de menos de 16 px. */
-	@media (pointer: coarse) {
-		.hoja :global(.input) {
-			font-size: 16px;
-		}
-	}
-
 	@media (max-width: 600px) {
 		.hoja {
 			inline-size: 100%;

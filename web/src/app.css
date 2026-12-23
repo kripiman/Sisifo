@@ -374,6 +374,13 @@ a {
 	border-color: var(--accent);
 }
 
+/* iOS y Android agrandan la página al enfocar un campo de menos de 16 px. */
+@media (pointer: coarse) {
+	dialog .input {
+		font-size: max(16px, var(--text-sm));
+	}
+}
+
 select.input {
 	appearance: none;
 	padding-inline-end: 1.75rem;
@@ -520,6 +527,21 @@ select.input option {
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	scroll-snap-align: end;
+	/* El campo enfocado no queda bajo la cabecera ni el pie fijos. */
+	scroll-padding-block: 4rem 5rem;
+}
+
+/* El teclado deja media pantalla: mientras se escribe, el pie no se fija. */
+@media (max-height: 600px) {
+	.Drawer-sheet:has(
+		:is(textarea, input:not([type='checkbox'], [type='radio'], [type='file'])):focus
+	) {
+		scroll-padding-block-end: 1rem;
+
+		& .Drawer-pie {
+			position: static;
+		}
+	}
 }
 
 @supports (animation-timeline: scroll()) {

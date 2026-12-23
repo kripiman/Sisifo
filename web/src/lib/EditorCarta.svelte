@@ -257,7 +257,7 @@
 		line-height: 1.5;
 		field-sizing: content;
 		min-block-size: 10rem;
-		max-block-size: 28rem;
+		max-block-size: min(28rem, 60svh);
 		resize: vertical;
 	}
 

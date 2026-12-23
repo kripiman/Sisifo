@@ -155,13 +155,6 @@
 		border: 0;
 	}
 
-	/* iOS y Android agrandan la página al enfocar un campo de menos de 16 px. */
-	@media (pointer: coarse) {
-		fieldset :global(.input) {
-			font-size: 16px;
-		}
-	}
-
 	h3 {
 		margin: 0;
 		font-size: var(--text-md);

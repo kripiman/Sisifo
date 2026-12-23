@@ -5,7 +5,7 @@
 	let { oferta, onCerrar }: { oferta: Listing | null; onCerrar: () => void } = $props();
 </script>
 
-<div class="barra">
+<div class="barra Drawer-pie">
 	<button type="button" class="btn btn-secondary" data-drawer-close onclick={onCerrar}>
 		Cerrar
 	</button>
