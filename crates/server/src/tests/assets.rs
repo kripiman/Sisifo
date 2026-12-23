@@ -35,7 +35,6 @@ async fn sirve_la_copia_con_el_tipo_y_la_cache_del_original() {
     // El más grande: en los de pocos bytes la copia pesa más que el original.
     let Some(js) = Assets::iter()
         .filter(|f| f.starts_with("_app/immutable/") && f.ends_with(".js"))
-        .filter(|f| Assets::get(&format!("{f}.br")).is_some())
         .max_by_key(|f| Assets::get(f).unwrap().data.len())
     else {
         return;
@@ -54,6 +53,10 @@ async fn sirve_la_copia_con_el_tipo_y_la_cache_del_original() {
         let cuerpo = to_bytes(resp.into_body(), usize::MAX).await.unwrap();
         (cabeceras, cuerpo)
     };
+    assert!(
+        Assets::get(&format!("{js}.br")).is_some(),
+        "falta `precompress` en web/vite.config.ts"
+    );
     let original = Assets::get(&js).unwrap().data;
     for (acepta, codificacion, ext) in [
         ("gzip, br", Some("br"), ".br"),

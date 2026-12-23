@@ -7,7 +7,7 @@
 	}: {
 		mensaje: string;
 		reintentando: boolean;
-		/** Si está, el aviso no se puede cerrar: detrás no hay nada cargado. */
+		/** Si está, el aviso no se puede cerrar: falta algo por cargar. */
 		onreintentar: (() => void) | null;
 		oncerrar: () => void;
 	} = $props();

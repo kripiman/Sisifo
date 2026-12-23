@@ -1,4 +1,15 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
+
+/** La base se comparte: una prueba que falla a medias no debe dejar la oferta en otro estado. */
+export async function reponerOfertas(request: APIRequestContext): Promise<void> {
+	const res = await request.get('/api/listings', { params: { text: 'Técnico de prueba' } });
+	expect(res.ok()).toBe(true);
+	for (const { id, status } of (await res.json()) as { id: number; status: string }[]) {
+		if (status === 'nueva') continue;
+		const cambio = await request.post(`/api/listings/${id}/estado`, { data: { estado: 'nueva' } });
+		expect(cambio.ok()).toBe(true);
+	}
+}
 
 export async function abrirOpcion(page: Page, opcion: string): Promise<void> {
 	await page.getByRole('button', { name: 'Más opciones' }).first().click();

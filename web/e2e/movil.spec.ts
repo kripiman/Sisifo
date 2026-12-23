@@ -1,7 +1,8 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { abrirPerfil, esperarPanel } from './paneles';
+import { abrirPerfil, esperarPanel, reponerOfertas } from './paneles';
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+test.afterEach(({ request }) => reponerOfertas(request));
 
 test('la barra inferior lleva a cada parte y no tapa el final de la lista', async ({ page }) => {
 	await page.goto('/');
@@ -196,13 +197,11 @@ test('tocar el aviso de Deshacer no lo deja fijo', async ({ page }) => {
 	await page.clock.install();
 	await page.goto('/');
 	const fila = page.getByRole('article').filter({ hasText: 'Técnico de prueba uno' });
-	const id = (await fila.getAttribute('aria-labelledby'))!.replace('fila-titulo-', '');
 	await fila.getByRole('button', { name: 'Marcar postulada' }).tap();
 	await page.clock.runFor(1_000);
 	await page.getByText('Marcada como postulada').tap();
 	await page.clock.runFor(12_000);
 	await expect(page.getByRole('button', { name: 'Deshacer' })).toHaveCount(0);
-	await page.request.post(`/api/listings/${id}/estado`, { data: { estado: 'nueva' } });
 });
 
 test('la franja del sistema sigue el tema que se ve', async ({ page }) => {

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { esperarPanel } from './paneles';
+import { esperarPanel, reponerOfertas } from './paneles';
+
+test.afterEach(({ request }) => reponerOfertas(request));
 
 test('las flechas recorren las pestañas y Tab pasa de largo', async ({ page }) => {
 	await page.goto('/');
@@ -33,14 +35,9 @@ test('el aviso de Deshacer espera mientras se lo mira', async ({ page }) => {
 	await expect(fila).toBeVisible();
 });
 
-test('cerrar el detalle con el ratón sobre Deshacer no deja el aviso fijo', async ({
-	page,
-	request
-}) => {
+test('cerrar el detalle con el ratón sobre Deshacer no deja el aviso fijo', async ({ page }) => {
 	await page.clock.install();
 	await page.goto('/');
-	const fila = page.getByRole('article').filter({ hasText: 'Técnico de prueba uno' });
-	const id = (await fila.getAttribute('aria-labelledby'))!.replace('fila-titulo-', '');
 	await page.getByRole('button', { name: 'Técnico de prueba uno' }).click();
 	const detalle = page.getByRole('dialog', { name: 'Técnico de prueba uno' });
 	await esperarPanel(detalle);
@@ -54,7 +51,6 @@ test('cerrar el detalle con el ratón sobre Deshacer no deja el aviso fijo', asy
 	await expect(deshacer).toBeVisible();
 	await page.clock.runFor(12_000);
 	await expect(deshacer).toHaveCount(0);
-	await request.post(`/api/listings/${id}/estado`, { data: { estado: 'nueva' } });
 });
 
 test('los campos se distinguen del fondo en los dos temas', async ({ page }) => {
