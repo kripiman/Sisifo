@@ -1,4 +1,4 @@
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -10,7 +10,9 @@ use crate::filter::normalize;
 use crate::model::Listing;
 use crate::urls::destino_canonico;
 
+mod dns;
 mod respaldo;
+use dns::{DnsPublico, FalloDns};
 use respaldo::respaldada;
 pub(crate) use respaldo::todas_presentes;
 
@@ -79,30 +81,16 @@ pub(crate) fn url_publica(url: &str) -> bool {
         || host.ends_with(".ts.net"))
 }
 
-/// Resuelve y descarta el host si alguna IP no es publica. reqwest conecta a estas mismas IP,
-/// asi un DNS que cambia entre la validacion y la conexion no alcanza la red local.
-struct DnsPublico;
-
-impl reqwest::dns::Resolve for DnsPublico {
-    fn resolve(&self, nombre: reqwest::dns::Name) -> reqwest::dns::Resolving {
-        Box::pin(async move {
-            let host = nombre.as_str().to_string();
-            let addrs: Vec<SocketAddr> =
-                tokio::net::lookup_host((host.as_str(), 0)).await?.collect();
-            if addrs.is_empty() || addrs.iter().any(|a| !ip_publica(a.ip())) {
-                return Err(format!("{host} resuelve a una direccion no publica").into());
-            }
-            let addrs: reqwest::dns::Addrs = Box::new(addrs.into_iter());
-            Ok(addrs)
-        })
-    }
-}
-
 enum Resolucion {
     /// URL final y texto visible, si el aviso respondio 2xx.
     Resuelta(String, Option<String>),
     Conservar,
-    Descartar,
+    /// El nombre no existe, o no hay red: por si solo no se distingue.
+    SinNombre,
+    /// El servidor respondio que el aviso no esta vigente.
+    Caida,
+    /// Se descarto sin consultar a nadie: no prueba que haya red.
+    Rechazada,
 }
 
 const MAX_CUERPO: usize = 64 * 1024;
@@ -168,76 +156,98 @@ async fn leer_texto(resp: &mut reqwest::Response) -> String {
 
 async fn consultar_url(http: &reqwest::Client, url: &str) -> Resolucion {
     if !url_publica(url) {
-        return Resolucion::Descartar;
+        return Resolucion::Rechazada;
     }
     match http.get(url).timeout(Duration::from_secs(10)).send().await {
         Ok(mut resp) => {
             // 3xx: la politica de redirecciones se detuvo en un destino no publico.
             // 403/429 se conservan: LinkedIn y otros bloquean bots aunque el aviso exista.
             if resp.status().is_redirection() || matches!(resp.status().as_u16(), 404 | 410) {
-                return Resolucion::Descartar;
+                return Resolucion::Caida;
             }
             let final_url = resp.url().to_string();
             if !url_publica(&final_url) {
-                return Resolucion::Descartar;
+                return Resolucion::Caida;
             }
             if !resp.status().is_success() {
                 return Resolucion::Resuelta(final_url, None);
             }
             let texto = leer_texto(&mut resp).await;
             if texto_indica_cierre(&texto) {
-                return Resolucion::Descartar;
+                return Resolucion::Caida;
             }
             Resolucion::Resuelta(final_url, Some(texto))
         }
-        Err(err) if err.is_connect() || err.is_builder() => Resolucion::Descartar,
-        Err(_) => Resolucion::Conservar,
+        Err(err) if err.is_builder() => Resolucion::Rechazada,
+        Err(err) => match FalloDns::de(&err) {
+            Some(FalloDns::NoPublica(_)) => Resolucion::Rechazada,
+            Some(FalloDns::SinNombre(..)) => Resolucion::SinNombre,
+            None => Resolucion::Conservar,
+        },
     }
 }
 
 pub async fn resolver_url(http: &reqwest::Client, url: &str) -> Option<String> {
     match consultar_url(http, url).await {
         Resolucion::Resuelta(final_url, _) => Some(final_url),
-        Resolucion::Conservar | Resolucion::Descartar => None,
+        _ => None,
     }
 }
 
-/// Descarta avisos caidos o cerrados y marca en `verificada` si la pagina respalda los datos.
-pub async fn verificar_urls(http: &reqwest::Client, listings: Vec<Listing>) -> Vec<Listing> {
+type Revisada = (usize, Resolucion, Listing);
+
+async fn revisar(http: &reqwest::Client, avisos: Vec<(usize, Listing)>) -> Vec<Revisada> {
     let mut set = JoinSet::new();
-    for (idx, mut listing) in listings.into_iter().enumerate() {
-        if !url_publica(&listing.url) {
-            continue;
-        }
+    for (idx, mut listing) in avisos {
         let client = http.clone();
         set.spawn(async move {
-            let keep = match consultar_url(&client, &listing.url).await {
+            let resolucion = consultar_url(&client, &listing.url).await;
+            match &resolucion {
                 Resolucion::Resuelta(final_url, texto) => {
                     listing.verificada = Some(respaldada(&listing, texto.as_deref()));
                     (listing.url, listing.source_job_id) =
-                        destino_canonico(&listing.source, &listing.url, &final_url);
-                    true
+                        destino_canonico(&listing.source, &listing.url, final_url);
                 }
-                Resolucion::Conservar => {
+                Resolucion::Conservar | Resolucion::SinNombre => {
                     listing.verificada = Some(false);
                     (listing.url, listing.source_job_id) =
                         destino_canonico(&listing.source, &listing.url, &listing.url);
-                    true
                 }
-                Resolucion::Descartar => false,
-            };
-            (idx, keep, listing)
+                Resolucion::Caida | Resolucion::Rechazada => {}
+            }
+            (idx, resolucion, listing)
         });
     }
-
-    let mut kept = Vec::new();
+    let mut revisadas = Vec::new();
     while let Some(res) = set.join_next().await {
-        if let Ok((idx, true, listing)) = res {
-            kept.push((idx, listing));
-        }
+        revisadas.extend(res);
     }
-    kept.sort_by_key(|(idx, _)| *idx);
-    kept.into_iter().map(|(_, l)| l).collect()
+    revisadas
+}
+
+/// Descarta avisos caidos o cerrados y marca en `verificada` si la pagina respalda los datos.
+/// Un nombre que no resuelve dos veces se descarta solo si otro servidor respondio: si no, es
+/// un corte de red.
+pub async fn verificar_urls(http: &reqwest::Client, listings: Vec<Listing>) -> Vec<Listing> {
+    let mut revisadas = revisar(http, listings.into_iter().enumerate().collect()).await;
+    let hay_red = revisadas
+        .iter()
+        .any(|(_, r, _)| matches!(r, Resolucion::Resuelta(..) | Resolucion::Caida));
+    if hay_red {
+        let sin_nombre = revisadas
+            .extract_if(.., |(_, r, _)| matches!(r, Resolucion::SinNombre))
+            .map(|(idx, _, listing)| (idx, listing))
+            .collect();
+        let segunda = revisar(http, sin_nombre).await;
+        revisadas.extend(
+            segunda
+                .into_iter()
+                .filter(|(_, r, _)| !matches!(r, Resolucion::SinNombre)),
+        );
+    }
+    revisadas.retain(|(_, r, _)| !matches!(r, Resolucion::Caida | Resolucion::Rechazada));
+    revisadas.sort_by_key(|(idx, ..)| *idx);
+    revisadas.into_iter().map(|(.., l)| l).collect()
 }
 
 pub fn cliente_verificacion() -> Result<reqwest::Client> {

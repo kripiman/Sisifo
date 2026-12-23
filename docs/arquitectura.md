@@ -364,10 +364,11 @@ La usan el análisis de CV y el asistente, cuyos textos traen datos personales o
   | --- | --- |
   | 3xx (la política de redirección se detuvo en un host no público) | Descarta |
   | `404`, `410` | Descarta |
-  | Error de conexión o de construcción de URL | Descarta |
+  | URL mal formada, o nombre que resuelve a una IP no pública | Descarta |
   | 2xx cuyo texto visible (sin scripts, estilos, plantillas ni elementos `hidden`), en los primeros 64 KB, contiene una frase de cierre (`FRASES_CIERRE`, por ejemplo "ya no está disponible", "oferta finalizada", "no longer accepting applications", "this job has expired") | Descarta |
   | `403`, `429` | Conserva con `verificada = 0`: LinkedIn y otros bloquean bots aunque el aviso exista |
-  | Otros códigos o errores (timeout) | Conserva |
+  | Nombre que no resuelve | Descarta si falla dos veces y el servidor de otro aviso del lote respondió (dominio inventado); si no, conserva con `verificada = 0`: es un corte de red |
+  | Otros códigos, o sin respuesta (conexión, TLS, timeout) | Conserva con `verificada = 0` |
 
   La frase se busca sobre el texto normalizado (`filter::normalize`: minúsculas, sin acentos). Con la URL final de las ofertas que quedan, redefine `url` y `source_job_id` mediante `destino_canonico` (para `indeed`, si extrae `jk`, guarda `https://cl.indeed.com/viewjob?jk=<jk>` e ID `<jk>`).
 - **Ingesta y mantenimiento (`radar canonicalizar`)**: las ofertas válidas entran a `pipeline::ingest` con `origin = "agente-<agente>"`, `source_label = "agente"`, la unión de ubicaciones de todos los perfiles como filtro de zona y timeout global de 15 minutos. La agrupación entre portales mediante `group_key` no cambia. Para filas previas de agentes (`origin LIKE 'agente-%'`), `radar canonicalizar` resuelve URLs con `resolver_url`, recalcula `destino_canonico` y llama a `db.reasignar_id`: si el nuevo `(source, source_job_id)` colisiona con otra fila, conserva la de menor `(first_seen, id)`, mantiene `status` (salvo que la antigua esté en `"nueva"` y la otra tenga estado distinto), concatena `notes` distintas con `\n`, conserva `applied_at` si existe y toma el mayor `last_seen`.
