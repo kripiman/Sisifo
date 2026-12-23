@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { abrirPerfil, esperarPanel } from './paneles';
 
 const MOVIL = { viewport: { width: 390, height: 844 }, hasTouch: true };
@@ -8,6 +8,9 @@ const capa = (page: Page) =>
 		const guardado: string | undefined = history.state?.['sveltekit:metadata']?.state;
 		return guardado ? (JSON.parse(guardado)[1] ?? 0) : 0;
 	});
+
+/** Sin mover el panel: el clic de Playwright, si algo lo tapa un instante, lo desplaza y lo cierra. */
+const pulsar = (control: Locator) => control.dispatchEvent('click');
 
 test.describe('en el teléfono', () => {
 	test.use(MOVIL);
@@ -36,6 +39,7 @@ test.describe('en el teléfono', () => {
 		await expect(ajustes).toBeVisible();
 		await ajustes.getByRole('button', { name: 'Abrir claves' }).click();
 		await expect(page.getByRole('dialog', { name: 'Claves' })).toBeVisible();
+		await expect.poll(() => capa(page)).toBe(2);
 		await page.goBack();
 		await expect(page.getByRole('dialog', { name: 'Claves' })).toBeHidden();
 		await page.goBack();
@@ -44,6 +48,7 @@ test.describe('en el teléfono', () => {
 		for (const nombre of ['Más opciones', 'Más acciones']) {
 			await page.getByRole('button', { name: nombre }).first().click();
 			await expect(page.getByRole('menu')).toBeVisible();
+			await expect.poll(() => capa(page)).toBe(1);
 			await page.goBack();
 			await expect(page.getByRole('menu')).toHaveCount(0);
 		}
@@ -122,6 +127,107 @@ test.describe('en el teléfono', () => {
 		await abrirPerfil(page);
 		await expect(perfil.getByLabel('Tu nombre')).toHaveValue('Ana Borrador');
 	});
+
+	test('la nota y la postulación sin guardar siguen tras Atrás, con aviso', async ({ page }) => {
+		await page.goto('/');
+		const fila = page.getByRole('button', { name: 'Técnico de prueba uno' });
+		const detalle = page.getByRole('dialog', { name: 'Técnico de prueba uno' });
+		const nota = detalle.getByLabel('Nota personal');
+		const contacto = detalle.getByLabel('Contacto');
+		const carta = detalle.getByLabel('Envié carta de presentación');
+		await fila.click();
+		await esperarPanel(detalle);
+		await detalle.getByText('Bitácora y notas').click();
+		await nota.fill('Llamar el lunes');
+		await contacto.fill('Ana Ficticia');
+		await pulsar(carta);
+		await page.goBack();
+		await expect(detalle).toBeHidden();
+		await expect(
+			page.getByText('Quedan cambios sin guardar en la bitácora de esta oferta')
+		).toBeVisible();
+
+		await fila.click();
+		await esperarPanel(detalle);
+		await expect(nota).toBeVisible();
+		await expect(nota).toHaveValue('Llamar el lunes');
+		await expect(contacto).toHaveValue('Ana Ficticia');
+		await expect(carta).toBeChecked();
+
+		await pulsar(detalle.getByRole('button', { name: 'Guardar nota' }));
+		await pulsar(detalle.getByRole('button', { name: 'Guardar postulación' }));
+		await expect(detalle.getByText('Guardado', { exact: true })).toHaveCount(2);
+		await nota.fill('');
+		await pulsar(detalle.getByRole('button', { name: 'Guardar nota' }));
+		await contacto.fill('');
+		await pulsar(carta);
+		await pulsar(detalle.getByRole('button', { name: 'Guardar postulación' }));
+		await expect(detalle.getByText('Guardado', { exact: true })).toHaveCount(2);
+		await page.goBack();
+		await expect(detalle).toBeHidden();
+		await fila.click();
+		await esperarPanel(detalle);
+		// Con un borrador se reabre desplegada.
+		await expect(detalle.locator('.bitacora')).not.toHaveAttribute('open');
+	});
+
+	test('lo escrito mientras se guarda queda como borrador solo si es distinto', async ({
+		page
+	}) => {
+		let soltar = (): void => undefined;
+		await page.route(/\/api\/listings\/\d+\/(nota|postulacion)$/, async (ruta) => {
+			await new Promise<void>((listo) => (soltar = listo));
+			await ruta.fulfill({ status: 204 });
+		});
+		const cambios = page.getByText('Quedan cambios sin guardar en la bitácora de esta oferta');
+		await page.goto('/');
+		const fila = page.getByRole('button', { name: 'Técnico de prueba uno' });
+		const detalle = page.getByRole('dialog', { name: 'Técnico de prueba uno' });
+		const nota = detalle.getByLabel('Nota personal');
+		const carta = detalle.getByLabel('Envié carta de presentación');
+		await fila.click();
+		await esperarPanel(detalle);
+		await detalle.getByText('Bitácora y notas').click();
+
+		await nota.fill('Llamar');
+		await nota.press('Control+Enter');
+		await nota.fill('Llamar ');
+		soltar();
+		await expect(detalle.getByText('Guardado', { exact: true })).toBeVisible();
+		await page.goBack();
+		await expect(detalle).toBeHidden();
+
+		await fila.click();
+		await esperarPanel(detalle);
+		// Con un borrador se reabre desplegada.
+		await expect(detalle.locator('.bitacora')).not.toHaveAttribute('open');
+		await detalle.getByText('Bitácora y notas').click();
+		await pulsar(carta);
+		await pulsar(detalle.getByRole('button', { name: 'Guardar postulación' }));
+		await pulsar(carta);
+		soltar();
+		await expect(detalle.getByRole('button', { name: 'Guardar postulación' })).toBeEnabled();
+		await page.goBack();
+		await expect(detalle).toBeHidden();
+		await expect(cambios).toBeVisible();
+	});
+
+	test('un estado que no se guardó se avisa aunque el detalle esté cerrado', async ({ page }) => {
+		let soltar = (): void => undefined;
+		await page.route(/\/api\/listings\/\d+\/estado$/, async (ruta) => {
+			await new Promise<void>((listo) => (soltar = listo));
+			await ruta.fulfill({ status: 500, json: { error: 'Falla de prueba' } });
+		});
+		await page.goto('/');
+		const detalle = page.getByRole('dialog', { name: 'Técnico de prueba uno' });
+		await page.getByRole('button', { name: 'Técnico de prueba uno' }).click();
+		await esperarPanel(detalle);
+		await detalle.getByRole('button', { name: 'Marcar postulada' }).click();
+		await page.goBack();
+		await expect(detalle).toBeHidden();
+		soltar();
+		await expect(page.getByRole('alert')).toContainText('Técnico de prueba uno: ');
+	});
 });
 
 test.describe('en la app Android', () => {
@@ -174,5 +280,31 @@ test.describe('en la app Android', () => {
 		await expect(page.getByText('Atrás otra vez para salir')).toBeVisible();
 		await page.goBack();
 		expect(page.url()).toBe('about:blank');
+	});
+
+	test('un borrador nuevo también se reabre después de guardar el anterior', async ({ page }) => {
+		await page.goto('/');
+		const perfil = await abrirPerfil(page);
+		const nombre = perfil.getByLabel('Tu nombre');
+		const original = await nombre.inputValue();
+		await nombre.fill('Ana Borrador');
+		await page.goBack();
+		await expect(perfil).toBeHidden();
+		await page.goBack();
+		await esperarPanel(perfil);
+		await nombre.fill(original);
+		await page.goBack();
+		await expect(perfil).toBeHidden();
+
+		const detalle = page.getByRole('dialog', { name: 'Técnico de prueba uno' });
+		await page.getByRole('button', { name: 'Técnico de prueba uno' }).click();
+		await esperarPanel(detalle);
+		await detalle.getByText('Bitácora y notas').click();
+		await detalle.getByLabel('Nota personal').fill('Otro borrador');
+		await page.goBack();
+		await expect(detalle).toBeHidden();
+		await page.goBack();
+		await esperarPanel(detalle);
+		await expect(detalle.getByLabel('Nota personal')).toHaveValue('Otro borrador');
 	});
 });

@@ -8,6 +8,7 @@
 	import AvisosInferiores from '#lib/AvisosInferiores.svelte';
 	import BarraInferior from '#lib/BarraInferior.svelte';
 	import { NIVEL } from '#lib/capas.ts';
+	import { bitacoraSinGuardar, bitacorasSinGuardar } from '#lib/borradores.ts';
 	import { cartaDe, cartasSinGuardar } from '#lib/carta.svelte.ts';
 	import CajonPendientes from '#lib/CajonPendientes.svelte';
 	import DetailDrawer from '#lib/DetailDrawer.svelte';
@@ -61,13 +62,17 @@
 		form.cambiosEnPerfiles || identidad.hayCambios || cvSinGuardar || cartaBase.hayCambios
 	);
 
+	/** El borrador se reabre una vez; si la persona insiste, sale sin guardarlo. */
+	let borradorVisto = false;
+
 	function avisarBorrador(hay: boolean, donde: string): void {
 		if (hay) aviso.mostrar(`Quedan cambios sin guardar en ${donde}`);
+		else borradorVisto = false;
 	}
 
 	/** Reabre donde quedó algo escrito, que se perdería al salir de la app. */
 	function abrirBorrador(): boolean {
-		const oferta = cartasSinGuardar().find((id) => id !== null);
+		const oferta = [...cartasSinGuardar(), ...bitacorasSinGuardar()].find((id) => id !== null);
 		if (perfilSinGuardar) t.perfilAbierto = true;
 		else if (form.cambiosEnAjustes) t.ajustesAbiertos = true;
 		else if (oferta) t.openDrawerById(oferta);
@@ -82,9 +87,6 @@
 		if (!t.sinCarga) await recuperarFoco(`tab-${t.activeTab}`);
 	}
 
-	/** El borrador se reabre una vez; si la persona insiste, sale sin guardarlo. */
-	let borradorVisto = false;
-
 	function alSalir(): boolean {
 		borradorVisto = !borradorVisto && abrirBorrador();
 		if (borradorVisto) return true;
@@ -95,7 +97,8 @@
 	function cerrarDetalle(): void {
 		const id = t.openListingId;
 		t.closeDrawer();
-		avisarBorrador(cartasSinGuardar().includes(id), 'la carta de esta oferta');
+		if (cartasSinGuardar().includes(id)) avisarBorrador(true, 'la carta de esta oferta');
+		else avisarBorrador(id !== null && bitacoraSinGuardar(id), 'la bitácora de esta oferta');
 	}
 
 	fijarAvisosCajon(avisos);
@@ -279,6 +282,7 @@
 	onOpenOther={t.openDrawerById}
 	onEmpresaChanged={t.handleEmpresaChanged}
 	onPostulacionSaved={meta.refrescar}
+	onError={(mensaje) => (t.errorMessage = mensaje)}
 />
 
 <PanelAjustes

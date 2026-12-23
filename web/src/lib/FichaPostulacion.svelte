@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { updatePostulacion, type Listing } from './api.ts';
+	import { fichas, type Ficha } from './borradores.ts';
 	import { isoALocalInput } from './format.ts';
 
 	interface Props {
@@ -24,17 +25,21 @@
 	let estado = $state<'idle' | 'guardando' | 'guardado' | 'error'>('idle');
 	let mensaje = $state('');
 
-	const dirty = $derived(
-		cv.trim() !== savedCv ||
-			carta !== savedCarta ||
-			contacto.trim() !== savedContacto ||
-			entrevista !== savedEntrevista
-	);
+	function cambios(): Partial<Ficha> {
+		const c: Partial<Ficha> = {};
+		if (cv.trim() !== savedCv) c.cv = cv;
+		if (carta !== savedCarta) c.carta = carta;
+		if (contacto.trim() !== savedContacto) c.contacto = contacto;
+		if (entrevista !== savedEntrevista) c.entrevista = entrevista;
+		return c;
+	}
+	const dirty = $derived(Object.keys(cambios()).length > 0);
 
 	let fichaId: number | null = null;
 
-	// Otra oferta: reinicia todo. Misma oferta (llega el detalle completo o se acaba de guardar):
-	// actualiza cada campo salvo los que tienen cambios sin guardar, y no toca el aviso "Guardado".
+	// Otra oferta: reinicia todo y repone su borrador. Misma oferta (llega el detalle completo o se
+	// acaba de guardar): actualiza cada campo salvo los que tienen cambios sin guardar, y no toca el
+	// aviso "Guardado".
 	$effect(() => {
 		const nextCv = oferta.cv_version ?? '';
 		const nextCarta = oferta.carta;
@@ -43,10 +48,13 @@
 		const id = oferta.id;
 		untrack(() => {
 			const otraOferta = id !== fichaId;
-			if (otraOferta || cv.trim() === savedCv) cv = nextCv;
-			if (otraOferta || carta === savedCarta) carta = nextCarta;
-			if (otraOferta || contacto.trim() === savedContacto) contacto = nextContacto;
-			if (otraOferta || entrevista === savedEntrevista) entrevista = nextEntrevista;
+			const borrador = otraOferta ? fichas.get(id) : undefined;
+			if (otraOferta || cv.trim() === savedCv) cv = borrador?.cv ?? nextCv;
+			if (otraOferta || carta === savedCarta) carta = borrador?.carta ?? nextCarta;
+			if (otraOferta || contacto.trim() === savedContacto)
+				contacto = borrador?.contacto ?? nextContacto;
+			if (otraOferta || entrevista === savedEntrevista)
+				entrevista = borrador?.entrevista ?? nextEntrevista;
 			savedCv = nextCv.trim();
 			savedCarta = nextCarta;
 			savedContacto = nextContacto.trim();
@@ -57,6 +65,17 @@
 			mensaje = '';
 		});
 	});
+
+	function anotar(id: number): void {
+		const c = cambios();
+		if (Object.keys(c).length > 0) fichas.set(id, c);
+		else fichas.delete(id);
+	}
+
+	function alEscribir(): void {
+		estado = 'idle';
+		anotar(oferta.id);
+	}
 
 	async function guardar(event: SubmitEvent): Promise<void> {
 		event.preventDefault();
@@ -82,7 +101,9 @@
 				savedContacto = contactoLimpio;
 				savedEntrevista = datos.entrevista_at ?? '';
 				estado = 'guardado';
-			}
+				// Lo escrito durante la espera es otro borrador.
+				anotar(id);
+			} else fichas.delete(id);
 			onSaved(id, datos);
 		} catch (err: unknown) {
 			estado = 'error';
@@ -92,7 +113,7 @@
 	}
 </script>
 
-<form class="ficha" onsubmit={guardar} oninput={() => (estado = 'idle')}>
+<form class="ficha" onsubmit={guardar} oninput={alEscribir} onchange={alEscribir}>
 	<div class="campo">
 		<label for="post-cv">Versión de CV</label>
 		<input id="post-cv" class="input" type="text" maxlength="200" bind:value={cv} />

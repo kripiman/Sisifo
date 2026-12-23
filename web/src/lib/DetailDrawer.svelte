@@ -11,6 +11,7 @@
 	} from './api.ts';
 	import AsistenteOferta from './AsistenteOferta.svelte';
 	import Bitacora from './Bitacora.svelte';
+	import { bitacoraSinGuardar, notas } from './borradores.ts';
 	import DetalleBarraMovil from './DetalleBarraMovil.svelte';
 	import DetalleCabecera from './DetalleCabecera.svelte';
 	import DetalleFooter from './DetalleFooter.svelte';
@@ -31,6 +32,8 @@
 		onOpenOther: (id: number) => void;
 		onEmpresaChanged: () => void;
 		onPostulacionSaved: () => void;
+		/** Un guardado que falló con el panel ya cerrado. */
+		onError: (mensaje: string) => void;
 	}
 
 	let {
@@ -40,7 +43,8 @@
 		onStatusUpdated,
 		onOpenOther,
 		onEmpresaChanged,
-		onPostulacionSaved
+		onPostulacionSaved,
+		onError
 	}: Props = $props();
 
 	const isMobile = new MediaQuery('(max-width: 600px)', false);
@@ -66,11 +70,14 @@
 	let savingNote = $state(false);
 	let noteFeedback = $state<string | null>(null);
 	let noteError = $state<string | null>(null);
-	let bitacoraOpen = $state(false);
 
 	const oferta = $derived(detail ?? preview);
 	const noteDirty = $derived(noteText.trim() !== savedNote);
 	const bitacoraPorDefecto = $derived(ESTADOS_BITACORA_ABIERTA.includes(status));
+	/** Se vuelve a calcular al cambiar de oferta o de estado; entre medio manda la persona. */
+	let bitacoraOpen = $derived(
+		(listingId !== null && bitacoraSinGuardar(listingId)) || bitacoraPorDefecto
+	);
 	const tieneRegistroBitacora = $derived(
 		Boolean(
 			savedNote || oferta?.cv_version || oferta?.contacto || oferta?.entrevista_at || oferta?.carta
@@ -87,7 +94,7 @@
 		const id = listingId;
 		apertura += 1;
 		if (id === null) {
-			// Desmonta la ficha: al reabrir la misma oferta no debe quedar un borrador ni un aviso viejo.
+			// Desmonta la ficha: al reabrir la misma oferta no debe quedar un aviso viejo.
 			detail = null;
 			return;
 		}
@@ -99,16 +106,12 @@
 		errorMsg = null;
 		noteFeedback = null;
 		noteError = null;
-		const initialPreview = untrack(() => preview);
-		if (initialPreview && initialPreview.id === id) {
-			status = initialPreview.status;
-			noteText = initialPreview.notes ?? '';
-			savedNote = (initialPreview.notes ?? '').trim();
-		} else {
-			status = 'nueva';
-			noteText = '';
-			savedNote = '';
-		}
+		const vista = untrack(() => preview);
+		const previa = vista?.id === id ? vista : null;
+		const nota = previa?.notes ?? '';
+		status = previa?.status ?? 'nueva';
+		noteText = notas.get(id) ?? nota;
+		savedNote = nota.trim();
 
 		const controller = new AbortController();
 		control = controller;
@@ -125,12 +128,6 @@
 		return () => controller.abort();
 	});
 
-	// Expande al cambiar de oferta o al pasar a postulada o posterior; no interfiere con el toggle manual.
-	$effect(() => {
-		void listingId;
-		bitacoraOpen = bitacoraPorDefecto;
-	});
-
 	async function cargar(id: number, signal: AbortSignal): Promise<void> {
 		const antes = guardados;
 		const res = await fetchListingDetail(id, signal);
@@ -141,7 +138,7 @@
 		empresaListable = res.empresa_listable;
 		status = res.oferta.status;
 		// Se puede escribir sobre la vista previa: lo tecleado no se pisa con la nota guardada.
-		if (!noteDirty) noteText = res.oferta.notes ?? '';
+		if (!notas.has(id)) noteText = res.oferta.notes ?? '';
 		savedNote = (res.oferta.notes ?? '').trim();
 	}
 
@@ -182,14 +179,16 @@
 			savedNote = nota;
 			noteFeedback = 'Guardado';
 			noteError = null;
-		}
+			anotarNota(id);
+		} else if (notas.get(id)?.trim() === nota) notas.delete(id);
 		return nota;
 	}
 
-	/** El error de una oferta que ya no está abierta se muestra con su título. */
-	function textoError(err: unknown, porDefecto: string, de: Listing): string {
+	/** El error de una oferta que ya no está abierta lleva su título; con el panel cerrado, va a la página. */
+	function fallar(mostrar: (texto: string) => void, err: unknown, porDefecto: string, de: Listing) {
 		const texto = err instanceof Error ? err.message : porDefecto;
-		return listingId === de.id ? texto : `${de.title}: ${texto}`;
+		if (listingId === de.id) mostrar(texto);
+		else (listingId === null ? onError : mostrar)(`${de.title}: ${texto}`);
 	}
 
 	async function persist(nextStatus: ListingStatus, descarte?: Descarte): Promise<void> {
@@ -217,7 +216,7 @@
 			}
 			onStatusUpdated(previa, nextStatus, descarte);
 		} catch (err: unknown) {
-			errorMsg = textoError(err, 'No se pudo guardar el estado', objetivo);
+			fallar((texto) => (errorMsg = texto), err, 'No se pudo guardar el estado', objetivo);
 		} finally {
 			savingStatus = false;
 		}
@@ -235,7 +234,7 @@
 			const saved = await guardarNota(id, noteText);
 			onStatusUpdated({ ...objetivo, notes: saved }, objetivo.status);
 		} catch (err: unknown) {
-			noteError = textoError(err, 'No se pudo guardar la nota', objetivo);
+			fallar((texto) => (noteError = texto), err, 'No se pudo guardar la nota', objetivo);
 		} finally {
 			savingNote = false;
 		}
@@ -253,6 +252,12 @@
 	function handleNoteInput(): void {
 		noteFeedback = null;
 		noteError = null;
+		if (listingId !== null) anotarNota(listingId);
+	}
+
+	function anotarNota(id: number): void {
+		if (noteDirty) notas.set(id, noteText);
+		else notas.delete(id);
 	}
 </script>
 
