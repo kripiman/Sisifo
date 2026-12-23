@@ -63,6 +63,7 @@ pub async fn fetch(
 
                 match fetch_detalle(http, &listing.url).await {
                     Ok(detalle) => {
+                        caidas.leido();
                         listing.description = detalle.descripcion;
                         listing.company = detalle.empresa;
                     }

@@ -48,7 +48,10 @@ pub async fn fetch(
                 }
 
                 match fetch_detalle(http, &listing.source_job_id).await {
-                    Ok(detalle) => aplicar_detalle(&mut listing, &detalle),
+                    Ok(detalle) => {
+                        caidas.leido();
+                        aplicar_detalle(&mut listing, &detalle);
+                    }
                     Err(err) if detalle_reintentable(&err) => {
                         eprintln!("bne: {}: detalle caido, se reintenta: {err}", listing.url);
                         if caidas.registrar("bne", listings.len(), &err)? {

@@ -51,7 +51,10 @@ pub async fn fetch(
                 // El detalle de las exclusivas responde 404 sin sesion.
                 if !listing.description.starts_with(MARCA_EXCLUSIVA) {
                     match fetch_detalle(http, &listing.source_job_id).await {
-                        Ok(detalle) => aplicar_detalle(&mut listing, &detalle),
+                        Ok(detalle) => {
+                            caidas.leido();
+                            aplicar_detalle(&mut listing, &detalle);
+                        }
                         Err(err) if detalle_reintentable(&err) => {
                             eprintln!("ucn: {}: detalle caido, se reintenta: {err}", listing.url);
                             if caidas.registrar("ucn", listings.len(), &err)? {

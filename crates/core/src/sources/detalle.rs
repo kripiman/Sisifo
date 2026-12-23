@@ -39,7 +39,7 @@ pub(crate) struct DetalleCaido {
 
 impl DetalleCaido {
     /// Registra una caida. `Ok(true)`: seguir con el proximo aviso; `Ok(false)`: dejar de pedir
-    /// detalle y quedarse con lo guardado; error si llego al tope sin guardar ningun aviso.
+    /// detalle y quedarse con lo guardado; error si esta bloqueado y no hay ningun aviso guardado.
     pub(crate) fn registrar(
         &mut self,
         fuente: &str,
@@ -47,7 +47,7 @@ impl DetalleCaido {
         err: &anyhow::Error,
     ) -> Result<bool> {
         self.recordar(err);
-        if self.caidos < MAX_DETALLE_CAIDO {
+        if !self.bloqueado() {
             return Ok(true);
         }
         if guardados == 0 {
@@ -115,13 +115,11 @@ mod tests {
     fn detalle_caido_sigue_hasta_el_tope() {
         let err = anyhow::anyhow!("HTTP 503");
         let mut caidas = DetalleCaido::default();
+        let mut con_guardados = DetalleCaido::default();
         for _ in 1..MAX_DETALLE_CAIDO {
             assert!(caidas.registrar("bne", 0, &err).unwrap());
+            assert!(con_guardados.registrar("bne", 3, &err).unwrap());
         }
-        let mut con_guardados = DetalleCaido {
-            caidos: caidas.caidos,
-            ..DetalleCaido::default()
-        };
         assert!(!con_guardados.registrar("bne", 3, &err).unwrap());
         assert_eq!(
             con_guardados.ultimo_error().as_deref(),
@@ -169,6 +167,15 @@ mod tests {
         }
         caidas.saltar("computrabajo", "u", &err);
         assert!(caidas.bloqueado());
+
+        let mut caidas = DetalleCaido::default();
+        for _ in 0..2 {
+            caidas.leido();
+            for _ in 1..MAX_DETALLE_CAIDO {
+                assert!(caidas.registrar("bne", 0, &err).unwrap());
+            }
+        }
+        assert!(caidas.registrar("bne", 0, &err).is_err());
     }
 
     #[tokio::test]

@@ -118,6 +118,8 @@ pub async fn fetch(
                         break 'queries;
                     }
                     eprintln!("workday: {}: {err}", listing.url);
+                } else {
+                    caidas.leido();
                 }
                 listings.push(listing);
                 if listings.len() >= MAX_NEW {
