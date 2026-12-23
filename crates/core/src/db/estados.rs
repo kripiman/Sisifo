@@ -196,7 +196,7 @@ impl Db {
         let tx = self.escritura()?;
         let no_aplica: Option<bool> = tx
             .query_row(
-                "SELECT filter_reason = ?2 AND status = 'descartada' FROM listings WHERE id = ?1",
+                "SELECT filter_reason IS ?2 AND status = 'descartada' FROM listings WHERE id = ?1",
                 params![id, NO_APLICA],
                 |r| r.get(0),
             )

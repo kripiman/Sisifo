@@ -231,6 +231,16 @@ async fn rescatar_responde_204_409_y_404() {
         .pedir("POST", &format!("/api/listings/{id}/rescatar"), None)
         .await;
     assert_eq!(st, StatusCode::CONFLICT);
+    let descartada = api.oferta("2", "Acme", "Analista TI");
+    api.db().set_status(descartada, Status::Descartada).unwrap();
+    let (st, _) = api
+        .pedir(
+            "POST",
+            &format!("/api/listings/{descartada}/rescatar"),
+            None,
+        )
+        .await;
+    assert_eq!(st, StatusCode::CONFLICT);
 
     let mut l = api.db().get_listing(id).unwrap().unwrap();
     l.filtered = true;

@@ -3,6 +3,8 @@
 		pregunta: string;
 		respuesta: string;
 		faltan?: string[];
+		/** Datos personales que radar repuso. */
+		datos?: string[];
 		/** Texto ya guardado de esta pregunta, si hay. */
 		guardada: string | null;
 		/** Devuelve el texto guardado, con los datos personales ocultos. */
@@ -14,6 +16,7 @@
 		pregunta,
 		respuesta = $bindable(),
 		faltan = [],
+		datos = [],
 		guardada,
 		onGuardar,
 		onBorrar
@@ -25,6 +28,7 @@
 	let error = $state<string | null>(null);
 
 	const alDia = $derived(respuesta.trim() === guardada);
+	const presentes = $derived(datos.filter((d) => respuesta.includes(d)));
 
 	async function hacer(accion: () => Promise<void>, fallo: string): Promise<void> {
 		if (ocupada) return;
@@ -66,6 +70,11 @@
 		bind:value={respuesta}></textarea>
 	{#if faltan.length > 0}
 		<p class="falta">Falta: {faltan.join('; ')}</p>
+	{/if}
+	{#if presentes.length > 0}
+		<p class="datos">
+			Lleva datos tuyos: {presentes.join('; ')}. Déjalos solo si la pregunta los pide.
+		</p>
 	{/if}
 	<div class="acciones">
 		<button
@@ -142,6 +151,7 @@
 	}
 
 	.falta,
+	.datos,
 	.fallo {
 		margin: 0;
 		font-size: var(--text-sm);
@@ -150,6 +160,10 @@
 
 	.falta {
 		font-weight: 500;
+	}
+
+	.datos {
+		color: var(--text-muted);
 	}
 
 	.fallo {

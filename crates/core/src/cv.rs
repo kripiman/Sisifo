@@ -7,12 +7,14 @@ use crate::filter::{contains_word, normalize, sin_remoto_ajeno};
 use diccionario::{CIUDADES, FAMILIAS};
 use licencia::tiene_licencia;
 
+mod anios;
 mod diccionario;
 mod experiencia;
 mod fechas;
 mod ia;
 mod licencia;
 
+pub(crate) use anios::anios_en;
 pub use ia::analizar_ia;
 pub(crate) use ia::anios_respaldados;
 

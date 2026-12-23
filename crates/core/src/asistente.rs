@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::agents::{Agente, Pregunta, objeto_con, preguntar};
 use crate::anonimo::{Identidad, sin_marcas, sin_restaurar};
 use crate::config::Config;
-use crate::cv::anios_respaldados;
+use crate::cv::{anios_en, anios_respaldados};
 use crate::db::Respuesta;
 use crate::filter::{contains_word, normalize};
 use crate::model::Listing;
@@ -54,6 +54,9 @@ pub struct Propuesta {
     /// Datos que la respuesta necesita y no estan en el perfil ni en el chat.
     #[serde(default)]
     pub faltan: Vec<String>,
+    /// Los datos ocultos que radar repuso en la respuesta. Los pone radar, no el modelo.
+    #[serde(skip_deserializing)]
+    pub datos: Vec<String>,
 }
 
 #[derive(Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -244,48 +247,6 @@ fn turno(stdout: &str) -> Option<Turno> {
     (!t.texto.trim().is_empty() || !t.respuestas.is_empty()).then_some(t)
 }
 
-const NUMEROS: [&str; 20] = [
-    "un",
-    "dos",
-    "tres",
-    "cuatro",
-    "cinco",
-    "seis",
-    "siete",
-    "ocho",
-    "nueve",
-    "diez",
-    "once",
-    "doce",
-    "trece",
-    "catorce",
-    "quince",
-    "dieciseis",
-    "diecisiete",
-    "dieciocho",
-    "diecinueve",
-    "veinte",
-];
-
-/// Los N de cada «N años» del texto, en cifras enteras o en palabras hasta veinte.
-fn anios_en(texto: &str) -> Vec<u32> {
-    let norm = normalize(texto);
-    let palabras: Vec<&str> = norm
-        .split_whitespace()
-        .map(|p| p.trim_matches(|c: char| !c.is_alphanumeric()))
-        .collect();
-    palabras
-        .windows(2)
-        .filter(|par| matches!(par[1], "ano" | "anos"))
-        .filter_map(|par| {
-            par[0].parse().ok().or_else(|| {
-                let i = NUMEROS.iter().position(|n| *n == par[0])?;
-                u32::try_from(i + 1).ok()
-            })
-        })
-        .collect()
-}
-
 /// Frases del mensaje que afirman algo de la persona. En un formulario pegado, los años pueden ser
 /// los que exige la empresa: ahi solo valen las frases en primera persona.
 fn dichas(texto: &str) -> impl Iterator<Item = &str> {
@@ -310,18 +271,22 @@ fn marcar_sin_respaldo(
     mensajes: &[Mensaje],
     hoy: NaiveDate,
 ) {
-    let mut dichos = anios_en(perfil);
-    dichos.extend(banco.iter().flat_map(|r| anios_en(&r.respuesta)));
+    let perfil_norm = normalize(perfil);
+    let mut dichos = anios_en(&perfil_norm);
+    dichos.extend(
+        banco
+            .iter()
+            .flat_map(|r| anios_en(&normalize(&r.respuesta))),
+    );
     dichos.extend(
         mensajes
             .iter()
             .filter(|m| m.rol == Rol::Usuario)
             .flat_map(|m| dichas(&m.texto))
-            .flat_map(anios_en),
+            .flat_map(|frase| anios_en(&normalize(frase))),
     );
-    let perfil_norm = normalize(perfil);
     for r in &mut turno.respuestas {
-        for n in anios_en(&r.respuesta) {
+        for n in anios_en(&normalize(&r.respuesta)) {
             let falta = format!("respaldo para «{n} años»");
             if !dichos.contains(&n)
                 && !anios_respaldados(n, perfil, &perfil_norm, hoy)
@@ -363,6 +328,11 @@ pub async fn responder(
     turno.texto = enviado.restaurar(&turno.texto);
     for r in &mut turno.respuestas {
         r.pregunta = enviado.restaurar(&r.pregunta);
+        r.datos = enviado
+            .repuestos(&r.respuesta)
+            .into_iter()
+            .map(String::from)
+            .collect();
         r.respuesta = enviado.restaurar(&r.respuesta);
         for f in &mut r.faltan {
             *f = enviado.restaurar(f);

@@ -16,6 +16,8 @@ export interface Propuesta {
 	respuesta: string;
 	/** Datos que la IA no encontró. */
 	faltan: string[];
+	/** Datos ocultos que radar repuso en la respuesta. */
+	datos: string[];
 }
 
 export interface TurnoIa {

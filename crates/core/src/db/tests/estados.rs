@@ -420,6 +420,9 @@ fn rescatar_vuelve_a_nuevas_y_resiste_nuevo_scrape() {
 
     assert!(!db.rescatar(id_v).unwrap());
     assert!(!db.rescatar(9999).unwrap());
+    // Descartada a mano, sin motivo.
+    db.set_status(id_v, Status::Descartada).unwrap();
+    assert!(!db.rescatar(id_v).unwrap());
 
     let mut copia = sample_listing("job-c", true);
     copia.status = Status::Vista;

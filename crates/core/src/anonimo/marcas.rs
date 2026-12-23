@@ -80,12 +80,11 @@ impl Anonimo {
             .fold(texto.to_string(), |t, o| t.replace(&o.marca, &o.original))
     }
 
-    /// Los datos que [`Self::restaurar`] pone en `texto`, salvo el nombre, que firma la carta, y los
-    /// enlaces.
+    /// Los datos que [`Self::restaurar`] pone en `texto`, salvo el nombre.
     pub(crate) fn repuestos(&self, texto: &str) -> Vec<&str> {
         self.ocultos
             .iter()
-            .filter(|o| !o.marca.starts_with("[nombre") && !o.marca.starts_with("[enlace"))
+            .filter(|o| !o.marca.starts_with("[nombre"))
             .filter(|o| texto.contains(&o.marca))
             .map(|o| o.original.as_str())
             .collect()

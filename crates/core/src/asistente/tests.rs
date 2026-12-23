@@ -132,6 +132,7 @@ fn los_anios_que_nadie_dijo_quedan_como_faltantes() {
                 pregunta: "¿Experiencia?".to_string(),
                 respuesta: respuesta.to_string(),
                 faltan: vec![],
+                datos: vec![],
             }],
             ia: None,
         };
@@ -168,6 +169,9 @@ fn los_anios_que_nadie_dijo_quedan_como_faltantes() {
     assert_eq!(faltan("Tengo 7 años.", &[], "7 años en redes"), nada);
     let formulario = "Requisito: 7 años de experiencia. ¿Cumples?";
     assert_eq!(faltan("Tengo 7 años.", &[], formulario), siete);
+    assert_eq!(faltan("Tengo 7,5 años en redes.", &[], "x"), siete);
+    assert_eq!(faltan("Tengo 5-7 años en redes.", &[], "x"), siete);
+    assert_eq!(faltan("Tengo 7 años.", &[], "Tengo 7,5 años."), nada);
 }
 
 #[cfg(unix)]
@@ -184,7 +188,7 @@ mod con_ejecutable_falso {
             &crate::anonimo::tests::identidad(&["Acme"]),
             Agente::Claude,
             &oferta("aviso"),
-            "Ana Prueba, RUT 12.345.678-5, en Acme",
+            "Ana Prueba, RUT 12.345.678-5, en Acme, linkedin.com/in/ana",
             &[Respuesta {
                 respuesta: "Llámame al +56 9 1234 5678, soy María".to_string(),
                 ..respuesta(1, "¿Experiencia?")
@@ -209,7 +213,7 @@ grep -q '\[nombre\], RUT \[RUT 1\]' && echo '{"texto":"listo","respuestas":[]}'"
         let script = r#"entrada=$(cat)
 case "$entrada" in *Ana*|*María*|*Fuente*|*12.345*|*1234*|*Acme*) exit 9;; esac
 case "$entrada" in *'Llámame al [teléfono 1], soy [nombre 1]'*) ;; *) exit 8;; esac
-echo '{"texto":"","respuestas":[{"pregunta":"¿Nombre?","respuesta":"Soy [nombre], de [dato 1]. Llama al [teléfono]"}],"ia":"x"}'"#;
+echo '{"texto":"","respuestas":[{"pregunta":"¿Nombre?","respuesta":"Soy [nombre], de [dato 1]. Llama al [teléfono]","datos":["x"]}],"ia":"x"}'"#;
         let turno = correr("oculta", script).await.unwrap();
         let r = &turno.respuestas[0];
         assert_eq!(
@@ -218,7 +222,21 @@ echo '{"texto":"","respuestas":[{"pregunta":"¿Nombre?","respuesta":"Soy [nombre
         );
         // La interfaz lo borro antes de guardar el CV: aqui no hay como reponerlo.
         assert_eq!(r.faltan, ["tu teléfono"]);
+        // El nombre no cuenta, y lo que el modelo escriba en `datos` se ignora.
+        assert_eq!(r.datos, ["Acme"]);
         assert_eq!(turno.ia, None);
+    }
+
+    /// Un aviso puede pedirle a la IA que copie cualquiera de las marcas.
+    #[tokio::test]
+    async fn la_respuesta_dice_que_datos_y_enlaces_tuyos_lleva() {
+        let script = r#"cat >/dev/null
+echo '{"texto":"","respuestas":[{"pregunta":"¿Perfil?","respuesta":"[enlace 1] y [RUT 1]"}]}'"#;
+        let turno = correr("enlace", script).await.unwrap();
+        assert_eq!(
+            turno.respuestas[0].datos,
+            ["12.345.678-5", "linkedin.com/in/ana"]
+        );
     }
 
     #[tokio::test]

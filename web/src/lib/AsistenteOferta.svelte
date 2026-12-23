@@ -200,6 +200,7 @@
 									pregunta={r.pregunta}
 									bind:respuesta={r.respuesta}
 									faltan={r.faltan}
+									datos={r.datos}
 									guardada={textoGuardado(r.pregunta)}
 									onGuardar={(texto) => guardar(r.pregunta, texto)}
 								/>

@@ -10,7 +10,12 @@ test('mensajesPara envía las respuestas como quedaron tras editarlas', () => {
 			rol: 'asistente',
 			texto: 'Listo',
 			respuestas: [
-				{ pregunta: '¿Renta?', respuesta: 'Editada, +56 9 1234 5678', faltan: ['monto'] }
+				{
+					pregunta: '¿Renta?',
+					respuesta: 'Editada, +56 9 1234 5678',
+					faltan: ['monto'],
+					datos: []
+				}
 			],
 			ia: 'Groq'
 		},

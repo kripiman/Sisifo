@@ -324,3 +324,28 @@ test('redacta, edita y guarda una respuesta de postulación', async ({ page }) =
 	await detalle.getByRole('button', { name: 'Borrar' }).click();
 	await expect(respuesta).toHaveCount(0);
 });
+
+test('la respuesta avisa qué datos tuyos lleva, mientras los lleve', async ({ page }) => {
+	await declararNombre(page);
+	await page.route('**/api/agentes', (r) => r.fulfill({ json: { ...agentes, claude: true } }));
+	const propuesta = {
+		pregunta: '¿Contacto?',
+		respuesta: 'Mi fono es +56 9 1234 5678',
+		faltan: [],
+		datos: ['+56 9 1234 5678']
+	};
+	await page.route('**/api/listings/*/asistente', (r) =>
+		r.fulfill({ json: { ia: null, texto: '', respuestas: [propuesta] } })
+	);
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Técnico de prueba uno' }).click();
+	const detalle = page.getByRole('dialog', { name: 'Técnico de prueba uno' });
+	await esperarPanel(detalle);
+	await detalle.getByText('Preguntas de postulación').click();
+	await detalle.getByRole('textbox', { name: 'Preguntas del formulario' }).fill('¿Contacto?');
+	await detalle.getByRole('button', { name: 'Enviar' }).click();
+	const aviso = detalle.getByText('Lleva datos tuyos: +56 9 1234 5678.');
+	await expect(aviso).toBeVisible();
+	await detalle.getByRole('textbox', { name: '¿Contacto?' }).fill('Prefiero no decirlo');
+	await expect(aviso).toHaveCount(0);
+});

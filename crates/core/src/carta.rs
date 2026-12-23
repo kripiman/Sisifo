@@ -8,7 +8,7 @@ use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 
 use crate::agents::{Agente, Pregunta, objeto_con, preguntar};
-use crate::anonimo::{Anonimo, Identidad, sin_marcas};
+use crate::anonimo::{Anonimo, Identidad, enlaces_en, sin_marcas};
 use crate::config::Config;
 use crate::contacto::rut_con_puntos;
 use crate::filter::normalize;
@@ -141,7 +141,7 @@ fn es_saludo_o_firma(parrafo: &str) -> bool {
         .any(|p| norm.starts_with(p))
 }
 
-/// El cuerpo con los datos reales, y cuales se repusieron.
+/// El cuerpo con los datos reales, y cuales se repusieron. Los enlaces los revisa `revisar`.
 fn cuerpo_de<'a>(stdout: &str, enviado: &'a Anonimo) -> Option<(String, Vec<&'a str>)> {
     let r: Respuesta = serde_json::from_value(objeto_con(stdout, "parrafos")?).ok()?;
     let con_marcas = r
@@ -152,8 +152,9 @@ fn cuerpo_de<'a>(stdout: &str, enviado: &'a Anonimo) -> Option<(String, Vec<&'a 
         .collect::<Vec<_>>()
         .join("\n\n");
     let cuerpo = enviado.restaurar(&con_marcas);
-    (!cuerpo.is_empty() && cuerpo.len() <= MAX_CUERPO_BYTES)
-        .then(|| (cuerpo, enviado.repuestos(&con_marcas)))
+    let mut repuestos = enviado.repuestos(&con_marcas);
+    repuestos.retain(|dato| enlaces_en(dato).is_empty());
+    (!cuerpo.is_empty() && cuerpo.len() <= MAX_CUERPO_BYTES).then_some((cuerpo, repuestos))
 }
 
 /// Los errores nunca citan la salida: puede repetir el CV.
