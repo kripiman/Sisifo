@@ -1,5 +1,16 @@
 <script lang="ts">
-	let { mensaje, oncerrar }: { mensaje: string; oncerrar: () => void } = $props();
+	let {
+		mensaje,
+		reintentando,
+		onreintentar,
+		oncerrar
+	}: {
+		mensaje: string;
+		reintentando: boolean;
+		/** Si está, el aviso no se puede cerrar: detrás no hay nada cargado. */
+		onreintentar: (() => void) | null;
+		oncerrar: () => void;
+	} = $props();
 </script>
 
 <div class="error-banner" role="alert">
@@ -22,7 +33,13 @@
 		</svg>
 		<span>{mensaje}</span>
 	</div>
-	<button type="button" class="dismiss-btn" onclick={oncerrar}>Cerrar</button>
+	{#if onreintentar}
+		<button type="button" class="dismiss-btn" aria-busy={reintentando} onclick={onreintentar}>
+			Reintentar
+		</button>
+	{:else}
+		<button type="button" class="dismiss-btn" onclick={oncerrar}>Cerrar</button>
+	{/if}
 </div>
 
 <style>

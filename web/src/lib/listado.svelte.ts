@@ -25,6 +25,8 @@ export class Listado {
 	cargadaUnaVez = $state(false);
 	cargandoMas = $state(false);
 	hayMas = $state(false);
+	/** La última carga falló: `listings` puede estar vacía sin que falten ofertas. */
+	fallo = $state(false);
 	vistaClave = $state<TabId>('nuevas');
 	#inicioLote = $state(0);
 	#modoLlegada = $state(false);
@@ -81,6 +83,7 @@ export class Listado {
 			this.vistaClave = tab;
 			this.#estacion = estacion;
 			this.cargadaUnaVez = true;
+			this.fallo = false;
 			this.#opciones.alCargar();
 			this.#opciones.setError(null);
 		} catch (err: unknown) {
@@ -93,6 +96,7 @@ export class Listado {
 				this.#estacion = estacion;
 			}
 			this.cargadaUnaVez = true;
+			this.fallo = true;
 			this.#opciones.setError(
 				err instanceof Error ? err.message : 'No se pudieron cargar las ofertas'
 			);

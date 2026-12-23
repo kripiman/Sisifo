@@ -20,8 +20,8 @@ describe('request', () => {
 	});
 
 	it('cuerpo no JSON queda como mensaje', async () => {
-		responder(502, 'Bad Gateway');
-		await expect(updateListingStatus(1, 'nueva')).rejects.toThrow('Bad Gateway');
+		responder(500, 'fallo interno');
+		await expect(updateListingStatus(1, 'nueva')).rejects.toThrow('fallo interno');
 	});
 
 	it('error sin cuerpo usa el código', async () => {
@@ -67,6 +67,20 @@ describe('updateListingStatus', () => {
 		expect(fetchMock.mock.calls[0][1]?.body).toBe(
 			JSON.stringify({ estado: 'descartada', motivo: 'otro', applied_at: '2026-12-10T15:00:00Z' })
 		);
+	});
+});
+
+describe('un corte', () => {
+	it('el 502 del intermediario se explica como falta de conexión', async () => {
+		for (const cuerpo of ['', '<html>Bad Gateway</html>']) {
+			responder(502, cuerpo);
+			await expect(fetchListings({})).rejects.toThrow('No se pudo conectar con radar');
+		}
+	});
+
+	it('el 502 que explica radar conserva su texto', async () => {
+		responder(502, JSON.stringify({ error: 'La IA no respondió' }));
+		await expect(fetchListings({})).rejects.toThrow('La IA no respondió');
 	});
 });
 

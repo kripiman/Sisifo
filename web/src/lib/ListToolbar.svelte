@@ -15,7 +15,8 @@
 		atajosAbiertos = $bindable(false),
 		onsort
 	}: {
-		total: number;
+		/** `null` si no se pudieron cargar. */
+		total: number | null;
 		cargando: boolean;
 		hasMore: boolean;
 		sort: SortOption;
@@ -62,6 +63,8 @@
 	<span class="cuenta num" aria-live="polite">
 		{#if cargando}
 			Cargando…
+		{:else if total === null}
+			Sin datos
 		{:else if hasMore}
 			{formatNumber(total)}
 			{total === 1 ? 'oferta mostrada' : 'ofertas mostradas'}

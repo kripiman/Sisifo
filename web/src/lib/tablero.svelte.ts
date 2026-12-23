@@ -25,6 +25,7 @@ import {
 } from './urlState.ts';
 
 const DEBOUNCE_MS = 200;
+const REINTENTO_MS = 15_000;
 
 const FILTROS_VACIOS: Omit<FilterState, 'sort'> = {
 	text: '',
@@ -76,6 +77,7 @@ export class Tablero {
 
 	// `p` y `v` harían retroceder una postulación; la API define cuáles estados son avanzados.
 	avanzados = $derived(this.meta.stats?.estados_avanzados ?? []);
+	sinCarga = $derived(this.listado.fallo || this.meta.fallo);
 	activeFilterCount = $derived(contarFiltrosActivos(this.filters));
 
 	readonly #foco = new FocoTarjetas();
@@ -94,14 +96,35 @@ export class Tablero {
 		void this.loadListings();
 		void this.meta.cargar();
 		window.addEventListener('storage', handleStorage);
+		window.addEventListener('online', this.#recuperar);
+		document.addEventListener('visibilitychange', this.#recuperar);
+		const reloj = setInterval(this.#recuperar, REINTENTO_MS);
 
 		return () => {
 			window.removeEventListener('storage', handleStorage);
+			window.removeEventListener('online', this.#recuperar);
+			document.removeEventListener('visibilitychange', this.#recuperar);
+			clearInterval(reloj);
 			this.listado.abortar();
 			if (this.#debounceTimer) clearTimeout(this.#debounceTimer);
 			this.deshacer.limpiar();
 			this.aviso.limpiar();
 		};
+	};
+
+	/** Solo lo que falló: recargar una lista sana la devolvería a la primera página. */
+	reintentar = async (): Promise<void> => {
+		await Promise.all([
+			this.listado.fallo && this.loadListings(),
+			this.meta.fallo && this.meta.cargar()
+		]);
+		if (!this.sinCarga) this.errorMessage = null;
+	};
+
+	#recuperar = (): void => {
+		if (this.sinCarga && !this.listado.cargando && document.visibilityState === 'visible') {
+			void this.reintentar();
+		}
 	};
 
 	#syncUrl(tab: TabId, estacion: Estacion, f: FilterState): void {

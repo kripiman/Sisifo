@@ -14,6 +14,7 @@
 	import ErrorBanner from '#lib/ErrorBanner.svelte';
 	import EstacionFilter from '#lib/EstacionFilter.svelte';
 	import Filters from '#lib/Filters.svelte';
+	import { recuperarFoco } from '#lib/foco.ts';
 	import { FormularioAjustes } from '#lib/formularioAjustes.svelte.ts';
 	import { capaMientras, vigilarHistorial, vigilarSalida } from '#lib/historial.svelte.ts';
 	import { Identidad } from '#lib/identidad.svelte.ts';
@@ -50,6 +51,8 @@
 	let altoBarra = $state(0);
 	let cvSinGuardar = $state(false);
 
+	const sinDatos = $derived(listado.fallo && listado.listings.length === 0);
+
 	// Fuera del `$derived`: Svelte no sigue el estado que se crea dentro.
 	const cartaBase = cartaDe(null);
 	const perfilSinGuardar = $derived(
@@ -69,6 +72,12 @@
 		else return false;
 		aviso.mostrar('Aquí quedan cambios sin guardar');
 		return true;
+	}
+
+	/** El botón desaparece al recuperarse: el foco pasa a la pestaña. */
+	async function reintentar(): Promise<void> {
+		await t.reintentar();
+		if (!t.sinCarga) await recuperarFoco(`tab-${t.activeTab}`);
 	}
 
 	/** El borrador se reabre una vez; si la persona insiste, sale sin guardarlo. */
@@ -135,8 +144,14 @@
 			onselect={t.selectTab}
 		/>
 
-		{#if t.errorMessage}
-			<ErrorBanner mensaje={t.errorMessage} oncerrar={() => (t.errorMessage = null)} />
+		{#if t.errorMessage || t.sinCarga}
+			<ErrorBanner
+				mensaje={t.errorMessage ??
+					`No se pudieron cargar ${listado.fallo ? 'las ofertas' : 'los contadores'}`}
+				reintentando={listado.cargando}
+				onreintentar={t.sinCarga ? () => void reintentar() : null}
+				oncerrar={() => (t.errorMessage = null)}
+			/>
 		{/if}
 
 		{#if t.activeTab === 'en-viaje'}
@@ -166,7 +181,7 @@
 		>
 			{#snippet acciones()}
 				<ListToolbar
-					total={listado.listings.length}
+					total={sinDatos ? null : listado.listings.length}
 					cargando={!listado.cargadaUnaVez && listado.cargando}
 					hasMore={listado.hayMas}
 					sort={t.filters.sort}
@@ -187,7 +202,7 @@
 			aria-busy={listado.cargando}
 		>
 			{#snippet listPanel()}
-				{#if listado.cargadaUnaVez && listado.listings.length === 0}
+				{#if listado.cargadaUnaVez && listado.listings.length === 0 && !sinDatos}
 					<ListaVacia
 						filtrosActivos={t.activeFilterCount}
 						{vistaClave}
