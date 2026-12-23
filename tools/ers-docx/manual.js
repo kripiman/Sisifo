@@ -300,8 +300,8 @@ add(tabla(['Suite', 'Comando', 'Pruebas', 'Resultado'], [
   ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '481', '481 pasan, 0 fallan'],
   ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '69', '69 pasan, 0 fallan'],
   ['`radar` (CLI y MCP)', '`cargo test --workspace --exclude radar-app`', '13', '13 pasan, 0 fallan'],
-  ['Frontend', '`cd web && npm test`', '215', '215 pasan, 0 fallan'],
-  ['Extremo a extremo', '`make e2e`', '51', '51 pasan, 0 fallan'],
+  ['Frontend', '`cd web && npm test`', '218', '218 pasan, 0 fallan'],
+  ['Extremo a extremo', '`make e2e`', '55', '55 pasan, 0 fallan'],
   ['Formato y lints', '`make ci`', '—', 'Sin errores'],
   ['Imagen Docker', '`make docker-prueba`', '—', 'Imagen OK'],
 ], [1900, 3860, 1000, 2600], { alinear: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.CENTER, AlignmentType.LEFT] }), vacio());
