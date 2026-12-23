@@ -30,6 +30,9 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Ventana «Claves»: 13 proveedores de IA por API que se agregan pegando la clave, con prueba real de cada una, modelo elegible y paso automático al siguiente si uno falla. Las claves de Apify y Telegram se mudan ahí desde Ajustes.
 - Claves guardadas desde la interfaz cifradas con AES-256-GCM, con la llave en `.clave-cifrado` o `CLAVE_CIFRADO`; las que estaban en texto plano se cifran al iniciar.
 - Anonimización de todo texto que recibe una IA (CV, respuestas guardadas y chat): nombre, RUT, correo, teléfono, dirección, enlaces y los datos que declares. Sin tu nombre declarado no se envía nada, y «Ver qué se envía» muestra el texto exacto.
+- Barra inferior en el teléfono y en la app Android: ofertas nuevas, filtros, buscar ahora, pendientes y perfil.
+- «Tu perfil»: nombre, correo, teléfono, comuna, RUT, perfiles de búsqueda, CV y carta base en un panel. CV y perfiles salen de Ajustes.
+- Carta de presentación base y por oferta: la IA redacta el cuerpo con datos anonimizados y radar pone los reales. Se copia o se descarga en Word.
 - Consumo de tokens y costo por búsqueda con agentes, modelo y tope de gasto de Claude configurables, `IA_API_ESFUERZO` para el servicio por API y menos herramientas cargadas por búsqueda.
 - Herramientas de desarrollo: `make ci`, rustfmt, clippy con `[workspace.lints]`, Prettier, ESLint, Vitest, pre-commit y workflow de CI.
 - Documentación: arquitectura, ERS, fuentes, configuración, uso, instalación, `CONTRIBUTING.md` y `SECURITY.md`.

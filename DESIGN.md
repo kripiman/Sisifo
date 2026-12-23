@@ -205,7 +205,7 @@ Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y
 - 2px (`--radius-xs`): etiquetas de datos y enlaces de título al enfocar.
 - 4px (`--radius-sm`): botones, campos, control segmentado, pestañas (esquinas superiores).
 - 8px (`--radius`): paneles y menús.
-- Píldora (`--radius-pill`): solo contadores (conteo de pestañas, pendientes). El punto de estado es un círculo de 8px, no una píldora.
+- Píldora (`--radius-pill`): contadores (conteo de pestañas, pendientes) y la barra inferior del teléfono. El punto de estado es un círculo de 8px, no una píldora.
 - Bordes de 1px; sin franjas laterales de color ni líneas de acento en bordes.
 
 ## Components
@@ -224,6 +224,9 @@ Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y
 
 ### Barra superior
 48px. Marca «Radar de empleo» (15px/600), pendientes en una línea, Buscar ahora (principal), Agente (texto; su panel se ancla al botón) y menú de la barra (Ajustes, Claves, tema, ocultar barra).
+
+### Barra inferior
+Hasta 639px de ancho. BarraInferior: óvalo flotante a 12px de los bordes, superficie con borde fuerte y sombra; cinco botones de 48px con icono de 26px y sin texto, con nombre accesible. Orden: ofertas nuevas, filtrar, buscar ahora, pendientes, tu perfil (iniciales en un círculo). Contadores con el relleno de acción, nunca rojos; punto ámbar en el perfil si falta el nombre. El activo pasa a texto pleno e icono relleno. Se esconde con el teclado abierto. La barra superior pierde Pendientes y Buscar ahora, y la lista reserva `--barra-inferior` al final.
 
 ### Pestañas
 Texto de 13px con contador en píldora (Nuevas, Seguimiento, Cerradas, Todas, Filtradas). La activa pasa a texto pleno y lleva subrayado de 2px; la lista corre horizontal con desvanecido en los bordes.
@@ -286,7 +289,7 @@ Español de Chile, plano. Las acciones son verbos en infinitivo o imperativo cla
 
 ### Don't:
 - **Don't** usar tarjetas ni recuadros con sombra para las ofertas.
-- **Don't** usar píldoras salvo en contadores.
+- **Don't** usar píldoras salvo en contadores y la barra inferior.
 - **Don't** poner franjas de color en el borde de filas, avisos o paneles.
 - **Don't** usar degradados ni fondos decorativos.
 - **Don't** usar glifos unicode como iconos; van en SVG.

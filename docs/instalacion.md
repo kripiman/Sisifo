@@ -52,7 +52,7 @@ En la app, la web o el celular: menú «Más opciones» → **Claves**.
 
 1. En **Agregar un proveedor**, pulsa **Obtener clave** y créala en la página del proveedor.
 2. Pulsa **Agregar**, pega la clave y guarda. radar hace una consulta corta y muestra el estado.
-3. Para usar la IA con tu CV, escribe tu nombre en **Ajustes** → **Tu CV**: radar lo oculta en todo lo que envía.
+3. Para usar la IA con tu CV, escribe tu nombre en **Tu perfil**: radar lo oculta en todo lo que envía.
 
 Hay 13: Google AI Studio, Groq, Cerebras, Mistral, OpenRouter, NVIDIA NIM, Cohere, Hugging Face, Ollama Cloud, Z.ai, Kimi, DeepSeek y OpenAI. Los tres últimos suelen cobrar. radar usa el primero y, si falla, el siguiente; **Usar primero** cambia el orden. Bajo cada nombre se lee qué hace el proveedor con lo que envías.
 

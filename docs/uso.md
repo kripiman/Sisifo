@@ -136,7 +136,7 @@ El detalle de cada oferta muestra los PDF y DOCX guardados en `documentos/<id>/`
 
 Algunos avisos piden responder preguntas al postular. El asistente redacta borradores; radar no lee las preguntas del portal ni envía la postulación.
 
-1. En **Ajustes** → **Tu CV**, carga tu CV y agrega lo que no dice: renta, disponibilidad, nivel de inglés. Escribe **Tu nombre**, que radar oculta en lo que envía, y pulsa **Guardar CV**. El mismo texto sirve para [proponer un perfil](#perfil-desde-un-cv).
+1. En **Tu perfil** → **Tu CV**, carga tu CV y agrega lo que no dice: renta, disponibilidad, nivel de inglés. Escribe **Tu nombre**, que radar oculta en lo que envía, y pulsa **Guardar CV**. El mismo texto sirve para [proponer un perfil](#perfil-desde-un-cv).
 2. En el detalle de la oferta, abre **Preguntas de postulación**, pega las preguntas y pulsa **Enviar** (`Ctrl+Enter`).
 3. Edita la respuesta o pide un cambio («más corta»). «Falta» nombra los datos que no están en tu CV ni en el chat: la IA tiene la instrucción de no inventarlos, pero revisa cada respuesta. Si dice «respaldo para…», la respuesta afirma años que no escribiste y que no caben desde el primer empleo con fechas de tu CV.
 4. **Volver aquí**, en un mensaje tuyo, lo quita del chat con todo lo que sigue y deja su texto en el cuadro para corregirlo y enviarlo de nuevo. **Deshacer** lo recupera hasta que la IA responda otra vez. Lo guardado no cambia.
@@ -153,6 +153,22 @@ El chat se pierde al recargar la página. Requiere una de estas IA: Claude, Code
 Las rutas con `{id}` responden `404` si la oferta no existe, y todas `400` si el cuerpo no valida.
 
 Como el resto de la API, no piden contraseña: cualquier equipo de tu tailnet puede descargarlos.
+
+### Carta de presentación
+
+En **Tu perfil** → **Carta de presentación** escribes una carta base. En el detalle de cada oferta, **Carta de presentación** tiene una versión propia para ese aviso.
+
+1. Completa tu nombre, correo, teléfono y comuna en **Tu perfil**. El RUT es opcional.
+2. Escribe el texto o pulsa **Redactar con…**: la IA recibe tu CV, la carta base y el aviso, [anonimizados](#qué-recibe-la-ia), y devuelve solo el cuerpo. **Deshacer** vuelve al texto anterior, paso a paso hasta el tuyo.
+3. Revisa los avisos: marcas sin completar, RUT, correos, teléfonos o direcciones en el texto, enlaces que no están en tu CV y años, en cifras o en palabras, que tu CV no respalda.
+4. **Guardar carta** muestra cómo queda con encabezado, fecha, saludo y firma. **Copiar** la lleva al portapapeles y **Descargar Word** la genera en el momento, sin guardar un archivo.
+
+El RUT va solo si marcas **Incluir RUT**. Las copias de una oferta en otros portales comparten la carta.
+
+- `GET /api/carta` y `GET /api/listings/{id}/carta`: `{"cuerpo", "completa", "faltantes", "rut"}`. `completa` es `null` sin cuerpo o sin nombre; `rut` dice si hay uno guardado. Con `?rut=true`, `completa` lo incluye.
+- `POST` a las mismas rutas con `{"cuerpo"}`: hasta 8 KB; vacío la borra.
+- `POST /api/carta/proponer` y `POST /api/listings/{id}/carta/proponer` con `{"agente": "claude"|"codex"|"api"}`: `{"cuerpo", "avisos", "ia"}`, sin guardar. `400` si falta `MI_NOMBRE` o no hay CV ni carta base, `409` si hay otra consulta en curso, `502` si la IA falla.
+- `GET /api/carta.docx` y `GET /api/listings/{id}/carta.docx`: el Word, también con `?rut=true`. `404` si no hay carta guardada.
 
 ## Pendientes y recordatorios
 
@@ -200,7 +216,7 @@ Tras cada alta o baja el servidor re-filtra la base, salvo que haya una búsqued
 
 ## Ajustes
 
-Menú «Más opciones» → **Ajustes**: CV, perfiles, filtros, fuentes, avisos y límites. Las claves de IA, Apify y Telegram están en «Más opciones» → **Claves**. Prioridad y límites en [configuración](configuracion.md#ajustes-desde-la-interfaz). Por API:
+Menú «Más opciones» → **Ajustes**: filtros, fuentes, avisos y límites. Tus datos, los perfiles de búsqueda, el CV y la carta base están en «Más opciones» → **Tu perfil**, o en el último botón de la barra inferior del teléfono. Las claves de IA, Apify y Telegram están en «Más opciones» → **Claves**. Prioridad y límites en [configuración](configuracion.md#ajustes-desde-la-interfaz). Por API:
 
 - `GET /api/ajustes`: `{"campos": {"<VARIABLE>": {"valor", "configurado", "origen"}}, "fuentes": [...]}`. `valor` es `null` en las claves; `origen` es `ajustes`, `env` o `defecto`.
 - `POST /api/ajustes` con `{"cambios": {"<VARIABLE>": "valor"|null}}`: guarda y re-filtra la base; `null` vuelve al valor de `.env`. `400` si algún valor no valida (no se guarda nada), `409` si hay una búsqueda corriendo.
@@ -215,7 +231,7 @@ La ventana **Claves** agrega, cambia y quita las de los proveedores de IA, Apify
 
 ### Perfil desde un CV
 
-En **Ajustes** → **Tu CV**, elige un PDF o DOCX (hasta 5 MB) o pega el texto. **Guardar CV** lo deja en la base, para el asistente de cada oferta y para no volver a cargarlo; proponer un perfil no lo guarda. Otro archivo se agrega al final: para reemplazar el CV, borra antes el texto. RUT, correo y teléfono se borran del texto al guardarlo.
+En **Tu perfil** → **Tu CV**, elige un PDF o DOCX (hasta 5 MB) o pega el texto. **Guardar CV** lo deja en la base, para el asistente de cada oferta y para no volver a cargarlo; proponer un perfil no lo guarda. Otro archivo se agrega al final: para reemplazar el CV, borra antes el texto. RUT, correo y teléfono se borran del texto al guardarlo.
 
 - **Proponer perfil en este equipo:** busca cargos TI conocidos. Nada sale del equipo.
 - **Proponer perfil con IA:** aparece si hay Claude, Codex o un [proveedor por API](instalacion.md#con-una-clave). El texto del cuadro se envía, [anonimizado](#qué-recibe-la-ia), al proveedor que nombra el panel.
@@ -224,7 +240,7 @@ La propuesta queda en el perfil `cv` y en los filtros, sin guardar: revísala y 
 
 ### Qué recibe la IA
 
-Antes de enviar un texto a Claude, Codex o un proveedor por API, radar cambia por marcas tu nombre (`[nombre]`), RUT, correo, teléfono, enlaces, calle con número y lo que escribas en **Otros datos por ocultar** (uno por línea): `[dato 1]`, `[dato 2]`. En las respuestas vuelve a poner el dato, en tu equipo. Si no puede, porque el CV guardado ya no lo trae, lo dice en «Falta».
+Antes de enviar un texto a Claude, Codex o un proveedor por API, radar cambia por marcas tu nombre (`[nombre]`), RUT, correo, teléfono, comuna, enlaces, calle con número y lo que escribas en **Otros datos por ocultar** (uno por línea): `[dato 1]`, `[dato 2]`. El RUT y el teléfono que guardas en **Tu perfil** se reconocen por sus dígitos, estén como estén escritos (`12 345 678-5`, `12.345.678`). En las respuestas vuelve a poner el dato, en tu equipo. Si no puede, porque el CV guardado ya no lo trae, lo dice en «Falta».
 
 Sin **Tu nombre** no envía nada. **Ver qué se envía** muestra el texto exacto: si queda un dato tuyo, por ejemplo el nombre de una jefatura, agrégalo a la lista. Por API, `POST /api/cv/anonimizar` con `{"texto": "..."}` responde `{"texto"}` sin consultar a ninguna IA.
 

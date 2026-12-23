@@ -45,6 +45,8 @@ Si usas `.env`, edítalo antes de ejecutar `radar`. Los valores que contengan es
 | `IA_ORDEN` | Orden de uso, con ids en minúscula separados por coma; `propio` es el de `IA_API_URL`. Los que no nombras van al final. Si uno falla, sigue el siguiente. |
 | `MI_NOMBRE` | Tu nombre completo, que radar oculta en lo que recibe una IA. Sin él, el análisis de CV con IA y el asistente no envían nada. |
 | `OCULTAR_DATOS` | Otros datos por ocultar, separados por `;` (opcional). |
+| `MI_CORREO`, `MI_TELEFONO`, `MI_COMUNA` | Contacto que radar pone en la [carta de presentación](uso.md#carta-de-presentación) y oculta en lo que recibe una IA (opcionales). El teléfono, chileno: `+56 9 1234 5678`. |
+| `MI_RUT` | RUT con guion y dígito verificador (opcional). Va en la carta solo si lo pides. Guardado desde **Tu perfil** queda cifrado; aquí, en texto plano. |
 | `CLAVE_CIFRADO` | Llave que cifra las claves guardadas desde la interfaz: 64 caracteres hexadecimales (opcional). Sin ella se usa el archivo [`.clave-cifrado`](#cifrado-de-las-claves). Solo en `.env`. |
 | `IA_API_URL` | Base de un servicio propio con API compatible con OpenAI, hasta antes de `/chat/completions` (opcional, p. ej. `http://localhost:11434/v1`). Sin usuario, parámetros ni fragmento. `http` solo sirve para hosts locales o privados; el resto exige `https`. |
 | `IA_API_MODEL` | Modelo que se pide a ese servicio. Obligatorio si hay `IA_API_URL`. |
