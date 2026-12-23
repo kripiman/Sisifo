@@ -9,7 +9,7 @@ const {
   FONT, PAGE_W, PAGE_H, MARGIN, TW, P, vineta, vacio, titulos, H, celda, tabla, imagen,
   tarjeta, casoExtendido, tablaCasosPrueba,
 } = require('./docx');
-const { ITERACIONES, CAMBIOS_SIN_RF, NOMBRES, CASOS, ESTANDAR, CASOS_PRUEBA } = require('./contenido');
+const { ITERACIONES, CAMBIOS_SIN_RF, NOMBRES, CASOS, ESTANDAR, CASOS_PRUEBA, ENTIDADES } = require('./contenido');
 
 const [, , ersPath, imgDir, outPath, tocPath] = process.argv;
 if (!ersPath || !imgDir || !outPath) {
@@ -193,11 +193,11 @@ add(P('El diagrama muestra los casos de uso del sistema, sus actores y las relac
 add(imagen(imgDir, 'casos-de-uso', 'Figura 1. Diagrama de casos de uso'));
 add(tabla(['ID', 'Caso de uso', 'Actores', 'Requisitos'], [
   ['CU-01', 'Ejecutar búsqueda', 'Usuario, Temporizador', 'RF-01 a RF-09, RF-29 a RF-32, RF-41, RF-42'],
-  ['CU-02', 'Revisar ofertas', 'Usuario', 'RF-16, RF-17, RF-35'],
+  ['CU-02', 'Revisar ofertas', 'Usuario', 'RF-16, RF-17, RF-35, RF-52'],
   ['CU-03', 'Cambiar estado de una oferta', 'Usuario', 'RF-15, RF-16, RF-17'],
   ['CU-04', 'Descartar con motivo o «No aplica»', 'Usuario', 'RF-15, RF-16, RF-17'],
   ['CU-05', 'Rescatar oferta filtrada', 'Usuario', 'RF-44'],
-  ['CU-06', 'Registrar postulación', 'Usuario', 'RF-36, RF-47, RF-48'],
+  ['CU-06', 'Registrar postulación', 'Usuario', 'RF-36, RF-47, RF-48, RF-53'],
   ['CU-07', 'Gestionar listas de empresas', 'Usuario', 'RF-37'],
   ['CU-08', 'Buscar con agente IA', 'Usuario', 'RF-23, RF-25, RF-27, RF-43, RF-49'],
   ['CU-09', 'Consultar pendientes', 'Usuario, Temporizador', 'RF-38, RF-40'],
@@ -219,16 +219,9 @@ add(P('Se detallan los casos de uso primarios con más reglas. Los pasos citan l
 CASOS.forEach((c) => add(casoExtendido(c)));
 
 add(H(2, '2.3. Diagrama Entidad-Relación (ER)'));
-add(P('La base es un único archivo SQLite en modo WAL, en el esquema v13. Las claves foráneas son las de `status_history` y `respuestas`; las otras relaciones se resuelven por valor.'));
-add(imagen(imgDir, 'entidad-relacion', 'Figura 2. Diagrama entidad-relación del esquema v13'));
-add(tabla(['Entidad', 'Descripción', 'Claves'], [
-  ['`listings`', 'Una fila por aviso y fuente. Guarda los datos normalizados, el veredicto del filtro, el estado de seguimiento, la ficha de postulación y el aviso crudo (`raw_json`).', 'PK `id`; UNIQUE `(source, source_job_id)`'],
-  ['`status_history`', 'Cada cambio de estado de una oferta, con el estado previo, el nuevo y la fecha.', 'PK `id`; FK `listing_id` → `listings.id`'],
-  ['`respuestas`', 'Respuestas aprobadas a preguntas de postulación, por oferta.', 'PK `id`; FK `listing_id` → `listings.id`'],
-  ['`perfil`', 'CV del usuario; una sola fila.', 'PK `id`; CHECK `id = 1`'],
-  ['`runs`', 'Una fila por fuente y corrida, con avisos leídos, avisos nuevos, error, consumo del agente y si ya se avisó de su racha. Alimenta la salud de fuentes y la última búsqueda de agentes.', 'PK `id`; índice `(source, id DESC)`'],
-  ['`empresas`', 'Listas negra y blanca. Se cruza con `listings.company` normalizada.', 'PK `nombre_norm`; CHECK `lista IN (negra, blanca)`'],
-], [1700, 5000, 2660]), vacio());
+add(P('La base es un único archivo SQLite en modo WAL, en el esquema v14. Las claves foráneas son las de `status_history`, `respuestas` y `cartas`; las otras relaciones se resuelven por valor.'));
+add(imagen(imgDir, 'entidad-relacion', 'Figura 2. Diagrama entidad-relación del esquema v14'));
+add(tabla(['Entidad', 'Descripción', 'Claves'], ENTIDADES, [1700, 5000, 2660]), vacio());
 
 // ------------------------------------------------------------------ 3. diseño
 add(H(1, '3. Diseño del Sistema'));
@@ -274,6 +267,7 @@ add(tabla(['Herramienta', 'Versión', 'Uso'], [
   ['SvelteKit / Svelte', '3.4 / 5.59', 'SPA con adapter-static'],
   ['Vite / TypeScript / Node.js', '8.4 / 6.0 / 22', 'Compilación y tipado del frontend'],
   ['Vitest', '5.1', 'Pruebas del frontend'],
+  ['Playwright', '1.66', 'Pruebas de extremo a extremo'],
   ['ESLint / Prettier / svelte-check', '10 / 3 / 4', 'Análisis estático y formato del frontend'],
   ['obscura', '0.1', 'Navegador headless para fuentes con JavaScript y para `agy`'],
   ['Docker y Compose', '—', 'Imagen con `radar` y `obscura`, y corrida diaria en contenedor'],
@@ -294,23 +288,25 @@ add(H(2, '4.1. Estrategia de Pruebas'));
   '**Pruebas de integración de la API** en `radar-server`: recorren el router completo de axum contra una base temporal, incluido el middleware de seguridad.',
   '**Pruebas del servidor MCP** en `radar`: llaman a cada herramienta contra una base temporal.',
   '**Pruebas del frontend** con Vitest sobre la lógica pura de `web/src/lib/` (estado en la URL, atajos, descarte, gesto de deslizar, formato, tema, ajustes y cliente HTTP).',
+  '**Pruebas de extremo a extremo** con Playwright (`make e2e`, `web/e2e/`) contra la imagen Docker y una base inventada: lista, detalle, teclado, botón Atrás, carta, claves, corte de conexión, letra grande, teléfono de pie y acostado.',
   '**Análisis estático** con `make ci`, que el hook de pre-commit adelanta en parte y el CI repite completo.',
   '**Prueba de la imagen Docker** con `make docker-prueba`: salud, interfaz, rechazo de un `Host` ajeno, usuario sin privilegios y presencia de `obscura`.',
-  '**Pruebas manuales** donde no hay prueba automática, descritas en la columna Validación de cada tarjeta (interfaz, atajos, apps Tauri y unidades de systemd).',
+  '**Pruebas manuales** donde no hay prueba automática, descritas en la columna Validación de cada tarjeta (apps Tauri, unidades de systemd y servicios externos).',
 ].forEach((t) => add(vineta(t)));
 
 add(H(2, '4.2. Resultados de Ejecución'));
 add(P(`Ejecución del ${fechaCl(fechaIso)} sobre la rama de desarrollo. \`make ci\` terminó sin errores ni advertencias.`));
 add(tabla(['Suite', 'Comando', 'Pruebas', 'Resultado'], [
-  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '435', '435 pasan, 0 fallan'],
-  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '58', '58 pasan, 0 fallan'],
+  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '481', '481 pasan, 0 fallan'],
+  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '69', '69 pasan, 0 fallan'],
   ['`radar` (CLI y MCP)', '`cargo test --workspace --exclude radar-app`', '13', '13 pasan, 0 fallan'],
-  ['Frontend', '`cd web && npm test`', '161', '161 pasan, 0 fallan'],
+  ['Frontend', '`cd web && npm test`', '215', '215 pasan, 0 fallan'],
+  ['Extremo a extremo', '`make e2e`', '51', '51 pasan, 0 fallan'],
   ['Formato y lints', '`make ci`', '—', 'Sin errores'],
-  ['Imagen Docker', '`make docker-prueba`', '—', 'Imagen OK (22-12-2026)'],
+  ['Imagen Docker', '`make docker-prueba`', '—', 'Imagen OK'],
 ], [1900, 3860, 1000, 2600], { alinear: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.CENTER, AlignmentType.LEFT] }), vacio());
 
-add(H(2, '4.3. Casos de Prueba'));
+add(H(2, '4.3. Casos de Prueba', { enPaginaNueva: true }));
 add(P('Casos representativos de las funcionalidades con más reglas. Los datos de prueba son los de las pruebas automatizadas indicadas, que pasan en la ejecución de la sección 4.2.'));
 add(tablaCasosPrueba(CASOS_PRUEBA));
 
@@ -320,6 +316,7 @@ add(tabla(['Fecha', 'Revisión', 'Resultado'], [
   ['18-12-2026', 'Auditoría de arquitectura y diseño (`docs/internos/auditorias/2026-12-18/`).', 'Hallazgos priorizados por riesgo y frecuencia de cambio, seguidos en la auditoría siguiente.'],
   ['19-12-2026', 'Auditoría de arquitectura, deuda técnica, `clippy` pedantic y métricas (`docs/internos/auditorias/2026-12-19/`).', 'Seis fases de corrección: ingesta atómica, resolvedor DNS que fija IP públicas, CSP y cabeceras de seguridad, tipos `Status`, módulos de menos de 400 líneas y lints de workspace.'],
   ['21-12-2026', 'Revisiones de código, de seguridad y cruzada con otro modelo sobre Docker, CI/CD y las correcciones de las versiones 1.13 a 1.16.', 'Sin hallazgos en Docker, CI/CD ni secretos. Correcciones en fuentes, alertas, filtro de zona, fechas, guardados del detalle y deshacer.'],
+  ['23-12-2026', 'Auditoría de uso en el teléfono y revisión de código por etapa.', 'Diecinueve hallazgos corregidos en las versiones 1.28 y 1.31.'],
 ], [1300, 4300, 3760]), vacio());
 
 // ------------------------------------------------------------------ 5. proyecto
@@ -354,7 +351,6 @@ add(H(2, '5.4. Trabajo Pendiente'));
 add(P('Todos los requisitos funcionales vigentes están implementados. Queda pendiente:'));
 [
   '**Probar la app de escritorio y el APK con la CSP nueva y la barra clara.** La IPC de Tauri y la WebView no tienen pruebas automáticas.',
-  '**Automatizar las pruebas de la interfaz.** RF-16 y RF-17 se verifican hoy a mano; `npm run check` solo valida tipos.',
   '**Ejecutar CI/CD en GitHub**: el repositorio ya existe y los workflows están revisados con `actionlint`, pero aún no corren allí.',
   '**Publicar la versión 1.0.0**: integrar la rama de desarrollo en `main` y etiquetar la versión.',
 ].forEach((t) => add(vineta(t)));

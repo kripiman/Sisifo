@@ -181,8 +181,14 @@ def tabla(s, x, y, w, titulo, filas, cols=1):
     return h
 
 
+def raya(s, x, *ys):
+    """Marcas de «uno» sobre una relación vertical."""
+    for y in ys:
+        s.line(x - 9, y, x + 9, y, color="#222", w=1.6)
+
+
 def entidad_relacion():
-    s = Svg(1500, 830)
+    s = Svg(1500, 990)
     listings = [
         ("PK", "id", "INTEGER"), ("UK", "source", "TEXT"), ("UK", "source_job_id", "TEXT"), ("", "url", "TEXT"),
         ("", "is_original", "INTEGER"), ("", "title", "TEXT"), ("", "company", "TEXT"), ("", "city", "TEXT"),
@@ -199,7 +205,6 @@ def entidad_relacion():
     ]
     lx, ly, lw = 40, 40, 720
     lh = tabla(s, lx, ly, lw, "listings", listings, cols=2)
-    s.text(lx + lw / 2, ly + lh + 22, "UK: UNIQUE(source, source_job_id) · índices en status, group_key, first_seen, score y applied_at", 12, color=GRIS)
 
     hx, hy, hw = 1000, 60, 420
     hist = [("PK", "id", "INTEGER"), ("FK", "listing_id", "INTEGER"), ("", "de", "TEXT"), ("", "a", "TEXT"), ("", "at", "TEXT")]
@@ -229,16 +234,25 @@ def entidad_relacion():
 
     # listings 1 — N respuestas
     qx, qy, x = lx, ly + lh + 80, lx + 50
-    tabla(s, qx, qy, 350, "respuestas", [("PK", "id", "INTEGER"), ("FK", "listing_id", "INTEGER"), ("", "pregunta", "TEXT"),
+    qh = tabla(s, qx, qy, 350, "respuestas", [("PK", "id", "INTEGER"), ("FK", "listing_id", "INTEGER"), ("", "pregunta", "TEXT"),
           ("", "respuesta", "TEXT"), ("", "actualizada_at", "TEXT")])
     s.line(x, ly + lh, x, qy, color="#222", w=1.6)
-    s.line(x - 9, ly + lh + 10, x + 9, ly + lh + 10, color="#222", w=1.6)
-    s.line(x - 9, ly + lh + 16, x + 9, ly + lh + 16, color="#222", w=1.6)
+    raya(s, x, ly + lh + 10, ly + lh + 16)
     s.line(x - 10, qy, x, qy - 16, color="#222", w=1.6)
     s.line(x + 10, qy, x, qy - 16, color="#222", w=1.6)
     s.add(f'<circle cx="{x}" cy="{qy-24}" r="6" fill="white" stroke="#222" stroke-width="1.6"/>')
     s.text(x + 130, qy - 20, "1 : N  (listing_id → listings.id)", 13, color="#222")
     tabla(s, 430, qy, 290, "perfil", [("PK", "id", "INTEGER (= 1)"), ("", "texto", "TEXT"), ("", "actualizado_at", "TEXT")])
+
+    # listings 1 — 0..1 cartas
+    cx, cy = 410, qy + qh + 40
+    carta = [("", "cuerpo", "TEXT"), ("", "actualizada_at", "TEXT")]
+    tabla(s, cx - 180, cy, 350, "cartas", [("PK", "listing_id", "INTEGER (FK)"), *carta])
+    s.line(cx, ly + lh, cx, cy, color="#222", w=1.6)
+    raya(s, cx, ly + lh + 10, ly + lh + 16, cy - 10)
+    s.add(f'<circle cx="{cx}" cy="{cy-22}" r="6" fill="white" stroke="#222" stroke-width="1.6"/>')
+    s.text(cx + 140, qy - 20, "1 : 0..1  (listing_id → listings.id)", 13, color="#222")
+    tabla(s, 630, cy, 290, "carta_base", [("PK", "id", "INTEGER (= 1)"), *carta])
 
     # relaciones lógicas
     y2 = ry + rh / 2
@@ -252,8 +266,9 @@ def entidad_relacion():
     s.text((lx + lw + ex) / 2, y3 - 10, "company normalizada = nombre_norm", 13, color="#222")
     s.text((lx + lw + ex) / 2, y3 + 20, "lista negra filtra · lista blanca suma 20", 12, color=GRIS, italic=True)
 
-    s.text(400, 790, "Esquema v13 (PRAGMA user_version = 13)", 13, color=GRIS)
-    s.text(400, 810, "Línea continua: clave foránea · discontinua: relación por valor", 12, color=GRIS)
+    s.text(400, 930, "listings: UNIQUE(source, source_job_id) · índices en status, group_key, first_seen, score y applied_at", 12, color=GRIS)
+    s.text(400, 950, "Esquema v14 (PRAGMA user_version = 14)", 13, color=GRIS)
+    s.text(400, 970, "Línea continua: clave foránea · discontinua: relación por valor", 12, color=GRIS)
     s.save("entidad-relacion")
 
 

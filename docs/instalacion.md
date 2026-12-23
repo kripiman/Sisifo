@@ -150,7 +150,7 @@ zipalign -p 4 <apk-sin-firmar.apk> radar-empleo-aligned.apk
 apksigner sign --ks ~/radar-empleo.keystore --ks-key-alias radar --out radar-empleo.apk radar-empleo-aligned.apk
 ```
 
-5. Instala el APK en el teléfono con Tailscale iniciado en la misma tailnet. Al abrirla por primera vez pide la dirección `https://<pc>.<tailnet>.ts.net` que entrega `tailscale serve`. En los inicios siguientes reconecta y muestra el botón "Cambiar servidor" al arrancar.
+5. Instala el APK en el teléfono con Tailscale iniciado en la misma tailnet. Al abrirla por primera vez pide la dirección `https://<pc>.<tailnet>.ts.net` que entrega `tailscale serve`; si lo publicaste en otro puerto, agrégalo (`https://<pc>.<tailnet>.ts.net:8443`). En los inicios siguientes reconecta y muestra el botón "Cambiar servidor" al arrancar.
 
 Nota de seguridad: la API no tiene autenticación; cualquiera en tu tailnet puede abrirla y descargar los CV de `documentos/`, así que restringe el acceso con ACLs de Tailscale si compartes la red.
 

@@ -38,7 +38,7 @@ typography:
     fontFeature: "tnum"
   headline:
     fontFamily: "Overpass Variable, Overpass, system-ui, sans-serif"
-    fontSize: "24px"
+    fontSize: "18px"
     fontWeight: 600
     lineHeight: 1.2
   title:
@@ -142,7 +142,7 @@ Neutros fríos sin matiz marcado (hue 255-260, croma 0.002-0.012). La paleta pri
 ### Neutral
 - **Fondo** (`bg`, oscuro `bg-dark`): fondo de página.
 - **Superficie** (`surface`): filas, controles, cajón, menús. `surface-subtle` marca hover, opción activa y contadores.
-- **Borde** (`border`) separa filas y secciones; **borde fuerte** (`border-strong`) rodea controles.
+- **Borde** (`border`) separa filas y secciones; **borde fuerte** (`border-strong`) rodea controles; **borde de campo** (`borde-campo`), más marcado, rodea lo que se escribe o se elige: 3:1 contra el fondo en los dos temas.
 - **Texto** y **texto atenuado** (`text-muted`): metadatos, placeholders, pestañas inactivas.
 - **Acción** (`--action-bg/--action-fg`): el botón principal usa texto sobre fondo invertido, sin color de acento.
 
@@ -172,8 +172,7 @@ Una tinta por estado, definida como `--line-<estado>` y aplicada al punto de la 
 - **xs** 12px / 500: contadores, testigos, notas.
 - **sm** 13px / 500: controles, pestañas, metadatos de la fila.
 - **md** 15px / 400 base, 600 en títulos de fila y marca: cuerpo y título de oferta.
-- **lg** 18px / 600: títulos de sección del detalle.
-- **xl** 24px / 600: titular del detalle y estados vacíos.
+- **lg** 18px / 600: títulos del detalle, de los paneles y de las ventanas. Es el mayor en uso.
 
 ### Reglas
 **La regla de las cifras.** `font-variant-numeric: tabular-nums` en todo el documento; sueldos, contadores y fechas se alinean en columna.
@@ -222,13 +221,13 @@ Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y
 - Deshabilitado: opacidad 0.5.
 
 ### Campos
-`.input` 32px, borde fuerte, radio 4px; hover oscurece el borde, foco lo pasa al acento. `.select-wrap` pone una flecha SVG por máscara. `.seg` / `.seg-item` es el control segmentado: borde de 1px, opción activa con `surface-subtle` y peso 600.
+`.input` 32px, borde de campo, radio 4px; hover oscurece el borde, foco lo pasa al acento. `.select-wrap` pone una flecha SVG por máscara. `.seg` / `.seg-item` es el control segmentado: borde de 1px, opción activa con `surface-subtle` y peso 600.
 
 ### Barra superior
-48px. Marca «Radar de empleo» (15px/600), pendientes en una línea, Buscar ahora (principal), Agente (texto; su panel se ancla al botón) y menú de la barra (Ajustes, Claves, tema, ocultar barra).
+48px. Marca «Radar de empleo» (15px/600), pendientes en una línea, Buscar ahora (principal), Agente (texto; su panel se ancla al botón) y menú de la barra (Ajustes, Claves, tema, ocultar barra). «Última búsqueda» y «Respuestas» van en un renglón: el que no cabe se oculta entero, nunca recortado.
 
 ### Barra inferior
-Hasta 639px de ancho. BarraInferior: óvalo flotante a 12px de los bordes, superficie con borde fuerte y sombra; cinco botones de 48px con icono de 26px y sin texto, con nombre accesible. Orden: ofertas nuevas, filtrar, buscar ahora, pendientes, tu perfil (iniciales en un círculo). Contadores con el relleno de acción, nunca rojos; punto ámbar en el perfil si falta el nombre. El activo pasa a texto pleno e icono relleno. Se esconde con el teclado abierto. La barra superior pierde Pendientes y Buscar ahora, y la lista reserva `--barra-inferior` al final.
+Hasta 639px de ancho. BarraInferior: óvalo flotante a 12px de los bordes, superficie con borde fuerte y sombra; cinco botones de 48px con icono de 26px y sin texto, con nombre accesible. Orden: ofertas nuevas, filtrar, buscar ahora, pendientes, tu perfil (iniciales en un círculo). Contadores con el relleno de acción, nunca rojos; punto ámbar en el perfil si falta el nombre. El activo pasa a texto pleno e icono relleno. Se esconde con el teclado abierto. La barra superior pierde Pendientes y Buscar ahora, y la lista reserva `--barra-inferior` al final. Con el teléfono acostado (`movil.ts`: táctil, 540–950px de ancho, menos de 500 de alto) es una columna de 48px a la izquierda y la barra superior se va al bajar.
 
 ### Botón Atrás
 Cada panel, menú y filtro desplegado agrega una entrada al historial (`capaMientras` en `historial.svelte.ts`): Atrás cierra el de encima. En el teléfono, desde otra pestaña vuelve a Nuevas. En la app Android, sin nada abierto avisa «Atrás otra vez para salir». Cerrar un panel con cambios los conserva y lo dice en un aviso; al intentar salir, ese panel se reabre una vez.
@@ -241,14 +240,15 @@ Texto, ubicación, modalidad y «Más filtros» (FiltrosAvanzados); orden y expo
 
 ### Fila de oferta
 Rejilla: punto de estado | título, datos, motivo | lado | acciones.
-- Título 15px/600 como botón que abre el detalle; meta 13px con empresa, lugar y modalidad. Con el dedo, toda la fila abre el detalle.
+- Anchos: desde 900px, sueldo y fecha a la derecha; de 640 a 899, bajo los datos, con las acciones a la derecha; hasta 639, todo en una columna.
+- Título 15px/600 como botón que abre el detalle; meta 13px con empresa, lugar y modalidad; «Ya postulaste aquí» la abre, con peso 500, para no quedar recortado. Con el dedo, toda la fila abre el detalle.
 - **Requisitos** (`FilaDatos`): turno NxM, licencia, años, inglés y altura van aparte y nunca se recortan; en escritorio siguen a la meta y bajan si no caben. Licencia excluyente, en tinta de riesgo.
 - Hover y foco interior: fondo `surface-subtle`.
 - Filas apagadas (descartada, rechazada, cerrada) bajan de contraste.
 - En pestañas que mezclan estados (Seguimiento, Cerradas, Todas) el estado va también en texto de 12px con su tinta, antes de la fecha: el color nunca es la única señal.
 - **Acción siguiente** (`SIGUIENTE` en `filaDatos.ts`): nueva y vista, «Marcar postulada»; postulada, «Marcar entrevista»; entrevista, «Marcar oferta»; oferta, «Marcar aceptada»; descartada, «Volver a nuevas». Rechazada, cerrada y aceptada no tienen.
 - **Menú de fila** (`MenuFila`, «Más acciones»): Ver detalle, Ver aviso original; Marcar vista o Volver a nuevas; Descartar, Descartar: fuera de zona / requiere licencia / pide más experiencia, Marcar rechazada, Marcar cerrada; No aplica (fuera del rubro) en su propio grupo. Todo lo que saca la oferta es peligro. Navegable con flechas. Hasta 639px es una hoja inferior sobre telón al 48%, con opciones de 48px; tocar el telón solo la cierra. En `Cerradas` y `Filtradas` la fila muestra «Motivo: …» bajo la meta.
-- **Deslizar en táctil** (`deslizar.ts`): izquierda descarta, derecha marca vista. Confirma al pasar el 40% del ancho (máximo 60%) o con fling (0.5 px/ms y 48px de recorrido). El eje se bloquea a los 10px. Salida de 160ms. Aviso con Deshacer por 5s.
+- **Deslizar en táctil** (`deslizar.ts`): izquierda descarta, derecha marca vista. Confirma al pasar el 40% del ancho (máximo 60%) o con fling (0.5 px/ms y 48px de recorrido). El eje se bloquea a los 10px. Salida de 160ms. Aviso con Deshacer por 10s.
 
 ### Detalle
 Cajón lateral (DrawerShell, DetailDrawer). Cabecera con título y empresa; **EstadoOferta**: tinta del estado actual, pasos del recorrido en línea con tramos rellenos hasta el actual, el paso actual con `aria-current="step"`, y acciones de estado (Descartar, Marcar rechazada, Marcar cerrada en `.btn-danger`). Debajo: meta, bitácora, ficha de postulación, otras ofertas de la empresa. Pie de acciones; en móvil, barra fija (DetalleBarraMovil): ✕, «Ver aviso» con borde y la acción siguiente como principal; sin acción siguiente, el principal es «Ver aviso». Con el teclado abierto el pie deja de ser fijo (`.Drawer-pie`).
@@ -263,7 +263,7 @@ VentanaClaves, `<dialog>` nativo sobre telón negro al 48%. Centrada, `min(44rem
 - Quitar pide confirmación en la misma fila, con el foco en Cancelar.
 
 ### Avisos
-AvisosInferiores: toast de 40-48px abajo, 4s (deshacer: 5s). Con un cajón abierto se muestran dentro de él. ErrorBanner y AlertaFuentes usan los tonos de riesgo; si la carga falla, ErrorBanner cambia Cerrar por Reintentar y la lista no se anuncia vacía. ListaVacia: frase y una acción, sin ilustración.
+AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientras tenga el ratón o el foco encima; el dedo no lo detiene. Con un cajón abierto se muestran dentro de él. ErrorBanner y AlertaFuentes usan los tonos de riesgo, y AlertaFuentes se puede ocultar; si la carga falla, ErrorBanner cambia Cerrar por Reintentar y la lista no se anuncia vacía. ListaVacia: frase y una acción, sin ilustración.
 
 ## Motion
 
@@ -291,7 +291,7 @@ Español de Chile, plano. Las acciones son verbos en infinitivo o imperativo cla
 - **Do** separar filas con 1px; el hover cambia a `surface-subtle`.
 - **Do** dar a cada fila una acción siguiente y dejar el resto en el menú.
 - **Do** usar `.btn-danger` en Descartar, Marcar rechazada y Marcar cerrada.
-- **Do** mantener cifras tabulares y la escala 12/13/15/18/24.
+- **Do** mantener cifras tabulares y la escala 12/13/15/18.
 - **Do** ofrecer Deshacer tras cada cambio de estado hecho al deslizar o desde el detalle.
 - **Do** probar claro y oscuro, y táctil con controles de 44px.
 

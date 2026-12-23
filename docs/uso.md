@@ -40,7 +40,7 @@ El sueldo de referencia es el tope del rango (o el mínimo si falta), en CLP: un
 
 ## Salud de las fuentes
 
-Una fuente de `SOURCES` queda en alerta cuando sus últimas `FUENTE_ALERTA_CORRIDAS` corridas, seguidas, trajeron 0 ofertas o terminaron con error. Los avisos que la fuente vuelve a listar y ya estaban guardados cuentan como ofertas. Una fuente sin su variable obligatoria (`laborum` sin `APIFY_TOKEN`, `career` sin `CAREER_PAGES`, `ats` sin `ATS_PAGES`) se omite: no aparece en el resumen ni queda en alerta. Si falla una consulta y otras responden, las ofertas se guardan y el error queda en la corrida; si se repite, la fuente termina en alerta con ese error. Un aviso nuevo cuyo detalle falla no se guarda y se reintenta en la próxima corrida; con 3 o más en la misma corrida, el error también queda registrado. Un `404` o `410` no cuenta en las fuentes que descartan el aviso, porque el portal ya lo retiró. `GET /api/stats` y la herramienta MCP `resumen` la listan en `alertas_fuentes` (`fuente`, `corridas`, `ultimo_error`). `radar run --notify` avisa por Telegram una vez por racha, aunque el umbral se haya cruzado en una búsqueda manual; si el envío falla, reintenta en la corrida siguiente. Una corrida con ofertas y sin error corta la racha. Si ya avisó por errores parciales y la fuente pasa a no traer nada durante `FUENTE_ALERTA_CORRIDAS` corridas, avisa otra vez. Sin Telegram configurado no avisa.
+Una fuente de `SOURCES` queda en alerta cuando sus últimas `FUENTE_ALERTA_CORRIDAS` corridas, seguidas, trajeron 0 ofertas o terminaron con error. Los avisos que la fuente vuelve a listar y ya estaban guardados cuentan como ofertas. Una fuente sin su variable obligatoria (`laborum` sin `APIFY_TOKEN`, `career` sin `CAREER_PAGES`, `ats` sin `ATS_PAGES`) se omite: no aparece en el resumen ni queda en alerta. Si falla una consulta y otras responden, las ofertas se guardan y el error queda en la corrida; si se repite, la fuente termina en alerta con ese error. Un aviso nuevo cuyo detalle falla no se guarda y se reintenta en la próxima corrida; con 3 o más en la misma corrida, el error también queda registrado. Un `404` o `410` no cuenta en las fuentes que descartan el aviso, porque el portal ya lo retiró. `GET /api/stats` y la herramienta MCP `resumen` la listan en `alertas_fuentes` (`fuente`, `corridas`, `racha`, `ultimo_error`; `racha` es el id de la primera corrida de la serie). **Ocultar**, en la interfaz, la quita de ese navegador hasta que la fuente se recupere y falle de nuevo, o pase de no traer ofertas a dar error. `radar run --notify` avisa por Telegram una vez por racha, aunque el umbral se haya cruzado en una búsqueda manual; si el envío falla, reintenta en la corrida siguiente. Una corrida con ofertas y sin error corta la racha. Si ya avisó por errores parciales y la fuente pasa a no traer nada durante `FUENTE_ALERTA_CORRIDAS` corridas, avisa otra vez. Sin Telegram configurado no avisa.
 
 ## Respaldo y exportación
 
@@ -54,7 +54,7 @@ radar exportar - > ofertas.csv
 
 Para restaurar un respaldo: detener `radar-serve` y `radar.timer` (`systemctl --user stop radar-serve radar.timer`), copiar el respaldo sobre `DB_PATH`, borrar los archivos `-wal` y `-shm` que lo acompañan y volver a arrancar los servicios. Al abrir la base, `radar` aplica solo las migraciones que falten, así que un respaldo de un esquema anterior queda al día sin perder datos. La rotación solo borra archivos con nombre `radar-AAAAMMDD.db`: un respaldo manual con otro nombre (por ejemplo `radar-pre-v7.db`, hecho con `sqlite3 radar.db ".backup 'respaldos/radar-pre-v7.db'"`) se conserva.
 
-`radar exportar <ruta>` escribe todas las ofertas como CSV UTF-8 con BOM y separador `,` (`-` escribe a la salida estándar). Sin descripción ni JSON crudo. Las celdas de texto que empiezan con `=`, `+`, `-`, `@`, tabulador o retorno de carro se prefijan con `'` para que la planilla no las evalúe como fórmula. El mismo CSV se descarga con `GET /api/exportar.csv`.
+`radar exportar <ruta>` escribe todas las ofertas como CSV UTF-8 con BOM y separador `,` (`-` escribe a la salida estándar). Sin descripción ni JSON crudo. Las celdas de texto que empiezan con `=`, `+`, `-`, `@`, tabulador o retorno de carro se prefijan con `'` para que la planilla no las evalúe como fórmula. El mismo CSV se descarga con **Exportar CSV** en la interfaz (en las apps lo baja el navegador del sistema) o con `GET /api/exportar.csv`.
 
 ## Interfaz web
 
@@ -72,13 +72,15 @@ Abre `http://127.0.0.1:8787` en el navegador (o la dirección definida en `HTTP_
 - `d`: marcar como descartada (queda en `Cerradas`).
 - `n`: marcar «No aplica», fuera del rubro (va a `Filtradas`, en `Otros rubros`).
 - `v`: marcar como vista.
-- `u`: deshacer el último cambio de estado mientras se ve la franja `Deshacer`.
+- `u`: deshacer el último cambio de estado mientras se ve la franja `Deshacer`: 10 segundos, y más si dejas el ratón o el foco encima.
 - `/`: enfocar el buscador.
+- `←` / `→`: con el foco en las pestañas, pasar de una a otra.
 
 En el teléfono:
 
 - Toca cualquier parte de una oferta para abrirla. Deslízala a la izquierda para descartarla o a la derecha para marcarla vista.
 - **Atrás** cierra lo último que abriste, luego vuelve a **Nuevas** y, en la app Android, pide un segundo Atrás para salir. Lo escrito sin guardar se conserva al cerrar un panel; si intentas salir, radar lo reabre una vez.
+- Con el teléfono acostado, la barra de accesos va al costado izquierdo.
 - Sin conexión con el PC aparece **Reintentar**. Radar también prueba solo cada 15 segundos.
 
 ## Estados y notas
@@ -144,7 +146,7 @@ Algunos avisos piden responder preguntas al postular. El asistente redacta borra
 
 1. En **Tu perfil** → **Tu CV**, carga tu CV y agrega lo que no dice: renta, disponibilidad, nivel de inglés. Escribe **Tu nombre**, que radar oculta en lo que envía, y pulsa **Guardar CV**. El mismo texto sirve para [proponer un perfil](#perfil-desde-un-cv).
 2. En el detalle de la oferta, abre **Preguntas de postulación**, pega las preguntas y pulsa **Enviar** (`Ctrl+Enter`).
-3. Edita la respuesta o pide un cambio («más corta»). «Falta» nombra los datos que no están en tu CV ni en el chat: la IA tiene la instrucción de no inventarlos, pero revisa cada respuesta. Si dice «respaldo para…», la respuesta afirma años que no escribiste y que no caben desde el primer empleo con fechas de tu CV.
+3. Edita la respuesta o pide un cambio («más corta»). «Falta» nombra los datos que no están en tu CV ni en el chat: la IA tiene la instrucción de no inventarlos, pero revisa cada respuesta. Si dice «respaldo para…», la respuesta afirma años que no escribiste y que no caben desde el primer empleo con fechas de tu CV. «Lleva datos tuyos» nombra el RUT, teléfono, correo, enlace u otro dato que la respuesta incluye: déjalos solo si la pregunta los pide.
 4. **Volver aquí**, en un mensaje tuyo, lo quita del chat con todo lo que sigue y deja su texto en el cuadro para corregirlo y enviarlo de nuevo. **Deshacer** lo recupera hasta que la IA responda otra vez. Lo guardado no cambia.
 5. **Copiar** la lleva al portapapeles. **Guardar** la deja en la oferta y sirve de base para preguntas parecidas en otras.
 
@@ -154,7 +156,7 @@ El chat se pierde al recargar la página. Requiere una de estas IA: Claude, Code
 - `GET /api/listings/{id}/respuestas`: `[{"id", "oferta_id", "pregunta", "respuesta", "actualizada_at"}]`, con las de sus copias.
 - `POST /api/listings/{id}/respuestas` con `{"pregunta", "respuesta"}` (hasta 2 y 8 KB): si la oferta o una copia ya tiene esa pregunta, la reemplaza.
 - `DELETE /api/listings/{id}/respuestas/{respuesta_id}`: `204`.
-- `POST /api/listings/{id}/asistente` con `{"agente": "claude"|"codex"|"api", "mensajes": [{"rol": "usuario"|"asistente", "texto"}]}`: devuelve `{"texto", "respuestas": [{"pregunta", "respuesta", "faltan"}], "ia"}`; `ia` nombra al proveedor por API que respondió, o es `null`. Hasta 20 mensajes, de 4 KB los del usuario y 16 KB los del asistente. `400` si falta `MI_NOMBRE`, `409` si hay otra consulta en curso, `502` si la IA falla.
+- `POST /api/listings/{id}/asistente` con `{"agente": "claude"|"codex"|"api", "mensajes": [{"rol": "usuario"|"asistente", "texto"}]}`: devuelve `{"texto", "respuestas": [{"pregunta", "respuesta", "faltan", "datos"}], "ia"}`; `datos` son los tuyos que radar repuso en la respuesta; `ia` nombra al proveedor por API que respondió, o es `null`. Hasta 20 mensajes, de 4 KB los del usuario y 16 KB los del asistente. `400` si falta `MI_NOMBRE`, `409` si hay otra consulta en curso, `502` si la IA falla.
 
 Las rutas con `{id}` responden `404` si la oferta no existe, y todas `400` si el cuerpo no valida.
 

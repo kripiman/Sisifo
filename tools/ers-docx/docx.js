@@ -52,13 +52,13 @@ const vacio = (after = 120) => new Paragraph({ spacing: { after }, children: [] 
 
 // ------------------------------------------------------------------ títulos e índice
 const titulos = [];
-function H(nivel, texto) {
+function H(nivel, texto, { enPaginaNueva = false } = {}) {
   titulos.push({ title: texto, level: nivel });
   const id = `_Toc${titulos.length}`;
   const heading = [HeadingLevel.HEADING_1, HeadingLevel.HEADING_2, HeadingLevel.HEADING_3][nivel - 1];
   return new Paragraph({
     heading,
-    pageBreakBefore: nivel === 1 && titulos.filter((t) => t.level === 1).length > 1,
+    pageBreakBefore: enPaginaNueva || (nivel === 1 && titulos.filter((t) => t.level === 1).length > 1),
     children: nivel <= 2 ? [new Bookmark({ id, children: [new TextRun(texto)] })] : [new TextRun(texto)],
   });
 }

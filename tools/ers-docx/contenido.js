@@ -5,6 +5,7 @@ const ITERACIONES = {
   '1.1': [7, 27, 28], '1.2': [29, 30, 31], '1.3': [32, 33, 34], '1.4': [35], '1.5': [36, 37],
   '1.6': [38, 39, 40], '1.7': [41, 42], '1.8': [43], '1.9': [44], '1.18': [45],
   '1.19': [46], '1.20': [47], '1.21': [48], '1.24': [49], '1.26': [50, 51],
+  '1.27': [52, 53],
 };
 
 // Versiones del ERS que no agregaron requisitos funcionales.
@@ -20,6 +21,10 @@ const CAMBIOS_SIN_RF = {
   '1.22': 'Un solo CV en Ajustes para proponer perfiles y responder preguntas (RF-46, RF-48).',
   '1.23': 'Volver a un mensaje anterior en el asistente (RF-48).',
   '1.25': 'Filtradas separa las ofertas del rubro de los otros rubros (RF-16).',
+  '1.28': 'Corrección de nueve fallas de uso en el teléfono (RF-16, RF-52, RF-53).',
+  '1.29': 'Un corte de red al verificar ya no descarta las ofertas de un agente (RF-23).',
+  '1.30': 'Avisos de la carta por dato repuesto, procesos del agente que quedan vivos, detalles caídos y Workday con idioma (RF-23, RF-42, RF-53, RNF-08).',
+  '1.31': 'Anchos intermedios, teléfono acostado, alertas que se ocultan, exportar desde las apps, datos repuestos en el asistente e interfaz comprimida (RF-16, RF-22, RF-32, RF-34, RF-44, RF-48, RF-52, RNF-02, RNF-11).',
 };
 
 const NOMBRES = {
@@ -72,6 +77,8 @@ const NOMBRES = {
   'RF-49': ['IA sin claude ni agy', 'Usuario'],
   'RF-50': ['Claves de proveedores de IA', 'Usuario'],
   'RF-51': ['Anonimización de lo que recibe la IA', 'Sistema'],
+  'RF-52': ['Uso en el teléfono y Tu perfil', 'Usuario'],
+  'RF-53': ['Carta de presentación', 'Usuario'],
 };
 
 const CASOS = [
@@ -92,7 +99,7 @@ const CASOS = [
     resumen: 'El usuario elige un estado desde la fila, el menú, un atajo o el detalle. El sistema lo guarda, lo propaga a las copias del grupo y registra el cambio en el historial.',
     refs: 'RF-15, RF-16 y RF-17 del presente documento.',
     curso: [
-      { a: '1. El usuario pulsa la acción siguiente de la fila (por ejemplo «Marcar postulada»), elige un estado en el menú, usa un atajo (`v`, `p`) o pulsa un paso en el detalle.', s: ['2. La SPA envía `POST /api/listings/{id}/estado` con el estado.', '3. El sistema valida el estado contra `model::Status` y rechaza campos desconocidos.', '4. En una transacción cambia la oferta, propaga el estado a las copias del grupo con menor rango y registra cada cambio en `status_history`.', '5. Si es el primer paso a `postulada` o a un estado posterior, fija `applied_at`.', '6. La lista quita la oferta de la vista actual y muestra el aviso «Deshacer» durante 5 s.'] },
+      { a: '1. El usuario pulsa la acción siguiente de la fila (por ejemplo «Marcar postulada»), elige un estado en el menú, usa un atajo (`v`, `p`) o pulsa un paso en el detalle.', s: ['2. La SPA envía `POST /api/listings/{id}/estado` con el estado.', '3. El sistema valida el estado contra `model::Status` y rechaza campos desconocidos.', '4. En una transacción cambia la oferta, propaga el estado a las copias del grupo con menor rango y registra cada cambio en `status_history`.', '5. Si es el primer paso a `postulada` o a un estado posterior, fija `applied_at`.', '6. La lista quita la oferta de la vista actual y muestra el aviso «Deshacer» durante 10 s.'] },
     ],
     alt: '**ALT 1a.** En una pantalla táctil el usuario desliza la fila: a la izquierda la descarta y a la derecha la marca vista.<br>**ALT 6a.** El usuario pulsa «Deshacer» o la tecla `u`: la SPA vuelve la oferta y su grupo al estado anterior.<br>**ALT 4a.** La oferta pertenece a un grupo `sin-empresa:`: el cambio no se propaga.',
     exc: '**EXC 3a.** Estado desconocido: `400` con `estado invalido: <estado>`.<br>**EXC 3b.** Campo desconocido en el cuerpo: `400`.<br>**EXC 3c.** La oferta no existe: `404`.',
@@ -269,4 +276,16 @@ const CASOS_PRUEBA = [
   ]],
 ];
 
-module.exports = { ITERACIONES, CAMBIOS_SIN_RF, NOMBRES, CASOS, ESTANDAR, CASOS_PRUEBA };
+// Entidad, descripción y claves de cada tabla de la base.
+const ENTIDADES = [
+  ['`listings`', 'Una fila por aviso y fuente. Guarda los datos normalizados, el veredicto del filtro, el estado de seguimiento, la ficha de postulación y el aviso crudo (`raw_json`).', 'PK `id`; UNIQUE `(source, source_job_id)`'],
+  ['`status_history`', 'Cada cambio de estado de una oferta, con el estado previo, el nuevo y la fecha.', 'PK `id`; FK `listing_id` → `listings.id`'],
+  ['`respuestas`', 'Respuestas aprobadas a preguntas de postulación, por oferta.', 'PK `id`; FK `listing_id` → `listings.id`'],
+  ['`cartas`', 'Carta de presentación guardada para una oferta.', 'PK y FK `listing_id` → `listings.id`'],
+  ['`carta_base`', 'Carta de la que parten las demás; una sola fila.', 'PK `id`; CHECK `id = 1`'],
+  ['`perfil`', 'CV del usuario; una sola fila.', 'PK `id`; CHECK `id = 1`'],
+  ['`runs`', 'Una fila por fuente y corrida, con avisos leídos, avisos nuevos, error, consumo del agente y si ya se avisó de su racha. Alimenta la salud de fuentes y la última búsqueda de agentes.', 'PK `id`; índice `(source, id DESC)`'],
+  ['`empresas`', 'Listas negra y blanca. Se cruza con `listings.company` normalizada.', 'PK `nombre_norm`; CHECK `lista IN (negra, blanca)`'],
+];
+
+module.exports = { ENTIDADES, ITERACIONES, CAMBIOS_SIN_RF, NOMBRES, CASOS, ESTANDAR, CASOS_PRUEBA };
