@@ -2,6 +2,7 @@ use anyhow::{Result, bail};
 
 use super::{Tipo, campo, elementos, es_cifrado, es_secreto, nombre_perfil_valido};
 use crate::anonimo;
+use crate::contacto;
 use crate::proveedores::{self, Variable};
 use crate::red::url_publica;
 use crate::sources::FUENTES;
@@ -70,10 +71,12 @@ pub(super) fn validar_valor(clave: &str, valor: &str) -> Result<()> {
     }
     match campo(clave).map(|c| c.tipo) {
         // El token de Telegram va dentro de la ruta de una URL. `@` es para canales publicos.
+        // El RUT tiene su propia regla mas abajo, con puntos.
         Some(Tipo::Secreto)
-            if !valor
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b':' | b'_' | b'-' | b'@')) =>
+            if clave != "MI_RUT"
+                && !valor.bytes().all(|b| {
+                    b.is_ascii_alphanumeric() || matches!(b, b':' | b'_' | b'-' | b'@')
+                }) =>
         {
             bail!("{clave} invalido: tiene caracteres que no van en una clave");
         }
@@ -123,6 +126,11 @@ pub(super) fn validar_valor(clave: &str, valor: &str) -> Result<()> {
         "OCULTAR_DATOS" => {
             if let Some(problema) = anonimo::separar_datos(valor).find_map(anonimo::problema_dato) {
                 bail!("OCULTAR_DATOS invalido: {problema}");
+            }
+        }
+        "MI_CORREO" | "MI_TELEFONO" | "MI_COMUNA" | "MI_RUT" => {
+            if let Some(problema) = contacto::problema(clave, valor) {
+                bail!("{clave} invalido: {problema}");
             }
         }
         "CAREER_PAGES" => {

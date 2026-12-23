@@ -100,8 +100,15 @@ describe('campos del panel', () => {
 		const enRust = [...rust.matchAll(/^\s+campo_de\(\s*"([A-Z_]+)"/gm)].map((m) => m[1]);
 		const enPanel = SECCIONES.flatMap((s) => s.campos).map((d) => d.clave);
 		const enClaves = OTRAS_CLAVES.map((c) => c.variable);
-		const enCv = ['MI_NOMBRE', 'OCULTAR_DATOS'];
-		expect([...enPanel, ...enClaves, ...enCv, 'PROFILES', 'IA_ORDEN'].sort()).toEqual(
+		const enPerfil = [
+			'MI_NOMBRE',
+			'MI_CORREO',
+			'MI_TELEFONO',
+			'MI_COMUNA',
+			'MI_RUT',
+			'OCULTAR_DATOS'
+		];
+		expect([...enPanel, ...enClaves, ...enPerfil, 'PROFILES', 'IA_ORDEN'].sort()).toEqual(
 			enRust.sort()
 		);
 	});

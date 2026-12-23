@@ -9,9 +9,14 @@ import {
 	perfilesPropios,
 	type Borrador
 } from './ajustes.ts';
+import { errorIdentidad } from './identidad.svelte.ts';
+
+type Cambios = Record<string, string | null>;
 
 const mensajeDe = (err: unknown, porDefecto: string): string =>
 	err instanceof Error ? err.message : porDefecto;
+
+const esDePerfiles = (clave: string): boolean => /^PROFILES?(_|$)/.test(clave);
 
 /** Estado del panel de ajustes: lo guardado, el borrador y las llamadas a la API. */
 export class FormularioAjustes {
@@ -30,6 +35,9 @@ export class FormularioAjustes {
 		this.guardado && this.borrador ? calcularCambios(this.guardado, this.borrador) : {}
 	);
 	hayCambios = $derived(Object.keys(this.cambios).length > 0);
+	/** Los perfiles se editan en «Tu perfil» y el resto en Ajustes, con un solo borrador. */
+	cambiosEnPerfiles = $derived(Object.keys(this.cambios).some(esDePerfiles));
+	cambiosEnAjustes = $derived(!Object.keys(this.cambios).every(esDePerfiles));
 	/** Solo si cambian los nombres: `.env` admite algunos que el panel no, y no deben frenar lo demás. */
 	errorPerfiles = $derived(
 		this.borrador && typeof this.cambios.PROFILES === 'string'
@@ -78,17 +86,24 @@ export class FormularioAjustes {
 		this.error = null;
 	};
 
-	guardar = async (): Promise<void> => {
-		if (!this.hayCambios || this.guardando || this.analisisCv || this.errorPerfiles) return;
+	/** `personales` van en el mismo envío: la API guarda todo o nada. Devuelve lo guardado. */
+	guardar = async (personales: Cambios = {}): Promise<Ajustes | null> => {
+		const cambios = { ...this.cambios, ...personales };
+		if (Object.keys(cambios).length === 0) return null;
+		if (this.ocupado || this.analisisCv || this.errorPerfiles) return null;
 		this.guardando = true;
 		this.error = null;
 		this.aviso = null;
 		try {
-			this.#fijar(await guardarAjustes(this.cambios));
+			const ajustes = await guardarAjustes(cambios);
+			this.#fijar(ajustes);
 			this.aviso = 'Ajustes guardados';
 			this.#alGuardar();
+			return ajustes;
 		} catch (err: unknown) {
-			this.error = errorConEtiqueta(mensajeDe(err, 'No se pudieron guardar los ajustes'));
+			const mensaje = mensajeDe(err, 'No se pudieron guardar los ajustes');
+			this.error = errorIdentidad(errorConEtiqueta(mensaje));
+			return null;
 		} finally {
 			this.guardando = false;
 		}

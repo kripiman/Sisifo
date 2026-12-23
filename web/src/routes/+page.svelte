@@ -8,10 +8,13 @@
 	import ErrorBanner from '#lib/ErrorBanner.svelte';
 	import EstacionFilter from '#lib/EstacionFilter.svelte';
 	import Filters from '#lib/Filters.svelte';
+	import { FormularioAjustes } from '#lib/formularioAjustes.svelte.ts';
+	import { Identidad } from '#lib/identidad.svelte.ts';
 	import ListaOfertas from '#lib/ListaOfertas.svelte';
 	import ListaVacia from '#lib/ListaVacia.svelte';
 	import ListToolbar from '#lib/ListToolbar.svelte';
 	import PanelAjustes from '#lib/PanelAjustes.svelte';
+	import PanelPerfil from '#lib/PanelPerfil.svelte';
 	import SubirArriba from '#lib/SubirArriba.svelte';
 	import TabsBar from '#lib/TabsBar.svelte';
 	import Topbar from '#lib/Topbar.svelte';
@@ -27,6 +30,9 @@
 
 	const t = new Tablero();
 	const { listado, meta, deshacer, aviso } = t;
+	/** Compartido por Ajustes y Tu perfil: la propuesta del CV cambia filtros y perfiles. */
+	const form = new FormularioAjustes(t.handleAjustesGuardados);
+	const identidad = new Identidad();
 	const reduced = $derived(prefersReducedMotion.current);
 	const vistaClave = $derived(listado.vistaClave);
 	const showQuickStatusShortcuts = $derived(vistaClave === 'nuevas');
@@ -50,6 +56,7 @@
 		barraOculta={t.barraOculta}
 		escritorio={t.escritorio}
 		ontoggleBarra={t.toggleBarra}
+		onperfil={() => (t.perfilAbierto = true)}
 		onajustes={() => (t.ajustesAbiertos = true)}
 		onclaves={() => (t.clavesAbiertas = true)}
 		onrun={t.handleRunNow}
@@ -174,10 +181,18 @@
 />
 
 <PanelAjustes
+	{form}
 	abierto={t.ajustesAbiertos}
 	oncerrar={() => (t.ajustesAbiertos = false)}
-	onguardado={t.handleAjustesGuardados}
+	onperfil={() => (t.perfilAbierto = true)}
 	onclaves={() => (t.clavesAbiertas = true)}
+/>
+
+<PanelPerfil
+	{form}
+	{identidad}
+	abierto={t.perfilAbierto}
+	oncerrar={() => (t.perfilAbierto = false)}
 />
 
 <VentanaClaves abierta={t.clavesAbiertas} oncerrar={() => (t.clavesAbiertas = false)} />

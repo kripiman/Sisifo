@@ -16,6 +16,7 @@
 		barraOculta,
 		escritorio,
 		ontoggleBarra,
+		onperfil,
 		onajustes,
 		onclaves,
 		onrun,
@@ -29,6 +30,7 @@
 		barraOculta: boolean;
 		escritorio: boolean;
 		ontoggleBarra: () => void;
+		onperfil: () => void;
 		onajustes: () => void;
 		onclaves: () => void;
 		onrun: () => void;
@@ -136,7 +138,7 @@
 			<div class="agente" hidden={barraOculta}>
 				<AgentPanel onBusquedaTerminada={onbusquedaTerminada} />
 			</div>
-			<MenuTopbar {barraOculta} {ontoggleBarra} {onajustes} {onclaves} />
+			<MenuTopbar {barraOculta} {ontoggleBarra} {onperfil} {onajustes} {onclaves} />
 		</div>
 	</div>
 

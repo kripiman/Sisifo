@@ -54,6 +54,7 @@ export class Tablero {
 	focusedIndex = $state(-1);
 	focusSearchTick = $state(0);
 	atajosAbiertos = $state(false);
+	perfilAbierto = $state(false);
 	ajustesAbiertos = $state(false);
 	clavesAbiertas = $state(false);
 	barraOculta = $state(false);
@@ -276,12 +277,16 @@ export class Tablero {
 		}
 	};
 
+	readonly #hayPanel = $derived(
+		this.openListingId !== null || this.perfilAbierto || this.ajustesAbiertos || this.clavesAbiertas
+	);
+
 	handleWindowKeydown = (event: KeyboardEvent): void => {
 		const listings = this.listado.listings;
 		const accion = accionTecla({
 			key: event.key,
 			modificador: event.metaKey || event.ctrlKey || event.altKey,
-			drawerAbierto: this.openListingId !== null || this.ajustesAbiertos || this.clavesAbiertas,
+			drawerAbierto: this.#hayPanel,
 			editable: isEditableTarget(event.target),
 			hayDeshacer: this.deshacer.pendiente !== null,
 			total: listings.length,

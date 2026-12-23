@@ -2,6 +2,7 @@ use anyhow::{Result, anyhow, bail};
 
 use crate::ajustes;
 use crate::anonimo;
+use crate::contacto::Contacto;
 use crate::ia_api::IaApi;
 use crate::proveedores;
 use crate::sources::{SearchQuery, ats};
@@ -30,6 +31,7 @@ pub struct Config {
     /// Se oculta, junto a `ocultar_datos`, en todo texto personal que va a una IA.
     pub mi_nombre: Option<String>,
     pub ocultar_datos: Vec<String>,
+    pub contacto: Contacto,
     pub desktop_notify: bool,
     pub apify_max_items: u32,
     pub career_pages: Vec<String>,
@@ -222,6 +224,7 @@ impl Config {
             telegram_chat_id: env_opt(get, "TELEGRAM_CHAT_ID"),
             mi_nombre: env_opt(get, "MI_NOMBRE"),
             ocultar_datos: anonimo::datos_ocultos(get)?,
+            contacto: Contacto::desde(get)?,
             desktop_notify: env_bool(get, "DESKTOP_NOTIFY", true)?,
             apify_max_items: env_parse(get, "APIFY_MAX_ITEMS", 5)?,
             career_pages,

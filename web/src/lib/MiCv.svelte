@@ -1,50 +1,48 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import {
-		AGENTES_TEXTO,
-		destino,
-		disponibles,
-		NOMBRES,
-		notaEnvio,
-		type AgenteTexto
-	} from './agentes.ts';
-	import { fetchAgentes, type ApiIa } from './agentesApi.ts';
-	import { fetchAjustes, guardarAjustes, type Ajustes } from './api.ts';
+	import { destino, NOMBRES, notaEnvio } from './agentes.ts';
+	import { fetchAgentes } from './agentesApi.ts';
 	import { bytes, fetchPerfil, guardarPerfil, MAX_PERFIL_BYTES } from './asistenteApi.ts';
 	import { clavesGuardadas } from './claves.svelte.ts';
-	import { aplicarPropuesta, cambiosIdentidad, ocultarDatos, separarDatos } from './cv.ts';
+	import { aplicarPropuesta, ocultarDatos } from './cv.ts';
 	import { analizarCv, verEnvio, type ModoCv } from './cvApi.ts';
 	import { leerCv } from './cvTexto.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
 	import { recuperarFoco } from './foco.ts';
-	import IdentidadCv from './IdentidadCv.svelte';
+	import type { Identidad } from './identidad.svelte.ts';
+	import SelectIa from './SelectIa.svelte';
+	import { SelectorIa } from './selectorIa.svelte.ts';
 
 	type Tarea = 'cargar' | 'leer' | 'guardar' | 'ver' | ModoCv;
 
-	let { form, abierto }: { form: FormularioAjustes; abierto: boolean } = $props();
+	let {
+		form,
+		identidad,
+		abierto
+	}: { form: FormularioAjustes; identidad: Identidad; abierto: boolean } = $props();
 
 	let texto = $state('');
 	let guardado = $state<string | null>(null);
-	let nombre = $state('');
-	let otros = $state('');
-	/** Lo guardado, para saber qué cambió. */
-	let campos = $state.raw<Ajustes['campos']>({});
+	/** El CV como lo recibiría la IA. */
 	let envio = $state<string | null>(null);
 	let ocupado = $state<Tarea | null>(null);
 	let error = $state<string | null>(null);
 	let aviso = $state('');
 	let cambios = $state<string[]>([]);
-	let opciones = $state<AgenteTexto[]>([]);
-	let api = $state<ApiIa[]>([]);
-	let elegida = $state<AgenteTexto>('claude');
+	const selector = new SelectorIa();
 
 	const largo = $derived(bytes(texto) > MAX_PERFIL_BYTES);
-	const porGuardar = $derived(cambiosIdentidad(campos, nombre, otros));
-	const cambioIdentidad = $derived(Object.keys(porGuardar).length > 0);
-	const cambio = $derived(guardado !== null && (texto.trim() !== guardado || cambioIdentidad));
-	const ia = $derived(opciones.includes(elegida) ? elegida : opciones[0]);
+	const nombre = $derived(identidad.datos.nombre.trim());
+	const cambio = $derived(guardado !== null && texto.trim() !== guardado);
+	const ia = $derived(selector.ia);
 	const listo = $derived(!ocupado && texto.trim() !== '');
-	const listoIa = $derived(listo && nombre.trim() !== '');
+	const listoIa = $derived(listo && nombre !== '');
+
+	// Con otros datos por ocultar, lo que se mostró ya no es lo que se enviaría.
+	$effect(() => {
+		JSON.stringify(identidad.datos);
+		envio = null;
+	});
 
 	// Relee en cada apertura: el CV pudo cambiar desde otro equipo. Lo escrito sin guardar se conserva.
 	$effect(() => {
@@ -54,9 +52,7 @@
 			if (!cambio) void cargar();
 			fetchAgentes()
 				.then((info) => {
-					opciones = disponibles(info, AGENTES_TEXTO);
-					if (!opciones.includes(elegida)) elegida = opciones[0] ?? elegida;
-					api = info.api;
+					selector.fijar(info);
 				})
 				.catch(() => {});
 		});
@@ -80,27 +76,14 @@
 
 	const cargar = (): Promise<void> =>
 		hacer('cargar', async () => {
-			const [perfil, ajustes] = await Promise.all([fetchPerfil(), fetchAjustes()]);
-			guardado = perfil;
-			texto = perfil;
-			fijarIdentidad(ajustes);
+			guardado = await fetchPerfil();
+			texto = guardado;
 		});
 
-	function fijarIdentidad(ajustes: Ajustes): void {
-		campos = ajustes.campos;
-		nombre = campos.MI_NOMBRE?.valor ?? '';
-		otros = separarDatos(campos.OCULTAR_DATOS?.valor ?? '').join('\n');
-	}
-
-	/** El servidor oculta con lo guardado: se guarda antes de consultar a una IA. */
-	async function guardarIdentidad(): Promise<void> {
-		if (!cambioIdentidad) return;
-		fijarIdentidad(await guardarAjustes(porGuardar));
-	}
-
+	// El servidor oculta con lo guardado: los datos se guardan antes de consultar a una IA.
 	const verLoQueSeEnvia = (): Promise<void> =>
 		hacer('ver', async () => {
-			await guardarIdentidad();
+			await identidad.guardar();
 			envio = await verEnvio(texto);
 		}).then(() => recuperarFoco('cv-ver'));
 
@@ -124,19 +107,20 @@
 
 	const guardar = (): Promise<void> =>
 		hacer('guardar', async () => {
-			await guardarIdentidad();
 			const limpio = ocultarDatos(texto).trim();
 			await guardarPerfil(limpio);
 			texto = limpio;
 			guardado = limpio;
 			aviso = limpio ? 'CV guardado' : 'CV borrado';
+			// Después del CV: un teléfono mal escrito no debe impedir guardarlo.
+			await identidad.guardar();
 		});
 
 	const proponer = (modo: ModoCv): Promise<void> =>
 		hacer(modo, async () => {
 			// Escribir o arrastrar texto no pasa por `pegar`.
 			texto = ocultarDatos(texto);
-			if (modo !== 'local') await guardarIdentidad();
+			if (modo !== 'local') await identidad.guardar();
 			const control = new AbortController();
 			form.analisisCv = control;
 			try {
@@ -193,16 +177,6 @@
 					oninput={() => (envio = null)}
 					bind:value={texto}></textarea>
 			</div>
-			<IdentidadCv
-				bind:nombre
-				bind:otros
-				{envio}
-				ocupado={ocupado !== null}
-				viendo={ocupado === 'ver'}
-				listo={listoIa}
-				oncambio={() => (envio = null)}
-				onver={() => void verLoQueSeEnvia()}
-			/>
 			<div class="botones">
 				<button
 					type="button"
@@ -212,6 +186,16 @@
 					onclick={() => void guardar()}
 				>
 					Guardar CV
+				</button>
+				<button
+					id="cv-ver"
+					type="button"
+					class="btn btn-ghost"
+					disabled={!listoIa}
+					aria-busy={ocupado === 'ver'}
+					onclick={() => void verLoQueSeEnvia()}
+				>
+					Ver qué se envía
 				</button>
 				<span class="ayuda" role="status">
 					{ocupado === 'leer' ? 'Leyendo el archivo…' : aviso}
@@ -223,6 +207,14 @@
 			<p class="ayuda">
 				Queda en la base de radar. La IA lo recibe anonimizado, solo cuando le pides algo.
 			</p>
+			{#if envio !== null}
+				<p class="ayuda" id="cv-envio">
+					Esto es lo que recibe la IA. Si queda algún dato tuyo, agrégalo en «Otros datos por
+					ocultar».
+				</p>
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<pre class="envio" role="region" aria-labelledby="cv-envio" tabindex="0">{envio}</pre>
+			{/if}
 
 			<div class="proponer">
 				<div class="botones">
@@ -247,29 +239,18 @@
 							{ocupado === ia ? 'Analizando…' : `Proponer perfil con ${NOMBRES[ia]}`}
 						</button>
 					{/if}
-					{#if opciones.length > 1}
-						<label class="sr-only" for="cv-ia-elegida">IA</label>
-						<span class="select-wrap">
-							<select
-								id="cv-ia-elegida"
-								class="input"
-								disabled={ocupado !== null}
-								bind:value={elegida}
-							>
-								{#each opciones as a (a)}
-									<option value={a}>{NOMBRES[a]}</option>
-								{/each}
-							</select>
-						</span>
-					{/if}
+					<SelectIa {selector} id="cv-ia-elegida" disabled={ocupado !== null} />
 				</div>
 				{#if ia}
 					<p class="ayuda" id="cv-ia">
-						{#if !nombre.trim()}
+						{#if !nombre}
 							Escribe tu nombre para usar {NOMBRES[ia]}.
 						{:else}
-							Con {NOMBRES[ia]}, el texto del cuadro se envía anonimizado a {destino(ia, api)}.
-							{notaEnvio(ia, api)}
+							Con {NOMBRES[ia]}, el texto del cuadro se envía anonimizado a {destino(
+								ia,
+								selector.api
+							)}.
+							{notaEnvio(ia, selector.api)}
 						{/if}
 					</p>
 				{/if}
@@ -282,7 +263,7 @@
 						</ul>
 						<p class="ayuda">
 							El perfil aún no se guarda: revisa los perfiles y filtros, agrega «remoto» o un sueldo
-							mínimo si corresponde y pulsa «Guardar» al final de Ajustes.
+							mínimo si corresponde y pulsa «Guardar» al final del panel.
 						</p>
 					{/if}
 				</div>
@@ -359,6 +340,21 @@
 
 	ul.ayuda {
 		padding-inline-start: 1.25rem;
+	}
+
+	.envio {
+		max-block-size: 20rem;
+		margin: 0;
+		padding: 0.625rem;
+		background: var(--surface-subtle);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
+		font-family: inherit;
+		font-size: var(--text-sm);
+		line-height: 1.5;
+		white-space: pre-wrap;
+		overflow: auto;
+		overflow-wrap: anywhere;
 	}
 
 	.proponer {

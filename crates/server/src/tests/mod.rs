@@ -35,6 +35,7 @@ fn test_config() -> Config {
         telegram_chat_id: None,
         mi_nombre: Some("Ana Prueba".to_string()),
         ocultar_datos: Vec::new(),
+        contacto: Default::default(),
         desktop_notify: false,
         apify_max_items: 50,
         career_pages: Vec::new(),

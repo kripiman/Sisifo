@@ -2,8 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Borrador } from './ajustes.ts';
-import type { Ajuste, OrigenAjuste, PropuestaCv } from './api.ts';
-import { aplicarPropuesta, cambiosIdentidad, ocultarDatos } from './cv.ts';
+import type { PropuestaCv } from './api.ts';
+import { aplicarPropuesta, ocultarDatos } from './cv.ts';
 
 function congelar<T>(valor: T): T {
 	if (valor && typeof valor === 'object') {
@@ -205,30 +205,4 @@ it('sin palabras clave ni zona, no filtra en silencio', () => {
 	expect(borrador.textos.INCLUDE_KEYWORDS).toBe('');
 	expect(cambios).toContain('Se activa el filtro de zona: solo Antofagasta.');
 	expect(cambios.join()).toContain('se siguen aceptando todas las ofertas');
-});
-
-describe('cambiosIdentidad', () => {
-	const campo = (valor: string, origen: OrigenAjuste): Ajuste => ({
-		valor,
-		configurado: valor !== '',
-		ilegible: false,
-		origen
-	});
-
-	it('guardar solo el nombre no toca los otros datos', () => {
-		const campos = { MI_NOMBRE: campo('', 'defecto'), OCULTAR_DATOS: campo('', 'defecto') };
-		expect(cambiosIdentidad(campos, ' Ana Prueba ', '')).toEqual({ MI_NOMBRE: 'Ana Prueba' });
-		const deEnv = { ...campos, OCULTAR_DATOS: campo('Acme; Los Robles', 'env') };
-		expect(cambiosIdentidad(deEnv, 'Ana Prueba', 'Acme\nLos Robles')).toEqual({
-			MI_NOMBRE: 'Ana Prueba'
-		});
-	});
-
-	it('vaciar suelta lo guardado y tapa lo de .env', () => {
-		const campos = {
-			MI_NOMBRE: campo('Ana Prueba', 'env'),
-			OCULTAR_DATOS: campo('Acme', 'ajustes')
-		};
-		expect(cambiosIdentidad(campos, '', ' \n')).toEqual({ MI_NOMBRE: '', OCULTAR_DATOS: null });
-	});
 });

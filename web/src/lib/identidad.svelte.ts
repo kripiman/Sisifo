@@ -1,0 +1,133 @@
+import { fetchAjustes, guardarAjustes, type Ajustes } from './api.ts';
+import { valorAlQuitar } from './claves.ts';
+import { separarDatos } from './cv.ts';
+
+type Campos = Ajustes['campos'];
+
+export interface DatosPersonales {
+	nombre: string;
+	correo: string;
+	telefono: string;
+	comuna: string;
+	/** Uno por línea; la API los separa con «;». */
+	otros: string;
+}
+
+const VACIOS: DatosPersonales = { nombre: '', correo: '', telefono: '', comuna: '', otros: '' };
+
+const VARIABLES = {
+	nombre: 'MI_NOMBRE',
+	correo: 'MI_CORREO',
+	telefono: 'MI_TELEFONO',
+	comuna: 'MI_COMUNA',
+	otros: 'OCULTAR_DATOS'
+} as const satisfies Record<keyof DatosPersonales, string>;
+
+const ETIQUETAS: Record<string, string> = {
+	MI_NOMBRE: 'Nombre',
+	MI_CORREO: 'Correo',
+	MI_TELEFONO: 'Teléfono',
+	MI_COMUNA: 'Comuna',
+	MI_RUT: 'RUT',
+	OCULTAR_DATOS: 'Otros datos por ocultar'
+};
+
+const PARTICULAS = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'van', 'von', 'da', 'san']);
+
+/** Primer nombre y primer apellido; con cuatro palabras o más, el apellido es la penúltima. */
+export function iniciales(nombre: string): string {
+	const palabras = nombre
+		.split(/\s+/)
+		.filter((p) => p && !PARTICULAS.has(p.toLocaleLowerCase('es')));
+	const apellido = palabras.length > 3 ? palabras.length - 2 : 1;
+	return [palabras[0], palabras[apellido]]
+		.filter(Boolean)
+		.map((p) => [...p][0].toLocaleUpperCase('es'))
+		.join('');
+}
+
+const normal = (campo: keyof DatosPersonales, valor: string): string =>
+	campo === 'otros' ? separarDatos(valor).join(';') : valor.trim();
+
+/** Solo lo que cambió: un valor vacío guardado de más taparía el que se ponga en `.env`. */
+export function cambiosIdentidad(
+	campos: Campos,
+	datos: DatosPersonales
+): Record<string, string | null> {
+	const cambios: Record<string, string | null> = {};
+	for (const campo of Object.keys(VARIABLES) as (keyof DatosPersonales)[]) {
+		const variable = VARIABLES[campo];
+		const valor = normal(campo, datos[campo]);
+		if (valor === normal(campo, campos[variable]?.valor ?? '')) continue;
+		cambios[variable] = valor || valorAlQuitar(campos[variable]?.origen === 'env');
+	}
+	return cambios;
+}
+
+/** La API nombra la variable (`MI_RUT invalido: …`); el panel muestra la etiqueta. */
+export function errorIdentidad(mensaje: string): string {
+	return mensaje.replace(/^([A-Z_]+) invalido/, (todo, v: string) => ETIQUETAS[v] ?? todo);
+}
+
+/** Los datos de la persona: se ocultan a la IA y radar los pone en la carta. */
+export class Identidad {
+	/** Lo guardado; `null` hasta la primera carga. */
+	campos = $state.raw<Campos | null>(null);
+	datos = $state<DatosPersonales>({ ...VACIOS });
+	/** Solo el nuevo: el guardado nunca vuelve del servidor. */
+	rut = $state('');
+	quitarRut = $state(false);
+	guardando = $state(false);
+
+	nombreGuardado = $derived(this.campos ? (this.campos.MI_NOMBRE?.valor ?? '') : null);
+	rutConfigurado = $derived(this.campos?.MI_RUT?.configurado ?? false);
+	/** Lo que «Guardar» del panel envía junto con los perfiles. */
+	cambios = $derived.by(() => {
+		if (!this.campos) return {};
+		const cambios = cambiosIdentidad(this.campos, this.datos);
+		if (this.rut.trim()) cambios.MI_RUT = this.rut.replace(/[.\s]/g, '');
+		else if (this.quitarRut) cambios.MI_RUT = valorAlQuitar(this.campos.MI_RUT?.origen === 'env');
+		return cambios;
+	});
+	hayCambios = $derived(Object.keys(this.cambios).length > 0);
+
+	/** Lo que respondió la API al leer o guardar. */
+	fijar({ campos }: Ajustes): void {
+		this.campos = campos;
+		this.datos = {
+			nombre: campos.MI_NOMBRE?.valor ?? '',
+			correo: campos.MI_CORREO?.valor ?? '',
+			telefono: campos.MI_TELEFONO?.valor ?? '',
+			comuna: campos.MI_COMUNA?.valor ?? '',
+			otros: separarDatos(campos.OCULTAR_DATOS?.valor ?? '').join('\n')
+		};
+		this.rut = '';
+		this.quitarRut = false;
+	}
+
+	/** Relee lo guardado, que pudo cambiar en otro equipo. Lo escrito sin guardar se conserva. */
+	cargar = async (): Promise<void> => {
+		if (this.hayCambios || this.guardando) return;
+		const ajustes = await fetchAjustes();
+		if (!this.hayCambios) this.fijar(ajustes);
+	};
+
+	guardar = async (): Promise<void> => {
+		if (!this.hayCambios || this.guardando) return;
+		this.guardando = true;
+		try {
+			this.fijar(await guardarAjustes(this.cambios));
+		} catch (err: unknown) {
+			throw new Error(
+				err instanceof Error ? errorIdentidad(err.message) : 'No se pudieron guardar tus datos',
+				{ cause: err }
+			);
+		} finally {
+			this.guardando = false;
+		}
+	};
+
+	descartar = (): void => {
+		if (this.campos) this.fijar({ campos: this.campos, fuentes: [] });
+	};
+}

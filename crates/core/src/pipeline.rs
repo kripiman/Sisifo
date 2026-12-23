@@ -227,6 +227,7 @@ mod tests {
             telegram_chat_id: None,
             mi_nombre: None,
             ocultar_datos: Vec::new(),
+            contacto: Default::default(),
             desktop_notify: false,
             apify_max_items: 0,
             career_pages: Vec::new(),

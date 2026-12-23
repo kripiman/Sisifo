@@ -5,11 +5,13 @@
 	let {
 		barraOculta,
 		ontoggleBarra,
+		onperfil,
 		onajustes,
 		onclaves
 	}: {
 		barraOculta: boolean;
 		ontoggleBarra: () => void;
+		onperfil: () => void;
 		onajustes: () => void;
 		onclaves: () => void;
 	} = $props();
@@ -111,6 +113,15 @@
 			bind:this={menu}
 			onkeydown={teclaMenu}
 		>
+			<button
+				type="button"
+				class="btn btn-ghost item"
+				role="menuitem"
+				tabindex="-1"
+				onclick={() => elegir(onperfil)}
+			>
+				Tu perfil
+			</button>
 			<button
 				type="button"
 				class="btn btn-ghost item"

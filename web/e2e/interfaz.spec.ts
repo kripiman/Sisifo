@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { abrirOpcion, abrirPerfil, esperarPanel } from './paneles';
 
 const agentes = {
 	claude: false,
@@ -8,16 +9,6 @@ const agentes = {
 	api: [],
 	trabajo: null
 };
-
-async function abrirOpcion(page: Page, opcion: string): Promise<void> {
-	await page.getByRole('button', { name: 'Más opciones' }).first().click();
-	await page.getByRole('menuitem', { name: opcion }).click();
-}
-
-// Si la hoja aún se mueve, Playwright reintenta el clic con otra alineación de scroll y la cierra.
-async function esperarPanel(panel: Locator): Promise<void> {
-	await expect(panel.locator('.Drawer-sheet')).toBeInViewport({ ratio: 1 });
-}
 
 async function abrirAjustes(page: Page): Promise<void> {
 	await abrirOpcion(page, 'Ajustes');
@@ -105,7 +96,7 @@ test('los ajustes guardados siguen al recargar', async ({ page }) => {
 });
 
 async function abrirCv(page: Page): Promise<Locator> {
-	await abrirAjustes(page);
+	await abrirPerfil(page);
 	await page.getByText(/^(Agregar|Ver o editar) tu CV/).click();
 	return page.getByRole('textbox', { name: 'Texto del CV' });
 }
@@ -177,8 +168,8 @@ for (const tipo of ['pdf', 'docx']) {
 		await expect(page.getByText('Sin guardar')).toBeVisible();
 
 		await page.keyboard.press('Escape');
-		await expect(page.getByRole('dialog', { name: 'Ajustes' })).toBeHidden();
-		await abrirAjustes(page);
+		await expect(page.getByRole('dialog', { name: 'Tu perfil' })).toBeHidden();
+		await abrirPerfil(page);
 		await expect(texto).toHaveValue(/Técnico de Soporte TI/);
 		await page.reload();
 		await abrirCv(page);

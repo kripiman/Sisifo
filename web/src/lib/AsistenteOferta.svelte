@@ -1,14 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import {
-		AGENTES_TEXTO,
-		destino,
-		disponibles,
-		NOMBRES,
-		notaEnvio,
-		type AgenteTexto
-	} from './agentes.ts';
-	import { fetchAgentes, type ApiIa } from './agentesApi.ts';
+	import { destino, notaEnvio } from './agentes.ts';
+	import { fetchAgentes } from './agentesApi.ts';
 	import {
 		borrarRespuesta,
 		fetchPerfil,
@@ -20,14 +13,14 @@
 	import { clavesGuardadas } from './claves.svelte.ts';
 	import { conversacionDe } from './conversacion.svelte.ts';
 	import RespuestaOferta from './RespuestaOferta.svelte';
+	import SelectIa from './SelectIa.svelte';
+	import { SelectorIa } from './selectorIa.svelte.ts';
 
 	let { ofertaId }: { ofertaId: number } = $props();
 
 	let abierto = $state(false);
 	let guardadas = $state<Respuesta[]>([]);
-	let opciones = $state<AgenteTexto[]>([]);
-	let api = $state<ApiIa[]>([]);
-	let elegido = $state<AgenteTexto>('claude');
+	const selector = new SelectorIa();
 	let sinPerfil = $state(false);
 	let sinNombre = $state(false);
 	let cargado = $state(false);
@@ -35,7 +28,7 @@
 	let cuadro = $state<HTMLTextAreaElement | null>(null);
 
 	const conv = $derived(conversacionDe(ofertaId));
-	const agente = $derived(opciones.includes(elegido) ? elegido : opciones[0]);
+	const agente = $derived(selector.ia);
 
 	$effect(() => {
 		const id = ofertaId;
@@ -60,9 +53,7 @@
 			fetchAjustes(control.signal)
 		])
 			.then(([info, perfil, { campos }]) => {
-				opciones = disponibles(info, AGENTES_TEXTO);
-				if (!opciones.includes(elegido)) elegido = opciones[0] ?? elegido;
-				api = info.api;
+				selector.fijar(info);
 				sinPerfil = !perfil;
 				sinNombre = !campos.MI_NOMBRE?.configurado;
 				cargado = true;
@@ -222,14 +213,14 @@
 		{#if agente}
 			{#if sinNombre}
 				<p class="ayuda">
-					Antes de usarlo, escribe tu nombre en Ajustes, «Tu CV»: radar lo oculta en todo lo que
-					envía a la IA.
+					Antes de usarlo, escribe tu nombre en «Tu perfil»: radar lo oculta en todo lo que envía a
+					la IA.
 				</p>
 			{/if}
 			{#if sinPerfil}
 				<p class="ayuda">
-					Aún no has guardado tu CV: agrégalo en Ajustes, «Tu CV». Sin él, la IA solo usa lo que
-					escribas aquí.
+					Aún no has guardado tu CV: agrégalo en «Tu perfil». Sin él, la IA solo usa lo que escribas
+					aquí.
 				</p>
 			{/if}
 			<div class="campo">
@@ -249,16 +240,7 @@
 					bind:value={conv.borrador}></textarea>
 			</div>
 			<div class="acciones">
-				{#if opciones.length > 1}
-					<label class="sr-only" for="asistente-ia">IA</label>
-					<span class="select-wrap">
-						<select id="asistente-ia" class="input" disabled={conv.ocupada} bind:value={elegido}>
-							{#each opciones as a (a)}
-								<option value={a}>{NOMBRES[a]}</option>
-							{/each}
-						</select>
-					</span>
-				{/if}
+				<SelectIa {selector} id="asistente-ia" disabled={conv.ocupada} />
 				{#if conv.ocupada}
 					<button type="button" class="btn btn-secondary" onclick={() => conv.cancelar()}>
 						Cancelar
@@ -285,8 +267,9 @@
 			{/if}
 			<p class="ayuda" id="asistente-envio">
 				El aviso, tu CV, respuestas guardadas parecidas y este chat se envían a
-				{destino(agente, api)}. {notaEnvio(agente, api)} Antes se ocultan tu nombre, RUT, correo, teléfono,
-				dirección, enlaces y lo que agregaste en «Tu CV». Revisa cada respuesta antes de enviarla.
+				{destino(agente, selector.api)}. {notaEnvio(agente, selector.api)} Antes se ocultan tu nombre,
+				RUT, correo, teléfono, dirección, enlaces y lo que agregaste en «Tu perfil». Revisa cada respuesta
+				antes de enviarla.
 			</p>
 		{:else if cargado}
 			<p class="ayuda">

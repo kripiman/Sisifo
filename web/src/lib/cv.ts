@@ -1,6 +1,5 @@
 import { elementos, type Borrador } from './ajustes.ts';
-import type { Ajustes, PropuestaCv } from './api.ts';
-import { valorAlQuitar } from './claves.ts';
+import type { PropuestaCv } from './api.ts';
 
 const CORREO =
 	/[\p{L}\p{N}._%+-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}\b/gu;
@@ -44,26 +43,6 @@ export function ocultarDatos(texto: string): string {
 
 /** Se escriben uno por línea; la API los separa con «;». */
 export const separarDatos = (valor: string): string[] => limpiar(valor.split(/[;\n]/));
-
-/** Solo lo que cambió: un valor vacío guardado de más taparía el que se ponga en `.env`. */
-export function cambiosIdentidad(
-	campos: Ajustes['campos'],
-	nombre: string,
-	otros: string
-): Record<string, string | null> {
-	const actual = (variable: string): string => campos[variable]?.valor ?? '';
-	const quitar = (variable: string): string | null =>
-		valorAlQuitar(campos[variable]?.origen === 'env');
-	const cambios: Record<string, string | null> = {};
-	if (nombre.trim() !== actual('MI_NOMBRE')) {
-		cambios.MI_NOMBRE = nombre.trim() || quitar('MI_NOMBRE');
-	}
-	const datos = separarDatos(otros).join(';');
-	if (datos !== separarDatos(actual('OCULTAR_DATOS')).join(';')) {
-		cambios.OCULTAR_DATOS = datos || quitar('OCULTAR_DATOS');
-	}
-	return cambios;
-}
 
 export function aplicarPropuesta(
 	b: Borrador,

@@ -226,3 +226,68 @@ fn un_dato_muy_corto_no_se_acepta() {
     assert!(problema_dato("TI").is_some());
     assert!(problema_dato("3M Chile").is_none());
 }
+
+#[test]
+fn oculta_los_datos_de_contacto_guardados() {
+    let mut cfg = Config::from_lookup(|clave| {
+        let valor = match clave {
+            "MI_NOMBRE" => "Ana Prueba",
+            "MI_CORREO" => "ana.prueba@example.com",
+            "MI_TELEFONO" => "+56 9 1234 5678",
+            "MI_COMUNA" => "San Pedro de Atacama",
+            "MI_RUT" => "12345678-5",
+            _ => return None,
+        };
+        Some(valor.to_string())
+    })
+    .unwrap();
+    let texto = "Vivo en SAN PEDRO de Atacama. ana.prueba@example.com, 912345678, 12.345.678-5";
+    let a = Identidad::de(&cfg).unwrap().ocultar(texto);
+    assert_eq!(
+        a.as_str(),
+        "Vivo en [dato 1]. [correo 1], [teléfono 1], [RUT 1]"
+    );
+    assert_eq!(a.restaurar(a.as_str()), texto);
+
+    cfg.contacto.comuna = None;
+    let sin_comuna = Identidad::de(&cfg).unwrap().ocultar(texto);
+    assert!(sin_comuna.as_str().contains("Atacama"));
+}
+
+#[test]
+fn el_rut_y_el_telefono_guardados_se_ocultan_en_cualquier_grafia() {
+    let cfg = Config::from_lookup(|clave| {
+        let valor = match clave {
+            "MI_NOMBRE" => "Ana Prueba",
+            "MI_TELEFONO" => "+56 9 8765 4321",
+            "MI_RUT" => "10000013-k",
+            _ => return None,
+        };
+        Some(valor.to_string())
+    })
+    .unwrap();
+    let identidad = Identidad::de(&cfg).unwrap();
+    for (escrito, clase) in [
+        ("10 000 013-K", "RUT"),
+        ("10.000.013 k", "RUT"),
+        ("10000013K", "RUT"),
+        ("10,000,013 - K", "RUT"),
+        ("10.000.013", "RUT"),
+        ("10000013", "RUT"),
+        ("987 654 321", "teléfono"),
+        ("9 8765 43 21", "teléfono"),
+        ("9) 8765 4321", "teléfono"),
+        ("9/8765/4321", "teléfono"),
+        ("8765 4321", "teléfono"),
+    ] {
+        let texto = format!("Dato: {escrito}, en Calama");
+        let a = identidad.ocultar(&texto);
+        assert_eq!(a.as_str(), format!("Dato: [{clase} 1], en Calama"));
+        assert_eq!(a.restaurar(a.as_str()), texto);
+    }
+    // Pegado a otras cifras tampoco queda a la vista.
+    assert!(!identidad.ocultar("56987654321").as_str().contains("8765"));
+    for ajeno in ["10.000.014", "8765 a 4321", "2019 - 2024", "$1.000.000"] {
+        assert_eq!(identidad.ocultar(ajeno).as_str(), ajeno);
+    }
+}

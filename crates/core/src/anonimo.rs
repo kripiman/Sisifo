@@ -9,12 +9,14 @@ use crate::filter::normalize;
 mod direccion;
 mod formato;
 mod marcas;
+mod numeros;
 #[cfg(test)]
 pub(crate) mod tests;
 
 pub use marcas::Anonimo;
 use marcas::{DATO, NOMBRE, NOMBRE_COMPLETO, Tramo};
 pub(crate) use marcas::{sin_marcas, sin_restaurar};
+use numeros::Numero;
 
 /// Palabras de un nombre que no identifican por si solas.
 const PARTICULAS: [&str; 14] = [
@@ -30,6 +32,8 @@ pub struct Identidad {
     /// Las que se ocultan aunque aparezcan solas.
     partes: Vec<String>,
     otros: Vec<Vec<String>>,
+    /// RUT y telefono.
+    numeros: Vec<Numero>,
 }
 
 pub(crate) fn problema_nombre(nombre: &str) -> Option<&'static str> {
@@ -64,6 +68,25 @@ pub(crate) fn datos_ocultos(get: Lookup) -> Result<Vec<String>> {
     }
 }
 
+/// El texto entero es un dato de esa clase, segun las mismas reglas que lo ocultan.
+fn es_solo(texto: &str, clase: &str) -> bool {
+    formato::tramos(texto)
+        .iter()
+        .any(|t| t.clase == clase && t.inicio == 0 && t.fin == texto.len())
+}
+
+pub(crate) fn es_correo(texto: &str) -> bool {
+    es_solo(texto, formato::CORREO)
+}
+
+pub(crate) fn es_telefono(texto: &str) -> bool {
+    es_solo(texto, formato::TELEFONO)
+}
+
+pub(crate) fn es_rut(texto: &str) -> bool {
+    es_solo(texto, formato::RUT)
+}
+
 pub(crate) fn separar_datos(valor: &str) -> impl Iterator<Item = &str> {
     valor.split(';').map(str::trim).filter(|d| !d.is_empty())
 }
@@ -88,7 +111,7 @@ impl Identidad {
     pub fn de(cfg: &Config) -> Result<Self> {
         let Some(nombre) = &cfg.mi_nombre else {
             bail!(
-                "falta tu nombre: escríbelo en Ajustes, en «Tu CV», para que radar lo oculte antes de consultar a la IA"
+                "falta tu nombre: escríbelo en «Tu perfil» para que radar lo oculte antes de consultar a la IA"
             );
         };
         if let Some(problema) = problema_nombre(nombre) {
@@ -99,7 +122,14 @@ impl Identidad {
             nombre: nombre.clone(),
             partes: partes_de(&palabras),
             palabras,
-            otros: cfg.ocultar_datos.iter().map(|d| palabras_de(d)).collect(),
+            otros: cfg
+                .ocultar_datos
+                .iter()
+                .map(String::as_str)
+                .chain(cfg.contacto.textos())
+                .map(palabras_de)
+                .collect(),
+            numeros: numeros::declarados(&cfg.contacto),
         })
     }
 
@@ -136,6 +166,7 @@ impl Identidad {
         // De dos iguales queda la primera clase.
         let mut tramos = formato::tramos(texto);
         tramos.extend(propios);
+        tramos.extend(numeros::tramos(texto, &self.numeros));
         tramos.extend(self.declarados(texto, &hallados));
         tramos
     }

@@ -1,26 +1,25 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import AjustesPerfiles from './AjustesPerfiles.svelte';
 	import { SECCIONES } from './ajustes.ts';
 	import CampoAjuste from './CampoAjuste.svelte';
 	import { clavesGuardadas } from './claves.svelte.ts';
 	import DrawerShell from './DrawerShell.svelte';
-	import MiCv from './MiCv.svelte';
-	import { FormularioAjustes } from './formularioAjustes.svelte.ts';
+	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
+	import PieAjustes from './PieAjustes.svelte';
 
 	let {
+		form,
 		abierto,
 		oncerrar,
-		onguardado,
+		onperfil,
 		onclaves
 	}: {
+		form: FormularioAjustes;
 		abierto: boolean;
 		oncerrar: () => void;
-		onguardado: () => void;
+		onperfil: () => void;
 		onclaves: () => void;
 	} = $props();
-
-	const form = new FormularioAjustes(() => onguardado());
 
 	$effect(() => {
 		void clavesGuardadas.veces;
@@ -30,12 +29,7 @@
 	let botonGuardar: HTMLButtonElement | null = $state(null);
 	let titulo: HTMLHeadingElement | null = $state(null);
 
-	// Estos botones desaparecen al pulsarlos: el foco pasa a uno que sigue en pantalla.
-	function descartar(): void {
-		form.descartar();
-		botonGuardar?.focus();
-	}
-
+	// El botón desaparece al pulsarlo: el foco pasa a uno que sigue en pantalla.
 	function activarLaborum(): void {
 		form.alternarFuente('laborum');
 		botonGuardar?.focus();
@@ -46,18 +40,13 @@
 		void form.abrir();
 	}
 
-	function cerrado(): void {
-		form.cerrar();
-		oncerrar();
-	}
-
 	function enviar(event: SubmitEvent): void {
 		event.preventDefault();
 		void form.guardar();
 	}
 </script>
 
-<DrawerShell clave={abierto ? 1 : null} labelledby="ajustes-titulo" onclose={cerrado}>
+<DrawerShell clave={abierto ? 1 : null} labelledby="ajustes-titulo" onclose={oncerrar}>
 	{#snippet children(requestClose)}
 		<header class="cabecera">
 			<h2 id="ajustes-titulo" tabindex="-1" bind:this={titulo}>Ajustes</h2>
@@ -86,12 +75,13 @@
 							</div>
 						</section>
 						<section>
-							<h3>Tu CV</h3>
-							<MiCv {form} {abierto} />
-						</section>
-						<section>
-							<h3>Perfiles</h3>
-							<AjustesPerfiles {form} />
+							<h3>Tu perfil</h3>
+							<p class="nota">Tus datos, los perfiles de búsqueda, el CV y la carta.</p>
+							<div>
+								<button type="button" class="btn btn-secondary" onclick={onperfil}>
+									Abrir tu perfil
+								</button>
+							</div>
 						</section>
 						{#each SECCIONES as seccion (seccion.titulo)}
 							<section>
@@ -123,34 +113,17 @@
 				{/if}
 			</div>
 
-			<footer>
-				{#if form.error}
-					<p class="fallo" role="alert">{form.error}</p>
-				{/if}
-				<div class="acciones">
-					<button
-						type="submit"
-						class="btn btn-primary"
-						bind:this={botonGuardar}
-						aria-disabled={!form.hayCambios ||
-							form.guardando ||
-							form.analisisCv !== null ||
-							form.errorPerfiles !== null}
-						aria-busy={form.guardando}
-					>
-						{form.guardando ? 'Guardando…' : 'Guardar'}
-					</button>
-					{#if form.hayCambios && !form.guardando}
-						<button type="button" class="btn btn-ghost" onclick={descartar}>
-							Descartar cambios
-						</button>
-					{/if}
-					{#if form.errorPerfiles}
-						<span class="aviso">Corrige los perfiles para guardar.</span>
-					{/if}
-					<span class="aviso" role="status">{form.aviso ?? ''}</span>
-				</div>
-			</footer>
+			<PieAjustes
+				bind:boton={botonGuardar}
+				hayCambios={form.hayCambios}
+				guardando={form.guardando}
+				bloqueado={form.analisisCv !== null}
+				perfilesConError={form.errorPerfiles !== null}
+				otroPanel={form.cambiosEnPerfiles ? '«Tu perfil»' : null}
+				error={form.error}
+				aviso={form.aviso}
+				ondescartar={form.descartar}
+			/>
 		</form>
 	{/snippet}
 </DrawerShell>
@@ -180,12 +153,6 @@
 		margin: 0;
 		padding: 0;
 		border: 0;
-	}
-
-	/* Igual que `.btn:disabled`, pero sin perder el foco al guardar. */
-	.btn[aria-disabled='true'] {
-		opacity: 0.5;
-		cursor: default;
 	}
 
 	/* iOS y Android agrandan la página al enfocar un campo de menos de 16 px. */
@@ -231,24 +198,6 @@
 		color: var(--text-muted);
 	}
 
-	footer {
-		position: sticky;
-		inset-block-end: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-		padding: 0.75rem 1.35rem;
-		background: var(--surface);
-		border-block-start: 1px solid var(--border);
-	}
-
-	.acciones {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem 0.75rem;
-	}
-
 	.aviso-laborum {
 		display: flex;
 		flex-wrap: wrap;
@@ -256,26 +205,9 @@
 		gap: 0.5rem 0.75rem;
 	}
 
-	.aviso {
-		font-size: var(--text-sm);
-		color: var(--text-muted);
-	}
-
-	.fallo {
-		margin: 0;
-		padding: 0.375rem 0.625rem;
-		background: var(--risk-bg);
-		border: 1px solid var(--risk-border);
-		border-radius: var(--radius-sm);
-		font-size: var(--text-sm);
-		color: var(--risk-fg);
-		overflow-wrap: anywhere;
-	}
-
 	@media (max-width: 600px) {
 		.cabecera,
-		.secciones,
-		footer {
+		.secciones {
 			padding-inline: 1rem;
 		}
 	}
