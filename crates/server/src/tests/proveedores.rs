@@ -42,6 +42,40 @@ async fn las_claves_se_guardan_en_orden_y_nunca_se_devuelven() {
 }
 
 #[tokio::test]
+async fn sin_la_llave_avisa_que_no_se_puede_leer_y_se_puede_pegar_de_nuevo() {
+    let (api, dir) = api("proveedores_llave");
+    let cuerpo =
+        r#"{"cambios":{"IA_KEY_GROQ":"gsk_ficticia","IA_KEY_GOOGLE":"AQ.f","APIFY_TOKEN":"f"}}"#;
+    guardar(&api, cuerpo).await;
+    std::fs::remove_file(dir.join(".clave-cifrado")).unwrap();
+    let (_, json) = api.pedir("GET", URI, None).await;
+    assert_eq!(ids(&json), ["google", "groq"]);
+    assert!(!json.to_string().contains("ilegible"), "{json}");
+
+    // Al guardar otra cosa se relee el archivo, como al reiniciar.
+    let (st, body) = guardar(&api, r#"{"cambios":{"IA_KEY_GROQ":"gsk_nueva"}}"#).await;
+    assert_eq!(st, StatusCode::OK, "{body}");
+    assert_eq!(body["campos"]["APIFY_TOKEN"]["ilegible"], true);
+    assert_eq!(body["campos"]["APIFY_TOKEN"]["configurado"], false);
+    let (_, json) = api.pedir("GET", URI, None).await;
+    assert_eq!(ids(&json), ["groq"]);
+    let de = |id: &str| {
+        let lista = json["proveedores"].as_array().unwrap();
+        lista.iter().find(|p| p["id"] == id).unwrap()["estado"].clone()
+    };
+    assert_eq!(
+        (de("groq"), de("google")),
+        ("sin_probar".into(), "ilegible".into())
+    );
+
+    std::fs::write(dir.join(".clave-cifrado"), "danada").unwrap();
+    let (st, body) = guardar(&api, r#"{"cambios":{"IA_KEY_GROQ":"gsk_otra"}}"#).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    assert!(body.to_string().contains(".clave-cifrado"), "{body}");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[tokio::test]
 async fn la_direccion_de_un_proveedor_no_se_puede_cambiar() {
     let (api, dir) = api("proveedores_mal");
     for cuerpo in [

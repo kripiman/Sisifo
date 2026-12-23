@@ -1,6 +1,6 @@
 <script lang="ts">
 	import CampoClave from './CampoClave.svelte';
-	import { OTRAS_CLAVES } from './claves.ts';
+	import { ESTADOS, OTRAS_CLAVES } from './claves.ts';
 	import type { Claves } from './claves.svelte.ts';
 	import { abrirExterno } from './externo.ts';
 
@@ -14,8 +14,12 @@
 		<li>
 			<div class="cabeza">
 				<h4>{c.etiqueta}</h4>
-				<span class="ayuda">
-					{configurada ? 'Configurada' : 'Sin configurar'}
+				<span class="ayuda" class:fallo={ajuste?.ilegible}>
+					{ajuste?.ilegible
+						? ESTADOS.ilegible.texto
+						: configurada
+							? 'Configurada'
+							: 'Sin configurar'}
 					{#if configurada && ajuste?.origen === 'env'}· Desde .env{/if}
 				</span>
 			</div>
@@ -36,7 +40,7 @@
 			<CampoClave
 				id={c.variable}
 				etiqueta={c.etiqueta}
-				{configurada}
+				configurada={configurada || (ajuste?.ilegible ?? false)}
 				onguardar={(valor) => claves.guardarOtra(c.variable, valor)}
 				onquitar={() => claves.quitarOtra(c.variable)}
 			/>

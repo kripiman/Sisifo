@@ -250,7 +250,8 @@ add(tabla(['Nodo o artefacto', 'Descripción'], [
   ['`radar-serve.service`', 'Mantiene `radar serve` activo en `127.0.0.1:8787` y lo reinicia ante fallos (`Restart=on-failure`).'],
   ['`radar.timer` y `radar.service`', 'Corrida diaria a las 08:00 con retardo aleatorio de hasta 10 minutos: respaldo, `radar run --notify --origin timer` y recordatorio.'],
   ['`radar.db`', 'Base SQLite con respaldos rotativos en `respaldos/`. Solo la abren procesos del PC.'],
-  ['`ajustes.json`', 'Ajustes y claves guardados desde la interfaz, junto a la base y con permisos `0600`. Pesan más que `.env`.'],
+  ['`ajustes.json`', 'Ajustes y claves guardados desde la interfaz, junto a la base y con permisos `0600`. Las claves van cifradas. Pesan más que `.env`.'],
+  ['`.clave-cifrado`', 'Llave que abre las claves de `ajustes.json`, junto a la base. La crea el sistema si no hay `CLAVE_CIFRADO` en `.env`.'],
   ['`tailscale serve`', 'Publica el puerto local por HTTPS dentro de la tailnet. Es la única vía de acceso remoto.'],
   ['`obscura`, `claude`, `agy`', 'Ejecutables externos que el sistema lanza como subprocesos aislados, sin heredar tokens.'],
   ['Imagen Docker `radar-empleo-cl`', 'Alternativa a la instalación local: reúne `radar serve`, `radar run` y `obscura`, con la base en un volumen y el puerto publicado solo en `127.0.0.1`. No incluye los agentes IA.'],
@@ -301,10 +302,10 @@ add(H(2, '4.1. Estrategia de Pruebas'));
 add(H(2, '4.2. Resultados de Ejecución'));
 add(P(`Ejecución del ${fechaCl(fechaIso)} sobre la rama de desarrollo. \`make ci\` terminó sin errores ni advertencias.`));
 add(tabla(['Suite', 'Comando', 'Pruebas', 'Resultado'], [
-  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '424', '424 pasan, 0 fallan'],
-  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '57', '57 pasan, 0 fallan'],
+  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '435', '435 pasan, 0 fallan'],
+  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '58', '58 pasan, 0 fallan'],
   ['`radar` (CLI y MCP)', '`cargo test --workspace --exclude radar-app`', '13', '13 pasan, 0 fallan'],
-  ['Frontend', '`cd web && npm test`', '159', '159 pasan, 0 fallan'],
+  ['Frontend', '`cd web && npm test`', '161', '161 pasan, 0 fallan'],
   ['Formato y lints', '`make ci`', '—', 'Sin errores'],
   ['Imagen Docker', '`make docker-prueba`', '—', 'Imagen OK (22-12-2026)'],
 ], [1900, 3860, 1000, 2600], { alinear: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.CENTER, AlignmentType.LEFT] }), vacio());

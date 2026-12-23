@@ -3,6 +3,7 @@ import type { EstadoProveedor, Proveedor } from './proveedoresApi.ts';
 export type Tono = 'ok' | 'aviso' | 'mal' | 'neutro';
 
 export const ESTADOS: Record<EstadoProveedor, { texto: string; tono: Tono }> = {
+	ilegible: { texto: 'No se puede leer: pégala de nuevo', tono: 'mal' },
 	sin_probar: { texto: 'Sin probar', tono: 'neutro' },
 	funciona: { texto: 'Funciona', tono: 'ok' },
 	clave: { texto: 'Clave inválida', tono: 'mal' },
@@ -43,14 +44,18 @@ export const OTRAS_CLAVES: readonly OtraClave[] = [
 export const variableClave = (id: string): string => `IA_KEY_${id.toUpperCase()}`;
 export const variableModelo = (id: string): string => `IA_MODEL_${id.toUpperCase()}`;
 
-const otros = (lista: readonly Proveedor[], id: string): string[] =>
-	lista.filter((p) => p.puesto !== null && p.id !== id).map((p) => p.id);
+/** `guardado` es IA_ORDEN: conserva el lugar de las claves que ahora no se pueden leer. */
+function otros(lista: readonly Proveedor[], id: string, guardado: string): string[] {
+	const conClave = lista.filter((p) => p.puesto !== null).map((p) => p.id);
+	const previos = guardado.split(',').map((x) => x.trim());
+	return [...new Set([...previos, ...conClave])].filter((x) => x !== '' && x !== id);
+}
 
-export const ordenAlFinal = (lista: readonly Proveedor[], id: string): string =>
-	[...otros(lista, id), id].join(',');
+export const ordenAlFinal = (lista: readonly Proveedor[], id: string, guardado: string): string =>
+	[...otros(lista, id, guardado), id].join(',');
 
-export const ordenPrimero = (lista: readonly Proveedor[], id: string): string =>
-	[id, ...otros(lista, id)].join(',');
+export const ordenPrimero = (lista: readonly Proveedor[], id: string, guardado: string): string =>
+	[id, ...otros(lista, id, guardado)].join(',');
 
 /** Lo guardado aquí se suelta (`null`); lo que viene de `.env` se tapa con un valor vacío. */
 export const valorAlQuitar = (deEnv: boolean): string | null => (deEnv ? '' : null);

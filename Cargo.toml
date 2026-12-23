@@ -43,6 +43,7 @@ notify-rust = "4"
 radar-core = { path = "crates/core" }
 radar-server = { path = "crates/server" }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+ring = "0.17"
 rmcp = { version = "3.12", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
 rusqlite = { version = "0.44", features = ["bundled", "fallible_uint", "functions"] }
 rust-embed = "8"

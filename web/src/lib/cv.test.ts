@@ -211,6 +211,7 @@ describe('cambiosIdentidad', () => {
 	const campo = (valor: string, origen: OrigenAjuste): Ajuste => ({
 		valor,
 		configurado: valor !== '',
+		ilegible: false,
 		origen
 	});
 

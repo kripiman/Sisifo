@@ -42,7 +42,7 @@ Solo sale del equipo, y anonimizado, si usas la IA en **Tu CV** o en el asistent
 
 ## Secretos
 
-Las claves (`IA_KEY_*`, `APIFY_TOKEN`, `TELEGRAM_BOT_TOKEN`) van en `.env` o en `ajustes.json`, junto a la base, si se guardan desde la ventana **Claves** (texto plano, permisos `0600`). `IA_API_KEY` va solo en `.env`. La API no devuelve ninguna, los errores y registros no las citan y los subprocesos no las heredan. Con la base en `data/`, ambos quedan fuera de git. Nunca los pongas en `.env.example` ni en otro archivo del repositorio.
+Las claves (`IA_KEY_*`, `APIFY_TOKEN`, `TELEGRAM_BOT_TOKEN`) van en `.env` o en `ajustes.json`, junto a la base, si se guardan desde la ventana **Claves**. En `.env` van en texto plano; en `ajustes.json`, cifradas con AES-256-GCM y permisos `0600`. La llave que las abre es `CLAVE_CIFRADO` (`.env`) o, si falta, el archivo `.clave-cifrado` junto a la base, que radar crea. El cifrado protege una copia suelta de `ajustes.json`; no protege de quien pueda leer los archivos de tu cuenta, porque radar arranca solo y la llave está en el mismo equipo. `IA_API_KEY` va solo en `.env`. La API no devuelve ninguna, los errores y registros no las citan y los subprocesos no las heredan. Con la base en `data/`, ambos quedan fuera de git. Nunca los pongas en `.env.example` ni en otro archivo del repositorio.
 
 ## Reportar una vulnerabilidad
 

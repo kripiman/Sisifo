@@ -44,27 +44,33 @@ describe('ordenAlFinal y ordenPrimero', () => {
 	];
 
 	it('agrega al final un proveedor sin clave sin incluir otros sin clave', () => {
-		expect(ordenAlFinal(lista, 'openai')).toBe('groq,google,cerebras,openai');
+		expect(ordenAlFinal(lista, 'openai', '')).toBe('groq,google,cerebras,openai');
 	});
 
 	it('mueve al final un proveedor existente sin duplicarlo', () => {
-		expect(ordenAlFinal(lista, 'groq')).toBe('google,cerebras,groq');
+		expect(ordenAlFinal(lista, 'groq', '')).toBe('google,cerebras,groq');
 	});
 
 	it('pone primero un proveedor existente sin duplicarlo', () => {
-		expect(ordenPrimero(lista, 'cerebras')).toBe('cerebras,groq,google');
+		expect(ordenPrimero(lista, 'cerebras', '')).toBe('cerebras,groq,google');
 	});
 
 	it('pone primero un proveedor sin clave sin incluir otros sin clave', () => {
-		expect(ordenPrimero(lista, 'openai')).toBe('openai,groq,google,cerebras');
+		expect(ordenPrimero(lista, 'openai', '')).toBe('openai,groq,google,cerebras');
 	});
 
 	it('con la lista vacía o sin claves devuelve solo el id', () => {
 		const sinClaves = [proveedor({ id: 'groq' }), proveedor({ id: 'google' })];
-		expect(ordenAlFinal([], 'groq')).toBe('groq');
-		expect(ordenPrimero([], 'groq')).toBe('groq');
-		expect(ordenAlFinal(sinClaves, 'groq')).toBe('groq');
-		expect(ordenPrimero(sinClaves, 'google')).toBe('google');
+		expect(ordenAlFinal([], 'groq', '')).toBe('groq');
+		expect(ordenPrimero([], 'groq', '')).toBe('groq');
+		expect(ordenAlFinal(sinClaves, 'groq', '')).toBe('groq');
+		expect(ordenPrimero(sinClaves, 'google', '')).toBe('google');
+	});
+
+	it('conservan en el orden guardado las claves que no se pueden leer', () => {
+		const guardado = 'mistral, groq';
+		expect(ordenAlFinal(lista, 'openai', guardado)).toBe('mistral,groq,google,cerebras,openai');
+		expect(ordenPrimero(lista, 'google', guardado)).toBe('google,mistral,groq,cerebras');
 	});
 });
 

@@ -15,6 +15,7 @@
 	const probando = $derived(claves.probando.includes(p.id));
 	const estado = $derived(ESTADOS[p.estado]);
 	const conClave = $derived(p.puesto !== null);
+	const guardada = $derived(conClave || p.estado === 'ilegible');
 	const ocupada = $derived(probando || guardando);
 
 	async function hacer(accion: () => Promise<void>): Promise<void> {
@@ -42,14 +43,14 @@
 		hacer(() => claves.usarPrimero(p)).then(() => recuperarFoco(`probar-${p.id}`));
 </script>
 
-<li class="fila" class:nueva={!conClave}>
+<li class="fila" class:nueva={!guardada}>
 	<div class="datos">
 		<div class="cabeza">
 			<h4>
 				{#if p.puesto !== null}<span class="puesto num">{p.puesto + 1}</span>{/if}
 				{p.nombre}
 			</h4>
-			{#if conClave}
+			{#if guardada}
 				<span class="estado {estado.tono}" class:probando role="status">
 					<span class="punto" aria-hidden="true"></span>
 					<span class="sr-only">{p.nombre}:</span>
@@ -110,7 +111,7 @@
 			<p class="ayuda">
 				{p.catalogo.datos}
 				{#if p.de_env}La clave viene de .env.{/if}
-				{#if !conClave}
+				{#if !guardada}
 					{@const url = p.catalogo.obtener}
 					<a
 						href={url}
@@ -157,7 +158,7 @@
 		<CampoClave
 			id={p.id}
 			etiqueta={p.nombre}
-			configurada={conClave}
+			configurada={guardada}
 			inactiva={ocupada}
 			onguardar={(clave) => claves.guardarClave(p, clave)}
 			onquitar={() => claves.quitarClave(p)}

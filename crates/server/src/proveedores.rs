@@ -41,6 +41,8 @@ impl Pruebas {
 #[derive(Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Estado {
+    /// Hay una clave guardada, pero no la llave que la cifro.
+    Ilegible,
     SinProbar,
     Funciona,
     #[serde(untagged)]
@@ -87,7 +89,11 @@ fn describir(
             .filter(|p| p.api.clave == a.clave && p.api.url == a.url)
     });
     let vigente = prueba.filter(|p| api == Some(&p.api));
+    // Con `puesto`, la clave sigue en memoria y en uso aunque la llave ya no este en el disco.
+    let ilegible = puesto.is_none()
+        && catalogo.is_some_and(|p| ajustes::ilegible(guardados, &variable_clave(p)));
     let (estado, detalle) = match vigente.map(|p| &p.falla) {
+        _ if ilegible => (Estado::Ilegible, None),
         None => (Estado::SinProbar, None),
         Some(None) => (Estado::Funciona, None),
         Some(Some((motivo, detalle))) => (Estado::Falla(*motivo), Some(detalle.clone())),

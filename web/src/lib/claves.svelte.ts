@@ -28,13 +28,18 @@ export class Claves {
 	telegram = $state<{ ok: boolean; texto: string } | null>(null);
 
 	conClave = $derived(this.proveedores.filter((p) => p.puesto !== null));
-	sinClave = $derived(this.proveedores.filter((p) => p.puesto === null));
+	ilegibles = $derived(this.proveedores.filter((p) => p.estado === 'ilegible'));
+	sinClave = $derived(this.proveedores.filter((p) => p.puesto === null && p.estado !== 'ilegible'));
 	telegramListo = $derived(
 		['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'].every((c) => this.campo(c)?.configurado)
 	);
 
 	campo(variable: string): Ajuste | undefined {
 		return this.campos[variable];
+	}
+
+	get #orden(): string {
+		return this.campo('IA_ORDEN')?.valor ?? '';
 	}
 
 	/** Prueba solo las que no tienen resultado: cada prueba gasta tokens. */
@@ -76,7 +81,9 @@ export class Claves {
 
 	guardarClave = async (p: Proveedor, clave: string): Promise<void> => {
 		const cambios: Record<string, string> = { [variableClave(p.id)]: clave };
-		if (p.puesto === null) cambios.IA_ORDEN = ordenAlFinal(this.proveedores, p.id);
+		// La ilegible conserva su lugar en el orden guardado.
+		if (p.puesto === null && p.estado !== 'ilegible')
+			cambios.IA_ORDEN = ordenAlFinal(this.proveedores, p.id, this.#orden);
 		await this.#guardar(cambios);
 		void this.probar(p.id);
 	};
@@ -87,7 +94,7 @@ export class Claves {
 	};
 
 	usarPrimero = (p: Proveedor): Promise<void> =>
-		this.#guardar({ IA_ORDEN: ordenPrimero(this.proveedores, p.id) });
+		this.#guardar({ IA_ORDEN: ordenPrimero(this.proveedores, p.id, this.#orden) });
 
 	quitarClave = (p: Proveedor): Promise<void> =>
 		this.#guardar({ [variableClave(p.id)]: valorAlQuitar(p.de_env) });

@@ -1,6 +1,6 @@
 use anyhow::{Result, bail};
 
-use super::{Tipo, campo, elementos, nombre_perfil_valido};
+use super::{Tipo, campo, elementos, es_cifrado, es_secreto, nombre_perfil_valido};
 use crate::anonimo;
 use crate::proveedores::{self, Variable};
 use crate::red::url_publica;
@@ -51,6 +51,9 @@ pub(super) fn validar_valor(clave: &str, valor: &str) -> Result<()> {
     let valor = valor.trim();
     if valor.is_empty() {
         return Ok(());
+    }
+    if es_secreto(clave) && es_cifrado(valor) {
+        bail!("{clave} invalido: no puede empezar como una clave ya cifrada");
     }
     match proveedores::variable(clave) {
         Some(Variable::Clave) => {

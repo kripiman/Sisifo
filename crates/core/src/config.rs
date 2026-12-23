@@ -94,9 +94,16 @@ impl Config {
 
     /// Vuelve a aplicar los ajustes guardados, que la interfaz puede haber cambiado.
     pub fn releer(&self) -> Result<Config> {
-        self.con_ajustes(&ajustes::leer(&self.db_path)?, |key| {
-            std::env::var(key).ok()
-        })
+        let guardados = ajustes::leer(&self.db_path)?;
+        let ilegibles: Vec<&str> = ajustes::ilegibles(&guardados).collect();
+        if !ilegibles.is_empty() {
+            eprintln!(
+                "aviso: no se pueden leer {}: {}. Restaura la llave o pega las claves de nuevo en la ventana Claves",
+                ilegibles.join(", "),
+                ajustes::problema_llave(&self.db_path)
+            );
+        }
+        self.con_ajustes(&guardados, |key| std::env::var(key).ok())
     }
 
     pub fn from_lookup(get: impl Fn(&str) -> Option<String>) -> Result<Config> {

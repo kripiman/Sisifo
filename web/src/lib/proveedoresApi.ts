@@ -1,7 +1,8 @@
 import { request } from './api.ts';
 
+/** `ilegible`: hay una clave guardada, pero falta la llave que la cifró. */
 export type EstadoProveedor =
-	'sin_probar' | 'funciona' | 'clave' | 'cupo' | 'modelo' | 'conexion' | 'error';
+	'ilegible' | 'sin_probar' | 'funciona' | 'clave' | 'cupo' | 'modelo' | 'conexion' | 'error';
 
 export interface ProveedorCatalogo {
 	sugerido: string;

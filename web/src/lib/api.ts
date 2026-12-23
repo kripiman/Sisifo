@@ -183,6 +183,8 @@ export interface Ajuste {
 	/** Siempre `null` en los secretos. */
 	valor: string | null;
 	configurado: boolean;
+	/** Hay un secreto guardado, pero falta la llave que lo cifró. */
+	ilegible: boolean;
 	origen: OrigenAjuste;
 }
 

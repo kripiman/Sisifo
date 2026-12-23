@@ -3221,6 +3221,7 @@ dependencies = [
  "dotenvy",
  "notify-rust",
  "reqwest 0.12.28",
+ "ring",
  "rusqlite",
  "scraper",
  "serde",

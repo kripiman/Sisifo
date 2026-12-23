@@ -121,6 +121,11 @@ pub async fn run(cfg: Config) -> anyhow::Result<()> {
 }
 
 pub async fn serve(listener: tokio::net::TcpListener, cfg: Config) -> anyhow::Result<()> {
+    match radar_core::ajustes::cifrar_pendientes(&cfg.db_path) {
+        Ok(0) => {}
+        Ok(n) => eprintln!("ajustes: {n} claves cifradas"),
+        Err(e) => eprintln!("ajustes: no se cifraron las claves; se intentará al reiniciar: {e:#}"),
+    }
     axum::serve(listener, router(Arc::new(cfg))).await?;
     Ok(())
 }

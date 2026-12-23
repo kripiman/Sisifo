@@ -50,7 +50,8 @@ pub(crate) fn aislar(cmd: &mut Command) {
         .env_remove("APIFY_TOKEN")
         .env_remove("IA_API_KEY")
         .env_remove("MI_NOMBRE")
-        .env_remove("OCULTAR_DATOS");
+        .env_remove("OCULTAR_DATOS")
+        .env_remove(crate::ajustes::cifrado::VARIABLE);
     for p in PROVEEDORES {
         cmd.env_remove(variable_clave(p));
     }
@@ -275,6 +276,7 @@ mod tests {
             "IA_KEY_GROQ",
             "IA_KEY_OPENAI",
             "MI_NOMBRE",
+            "CLAVE_CIFRADO",
         ] {
             assert!(quitadas.iter().any(|k| k == clave), "falta quitar {clave}");
         }

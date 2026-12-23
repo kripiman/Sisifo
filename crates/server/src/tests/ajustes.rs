@@ -43,11 +43,9 @@ async fn secretos_se_guardan_y_nunca_se_devuelven() {
     );
     assert_eq!(leido["campos"]["SEGUIMIENTO_DIAS"]["valor"], "12");
     assert_eq!(leido["campos"]["SEGUIMIENTO_DIAS"]["origen"], "ajustes");
-    assert!(
-        std::fs::read_to_string(dir.join("ajustes.json"))
-            .unwrap()
-            .contains("apify-ficticio")
-    );
+    let archivo = std::fs::read_to_string(dir.join("ajustes.json")).unwrap();
+    assert!(!archivo.contains("ficticio"), "{archivo}");
+    assert!(archivo.contains(r#""SEGUIMIENTO_DIAS": "12""#), "{archivo}");
 
     let (_, body) = guardar(&api, r#"{"cambios":{"SEGUIMIENTO_DIAS":null}}"#).await;
     assert_eq!(body["campos"]["SEGUIMIENTO_DIAS"]["valor"], "10");

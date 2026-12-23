@@ -16,13 +16,14 @@ import type { Ajuste, Ajustes } from './api.ts';
 const campo = (valor: string | null, origen: Ajuste['origen'] = 'env'): Ajuste => ({
 	valor,
 	origen,
-	configurado: Boolean(valor)
+	configurado: Boolean(valor),
+	ilegible: false
 });
 
 function ajustes(extra: Record<string, Ajuste> = {}): Ajustes {
 	return {
 		campos: {
-			APIFY_TOKEN: { valor: null, origen: 'env', configurado: true },
+			APIFY_TOKEN: { valor: null, origen: 'env', configurado: true, ilegible: false },
 			DESKTOP_NOTIFY: campo('true'),
 			INCLUDE_KEYWORDS: campo('soporte, mesa de ayuda'),
 			SEGUIMIENTO_DIAS: campo('10', 'defecto'),

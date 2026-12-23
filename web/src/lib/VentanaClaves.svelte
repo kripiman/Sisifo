@@ -62,9 +62,9 @@
 							Radar usa el primero y, si falla, el siguiente. Cada prueba es una consulta corta que
 							gasta unos pocos tokens. Tu CV se anonimiza antes de enviarlo.
 						</p>
-						{#if claves.conClave.length > 0}
+						{#if claves.conClave.length + claves.ilegibles.length > 0}
 							<ol>
-								{#each claves.conClave as p (p.id)}
+								{#each [...claves.conClave, ...claves.ilegibles] as p (p.id)}
 									<FilaProveedor {p} {claves} />
 								{/each}
 							</ol>
@@ -90,8 +90,8 @@
 					</section>
 
 					<p class="nota">
-						Las claves quedan en el equipo que corre radar y no se vuelven a mostrar. Quien pueda
-						abrir esta interfaz puede cambiarlas.
+						Las claves quedan cifradas en el equipo que corre radar y no se vuelven a mostrar. Quien
+						pueda abrir esta interfaz puede cambiarlas.
 					</p>
 				{:else if claves.cargando}
 					<p class="nota" role="status">Cargando claves…</p>

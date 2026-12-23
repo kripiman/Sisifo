@@ -47,6 +47,7 @@ pub(crate) async fn post_ajustes(
     let actual = state.cfg();
     let previos = ajustes::leer(&actual.db_path)?;
     let nuevos = ajustes::combinar(&previos, &cambios).map_err(invalido)?;
+    ajustes::revisar_llave(&actual.db_path, &nuevos).map_err(invalido)?;
     let cfg = Arc::new(
         actual
             .con_ajustes(&nuevos, state.entorno)

@@ -60,7 +60,7 @@ pub const PROVEEDORES: &[Proveedor] = &[
         "google",
         "Google AI Studio",
         "https://generativelanguage.googleapis.com/v1beta/openai/",
-        "gemini-flash-latest",
+        "gemini-3.1-flash-lite",
         "https://aistudio.google.com/apikey",
         "En el plan gratis usa lo que envías para mejorar sus productos, y puede leerlo una persona.",
     ),
@@ -84,7 +84,7 @@ pub const PROVEEDORES: &[Proveedor] = &[
         "mistral",
         "Mistral",
         "https://api.mistral.ai/v1/",
-        "mistral-large-4",
+        "mistral-medium-latest",
         "https://console.mistral.ai/api-keys",
         "En el plan gratis entrena con lo que envías, salvo que lo desactives en su panel.",
     ),
@@ -92,7 +92,7 @@ pub const PROVEEDORES: &[Proveedor] = &[
         "openrouter",
         "OpenRouter",
         "https://openrouter.ai/api/v1/",
-        "z-ai/glm-5.3:free",
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
         "https://openrouter.ai/keys",
         "Reenvía a otros servicios; algunos modelos gratis entrenan con lo que envías.",
     ),
@@ -100,7 +100,7 @@ pub const PROVEEDORES: &[Proveedor] = &[
         "nvidia",
         "NVIDIA NIM",
         "https://integrate.api.nvidia.com/v1/",
-        "z-ai/glm-5.3-flash",
+        "nvidia/nemotron-3-ultra-550b-a55b",
         "https://build.nvidia.com/settings/api-keys",
         "Es un plan de prueba: usa lo que envías para mejorar sus modelos y prohíbe datos personales.",
     ),
@@ -305,7 +305,7 @@ mod tests {
         let ids = |apis: Vec<IaApi>| apis.iter().map(|a| a.id).collect::<Vec<_>>();
         let apis = desde(&vars).unwrap();
         assert_eq!(apis[2].modelo, "openai/gpt-oss-20b");
-        assert_eq!(apis[1].modelo, "gemini-flash-latest");
+        assert_eq!(apis[1].modelo, "gemini-3.1-flash-lite");
         assert_eq!(ids(apis), ["propio", "google", "groq", "openai"]);
 
         let mut con_orden = vars.to_vec();

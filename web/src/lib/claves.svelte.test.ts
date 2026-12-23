@@ -97,6 +97,24 @@ describe('Claves', () => {
 		]);
 	});
 
+	it('una clave ilegible se lista aparte y, al pegarla de nuevo, conserva su lugar en el orden', async () => {
+		const groq = proveedor({ id: 'groq', estado: 'ilegible' });
+		const { llamadas } = simularFetch((l) => {
+			if (l.ruta === '/api/ajustes') return json(ajustes());
+			if (l.ruta === '/api/ia/proveedores') return json({ proveedores: [groq] });
+			return json({ ...groq, puesto: 0, estado: 'funciona' });
+		});
+		const claves = new Claves();
+		claves.proveedores = [groq, proveedor({ id: 'openai' })];
+		expect(claves.ilegibles.map((p) => p.id)).toEqual(['groq']);
+		expect(claves.sinClave.map((p) => p.id)).toEqual(['openai']);
+
+		await claves.guardarClave(groq, 'clave-ficticia');
+		expect(llamadas.find((l) => l.metodo === 'POST')?.cuerpo).toEqual({
+			cambios: { IA_KEY_GROQ: 'clave-ficticia' }
+		});
+	});
+
 	it('guardarClave de un proveedor sin clave manda IA_KEY_X e IA_ORDEN al final, sube clavesGuardadas.veces y lo prueba', async () => {
 		const google = proveedor({ id: 'google', puesto: 0, estado: 'funciona' });
 		const groq = proveedor({ id: 'groq', puesto: null, estado: 'sin_probar' });
@@ -105,7 +123,9 @@ describe('Claves', () => {
 		const { llamadas } = simularFetch((l) => {
 			if (l.ruta === '/api/ajustes' && l.metodo === 'POST') {
 				return json(
-					ajustes({ IA_KEY_GROQ: { valor: null, configurado: true, origen: 'ajustes' } })
+					ajustes({
+						IA_KEY_GROQ: { valor: null, configurado: true, ilegible: false, origen: 'ajustes' }
+					})
 				);
 			}
 			if (l.ruta === '/api/ia/proveedores' && l.metodo === 'GET') {

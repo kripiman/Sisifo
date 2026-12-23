@@ -17,11 +17,11 @@ Workspace Cargo (edition 2024), 4 crates:
 ## Comandos
 
 - Frontend: `cd web && npm ci && npm run build`. Compilar antes que `radar`; el binario embebe `web/build`.
-- Chequeo frontend: `cd web && npm run check && npm test` (Vitest, 159 tests).
+- Chequeo frontend: `cd web && npm run check && npm test` (Vitest, 161 tests).
 - Todo junto: `make ci` (rustfmt, clippy `-D warnings`, Prettier, ESLint, svelte-check y tests). `make fmt` formatea; `make hooks` activa `.githooks/pre-commit`.
 - Lints de Rust en `[workspace.lints]` del `Cargo.toml` raíz; cada crate los hereda con `[lints] workspace = true`.
 - Binario: `cargo install --path crates/radar`.
-- Tests: `cargo test --workspace --exclude radar-app` (424 en `radar-core`, 57 en `radar-server`, 13 en `radar`).
+- Tests: `cargo test --workspace --exclude radar-app` (435 en `radar-core`, 58 en `radar-server`, 13 en `radar`).
 - App de escritorio: `cd crates/radar-app && cargo tauri build --no-bundle`. Requiere `webkit2gtk-4.1` y `tauri-cli` 2.
 - Docker: `make docker` construye la imagen y `make docker-prueba` la revisa. `make e2e` corre Playwright (`web/e2e/`) contra ella con una base temporal. `compose.yaml` tiene los servicios `radar` y `corrida`.
 - CI/CD: `.github/workflows/ci.yml` (PR y llamado por el otro) y `publicar.yml` (push a `main` y tags `v*`), `seguridad.yml` (gitleaks, `cargo audit`, `npm audit`; lo llaman `ci.yml` y `semanal.yml`) y `latest.yml` (al publicar una Release; a mano, rollback).
@@ -31,7 +31,7 @@ Workspace Cargo (edition 2024), 4 crates:
 
 Todo en `.env` (copiar de `.env.example`). El CLI `radar` lee el `.env` del directorio actual (`dotenvy::dotenv()`); `radar-app` lee `~/.config/radar-empleo/.env` (`%APPDATA%\radar-empleo\.env` en Windows). Las unidades systemd usan la copia en `~/.config/radar-empleo/`.
 
-- La interfaz guarda ajustes en `ajustes.json`, junto a la base; pesan más que `.env` (`crates/core/src/ajustes.rs`). Los `*_BIN`, rutas y red nunca van en `CAMPOS`: la API no tiene autenticación.
+- La interfaz guarda ajustes en `ajustes.json`, junto a la base; pesan más que `.env` (`crates/core/src/ajustes.rs`). Sus secretos van cifrados (`ajustes/cifrado.rs`) con `CLAVE_CIFRADO` o el archivo `.clave-cifrado` junto a la base; `CLAVE_CIFRADO` nunca va en `CAMPOS`. Los `*_BIN`, rutas y red nunca van en `CAMPOS`: la API no tiene autenticación.
 - Valores con espacios van entre comillas dobles (dotenvy falla si no).
 - Perfiles: `PROFILES=a,b` más `PROFILE_<A>_QUERIES` y `PROFILE_<A>_LOCATIONS`.
 - Fuentes: `SOURCES=getonboard,career,chiletrabajos,computrabajo,trabajandocl,empleospublicos,laborum,bne,ucn,ats`. `CAREER_PAGES` (URLs `http`/`https`; se validan al cargar) para `career`; `ATS_PAGES` (URLs completas `*.teamtailor.com`, `*.myworkdayjobs.com`, `*.hiringroom.com`; se validan al cargar) para `ats`; `OBSCURA_BIN` para `career`, `trabajandocl` y `empleospublicos`; `APIFY_TOKEN` y `APIFY_MAX_ITEMS` para `laborum`.

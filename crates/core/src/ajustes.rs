@@ -2,16 +2,19 @@
 //! Pesan mas que el entorno; una clave ausente deja el valor del `.env`.
 
 use std::collections::BTreeMap;
-use std::io::{ErrorKind, Write};
-use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Result, bail};
 use serde::Serialize;
 
 use crate::config::{self, Config};
-use crate::proveedores;
+use crate::proveedores::{self, Variable};
 
+mod archivo;
+pub(crate) mod cifrado;
 mod validar;
+pub(crate) use archivo::problema_llave;
+pub use archivo::{cifrar_pendientes, guardar, leer, revisar_llave};
+use cifrado::es_cifrado;
 pub(crate) use validar::problema_termino;
 use validar::validar_valor;
 
@@ -128,54 +131,21 @@ pub fn combinar(actuales: &Ajustes, cambios: &Cambios) -> Result<Ajustes> {
     Ok(nuevos)
 }
 
-fn ruta(db_path: &str) -> Option<PathBuf> {
-    (db_path != ":memory:").then(|| Path::new(db_path).with_file_name("ajustes.json"))
+fn es_secreto(clave: &str) -> bool {
+    campo(clave).is_some_and(|c| c.tipo == Tipo::Secreto)
+        || proveedores::variable(clave) == Some(Variable::Clave)
 }
 
-pub fn leer(db_path: &str) -> Result<Ajustes> {
-    let Some(ruta) = ruta(db_path) else {
-        return Ok(Ajustes::new());
-    };
-    let crudo = match std::fs::read_to_string(&ruta) {
-        Ok(s) => s,
-        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(Ajustes::new()),
-        Err(e) => return Err(e).with_context(|| format!("no se pudo leer {}", ruta.display())),
-    };
-    // serde_json puede citar el contenido en el error: solo se informa la posicion.
-    serde_json::from_str(&crudo).map_err(|e| {
-        anyhow!(
-            "{} no es un JSON de ajustes valido (linea {}, columna {})",
-            ruta.display(),
-            e.line(),
-            e.column()
-        )
-    })
+/// Un secreto que ninguna llave a mano abre. Conserva su valor cifrado, por si vuelve la llave.
+pub fn ilegible(ajustes: &Ajustes, clave: &str) -> bool {
+    es_secreto(clave) && ajustes.get(clave).is_some_and(|v| es_cifrado(v))
 }
 
-/// Reemplaza el archivo completo. Quien llama debe tener `bloqueo::tomar`.
-pub fn guardar(db_path: &str, ajustes: &Ajustes) -> Result<()> {
-    let ruta = ruta(db_path).ok_or_else(|| anyhow!("no hay ajustes con la base en memoria"))?;
-    let tmp = ruta.with_extension("json.tmp");
-    match std::fs::remove_file(&tmp) {
-        Err(e) if e.kind() != ErrorKind::NotFound => return Err(e.into()),
-        _ => {}
-    }
-    let mut opciones = std::fs::OpenOptions::new();
-    opciones.write(true).create_new(true);
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut opciones, 0o600);
-    let escrito = opciones
-        .open(&tmp)
-        .and_then(|mut f| {
-            f.write_all(&serde_json::to_vec_pretty(ajustes)?)?;
-            f.sync_all()
-        })
-        .and_then(|()| std::fs::rename(&tmp, &ruta));
-    if let Err(e) = escrito {
-        let _ = std::fs::remove_file(&tmp);
-        return Err(e).with_context(|| format!("no se pudo guardar {}", ruta.display()));
-    }
-    Ok(())
+pub(crate) fn ilegibles(ajustes: &Ajustes) -> impl Iterator<Item = &str> {
+    ajustes
+        .keys()
+        .map(String::as_str)
+        .filter(|c| ilegible(ajustes, c))
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -192,6 +162,8 @@ pub struct Ajuste {
     /// Siempre `None` en los secretos.
     pub valor: Option<String>,
     pub configurado: bool,
+    /// Hay un secreto guardado, pero no la llave que lo cifro.
+    pub ilegible: bool,
     pub origen: Origen,
 }
 
@@ -203,7 +175,9 @@ fn describir(
     tipo: Tipo,
 ) -> Ajuste {
     let lleno = |v: String| Some(v.trim().to_string()).filter(|v| !v.is_empty());
+    let ilegible = ilegible(ajustes, clave);
     let (valor, origen) = match ajustes.get(clave) {
+        Some(_) if ilegible => (None, Origen::Ajustes),
         Some(v) => (lleno(v.clone()), Origen::Ajustes),
         None => match entorno(clave).and_then(lleno) {
             Some(v) => (Some(v), Origen::Env),
@@ -219,6 +193,7 @@ fn describir(
     Ajuste {
         configurado: !valor.is_empty(),
         valor: (tipo != Tipo::Secreto).then_some(valor),
+        ilegible,
         origen,
     }
 }
@@ -260,7 +235,14 @@ impl Config {
             ajustes
                 .get(clave)
                 .filter(|_| editable(clave))
-                .cloned()
+                // Vacio: anula la del entorno, que la persona ya habia reemplazado.
+                .map(|v| {
+                    if ilegible(ajustes, clave) {
+                        String::new()
+                    } else {
+                        v.clone()
+                    }
+                })
                 .or_else(|| entorno(clave))
         })?;
         let base = self.clone();
