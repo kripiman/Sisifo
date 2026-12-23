@@ -11,14 +11,40 @@
 		pendingUndo,
 		undoing,
 		oncerrar,
-		ondeshacer
+		ondeshacer,
+		onpausar,
+		onreanudar
 	}: {
 		runMessage: string;
 		pendingUndo: { nextStatus: ListingStatus; descarte?: Descarte } | null;
 		undoing: boolean;
 		oncerrar: () => void;
 		ondeshacer: () => void;
+		/** Con el foco o el puntero encima, el aviso de Deshacer no se va. */
+		onpausar: () => void;
+		onreanudar: () => void;
 	} = $props();
+
+	const sujeto = { foco: false, raton: false };
+
+	function sujetar(con: keyof typeof sujeto, valor: boolean): void {
+		sujeto[con] = valor;
+		if (sujeto.foco || sujeto.raton) onpausar();
+		else onreanudar();
+	}
+
+	// Al dedo no se lo espera: tras tocar no hay otro evento que diga que se fue.
+	const conRaton = (valor: boolean) => (e: PointerEvent) => {
+		if (e.pointerType === 'mouse') sujetar('raton', valor);
+	};
+
+	/** Un aviso que se desmonta, como el del detalle al cerrarse, no avisa que lo soltaron. */
+	function alDesmontar(): () => void {
+		return () => {
+			sujeto.foco = sujeto.raton = false;
+			onreanudar();
+		};
+	}
 
 	const reduced = $derived(prefersReducedMotion.current);
 
@@ -67,6 +93,12 @@
 		{#if pendingUndo}
 			<div
 				class="undo-strip"
+				role="group"
+				onpointerenter={conRaton(true)}
+				onpointerleave={conRaton(false)}
+				onfocusin={() => sujetar('foco', true)}
+				onfocusout={() => sujetar('foco', false)}
+				{@attach alDesmontar}
 				in:fly={{ y: reduced ? 0 : 12, duration: reduced ? 0 : 180, easing: expoOut }}
 				out:fade={{ duration: reduced ? 0 : 120 }}
 			>

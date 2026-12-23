@@ -198,3 +198,32 @@ it('deshacer un cambio no borra el Deshacer del siguiente', async () => {
 	await deshaciendo;
 	expect(p.deshacer.pendiente?.id).toBe(2);
 });
+
+describe('aviso de Deshacer', () => {
+	it('dura 10 s, y se detiene mientras tenga el foco o el puntero', async () => {
+		const { cambios, deshacer } = await pagina('nuevas', [oferta(1), oferta(2)]);
+		cambios.reflejarDetalle(oferta(1), 'postulada');
+		vi.advanceTimersByTime(9_900);
+		deshacer.detenerTimer();
+		vi.advanceTimersByTime(60_000);
+		expect(deshacer.pendiente?.id).toBe(1);
+		deshacer.reanudar();
+		vi.advanceTimersByTime(9_900);
+		expect(deshacer.pendiente?.id).toBe(1);
+		vi.advanceTimersByTime(200);
+		expect(deshacer.pendiente).toBeNull();
+	});
+
+	it('soltarlo con el pedido en curso no lo cierra', async () => {
+		const p = await pagina('nuevas', [oferta(1)]);
+		p.cambios.reflejarDetalle(oferta(1), 'postulada');
+		p.retener();
+		const pedido = p.cambios.deshacerUltimo();
+		p.deshacer.reanudar();
+		vi.advanceTimersByTime(20_000);
+		expect(p.deshacer.pendiente?.id).toBe(1);
+		p.soltar();
+		await pedido;
+		expect(p.deshacer.pendiente).toBeNull();
+	});
+});

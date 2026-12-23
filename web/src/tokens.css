@@ -12,6 +12,9 @@
 	--border-dark: oklch(28% 0.008 260);
 	--border-strong-light: oklch(81% 0.008 255);
 	--border-strong-dark: oklch(38% 0.01 260);
+	/* Contorno de los campos: 3:1 sobre cualquiera de los fondos de arriba. */
+	--borde-campo-light: oklch(63% 0.01 255);
+	--borde-campo-dark: oklch(53% 0.012 260);
 
 	--text-light: oklch(21% 0.01 260);
 	--text-dark: oklch(94.5% 0.004 260);

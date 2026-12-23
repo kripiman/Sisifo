@@ -18,6 +18,7 @@
 	--surface-subtle: var(--surface-subtle-light);
 	--border: var(--border-light);
 	--border-strong: var(--border-strong-light);
+	--borde-campo: var(--borde-campo-light);
 	--text: var(--text-light);
 	--text-muted: var(--text-muted-light);
 	--accent: var(--accent-light);
@@ -106,6 +107,7 @@
 		--surface-subtle: var(--surface-subtle-dark);
 		--border: var(--border-dark);
 		--border-strong: var(--border-strong-dark);
+		--borde-campo: var(--borde-campo-dark);
 		--text: var(--text-dark);
 		--text-muted: var(--text-muted-dark);
 		--accent: var(--accent-dark);
@@ -155,6 +157,7 @@
 		--surface-subtle: light-dark(var(--surface-subtle-light), var(--surface-subtle-dark));
 		--border: light-dark(var(--border-light), var(--border-dark));
 		--border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+		--borde-campo: light-dark(var(--borde-campo-light), var(--borde-campo-dark));
 		--text: light-dark(var(--text-light), var(--text-dark));
 		--text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
 		--accent: light-dark(var(--accent-light), var(--accent-dark));
@@ -357,7 +360,7 @@ a {
 	min-block-size: var(--control-h);
 	padding: 0 0.625rem;
 	background: var(--surface);
-	border: 1px solid var(--border-strong);
+	border: 1px solid var(--borde-campo);
 	border-radius: var(--radius-sm);
 	color: var(--text);
 	font-size: var(--text-sm);

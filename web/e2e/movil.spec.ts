@@ -191,3 +191,16 @@ test('en la app, «Exportar CSV» se abre con el navegador del teléfono', async
 	const url = new URL('/api/exportar.csv', page.url()).href;
 	await expect.poll(() => pedidos).toEqual([['plugin:opener|open_url', { url }]]);
 });
+
+test('tocar el aviso de Deshacer no lo deja fijo', async ({ page }) => {
+	await page.clock.install();
+	await page.goto('/');
+	const fila = page.getByRole('article').filter({ hasText: 'Técnico de prueba uno' });
+	const id = (await fila.getAttribute('aria-labelledby'))!.replace('fila-titulo-', '');
+	await fila.getByRole('button', { name: 'Marcar postulada' }).tap();
+	await page.clock.runFor(1_000);
+	await page.getByText('Marcada como postulada').tap();
+	await page.clock.runFor(12_000);
+	await expect(page.getByRole('button', { name: 'Deshacer' })).toHaveCount(0);
+	await page.request.post(`/api/listings/${id}/estado`, { data: { estado: 'nueva' } });
+});

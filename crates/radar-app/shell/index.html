@@ -31,6 +31,7 @@
 				--surface-subtle: var(--surface-subtle-light);
 				--border: var(--border-light);
 				--border-strong: var(--border-strong-light);
+				--borde-campo: var(--borde-campo-light);
 				--text: var(--text-light);
 				--text-muted: var(--text-muted-light);
 				--line-nueva: var(--line-nueva-light);
@@ -78,6 +79,7 @@
 					--surface-subtle: var(--surface-subtle-dark);
 					--border: var(--border-dark);
 					--border-strong: var(--border-strong-dark);
+					--borde-campo: var(--borde-campo-dark);
 					--text: var(--text-dark);
 					--text-muted: var(--text-muted-dark);
 					--line-nueva: var(--line-nueva-dark);
@@ -98,6 +100,7 @@
 				--surface-subtle: var(--surface-subtle-light);
 				--border: var(--border-light);
 				--border-strong: var(--border-strong-light);
+				--borde-campo: var(--borde-campo-light);
 				--text: var(--text-light);
 				--text-muted: var(--text-muted-light);
 				--line-nueva: var(--line-nueva-light);
@@ -117,6 +120,7 @@
 				--surface-subtle: var(--surface-subtle-dark);
 				--border: var(--border-dark);
 				--border-strong: var(--border-strong-dark);
+				--borde-campo: var(--borde-campo-dark);
 				--text: var(--text-dark);
 				--text-muted: var(--text-muted-dark);
 				--line-nueva: var(--line-nueva-dark);
@@ -139,6 +143,7 @@
 					--surface-subtle: light-dark(var(--surface-subtle-light), var(--surface-subtle-dark));
 					--border: light-dark(var(--border-light), var(--border-dark));
 					--border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+					--borde-campo: light-dark(var(--borde-campo-light), var(--borde-campo-dark));
 					--text: light-dark(var(--text-light), var(--text-dark));
 					--text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
 					--line-nueva: light-dark(var(--line-nueva-light), var(--line-nueva-dark));
@@ -419,7 +424,7 @@
 				min-block-size: 2.5rem;
 				padding: 0.5rem 0.75rem;
 				background: var(--surface);
-				border: 1px solid var(--border);
+				border: 1px solid var(--borde-campo);
 				border-radius: var(--radius-sm);
 				font-size: var(--text-sm);
 				caret-color: var(--accent);
@@ -427,7 +432,7 @@
 			}
 
 			input[type='url']:hover {
-				border-color: var(--border-strong);
+				border-color: var(--text-muted);
 			}
 
 			input[type='url']:focus {

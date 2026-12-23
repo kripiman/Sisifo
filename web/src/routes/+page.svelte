@@ -117,6 +117,8 @@
 		undoing={deshacer.deshaciendo}
 		oncerrar={aviso.limpiar}
 		ondeshacer={() => void t.handleUndo().then(() => detalle?.releer())}
+		onpausar={() => deshacer.detenerTimer()}
+		onreanudar={() => deshacer.reanudar()}
 	/>
 {/snippet}
 

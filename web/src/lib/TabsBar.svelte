@@ -37,8 +37,11 @@
 		onselect(tab);
 	}
 
+	/** Con `focusgroup` las flechas y el orden del foco los pone el navegador. */
+	const conFocusgroup = 'focusGroup' in HTMLElement.prototype;
+
 	function handleTabKeydown(event: KeyboardEvent, idx: number): void {
-		if ('focusGroup' in HTMLElement.prototype) return;
+		if (conFocusgroup) return;
 		let next: number;
 		if (event.key === 'ArrowRight') next = (idx + 1) % TABS.length;
 		else if (event.key === 'ArrowLeft') next = (idx - 1 + TABS.length) % TABS.length;
@@ -73,7 +76,7 @@
 				class="tab"
 				aria-selected={selected}
 				focusgroupstart={selected ? true : undefined}
-				tabindex={selected ? 0 : -1}
+				tabindex={selected || conFocusgroup ? 0 : -1}
 				onclick={() => selectTab(tab.id, idx)}
 				onkeydown={(e) => handleTabKeydown(e, idx)}
 			>
