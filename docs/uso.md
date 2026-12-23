@@ -166,7 +166,7 @@ En **Tu perfil** → **Carta de presentación** escribes una carta base. En el d
 
 1. Completa tu nombre, correo, teléfono y comuna en **Tu perfil**. El RUT es opcional.
 2. Escribe el texto o pulsa **Redactar con…**: la IA recibe tu CV, la carta base y el aviso, [anonimizados](#qué-recibe-la-ia), y devuelve solo el cuerpo. **Deshacer** vuelve al texto anterior, paso a paso hasta el tuyo.
-3. Revisa los avisos: marcas sin completar, RUT, correos, teléfonos o direcciones en el texto, enlaces que no están en tu CV y años, en cifras o en palabras, que tu CV no respalda.
+3. Revisa los avisos: marcas sin completar, RUT, correos, teléfonos, direcciones u «Otros datos por ocultar» en el texto, enlaces que no están en tu CV y años, en cifras o en palabras, que tu CV no respalda.
 4. **Guardar carta** muestra cómo queda con encabezado, fecha, saludo y firma. **Copiar** la lleva al portapapeles y **Descargar Word** la genera en el momento, sin guardar un archivo.
 
 El RUT va solo si marcas **Incluir RUT**. Las copias de una oferta en otros portales comparten la carta.
