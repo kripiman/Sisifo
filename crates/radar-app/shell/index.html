@@ -650,6 +650,15 @@
 				const serverInput = document.getElementById('server-url');
 				const serverMsg = document.getElementById('server-msg');
 
+				// La franja del sistema sigue el tema de esta pantalla, como `avisarTema` en la web.
+				const sistemaOscuro = window.matchMedia('(prefers-color-scheme: dark)');
+				const avisarTema = () => {
+					const fijo = document.documentElement.dataset.theme;
+					window.RadarBarra?.fijarTema(fijo ? fijo === 'dark' : sistemaOscuro.matches);
+				};
+				sistemaOscuro.addEventListener('change', avisarTema);
+				avisarTema();
+
 				let currentServer = readSaved();
 				let activeCheck = 0;
 				let activeController = null;

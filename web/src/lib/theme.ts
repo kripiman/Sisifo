@@ -2,10 +2,18 @@ import { conOla } from './ola.ts';
 
 export type ColorScheme = 'light' | 'dark';
 
+declare global {
+	interface Window {
+		/** La pone la app Android (`MainActivity.kt`). */
+		RadarBarra?: { fijarTema(oscuro: boolean): void };
+	}
+}
+
 const CLAVE = 'color-scheme';
+const SISTEMA_OSCURO = '(prefers-color-scheme: dark)';
 
 export function getSystemScheme(): ColorScheme {
-	return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+	return window.matchMedia(SISTEMA_OSCURO).matches ? 'dark' : 'light';
 }
 
 function getColorSchemeMeta(): HTMLMetaElement | null {
@@ -27,6 +35,12 @@ export function parseScheme(value: string | null | undefined): ColorScheme | nul
 export function applyColorScheme(scheme: ColorScheme | null): void {
 	const meta = getColorSchemeMeta();
 	if (meta) meta.content = scheme ?? 'light dark';
+	avisarTema();
+}
+
+/** La franja del reloj, en Android, la pinta la app: necesita el tema que se ve. */
+function avisarTema(): void {
+	window.RadarBarra?.fijarTema(esquemaActual() === 'dark');
 }
 
 /** Esquema a guardar al alternar desde `rendered`; `null` cuando coincide con el del sistema. */
@@ -55,7 +69,19 @@ export function toggleTheme(): void {
 	conOla(alternarEsquema);
 }
 
-export function handleStorage(event: StorageEvent): void {
+function handleStorage(event: StorageEvent): void {
 	if (event.key !== null && event.key !== CLAVE) return;
 	applyColorScheme(readStoredScheme());
+}
+
+/** Sigue los cambios de tema de otra pestaña y del sistema. Devuelve la limpieza. */
+export function seguirTema(): () => void {
+	const sistema = window.matchMedia(SISTEMA_OSCURO);
+	window.addEventListener('storage', handleStorage);
+	sistema.addEventListener('change', avisarTema);
+	avisarTema();
+	return () => {
+		window.removeEventListener('storage', handleStorage);
+		sistema.removeEventListener('change', avisarTema);
+	};
 }

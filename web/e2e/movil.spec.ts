@@ -204,3 +204,24 @@ test('tocar el aviso de Deshacer no lo deja fijo', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Deshacer' })).toHaveCount(0);
 	await page.request.post(`/api/listings/${id}/estado`, { data: { estado: 'nueva' } });
 });
+
+test('la franja del sistema sigue el tema que se ve', async ({ page }) => {
+	const temas: boolean[] = [];
+	await page.exposeFunction('anotarTema', (oscuro: boolean) => temas.push(oscuro));
+	await page.addInitScript(() => {
+		const w = window as unknown as { anotarTema(oscuro: boolean): void };
+		window.RadarBarra = { fijarTema: (oscuro) => w.anotarTema(oscuro) };
+	});
+	await page.emulateMedia({ colorScheme: 'light' });
+	await page.goto('/');
+	await expect.poll(() => temas.at(-1)).toBe(false);
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await expect.poll(() => temas.at(-1)).toBe(true);
+
+	await page.getByRole('button', { name: 'Más opciones' }).click();
+	await page.getByRole('menuitem', { name: 'Tema claro' }).click();
+	await expect.poll(() => temas.at(-1)).toBe(false);
+	await page.reload();
+	await expect(page.getByRole('article').first()).toBeVisible();
+	expect(temas.at(-1)).toBe(false);
+});

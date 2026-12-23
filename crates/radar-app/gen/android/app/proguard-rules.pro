@@ -19,3 +19,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# La página llama a estas funciones por su nombre (RadarBarra en MainActivity.kt).
+-keepclassmembers class cl.radarempleo.app.MainActivity$Barra {
+  @android.webkit.JavascriptInterface public <methods>;
+}

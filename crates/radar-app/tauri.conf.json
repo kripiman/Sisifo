@@ -15,7 +15,7 @@
         "style-src": "'self' 'unsafe-inline'",
         "font-src": "'self'",
         "img-src": "'self' data:",
-        "connect-src": "https://*.ts.net ipc: http://ipc.localhost",
+        "connect-src": "https://*.ts.net:* ipc: http://ipc.localhost",
         "base-uri": "'self'",
         "form-action": "'self'",
         "object-src": "'none'"

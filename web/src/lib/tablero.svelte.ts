@@ -16,7 +16,7 @@ import { capas } from './historial.svelte.ts';
 import { Listado } from './listado.svelte.ts';
 import { Meta } from './meta.svelte.ts';
 import { accionTecla, isEditableTarget } from './shortcuts.ts';
-import { handleStorage } from './theme.ts';
+import { seguirTema } from './theme.ts';
 import {
 	contarFiltrosActivos,
 	paramsDeUrl,
@@ -96,13 +96,13 @@ export class Tablero {
 		}
 		void this.loadListings();
 		void this.meta.cargar();
-		window.addEventListener('storage', handleStorage);
+		const dejarTema = seguirTema();
 		window.addEventListener('online', this.#recuperar);
 		document.addEventListener('visibilitychange', this.#recuperar);
 		const reloj = setInterval(this.#recuperar, REINTENTO_MS);
 
 		return () => {
-			window.removeEventListener('storage', handleStorage);
+			dejarTema();
 			window.removeEventListener('online', this.#recuperar);
 			document.removeEventListener('visibilitychange', this.#recuperar);
 			clearInterval(reloj);
