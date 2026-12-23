@@ -13,6 +13,7 @@
 		stats,
 		pendientes,
 		running,
+		movil,
 		barraOculta,
 		escritorio,
 		ontoggleBarra,
@@ -27,6 +28,8 @@
 		stats: Stats | null;
 		pendientes: Pendientes | null;
 		running: boolean;
+		/** Pendientes y Buscar ahora están en la barra inferior. */
+		movil: boolean;
 		barraOculta: boolean;
 		escritorio: boolean;
 		ontoggleBarra: () => void;
@@ -105,14 +108,14 @@
 						{alertasWitness}
 					</button>
 				{/if}
-				{#if pendientesWitness}
+				{#if pendientesWitness && !movil}
 					<button type="button" class="btn btn-ghost testigo" onclick={ontoggleBarra}>
 						<span class="punto" aria-hidden="true"></span>
 						{pendientesWitness}
 					</button>
 				{/if}
 			</div>
-		{:else}
+		{:else if !movil}
 			<div class="pendientes">
 				<PanelPendientes {pendientes} onOpen={onabrir} />
 			</div>
@@ -123,7 +126,7 @@
 		<StatsBar {stats} hidden={barraOculta} />
 
 		<div class="acciones">
-			{#if !barraOculta}
+			{#if !barraOculta && !movil}
 				<button
 					type="button"
 					class="btn btn-primary"
@@ -290,7 +293,7 @@
 			grid-template-rows: minmax(3rem, auto) auto;
 			grid-template-areas:
 				'marca acciones'
-				'pendientes pendientes';
+				'testigos testigos';
 			column-gap: 0.5rem;
 			row-gap: 0;
 		}
@@ -307,9 +310,8 @@
 			grid-area: acciones;
 		}
 
-		.pendientes,
 		.testigos {
-			grid-area: pendientes;
+			grid-area: testigos;
 		}
 	}
 </style>

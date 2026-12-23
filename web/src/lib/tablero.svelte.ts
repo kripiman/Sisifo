@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from 'svelte/motion';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import {
@@ -55,6 +56,7 @@ export class Tablero {
 	focusSearchTick = $state(0);
 	atajosAbiertos = $state(false);
 	perfilAbierto = $state(false);
+	pendientesAbiertos = $state(false);
 	ajustesAbiertos = $state(false);
 	clavesAbiertas = $state(false);
 	barraOculta = $state(false);
@@ -139,6 +141,17 @@ export class Tablero {
 		this.focusedIndex = -1;
 		this.#syncUrl(tab, '', this.filters);
 		void this.loadListings(tab, '', this.filters);
+	};
+
+	irAlInicio = (): void => {
+		this.selectTab('nuevas');
+		window.scrollTo({ top: 0, behavior: prefersReducedMotion.current ? 'auto' : 'smooth' });
+	};
+
+	/** Sube primero: el campo quedaría bajo la barra superior. */
+	enfocarBusqueda = (): void => {
+		window.scrollTo({ top: 0, behavior: 'instant' });
+		this.focusSearchTick += 1;
 	};
 
 	selectEstacion = (estacion: Estacion): void => {
@@ -278,7 +291,11 @@ export class Tablero {
 	};
 
 	readonly #hayPanel = $derived(
-		this.openListingId !== null || this.perfilAbierto || this.ajustesAbiertos || this.clavesAbiertas
+		this.openListingId !== null ||
+			this.perfilAbierto ||
+			this.pendientesAbiertos ||
+			this.ajustesAbiertos ||
+			this.clavesAbiertas
 	);
 
 	handleWindowKeydown = (event: KeyboardEvent): void => {

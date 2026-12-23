@@ -1,0 +1,57 @@
+import { expect, test } from '@playwright/test';
+
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+test('la barra inferior lleva a cada parte y no tapa el final de la lista', async ({ page }) => {
+	await page.goto('/');
+	const barra = page.getByRole('navigation', { name: 'Principal' });
+	await expect(barra.getByRole('button')).toHaveCount(5);
+	await expect(barra.getByRole('button', { name: /^Ofertas nuevas/ })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+	for (const boton of await barra.getByRole('button').all()) {
+		const caja = await boton.boundingBox();
+		expect(Math.min(caja!.width, caja!.height)).toBeGreaterThanOrEqual(44);
+	}
+
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	const ultima = await page.getByRole('article').last().boundingBox();
+	const cajaBarra = await barra.boundingBox();
+	expect(ultima!.y + ultima!.height).toBeLessThanOrEqual(cajaBarra!.y);
+	const sobra = () =>
+		page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+		);
+	expect(await sobra()).toBe(0);
+	await page.setViewportSize({ width: 320, height: 640 });
+	expect(await sobra()).toBe(0);
+	await page.setViewportSize({ width: 390, height: 844 });
+
+	await barra.getByRole('button', { name: /^Pendientes/ }).click();
+	await expect(page.getByRole('dialog', { name: 'Pendientes' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog', { name: 'Pendientes' })).toBeHidden();
+	await barra.getByRole('button', { name: /^Tu perfil/ }).click();
+	await expect(page.getByRole('dialog', { name: 'Tu perfil' })).toBeVisible();
+});
+
+test('la barra se esconde mientras el teclado ocupa la pantalla', async ({ page }) => {
+	await page.goto('/');
+	const barra = page.getByRole('navigation', { name: 'Principal' });
+	await barra.getByRole('button', { name: 'Filtrar ofertas' }).click();
+	await expect(page.locator('input:focus')).toHaveCount(1);
+	await expect(barra).toBeVisible();
+	// En el APK la vista encoge cuando sale el teclado.
+	await page.setViewportSize({ width: 390, height: 500 });
+	await expect(barra).toBeHidden();
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(barra).toBeVisible();
+});
+
+test('en escritorio no hay barra inferior', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto('/');
+	await expect(page.getByRole('navigation', { name: 'Principal' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Buscar ahora' })).toBeVisible();
+});

@@ -130,20 +130,4 @@
 			translate: 0 0;
 		}
 	}
-
-	@media (max-width: 639px) {
-		/* En móvil va abajo a la izquierda como botón circular para no tapar Ver aviso ni Descartar. */
-		.subir {
-			inset-block-end: max(1rem, env(safe-area-inset-bottom, 0px));
-			inset-inline-start: max(1rem, env(safe-area-inset-left, 0px));
-			inset-inline-end: auto;
-			inline-size: 2.75rem;
-			block-size: 2.75rem;
-			padding: 0;
-		}
-
-		.subir-label {
-			display: none;
-		}
-	}
 </style>

@@ -96,7 +96,9 @@
 
 	.bottom-notices {
 		position: fixed;
-		inset-block-end: max(1.25rem, env(safe-area-inset-bottom, 0px));
+		inset-block-end: calc(
+			max(1.25rem, env(safe-area-inset-bottom, 0px)) + var(--barra-inferior, 0px)
+		);
 		inset-inline: 1rem;
 		z-index: 8;
 		display: flex;

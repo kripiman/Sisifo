@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { Ssgoi } from '@ssgoi/svelte';
 	import { SSGOI_CONFIG } from '#lib/ssgoi.ts';
 	import AvisosInferiores from '#lib/AvisosInferiores.svelte';
+	import BarraInferior from '#lib/BarraInferior.svelte';
+	import CajonPendientes from '#lib/CajonPendientes.svelte';
 	import DetailDrawer from '#lib/DetailDrawer.svelte';
 	import ErrorBanner from '#lib/ErrorBanner.svelte';
 	import EstacionFilter from '#lib/EstacionFilter.svelte';
@@ -33,6 +36,7 @@
 	/** Compartido por Ajustes y Tu perfil: la propuesta del CV cambia filtros y perfiles. */
 	const form = new FormularioAjustes(t.handleAjustesGuardados);
 	const identidad = new Identidad();
+	const movil = new MediaQuery('(max-width: 639px)', false);
 	const reduced = $derived(prefersReducedMotion.current);
 	const vistaClave = $derived(listado.vistaClave);
 	const showQuickStatusShortcuts = $derived(vistaClave === 'nuevas');
@@ -42,17 +46,20 @@
 	let altoBarra = $state(0);
 
 	onMount(t.iniciar);
+	// Sin el nombre la barra muestra un ícono genérico; el panel avisa si algo falla.
+	onMount(() => void identidad.cargar().catch(() => undefined));
 </script>
 
 <svelte:window onkeydown={t.handleWindowKeydown} />
 
-<div class="shell" style:--topbar-h="{altoBarra}px">
+<div class="shell" class:movil={movil.current} style:--topbar-h="{altoBarra}px">
 	<div class="cima" bind:this={cima} aria-hidden="true"></div>
 	<Topbar
 		bind:altoBarra
 		stats={meta.stats}
 		pendientes={meta.pendientes}
 		running={t.running}
+		movil={movil.current}
 		barraOculta={t.barraOculta}
 		escritorio={t.escritorio}
 		ontoggleBarra={t.toggleBarra}
@@ -167,8 +174,31 @@
 		oncerrar={aviso.limpiar}
 		ondeshacer={() => void t.handleUndo()}
 	/>
-	<SubirArriba {cima} oculto={Boolean(deshacer.pendiente || aviso.texto)} />
+	{#if movil.current}
+		<BarraInferior
+			enInicio={t.activeTab === 'nuevas'}
+			nuevas={meta.stats?.nuevas ?? 0}
+			pendientes={meta.totalPendientes}
+			buscando={t.running}
+			nombre={identidad.nombreGuardado}
+			oninicio={t.irAlInicio}
+			onfiltrar={t.enfocarBusqueda}
+			onbuscar={t.handleRunNow}
+			onpendientes={() => (t.pendientesAbiertos = true)}
+			onperfil={() => (t.perfilAbierto = true)}
+		/>
+	{:else}
+		<SubirArriba {cima} oculto={Boolean(deshacer.pendiente || aviso.texto)} />
+	{/if}
 </div>
+
+<CajonPendientes
+	abierto={t.pendientesAbiertos}
+	pendientes={meta.pendientes}
+	total={meta.totalPendientes}
+	oncerrar={() => (t.pendientesAbiertos = false)}
+	onabrir={t.openDrawerById}
+/>
 
 <DetailDrawer
 	listingId={t.openListingId}
@@ -236,6 +266,15 @@
 		flex-direction: column;
 		gap: 0.75rem;
 		min-inline-size: 0;
+	}
+
+	/* Alto de la barra inferior con su margen: nada queda tapado al final de la lista. */
+	.movil {
+		--barra-inferior: 4.5rem;
+	}
+
+	:global(html:has(.movil)) {
+		scroll-padding-block-end: 5.5rem;
 	}
 
 	@media (max-width: 639px) {

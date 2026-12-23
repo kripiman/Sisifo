@@ -5,6 +5,11 @@ export class Meta {
 	stats = $state<Stats | null>(null);
 	pendientes = $state<Pendientes | null>(null);
 	sources = $state<string[]>([]);
+	totalPendientes = $derived.by(() => {
+		if (!this.pendientes) return 0;
+		const { entrevistas, por_cerrar, sin_respuesta, sin_ver } = this.pendientes;
+		return entrevistas.length + por_cerrar.length + sin_respuesta.length + sin_ver.length;
+	});
 	#generacion = 0;
 	#setError: (mensaje: string) => void;
 
