@@ -32,6 +32,8 @@ pub struct Stats {
 pub struct AlertaFuente {
     pub fuente: String,
     pub corridas: u32,
+    /// Id de la primera corrida de la racha: cambia si la fuente se recupera y falla de nuevo.
+    pub racha: i64,
     pub ultimo_error: Option<String>,
     /// Ya se aviso por Telegram de esta racha.
     #[serde(skip)]
@@ -136,12 +138,13 @@ impl Db {
     /// Fuentes cuyas corridas mas recientes, seguidas, trajeron 0 ofertas o error.
     pub fn alertas_fuentes(&self, fuentes: &[String], n: u32) -> Result<Vec<AlertaFuente>> {
         let mut stmt = self.conn.prepare(
-            "SELECT items, error, alerta_avisada FROM runs WHERE source = ?1 ORDER BY id DESC",
+            "SELECT items, error, alerta_avisada, id FROM runs WHERE source = ?1 ORDER BY id DESC",
         )?;
         let mut alertas = Vec::new();
         for fuente in fuentes {
             let mut rows = stmt.query(params![fuente])?;
             let mut corridas = 0u32;
+            let mut racha = 0;
             let mut ultimo_error: Option<String> = None;
             let mut avisada = false;
             let mut vacias = 0u32;
@@ -160,11 +163,13 @@ impl Db {
                 // Avisar de errores parciales no cubre una caida total posterior.
                 avisada |= row.get::<_, i64>(2)? != 0 && (items == 0 || vacias < n);
                 corridas += 1;
+                racha = row.get(3)?;
             }
             if corridas >= n {
                 alertas.push(AlertaFuente {
                     fuente: fuente.clone(),
                     corridas,
+                    racha,
                     ultimo_error,
                     avisada,
                 });

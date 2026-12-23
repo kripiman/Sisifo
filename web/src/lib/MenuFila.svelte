@@ -11,6 +11,7 @@
 	import { tick } from 'svelte';
 	import { abrirExterno } from './externo.ts';
 	import { capaMientras } from './historial.svelte.ts';
+	import { MOVIL } from './movil.ts';
 
 	let {
 		etiqueta,
@@ -37,7 +38,7 @@
 	async function abrir(): Promise<void> {
 		abierto = true;
 		arriba = false;
-		hoja = window.matchMedia('(max-width: 639px)').matches;
+		hoja = window.matchMedia(MOVIL).matches;
 		await tick();
 		if (hoja) {
 			capa?.showPopover();

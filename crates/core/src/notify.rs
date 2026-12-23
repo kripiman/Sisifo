@@ -493,6 +493,7 @@ mod tests {
         AlertaFuente {
             fuente: fuente.to_string(),
             corridas,
+            racha: 1,
             ultimo_error: error.map(str::to_string),
             avisada: false,
         }

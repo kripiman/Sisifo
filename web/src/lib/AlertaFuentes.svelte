@@ -4,9 +4,10 @@
 
 	interface Props {
 		alertas: AlertaFuente[];
+		onocultar: () => void;
 	}
 
-	let { alertas }: Props = $props();
+	let { alertas, onocultar }: Props = $props();
 
 	const corridas = $derived(alertas.length > 0 ? Math.min(...alertas.map((a) => a.corridas)) : 0);
 	const tieneError = $derived(alertas.some((a) => Boolean(a.ultimo_error?.trim())));
@@ -45,11 +46,21 @@
 				{/each}
 			</ul>
 		</details>
+		<button
+			type="button"
+			class="btn btn-ghost ocultar"
+			title="Vuelve si la fuente se recupera y falla de nuevo"
+			onclick={onocultar}
+		>
+			Ocultar<span class="sr-only"> la alerta de fuentes</span>
+		</button>
 	</div>
 {/if}
 
 <style>
 	.aviso {
+		display: flex;
+		align-items: flex-start;
 		background: var(--surface-subtle);
 		border: 1px solid var(--border-strong);
 		border-radius: var(--radius);
@@ -63,7 +74,14 @@
 		color: var(--risk-fg);
 	}
 
+	.ocultar {
+		flex: none;
+		color: inherit;
+	}
+
 	details {
+		flex: 1 1 0;
+		min-inline-size: 0;
 		interpolate-size: allow-keywords;
 	}
 
@@ -85,7 +103,8 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem;
-		padding: 0.5rem 0.9rem;
+		min-block-size: var(--control-h);
+		padding: 0.375rem 0.9rem;
 		border-radius: var(--radius);
 		cursor: pointer;
 		user-select: none;

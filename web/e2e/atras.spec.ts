@@ -71,13 +71,19 @@ test.describe('en el teléfono', () => {
 		await expect(page).toHaveURL(/\/\?text=prueba/);
 	});
 
-	test('girar el teléfono no pone la pestaña sobre el panel', async ({ page }) => {
+	test('cambiar el ancho no pone la pestaña sobre el panel', async ({ page }) => {
 		await page.goto('/?tab=todas');
 		await page.getByRole('button', { name: 'Técnico de prueba uno' }).click();
 		const detalle = page.getByRole('dialog', { name: 'Técnico de prueba uno' });
 		await esperarPanel(detalle);
 		await expect.poll(() => capa(page)).toBe(2);
+		// Acostado sigue siendo un teléfono: la pestaña conserva su capa.
 		await page.setViewportSize({ width: 844, height: 390 });
+		await expect(
+			page.getByRole('navigation', { name: 'Principal', includeHidden: true })
+		).toHaveCount(1);
+		expect(await capa(page)).toBe(2);
+		await page.setViewportSize({ width: 1024, height: 700 });
 		await expect.poll(() => capa(page)).toBe(1);
 		await page.setViewportSize(MOVIL.viewport);
 		await expect.poll(() => capa(page)).toBe(2);

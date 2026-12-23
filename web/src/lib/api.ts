@@ -114,6 +114,8 @@ export interface Empresa {
 export interface AlertaFuente {
 	fuente: string;
 	corridas: number;
+	/** Cambia si la fuente se recupera y vuelve a fallar. */
+	racha: number;
 	ultimo_error: string | null;
 }
 

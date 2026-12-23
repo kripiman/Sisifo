@@ -269,4 +269,14 @@
 			rotate: 360deg;
 		}
 	}
+
+	/* Teléfono acostado (movil.ts): falta alto y sobra ancho, así que va de pie al costado. */
+	@media (min-width: 540px) and (max-width: 950px) and (max-height: 499px) and (pointer: coarse) {
+		.barra-inferior {
+			inset-inline: 0.5rem auto;
+			inset-block-end: 0.5rem;
+			grid-template-columns: 48px;
+			padding: 0.5333rem 0.2667rem;
+		}
+	}
 </style>

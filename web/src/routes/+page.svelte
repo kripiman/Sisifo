@@ -21,6 +21,7 @@
 	import ListaOfertas from '#lib/ListaOfertas.svelte';
 	import ListaVacia from '#lib/ListaVacia.svelte';
 	import ListToolbar from '#lib/ListToolbar.svelte';
+	import { MOVIL } from '#lib/movil.ts';
 	import PanelAjustes from '#lib/PanelAjustes.svelte';
 	import PanelPerfil from '#lib/PanelPerfil.svelte';
 	import SubirArriba from '#lib/SubirArriba.svelte';
@@ -41,7 +42,7 @@
 	/** Compartido por Ajustes y Tu perfil: la propuesta del CV cambia filtros y perfiles. */
 	const form = new FormularioAjustes(t.handleAjustesGuardados);
 	const identidad = new Identidad();
-	const movil = new MediaQuery('(max-width: 639px)', false);
+	const movil = new MediaQuery(MOVIL, false);
 	const reduced = $derived(prefersReducedMotion.current);
 	const vistaClave = $derived(listado.vistaClave);
 	const showQuickStatusShortcuts = $derived(vistaClave === 'nuevas');
@@ -355,6 +356,23 @@
 	@media (max-width: 639px) {
 		.workspace {
 			padding-inline: 0.75rem;
+		}
+	}
+
+	/* Teléfono acostado (movil.ts): la barra va al costado. */
+	@media (min-width: 540px) and (max-width: 950px) and (max-height: 499px) and (pointer: coarse) {
+		.movil {
+			--barra-inferior: 0px;
+		}
+
+		:global(html:has(.movil)) {
+			scroll-padding-block-end: 0;
+		}
+
+		.workspace {
+			gap: 0.375rem;
+			padding-inline-start: 4.75rem;
+			padding-block-end: 1rem;
 		}
 	}
 </style>

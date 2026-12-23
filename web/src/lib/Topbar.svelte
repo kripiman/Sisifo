@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Pendientes, Stats } from './api.ts';
+	import { guardarOcultas, leerOcultas, ocultar, visibles } from './alertasOcultas.ts';
+	import { recuperarFoco } from './foco.ts';
 	import { formatNumber } from './format.ts';
 	import AgentPanel from './AgentPanel.svelte';
 	import AlertaFuentes from './AlertaFuentes.svelte';
@@ -41,7 +43,15 @@
 		onabrir: (id: number) => void;
 	} = $props();
 
-	const alertasFuentes = $derived(stats?.alertas_fuentes ?? []);
+	let ocultas = $state.raw(leerOcultas());
+	const alertasFuentes = $derived(visibles(stats?.alertas_fuentes ?? [], ocultas));
+
+	/** El botón pulsado desaparece con la alerta: el foco pasa al título. */
+	function ocultarAlertas(): void {
+		ocultas = ocultar(alertasFuentes, ocultas);
+		guardarOcultas(ocultas);
+		void recuperarFoco('titulo-app');
+	}
 	const alertasErrorCount = $derived(
 		alertasFuentes.filter((a) => Boolean(a.ultimo_error?.trim())).length
 	);
@@ -93,7 +103,7 @@
 	bind:offsetHeight={altoBarra}
 >
 	<div class="fila">
-		<h1 class="marca">Radar de empleo</h1>
+		<h1 class="marca" id="titulo-app" tabindex="-1">Radar de empleo</h1>
 
 		{#if barraOculta}
 			<div class="testigos">
@@ -121,9 +131,9 @@
 			</div>
 		{/if}
 
-		<span class="espacio"></span>
-
-		<StatsBar {stats} hidden={barraOculta} />
+		<div class="espacio">
+			<StatsBar {stats} hidden={barraOculta} />
+		</div>
 
 		<div class="acciones">
 			{#if !barraOculta && !movil}
@@ -147,7 +157,7 @@
 
 	{#if !barraOculta && alertasFuentes.length > 0}
 		<div class="alertas">
-			<AlertaFuentes alertas={alertasFuentes} />
+			<AlertaFuentes alertas={alertasFuentes} onocultar={ocultarAlertas} />
 		</div>
 	{/if}
 
@@ -227,8 +237,16 @@
 	}
 
 	.espacio {
+		container-type: inline-size;
 		flex: 1 1 0;
 		min-inline-size: 0;
+	}
+
+	/* Aquí «Última búsqueda» siempre cabe: si falta espacio, se recortan los pendientes. */
+	@media (min-width: 1152px) {
+		.espacio {
+			flex: 1 0 13.5rem;
+		}
 	}
 
 	.acciones {
@@ -312,6 +330,13 @@
 
 		.testigos {
 			grid-area: testigos;
+		}
+	}
+
+	/* Teléfono acostado (movil.ts): fija ocuparía un octavo del alto. */
+	@media (min-width: 540px) and (max-width: 950px) and (max-height: 499px) and (pointer: coarse) {
+		.topbar {
+			position: relative;
 		}
 	}
 </style>

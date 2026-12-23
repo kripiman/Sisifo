@@ -88,10 +88,17 @@ fn alertas_racha_de_n_corridas_vacias_o_con_error() {
         vec![AlertaFuente {
             fuente: "bne".to_string(),
             corridas: 3,
+            racha: 2,
             ultimo_error: None,
             avisada: false,
         }]
     );
+    // La misma racha conserva su id; una nueva, del mismo largo, no.
+    insert_corridas(&db, "bne", &[(0, None)]);
+    assert_eq!(db.alertas_fuentes(&fuentes, 3).unwrap()[0].racha, 2);
+    insert_corridas(&db, "bne", &[(5, None), (0, None), (0, None), (0, None)]);
+    let nueva = &db.alertas_fuentes(&fuentes, 3).unwrap()[0];
+    assert_eq!((nueva.corridas, nueva.racha), (3, 7));
 }
 
 #[test]

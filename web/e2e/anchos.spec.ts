@@ -62,6 +62,40 @@ test('la fila deja leer el título y «Ya postulaste aquí» en anchos intermedi
 	}
 });
 
+test('la barra superior no monta los datos sobre «Buscar ahora»', async ({ page }) => {
+	await simular(page);
+	// Con agentes y pendientes es cuando menos espacio queda.
+	await page.route('**/api/agentes', async (ruta) => {
+		const respuesta = await ruta.fetch();
+		await ruta.fulfill({ json: { ...(await respuesta.json()), claude: true, agy: true } });
+	});
+	await page.route('**/api/pendientes', async (ruta) => {
+		const respuesta = await ruta.fetch();
+		const vacios = await respuesta.json();
+		const [oferta] = await (await page.request.get('/api/listings?tab=todas')).json();
+		const varias = Array.from({ length: 12 }, (_, i) => ({ ...oferta, id: 2000 + i }));
+		await ruta.fulfill({
+			json: { ...vacios, entrevistas: varias, por_cerrar: varias, sin_respuesta: varias }
+		});
+	});
+	await page.goto('/');
+	await expect(page.getByRole('button', { name: 'Agente' }).first()).toBeVisible();
+	const buscar = page.getByRole('button', { name: 'Buscar ahora' });
+	for (const width of [900, 1024, 1152, 1280]) {
+		await page.setViewportSize({ width, height: 800 });
+		const tope = (await buscar.boundingBox())!.x;
+		const cortados = await page.locator('.stats-bar').evaluate((barra, limite) => {
+			const caja = barra.getBoundingClientRect();
+			return [...barra.children]
+				.map((dato) => dato.getBoundingClientRect())
+				.filter((d) => d.top < caja.bottom - 2)
+				.filter((d) => d.left < caja.left - 1 || d.right > Math.min(caja.right, limite) + 1).length;
+		}, tope);
+		expect(cortados, `a ${width} px`).toBe(0);
+	}
+	await expect(page.getByText('hace 59 minutos')).toBeVisible();
+});
+
 test.describe('con el dedo', () => {
 	test.use({ hasTouch: true });
 
@@ -87,4 +121,37 @@ test.describe('con el dedo', () => {
 			}
 		}
 	});
+
+	test('con el teléfono acostado la barra va al costado y caben tres ofertas', async ({ page }) => {
+		await page.setViewportSize({ width: 844, height: 390 });
+		await simular(page);
+		await page.goto('/');
+		const barra = (await page.getByRole('navigation', { name: 'Principal' }).boundingBox())!;
+		expect(barra.height).toBeGreaterThan(barra.width);
+		const filas = page.getByRole('article');
+		expect(barra.x + barra.width).toBeLessThan((await filas.first().boundingBox())!.x);
+		await expect(filas.nth(2)).toBeInViewport({ ratio: 1 });
+		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+		await expect(page.locator('.topbar')).not.toBeInViewport();
+		await expect(filas.last()).toBeInViewport({ ratio: 1 });
+	});
+});
+
+test('la alerta de una fuente se oculta y vuelve si falla de nuevo', async ({ page }) => {
+	const extra = await simular(page, { alerta: { corridas: 3, racha: 7, ultimo_error: null } });
+	await page.goto('/');
+	const alerta = page.getByText('Sin ofertas o con errores en las últimas');
+	await expect(alerta).toBeVisible();
+	await page.getByRole('button', { name: 'Ocultar la alerta de fuentes' }).click();
+	await expect(alerta).toHaveCount(0);
+	await expect(page.locator('#titulo-app')).toBeFocused();
+
+	extra.alerta = { corridas: 6, racha: 7, ultimo_error: null };
+	await page.reload();
+	await expect(page.getByText('hace 59 minutos')).toBeVisible();
+	await expect(alerta).toHaveCount(0);
+
+	extra.alerta = { corridas: 3, racha: 20, ultimo_error: null };
+	await page.reload();
+	await expect(alerta).toBeVisible();
 });
