@@ -85,7 +85,7 @@
 
 <section class="estado" style:--tinta={`var(--line-${status})`} aria-labelledby="estado-titulo">
 	<div class="cabecera">
-		<h3 id="estado-titulo">Estado</h3>
+		<h3 id="estado-titulo" tabindex="-1">Estado</h3>
 		<span class="actual">
 			<span class="punto" aria-hidden="true"></span>
 			{STATUS_LABELS[status]}{#if status === 'descartada' && motivo}: {MOTIVO_LABELS[

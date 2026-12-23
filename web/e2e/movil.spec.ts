@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { abrirPerfil } from './paneles';
+import { abrirPerfil, esperarPanel } from './paneles';
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -144,4 +144,32 @@ test('el menú de la fila cabe entero y tocar fuera solo lo cierra', async ({ pa
 	await expect(menu).toHaveCount(0);
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(disparador).toBeFocused();
+});
+
+test('desde el detalle se marca postulada, se deshace y el foco no se pierde', async ({ page }) => {
+	await page.goto('/');
+	const titulo = 'Técnico de prueba uno';
+	const fila = page.getByRole('button', { name: titulo });
+	const detalle = page.getByRole('dialog', { name: titulo });
+	const actual = detalle.locator('[aria-current="step"]');
+	await fila.click();
+	await esperarPanel(detalle);
+	await expect(actual).toHaveText('Nueva');
+
+	await detalle.getByRole('button', { name: 'Marcar postulada' }).click();
+	await expect(actual).toHaveText('Postulada');
+	await expect(detalle.getByRole('heading', { name: 'Estado' })).toBeFocused();
+	await detalle.getByRole('button', { name: 'Deshacer' }).click();
+	await expect(actual).toHaveText('Nueva');
+	await expect(detalle.getByRole('button', { name: 'Marcar postulada' })).toBeEnabled();
+
+	await detalle.getByRole('button', { name: 'Marcar postulada' }).click();
+	await expect(actual).toHaveText('Postulada');
+	await detalle.getByRole('button', { name: 'Cerrar', exact: true }).click();
+	await expect(detalle).toBeHidden();
+	await expect(fila).toHaveCount(0);
+	// La oferta vecina o, si no queda ninguna, la pestaña.
+	await expect(page.locator('article button:focus, [role=tab]:focus')).toHaveCount(1);
+	await page.getByRole('button', { name: 'Deshacer' }).click();
+	await expect(fila).toBeFocused();
 });

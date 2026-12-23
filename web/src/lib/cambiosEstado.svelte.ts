@@ -1,4 +1,10 @@
-import { rescatarListing, updateListingStatus, type Listing, type ListingStatus } from './api.ts';
+import {
+	marcarNoAplica,
+	rescatarListing,
+	updateListingStatus,
+	type Listing,
+	type ListingStatus
+} from './api.ts';
 import type { Aviso } from './aviso.svelte.ts';
 import {
 	cambiosLocales,
@@ -8,10 +14,12 @@ import {
 	textoDescarte,
 	type Descarte
 } from './descarte.ts';
-import type { Deshacer } from './deshacer.svelte.ts';
+import type { Deshacer, PendingUndo } from './deshacer.svelte.ts';
 import type { Listado } from './listado.svelte.ts';
 import type { Meta } from './meta.svelte.ts';
 import { estadoEnPestana, type Estacion, type TabId } from './urlState.ts';
+
+type Cambios = Partial<Listing> & Pick<Listing, 'status' | 'filtered'>;
 
 interface Contexto {
 	listado: Listado;
@@ -52,7 +60,7 @@ export class CambiosEstado {
 	}
 
 	/** Deja la fila como quedó en el servidor, o la quita si ya no corresponde a la pestaña. */
-	aplicarLocal(id: number, cambios: Partial<Listing> & Pick<Listing, 'status' | 'filtered'>): void {
+	#aplicarLocal(id: number, cambios: Cambios): void {
 		const idx = this.#c.listado.indice(id);
 		if (idx === -1) return;
 		if (!this.#visible(cambios)) {
@@ -72,6 +80,29 @@ export class CambiosEstado {
 		}
 	}
 
+	/** El Deshacer pendiente de esta oferta llevaría a un estado que ya no es el anterior. */
+	#olvidarDeshacer(id: number): void {
+		const { deshacer } = this.#c;
+		if (deshacer.pendiente?.id === id) deshacer.limpiar();
+	}
+
+	/** `false` si no se puede: con «No aplica» se pierde el motivo anterior del filtro. */
+	#ofrecerDeshacer(
+		previa: Listing,
+		cambio: Pick<PendingUndo, 'nextStatus' | 'descarte'>,
+		lugar: Pick<PendingUndo, 'index' | 'tab' | 'estacion' | 'reloaded'>
+	): boolean {
+		if (cambio.descarte === 'no-aplica' && previa.filtered) return false;
+		this.#c.deshacer.programar({
+			id: previa.id,
+			previousStatus: previa.status,
+			listing: previa,
+			...cambio,
+			...lugar
+		});
+		return true;
+	}
+
 	deshacerUltimo = async (): Promise<void> => {
 		const { deshacer, listado } = this.#c;
 		const entry = deshacer.pendiente;
@@ -88,23 +119,35 @@ export class CambiosEstado {
 				motivo ?? undefined,
 				fechaAlDeshacer(previa)
 			);
-			deshacer.pendiente = null;
+			// Vuelve también a Filtradas, de donde la sacó el cambio.
+			if (previa.filter_reason === NO_APLICA) await marcarNoAplica(entry.id);
 			const { tab, estacion } = this.#c.vista();
 			if (
 				!entry.reloaded &&
 				entry.tab === tab &&
 				entry.estacion === estacion &&
-				this.#visible(previa) &&
-				listado.indice(entry.id) === -1
+				this.#visible(previa)
 			) {
-				void this.#c.enfocar(listado.reinsertar(previa, entry.index));
+				if (listado.indice(entry.id) === -1) {
+					void this.#c.enfocar(listado.reinsertar(previa, entry.index));
+				} else {
+					listado.actualizar(entry.id, previa);
+				}
 			} else {
 				await this.#c.recargar();
 			}
 			this.#c.meta.refrescar();
+			// Mientras se guardaba pudo llegar otro cambio, con su propio Deshacer.
+			if (deshacer.pendiente === entry) deshacer.pendiente = null;
 		} catch (err: unknown) {
+			if (previa.filter_reason === NO_APLICA) {
+				// Son dos pedidos y pudo quedar a medias: la lista debe mostrar lo que hay.
+				entry.reloaded = true;
+				await this.#c.recargar();
+			}
 			this.#c.setError(mensaje(err, 'No se pudo deshacer el cambio'));
-			deshacer.pendiente = null;
+			// Se puede volver a intentar: repetirlo da el mismo resultado.
+			if (deshacer.pendiente === entry) deshacer.programar(entry);
 		} finally {
 			deshacer.deshaciendo = false;
 		}
@@ -126,8 +169,6 @@ export class CambiosEstado {
 		const { listado } = this.#c;
 		const prevIndex = listado.indice(listing.id);
 		const quitaFila = prevIndex !== -1 && !this.#visible(cambios);
-		// El motivo anterior del filtro se pierde: deshacer la sacaría de Filtradas.
-		const sinVuelta = descarte === 'no-aplica' && listing.filtered;
 		const { tab, estacion } = this.#c.vista();
 
 		this.#marcarOcupada(listing.id, true);
@@ -135,22 +176,18 @@ export class CambiosEstado {
 		try {
 			await guardarEstado(listing.id, siguiente, descarte);
 			const recargar = listado.tieneCopias(listing);
-			this.aplicarLocal(listing.id, cambios);
+			this.#aplicarLocal(listing.id, cambios);
 			if (recargar) void this.#c.recargar();
 			this.#c.meta.refrescar();
-			if (quitaFila && !sinVuelta) {
-				this.#c.deshacer.programar({
-					id: listing.id,
-					previousStatus: listing.status,
-					nextStatus: cambios.status,
-					descarte,
+			const ofrecido =
+				quitaFila &&
+				this.#ofrecerDeshacer(
 					listing,
-					index: prevIndex,
-					tab,
-					estacion,
-					reloaded: recargar
-				});
-			} else if (descarte) {
+					{ nextStatus: cambios.status, descarte },
+					{ index: prevIndex, tab, estacion, reloaded: recargar }
+				);
+			if (!ofrecido) this.#olvidarDeshacer(listing.id);
+			if (!ofrecido && descarte) {
 				this.#c.aviso.mostrar(textoDescarte(siguiente, descarte) ?? 'Descartada');
 			}
 		} catch (err: unknown) {
@@ -160,6 +197,39 @@ export class CambiosEstado {
 		}
 	};
 
+	/**
+	 * Lleva a la lista lo que el detalle ya guardó y ofrece deshacerlo. `previa` trae la nota
+	 * guardada; con el mismo estado y sin descarte, solo cambió ella. Devuelve lo que cambió.
+	 */
+	reflejarDetalle = (
+		previa: Listing,
+		siguiente: ListingStatus,
+		descarte?: Descarte
+	): Partial<Listing> => {
+		const { id, notes } = previa;
+		const { listado, aviso, meta, deshacer } = this.#c;
+		const index = listado.indice(id);
+		if (previa.status === siguiente && !descarte) {
+			if (index !== -1) listado.actualizar(id, { notes });
+			// Deshacer el estado no debe devolver la nota de antes.
+			if (deshacer.pendiente?.id === id) deshacer.pendiente.listing.notes = notes;
+			return { notes };
+		}
+		const cambios = { ...cambiosLocales(previa, siguiente, descarte), notes };
+		const recargar = previa.status !== siguiente && listado.tieneCopias(previa);
+		this.#aplicarLocal(id, cambios);
+		if (recargar) void this.#c.recargar();
+		meta.refrescar();
+		const ofrecido = this.#ofrecerDeshacer(
+			previa,
+			{ nextStatus: cambios.status, descarte },
+			{ ...this.#c.vista(), index, reloaded: recargar || index === -1 }
+		);
+		if (!ofrecido) this.#olvidarDeshacer(id);
+		if (!ofrecido && descarte) aviso.mostrar(textoDescarte(siguiente, descarte) ?? 'Descartada');
+		return cambios;
+	};
+
 	rescatar = async (listing: Listing): Promise<void> => {
 		if (!listing.filtered || this.busyIds[listing.id]) return;
 		const noAplica = listing.filter_reason === NO_APLICA;
@@ -167,8 +237,9 @@ export class CambiosEstado {
 		this.#c.setError(null);
 		try {
 			await rescatarListing(listing.id);
+			this.#olvidarDeshacer(listing.id);
 			const recargar = this.#c.listado.tieneCopias(listing);
-			this.aplicarLocal(
+			this.#aplicarLocal(
 				listing.id,
 				noAplica
 					? {

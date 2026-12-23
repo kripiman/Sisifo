@@ -48,6 +48,7 @@
 	const showDiscardShortcut = $derived(vistaClave === 'nuevas' || vistaClave === 'en-viaje');
 
 	let cima: HTMLElement | undefined = $state();
+	let detalle: DetailDrawer | undefined = $state();
 	let altoBarra = $state(0);
 	let cvSinGuardar = $state(false);
 
@@ -108,13 +109,13 @@
 
 <svelte:window onkeydown={t.handleWindowKeydown} />
 
-{#snippet avisos()}
+{#snippet avisos(visibles = true)}
 	<AvisosInferiores
-		runMessage={aviso.texto}
-		pendingUndo={deshacer.pendiente}
+		runMessage={visibles ? aviso.texto : ''}
+		pendingUndo={visibles ? deshacer.pendiente : null}
 		undoing={deshacer.deshaciendo}
 		oncerrar={aviso.limpiar}
-		ondeshacer={() => void t.handleUndo()}
+		ondeshacer={() => void t.handleUndo().then(() => detalle?.releer())}
 	/>
 {/snippet}
 
@@ -239,7 +240,7 @@
 			</div>
 		</div>
 	</main>
-	{@render avisos()}
+	{@render avisos(!t.cajonAbierto)}
 	{#if movil.current}
 		<BarraInferior
 			enInicio={t.activeTab === 'nuevas'}
@@ -267,6 +268,7 @@
 />
 
 <DetailDrawer
+	bind:this={detalle}
 	listingId={t.openListingId}
 	preview={t.openPreview}
 	onClose={cerrarDetalle}

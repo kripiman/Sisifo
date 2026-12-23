@@ -20,17 +20,14 @@
 	import { cambiosLocales, guardarEstado, type Descarte } from './descarte.ts';
 	import EditorCarta from './EditorCarta.svelte';
 	import EstadoOferta from './EstadoOferta.svelte';
+	import { recuperarFoco } from './foco.ts';
 
 	interface Props {
 		listingId: number | null;
 		preview: Listing | null;
 		onClose: () => void;
-		onStatusUpdated: (
-			id: number,
-			status: ListingStatus,
-			notes: string,
-			descarte?: Descarte
-		) => void;
+		/** `previa`: la oferta antes del cambio, con la nota ya guardada. */
+		onStatusUpdated: (previa: Listing, status: ListingStatus, descarte?: Descarte) => void;
 		onOpenOther: (id: number) => void;
 		onEmpresaChanged: () => void;
 		onPostulacionSaved: () => void;
@@ -148,6 +145,24 @@
 		savedNote = (res.oferta.notes ?? '').trim();
 	}
 
+	/** Tras deshacer desde el aviso, que no pasa por este panel. */
+	export async function releer(): Promise<void> {
+		if (listingId === null || !control) return;
+		const { signal } = control;
+		guardados += 1;
+		try {
+			await cargar(listingId, signal);
+		} catch (err: unknown) {
+			if (signal.aborted) return;
+			errorMsg = err instanceof Error ? err.message : 'No se pudo cargar la oferta';
+		}
+		await enfocarEstado();
+	}
+
+	/** El control pulsado se deshabilita o desaparece y suelta el foco. */
+	const enfocarEstado = (): Promise<void> =>
+		recuperarFoco('estado-titulo', { preventScroll: true });
+
 	/** Si el detalle se reabrió durante el guardado, lo recarga: pudo leer los datos de antes. */
 	function sigueAbierto(id: number, desde: number): boolean {
 		if (apertura === desde) return true;
@@ -187,11 +202,11 @@
 		errorMsg = null;
 		try {
 			// La nota va primero: si falla, el estado queda sin cambiar.
-			const previo = status;
 			const conNota = noteDirty;
 			const notes = conNota ? await guardarNota(id, noteText) : savedNote;
 			// Si el estado falla, la lista igual debe tener la nota que ya se guardó.
-			if (conNota) onStatusUpdated(id, previo, notes);
+			const previa = { ...objetivo, notes };
+			if (conNota) onStatusUpdated(previa, previa.status);
 			await guardarEstado(id, nextStatus, descarte);
 			guardados += 1;
 			if (sigueAbierto(id, desde)) {
@@ -200,25 +215,25 @@
 					detail = { ...detail, ...cambiosLocales(detail, nextStatus, descarte), notes };
 				}
 			}
-			onStatusUpdated(id, nextStatus, notes, descarte);
+			onStatusUpdated(previa, nextStatus, descarte);
 		} catch (err: unknown) {
 			errorMsg = textoError(err, 'No se pudo guardar el estado', objetivo);
 		} finally {
 			savingStatus = false;
 		}
+		if (apertura === desde) await enfocarEstado();
 	}
 
 	async function persistNote(): Promise<void> {
 		const objetivo = oferta;
 		if (!objetivo || !noteDirty || savingNote || savingStatus) return;
 		const { id } = objetivo;
-		const estado = status;
 		savingNote = true;
 		noteError = null;
 		noteFeedback = null;
 		try {
 			const saved = await guardarNota(id, noteText);
-			onStatusUpdated(id, estado, saved);
+			onStatusUpdated({ ...objetivo, notes: saved }, objetivo.status);
 		} catch (err: unknown) {
 			noteError = textoError(err, 'No se pudo guardar la nota', objetivo);
 		} finally {
@@ -295,7 +310,12 @@
 		</div>
 
 		{#if isMobile.current}
-			<DetalleBarraMovil {oferta} onCerrar={requestClose} />
+			<DetalleBarraMovil
+				{oferta}
+				busy={savingStatus || savingNote}
+				onCerrar={requestClose}
+				onCambiar={(estado) => void persist(estado)}
+			/>
 		{/if}
 	{/snippet}
 </DrawerShell>

@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { prefersReducedMotion } from 'svelte/motion';
 import {
 	triggerRun,
@@ -8,7 +9,7 @@ import {
 } from './api.ts';
 import { Aviso } from './aviso.svelte.ts';
 import { CambiosEstado } from './cambiosEstado.svelte.ts';
-import { cambiosLocales, type Descarte } from './descarte.ts';
+import type { Descarte } from './descarte.ts';
 import { Deshacer } from './deshacer.svelte.ts';
 import { FocoTarjetas } from './focoTarjetas.ts';
 import { capas } from './historial.svelte.ts';
@@ -219,7 +220,19 @@ export class Tablero {
 	closeDrawer = (): void => {
 		this.openListingId = null;
 		this.openPreview = null;
+		void this.#enfocarCercana();
 	};
+
+	/** Si la fila que se abrió ya no está, el foco pasa a la que quedó en su lugar o a la pestaña. */
+	async #enfocarCercana(): Promise<void> {
+		await tick();
+		const activo = document.activeElement;
+		// Recién cerrado el panel, su botón sigue figurando con el foco hasta el próximo cuadro.
+		const perdido = activo === document.body || activo?.closest('dialog:not([open])');
+		if (!perdido) return;
+		if (this.focusedIndex >= 0) await this.#focusCardAt(this.focusedIndex);
+		else document.getElementById(`tab-${this.activeTab}`)?.focus();
+	}
 
 	/** Guardar re-filtra la base en el servidor. */
 	handleAjustesGuardados = (): void => {
@@ -242,7 +255,11 @@ export class Tablero {
 		meta: this.meta,
 		aviso: this.aviso,
 		vista: () => ({ tab: this.activeTab, estacion: this.activeEstacion }),
-		setError: (mensaje) => (this.errorMessage = mensaje),
+		setError: (mensaje) => {
+			this.errorMessage = mensaje;
+			// El aviso de error queda detrás del panel abierto.
+			if (mensaje && this.cajonAbierto) this.aviso.mostrar(mensaje);
+		},
 		enfocado: () => this.focusedIndex,
 		enfocar: (indice) => this.#focusCardAt(indice),
 		recargar: () => this.loadListings()
@@ -258,25 +275,12 @@ export class Tablero {
 	handleRescatar = (l: Listing): Promise<void> => this.#cambios.rescatar(l);
 
 	handleDrawerStatusUpdated = (
-		id: number,
-		nextStatus: ListingStatus,
-		notes: string,
+		previa: Listing,
+		siguiente: ListingStatus,
 		descarte?: Descarte
 	): void => {
-		const previa = this.listado.listings.find((item) => item.id === id);
-		const recargar =
-			previa !== undefined && previa.status !== nextStatus && this.listado.tieneCopias(previa);
-		// Sin cambio de estado ni descarte solo cambió la nota: el motivo guardado sigue.
-		const cambios = (base: Listing) =>
-			base.status === nextStatus && !descarte
-				? { status: base.status, filtered: base.filtered, notes }
-				: { ...cambiosLocales(base, nextStatus, descarte), notes };
-		if (previa) this.#cambios.aplicarLocal(id, cambios(previa));
-		if (recargar) void this.loadListings();
-		if (this.openPreview && this.openPreview.id === id) {
-			this.openPreview = { ...this.openPreview, ...cambios(this.openPreview) };
-		}
-		this.meta.refrescar();
+		const cambios = this.#cambios.reflejarDetalle(previa, siguiente, descarte);
+		if (this.openPreview?.id === previa.id) this.openPreview = { ...this.openPreview, ...cambios };
 	};
 
 	handleRunNow = async (): Promise<void> => {
@@ -308,12 +312,11 @@ export class Tablero {
 		}
 	};
 
-	readonly #hayPanel = $derived(
+	readonly cajonAbierto = $derived(
 		this.openListingId !== null ||
 			this.perfilAbierto ||
 			this.pendientesAbiertos ||
-			this.ajustesAbiertos ||
-			this.clavesAbiertas
+			this.ajustesAbiertos
 	);
 
 	handleWindowKeydown = (event: KeyboardEvent): void => {
@@ -321,7 +324,7 @@ export class Tablero {
 		const accion = accionTecla({
 			key: event.key,
 			modificador: event.metaKey || event.ctrlKey || event.altKey,
-			drawerAbierto: this.#hayPanel,
+			drawerAbierto: this.cajonAbierto || this.clavesAbiertas,
 			editable: isEditableTarget(event.target),
 			hayDeshacer: this.deshacer.pendiente !== null,
 			total: listings.length,

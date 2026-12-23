@@ -7,10 +7,10 @@ export async function enfocar(id: string): Promise<void> {
 }
 
 /** Un control que se deshabilita suelta el foco. Solo lo recupera si nadie lo tomó entretanto. */
-export async function recuperarFoco(id: string): Promise<void> {
+export async function recuperarFoco(id: string, opciones?: FocusOptions): Promise<void> {
 	await tick();
 	const actual = document.activeElement;
 	if (!actual || actual === document.body || actual instanceof HTMLDialogElement) {
-		document.getElementById(id)?.focus();
+		document.getElementById(id)?.focus(opciones);
 	}
 }
