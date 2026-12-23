@@ -239,6 +239,7 @@
 	.hoja .menu {
 		position: static;
 		inline-size: 100%;
+		min-inline-size: 0;
 		max-block-size: 90%;
 		padding: 0.5rem 0.5rem max(0.5rem, env(safe-area-inset-bottom, 0px));
 		border-width: 1px 0 0;
@@ -256,6 +257,7 @@
 
 	.item {
 		justify-content: flex-start;
+		text-align: start;
 		color: var(--text);
 	}
 

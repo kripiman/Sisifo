@@ -88,4 +88,11 @@
 			display: none;
 		}
 	}
+
+	/* Letra muy grande: dos líneas no alcanzan ni para empresa y ciudad. */
+	@media (max-width: 18em) {
+		.meta {
+			display: block;
+		}
+	}
 </style>

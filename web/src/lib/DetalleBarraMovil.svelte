@@ -87,7 +87,7 @@
 
 	.barra .btn-icon {
 		flex: none;
-		min-inline-size: 44px;
+		inline-size: 44px;
 	}
 
 	.acciones {

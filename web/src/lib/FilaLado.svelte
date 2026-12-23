@@ -123,6 +123,7 @@
 
 		.fecha-linea {
 			text-align: start;
+			white-space: normal;
 			margin-block-start: 0;
 		}
 	}

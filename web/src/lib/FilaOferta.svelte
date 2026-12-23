@@ -369,6 +369,27 @@
 		}
 	}
 
+	/* Letra muy grande: el botón no cabe al lado del sueldo. */
+	@media (max-width: 18em) {
+		.row-inner {
+			grid-template-columns: 0.5rem minmax(0, 1fr);
+			grid-template-areas:
+				'punto titulo'
+				'. lado'
+				'. meta'
+				'. motivo'
+				'. siguiente';
+		}
+
+		.titulo {
+			display: block;
+		}
+
+		.siguiente {
+			justify-self: start;
+		}
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.punto,
 		.fila {

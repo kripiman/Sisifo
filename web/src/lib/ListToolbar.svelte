@@ -133,7 +133,9 @@
 <style>
 	.herramientas {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
+		justify-content: flex-end;
 		gap: 0.5rem;
 		margin-inline-start: auto;
 	}
