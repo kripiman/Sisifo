@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use reqwest::header::USER_AGENT;
 use scraper::{Html, Node, Selector};
 
@@ -62,15 +62,21 @@ pub async fn fetch(
                 continue;
             }
 
-            let detail_html = match fetch_html(http, &url).await {
-                Ok(text) => text,
+            if caidas.bloqueado() {
+                continue;
+            }
+            let detalle = fetch_html(http, &url).await;
+            let description = match detalle.and_then(|html| parse_detalle(&html)) {
+                Ok(description) => {
+                    caidas.leido();
+                    description
+                }
                 Err(err) => {
                     caidas.saltar("computrabajo", &url, &err);
                     continue;
                 }
             };
 
-            let description = parse_detalle(&detail_html);
             let raw_json = serde_json::json!({ "query": query }).to_string();
 
             listings.push(Listing {
@@ -175,7 +181,8 @@ pub fn parse_listado(html: &str) -> Vec<Aviso> {
     out
 }
 
-pub fn parse_detalle(html: &str) -> String {
+/// Sin descripcion no es el aviso: un bloqueo con 200 o un portal que cambio.
+pub fn parse_detalle(html: &str) -> Result<String> {
     let doc = Html::parse_document(html);
     static DETALLE: LazyLock<[Selector; 2]> = LazyLock::new(|| {
         [
@@ -194,10 +201,10 @@ pub fn parse_detalle(html: &str) -> String {
         }
         if !parts.is_empty() {
             let joined = collapse_ws(&parts.join(" "));
-            return truncate_chars(&joined, MAX_DESC_CHARS);
+            return Ok(truncate_chars(&joined, MAX_DESC_CHARS));
         }
     }
-    String::new()
+    bail!("computrabajo: detalle sin descripcion")
 }
 
 #[cfg(test)]
@@ -228,12 +235,19 @@ mod tests {
     }
 
     #[test]
+    fn un_bloqueo_con_200_no_es_un_aviso() {
+        for html in ["", "<h1>Verifica que eres una persona</h1>"] {
+            assert!(parse_detalle(html).is_err(), "{html}");
+        }
+    }
+
+    #[test]
     fn parse_detalle_fixture() {
         let html = include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../tests/fixtures/computrabajo_detalle.html"
         ));
-        let desc = parse_detalle(html);
+        let desc = parse_detalle(html).unwrap();
 
         assert!(!desc.is_empty());
         assert!(!desc.contains('<'));

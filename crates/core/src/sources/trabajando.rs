@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 
 use crate::config::Config;
 use crate::model::Listing;
@@ -54,8 +54,15 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Re
                 continue;
             }
 
-            let text = match run_obscura(&cfg.obscura_bin, &url, "text", PAGE_TIMEOUT_SECS).await {
-                Ok(t) => t,
+            if caidas.bloqueado() {
+                continue;
+            }
+            let pagina = run_obscura(&cfg.obscura_bin, &url, "text", PAGE_TIMEOUT_SECS).await;
+            let text = match pagina.and_then(exigir_aviso) {
+                Ok(t) => {
+                    caidas.leido();
+                    t
+                }
                 Err(err) => {
                     caidas.saltar("trabajandocl", &url, &err);
                     continue;
@@ -143,6 +150,14 @@ fn normalize_job_url(raw_url: &str) -> Option<String> {
     Some(format!("https://www.trabajando.cl/trabajo/{slug}"))
 }
 
+/// Todo aviso trae region: sin ella la pagina es un bloqueo o un portal que cambio.
+fn exigir_aviso(texto: String) -> Result<String> {
+    if parse_ubicacion(&texto).0.is_none() {
+        bail!("trabajandocl: detalle sin region");
+    }
+    Ok(texto)
+}
+
 pub fn parse_empresa(texto: &str) -> Option<String> {
     let mut lines = texto.lines().map(str::trim);
     while let Some(line) = lines.next() {
@@ -209,6 +224,49 @@ https://www.trabajando.cl/trabajo/sin-id-numerico\tInvalido
                 "Analista Soporte".to_string(),
             )]
         );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn si_el_portal_bloquea_deja_de_pedir_avisos() {
+        let dir = std::env::temp_dir().join(format!("radar_trabajando_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (bin, pedidos) = (dir.join("obscura-falso"), dir.join("pedidos"));
+        let script = format!(
+            r#"case "$*" in
+*"--dump links") for i in 1 2 3 4 5 6 7 8 9; do
+  printf 'https://www.trabajando.cl/trabajo/%s-soporte\tSoporte\n' $i
+done ;;
+*) echo x >> {}; echo 'Verifica que eres una persona' ;;
+esac"#,
+            pedidos.display()
+        );
+        crate::proceso::ejecutable_falso(&bin, &script);
+        let mut cfg = Config::from_lookup(|_| None).unwrap();
+        cfg.obscura_bin = bin.to_string_lossy().into_owned();
+        let q = SearchQuery {
+            queries: vec!["soporte".to_string(), "redes".to_string()],
+            ..SearchQuery::default()
+        };
+
+        let conocida = "https://www.trabajando.cl/trabajo/9-soporte".to_string();
+        let cosecha = fetch(&cfg, &q, &HashSet::from([conocida.clone()])).await;
+        let pedidos = std::fs::read_to_string(&pedidos).unwrap().lines().count();
+        let _ = std::fs::remove_dir_all(&dir);
+
+        let cosecha = cosecha.unwrap();
+        assert!(cosecha.ofertas.is_empty());
+        assert_eq!(cosecha.conocidas, [conocida]);
+        assert!(cosecha.error_parcial.unwrap().contains("sin region"));
+        assert_eq!(pedidos, 5);
+    }
+
+    #[test]
+    fn un_bloqueo_con_200_no_es_un_aviso() {
+        assert!(exigir_aviso(DETALLE_FIXTURE.to_string()).is_ok());
+        for texto in ["", "Verifica que eres una persona"] {
+            assert!(exigir_aviso(texto.to_string()).is_err(), "{texto}");
+        }
     }
 
     #[test]

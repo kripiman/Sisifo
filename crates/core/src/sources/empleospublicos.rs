@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use reqwest::header::USER_AGENT;
 use scraper::{Html, Selector};
 
@@ -54,15 +54,21 @@ pub async fn fetch(
             continue;
         }
 
-        let html = match fetch_detail(http, &url).await {
-            Ok(h) => h,
+        if caidas.bloqueado() {
+            continue;
+        }
+        let detalle = fetch_detail(http, &url).await;
+        let detalle = match detalle.and_then(|html| parse_detalle(&html)) {
+            Ok(detalle) => {
+                caidas.leido();
+                detalle
+            }
             Err(err) => {
                 caidas.saltar("empleospublicos", &url, &err);
                 continue;
             }
         };
 
-        let detalle = parse_detalle(&html);
         let source_job_id = urls::source_job_id("empleospublicos", &url);
         let title = truncate_chars(&link_text, MAX_TITLE_CHARS);
         let raw_json = serde_json::json!({
@@ -126,7 +132,8 @@ pub fn parse_links(output: &str) -> Vec<(String, String)> {
     out
 }
 
-pub fn parse_detalle(html: &str) -> Detalle {
+/// Sin descripcion no es el aviso: un bloqueo con 200 o un portal que cambio.
+pub fn parse_detalle(html: &str) -> Result<Detalle> {
     let doc = Html::parse_document(html);
     static INST_SEL: LazyLock<Selector> =
         LazyLock::new(|| Selector::parse("#lblInstitucion").unwrap());
@@ -183,13 +190,16 @@ pub fn parse_detalle(html: &str) -> Detalle {
     prioritarios.extend(otros);
     let descripcion = truncate_chars(&collapse_ws(&prioritarios.join(" ")), MAX_DESC_CHARS);
 
-    Detalle {
+    if descripcion.is_empty() {
+        bail!("empleospublicos: detalle sin descripcion");
+    }
+    Ok(Detalle {
         institucion,
         region,
         city,
         tipo,
         descripcion,
-    }
+    })
 }
 
 #[cfg(test)]
@@ -239,8 +249,15 @@ https://x.com/intent/post?url=https://www.empleospublicos.cl/pub/convocatorias/c
     }
 
     #[test]
+    fn un_bloqueo_con_200_no_es_un_aviso() {
+        for html in ["", "<h1>Verifica que eres una persona</h1>"] {
+            assert!(parse_detalle(html).is_err(), "{html}");
+        }
+    }
+
+    #[test]
     fn parse_detalle_fixture() {
-        let d = parse_detalle(DETALLE_FIXTURE);
+        let d = parse_detalle(DETALLE_FIXTURE).unwrap();
         assert_eq!(
             d.institucion.as_deref(),
             Some("Ministerio de Salud / Servicio de Salud Tarapacá")

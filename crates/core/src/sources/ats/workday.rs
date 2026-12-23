@@ -212,20 +212,19 @@ pub fn parse_portal(portal: &str) -> Result<Portal> {
         bail!("workday: portal sin tenant: {portal}");
     }
 
-    let mut segs = url
+    let segs: Vec<&str> = url
         .path_segments()
         .into_iter()
         .flatten()
-        .filter(|s| !s.is_empty());
-    let primero = segs.next();
-    let locale = primero.filter(|s| es_locale(s)).map(str::to_string);
-    let site = if locale.is_some() {
-        segs.next()
-    } else {
-        primero
-    }
-    .ok_or_else(|| anyhow!("workday: portal sin site: {portal}"))?
-    .to_string();
+        .filter(|s| !s.is_empty())
+        .collect();
+    let (locale, site) = match segs[..] {
+        [locale, site, ..] if es_locale(locale) => (Some(locale.to_string()), site),
+        // Dos letras solas pueden ser el sitio; «es-ES» no.
+        [site, ..] if site.len() == 2 || !es_locale(site) => (None, site),
+        _ => bail!("workday: portal sin site: {portal}"),
+    };
+    let site = site.to_string();
 
     Ok(Portal {
         host,
@@ -235,12 +234,12 @@ pub fn parse_portal(portal: &str) -> Result<Portal> {
     })
 }
 
+/// `es` o `es-ES`.
 fn es_locale(seg: &str) -> bool {
-    let b = seg.as_bytes();
-    b.len() == 5
-        && b[2] == b'-'
-        && b[..2].iter().all(u8::is_ascii_alphabetic)
-        && b[3..].iter().all(u8::is_ascii_alphabetic)
+    seg.split('-').count() <= 2
+        && seg
+            .split('-')
+            .all(|p| p.len() == 2 && p.bytes().all(|b| b.is_ascii_alphabetic()))
 }
 
 /// Devuelve los avisos validos y el largo del arreglo crudo `jobPostings`: el corte de
@@ -463,6 +462,19 @@ mod tests {
             p.api(),
             "https://accenture.wd103.myworkdayjobs.com/wday/cxs/accenture/AccentureCareers"
         );
+    }
+
+    #[test]
+    fn parse_portal_con_idioma_de_dos_letras() {
+        let p = parse_portal("https://acme.wd3.myworkdayjobs.com/es/Carreras").unwrap();
+        assert_eq!(p.site, "Carreras");
+        assert_eq!(
+            p.url_aviso("/job/Santiago/X_1"),
+            "https://acme.wd3.myworkdayjobs.com/es/Carreras/job/Santiago/X_1"
+        );
+        let p = parse_portal("https://acme.wd3.myworkdayjobs.com/TI").unwrap();
+        assert_eq!((p.site.as_str(), p.locale), ("TI", None));
+        assert!(parse_portal("https://acme.wd3.myworkdayjobs.com/es-ES").is_err());
     }
 
     #[test]

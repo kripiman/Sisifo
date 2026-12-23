@@ -32,6 +32,8 @@ const MIN_DETALLE_CAIDO: usize = 3;
 #[derive(Default)]
 pub(crate) struct DetalleCaido {
     caidos: usize,
+    /// Desde el ultimo detalle leido.
+    seguidos: usize,
     ultimo_error: Option<String>,
 }
 
@@ -54,12 +56,22 @@ impl DetalleCaido {
         Ok(false)
     }
 
-    /// Avisa de un aviso que se salta por su detalle, sin tope de caidas.
+    /// Avisa de un aviso que se salta por su detalle. El tope lo pone [`Self::bloqueado`].
     pub(crate) fn saltar(&mut self, fuente: &str, url: &str, err: &anyhow::Error) {
         eprintln!("{fuente}: {url}: {err}");
         if !aviso_retirado(err) {
             self.recordar(err);
         }
+    }
+
+    pub(crate) fn leido(&mut self) {
+        self.seguidos = 0;
+    }
+
+    /// Tantas caidas seguidas son un bloqueo: no pedir mas detalles. Las sueltas no cuentan, o unos
+    /// pocos avisos rotos taparian siempre a los demas.
+    pub(crate) fn bloqueado(&self) -> bool {
+        self.seguidos >= MAX_DETALLE_CAIDO
     }
 
     pub(crate) fn ultimo_error(self) -> Option<String> {
@@ -69,6 +81,7 @@ impl DetalleCaido {
 
     fn recordar(&mut self, err: &anyhow::Error) {
         self.caidos += 1;
+        self.seguidos += 1;
         self.ultimo_error = Some(format!("detalle caido: {err:#}"));
     }
 }
@@ -141,6 +154,21 @@ mod tests {
             caidas.saltar("career", "u", &err);
         }
         assert_eq!(caidas.ultimo_error(), None);
+    }
+
+    #[test]
+    fn solo_las_caidas_seguidas_son_un_bloqueo() {
+        let err = anyhow::anyhow!("detalle sin descripcion");
+        let mut caidas = DetalleCaido::default();
+        for _ in 0..2 {
+            caidas.leido();
+            for _ in 1..MAX_DETALLE_CAIDO {
+                caidas.saltar("computrabajo", "u", &err);
+            }
+            assert!(!caidas.bloqueado());
+        }
+        caidas.saltar("computrabajo", "u", &err);
+        assert!(caidas.bloqueado());
     }
 
     #[tokio::test]

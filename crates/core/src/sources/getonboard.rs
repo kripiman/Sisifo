@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use anyhow::Result;
+use anyhow::{Error, Result};
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 
@@ -18,9 +18,7 @@ pub async fn fetch(q: &SearchQuery, http: &reqwest::Client) -> Result<Cosecha> {
     for category in ["technical-support", "sysadmin-devops-qa"] {
         let url = format!("{BASE_URL}/categories/{category}/jobs");
         let res = fetch_paginated(http, &url, None).await;
-        if let Some(items) = consultas.anotar("getonboard", category, res) {
-            push_unique(&mut all, &mut seen, items);
-        }
+        push_unique(&mut all, &mut seen, anotar(&mut consultas, category, res));
     }
 
     let search_url = format!("{BASE_URL}/search/jobs");
@@ -30,15 +28,24 @@ pub async fn fetch(q: &SearchQuery, http: &reqwest::Client) -> Result<Cosecha> {
             continue;
         }
         let res = fetch_paginated(http, &search_url, Some(("query", trimmed))).await;
-        if let Some(items) = consultas.anotar("getonboard", trimmed, res) {
-            push_unique(&mut all, &mut seen, items);
-        }
+        push_unique(&mut all, &mut seen, anotar(&mut consultas, trimmed, res));
     }
 
     consultas.cerrar(Cosecha {
         ofertas: all,
         ..Cosecha::default()
     })
+}
+
+/// Una pagina caida no bota las anteriores, pero la consulta cuenta como fallida.
+fn anotar(consultas: &mut Consultas, consulta: &str, res: Result<Paginas>) -> Vec<Listing> {
+    let Some((items, cortada)) = consultas.anotar("getonboard", consulta, res) else {
+        return Vec::new();
+    };
+    if let Some(err) = cortada {
+        consultas.anotar::<()>("getonboard", consulta, Err(err));
+    }
+    items
 }
 
 fn push_unique(all: &mut Vec<Listing>, seen: &mut HashSet<String>, items: Vec<Listing>) {
@@ -61,11 +68,14 @@ async fn pedir(http: &reqwest::Client, url: &str, params: &[(&str, &str)]) -> Re
     Ok(body)
 }
 
+/// Los avisos leidos y, si una pagina posterior a la primera fallo, el error.
+type Paginas = (Vec<Listing>, Option<Error>);
+
 async fn fetch_paginated(
     http: &reqwest::Client,
     url: &str,
     extra_query: Option<(&str, &str)>,
-) -> Result<Vec<Listing>> {
+) -> Result<Paginas> {
     let mut out = Vec::new();
     let mut page: u64 = 1;
 
@@ -85,8 +95,7 @@ async fn fetch_paginated(
         let body = match pedir(http, url, &params).await {
             Ok(body) => body,
             Err(err) if page > 1 => {
-                eprintln!("getonboard: {url} pagina {page}: {err:#}");
-                break;
+                return Ok((out, Some(err.context(format!("pagina {page}")))));
             }
             Err(err) => return Err(err),
         };
@@ -104,7 +113,7 @@ async fn fetch_paginated(
         page += 1;
     }
 
-    Ok(out)
+    Ok((out, None))
 }
 
 pub fn parse(json: &Value) -> Vec<Listing> {
@@ -243,6 +252,49 @@ mod tests {
     fn load_fixture(path: &str) -> Value {
         let text = std::fs::read_to_string(path).unwrap();
         serde_json::from_str(&text).unwrap()
+    }
+
+    #[tokio::test]
+    async fn una_pagina_caida_conserva_las_demas_y_queda_como_error() {
+        use std::io::{Read, Write};
+
+        let servidor = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/", servidor.local_addr().unwrap());
+        let mut pagina = load_fixture(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../tests/fixtures/getonboard_category.json"
+        ));
+        pagina["meta"]["total_pages"] = 3.into();
+        let hilo = std::thread::spawn(move || {
+            for (estado, cuerpo) in [(200, pagina.to_string()), (429, String::new())] {
+                let (mut conexion, _) = servidor.accept().unwrap();
+                let _ = conexion.read(&mut [0; 4096]).unwrap();
+                write!(
+                    conexion,
+                    "HTTP/1.1 {estado} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{cuerpo}",
+                    cuerpo.len()
+                )
+                .unwrap();
+            }
+        });
+        let http = reqwest::Client::builder().no_proxy().build().unwrap();
+        let res = fetch_paginated(&http, &url, None).await;
+        hilo.join().unwrap();
+
+        let mut consultas = Consultas::default();
+        let ofertas = anotar(&mut consultas, "soporte", res);
+        assert!(!ofertas.is_empty());
+        let cosecha = consultas
+            .cerrar(Cosecha {
+                ofertas,
+                ..Cosecha::default()
+            })
+            .unwrap();
+        let error = cosecha.error_parcial.unwrap();
+        assert!(
+            error.starts_with("pagina 2: ") && error.contains("429"),
+            "{error}"
+        );
     }
 
     #[test]
