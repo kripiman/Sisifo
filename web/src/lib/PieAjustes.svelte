@@ -6,6 +6,7 @@
 		bloqueado,
 		perfilesConError,
 		otroPanel,
+		cartaSinGuardar = false,
 		error,
 		aviso,
 		ondescartar
@@ -17,6 +18,7 @@
 		perfilesConError: boolean;
 		/** Panel que no se ve y también tiene cambios: Guardar y Descartar los incluyen. */
 		otroPanel: string | null;
+		cartaSinGuardar?: boolean;
 		error: string | null;
 		aviso: string | null;
 		ondescartar: () => void;
@@ -37,6 +39,9 @@
 		<p class="aviso">
 			También hay cambios sin guardar en {otroPanel}: Guardar y Descartar los incluyen.
 		</p>
+	{/if}
+	{#if cartaSinGuardar}
+		<p class="aviso">La carta base se guarda aparte, con «Guardar carta».</p>
 	{/if}
 	<div class="acciones">
 		<button

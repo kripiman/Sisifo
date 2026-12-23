@@ -157,6 +157,21 @@ CREATE INDEX IF NOT EXISTS idx_respuestas_listing ON respuestas(listing_id);
 PRAGMA user_version = 13;
 ";
 
+/// Carta base y cartas guardadas por oferta.
+pub(super) const MIGRATION_V14: &str = "
+CREATE TABLE IF NOT EXISTS carta_base (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    cuerpo TEXT NOT NULL,
+    actualizada_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cartas (
+    listing_id INTEGER PRIMARY KEY REFERENCES listings(id),
+    cuerpo TEXT NOT NULL,
+    actualizada_at TEXT NOT NULL
+);
+PRAGMA user_version = 14;
+";
+
 pub(super) const MIGRACIONES: &[&str] = &[
     MIGRATION_V1,
     MIGRATION_V2,
@@ -171,6 +186,7 @@ pub(super) const MIGRACIONES: &[&str] = &[
     MIGRATION_V11,
     MIGRATION_V12,
     MIGRATION_V13,
+    MIGRATION_V14,
 ];
 
 /// Funciones de `filter` en SQL. `norm(x)`: `normalize`, para buscar sin distinguir tildes ni

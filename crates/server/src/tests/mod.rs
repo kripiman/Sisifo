@@ -11,6 +11,7 @@ use tower::ServiceExt;
 mod agentes;
 mod ajustes;
 mod asistente;
+mod carta;
 mod cv;
 mod documentos;
 mod empresas;
@@ -97,6 +98,10 @@ struct Api {
 
 impl Api {
     fn nueva(label: &str) -> Self {
+        Self::con(label, |_| {})
+    }
+
+    fn con(label: &str, ajustar: impl FnOnce(&mut Config)) -> Self {
         let db_path = std::env::temp_dir().join(format!(
             "radar_server_{label}_{}_{}.db",
             std::process::id(),
@@ -106,6 +111,7 @@ impl Api {
         cfg.db_path = db_path.to_str().unwrap().to_string();
         cfg.http_bind = "127.0.0.1:8787".to_string();
         cfg.include_keywords = vec!["soporte".to_string()];
+        ajustar(&mut cfg);
         Self {
             app: router(Arc::new(cfg)),
             db_path,

@@ -14,6 +14,7 @@ use crate::filter::{self, SIN_EMPRESA};
 use crate::model::{Listing, MotivoDescarte, Requirements, Status};
 
 mod agente;
+mod cartas;
 mod consultas;
 mod empresas;
 mod escritura;

@@ -18,6 +18,7 @@
 	import DocumentosOferta from './DocumentosOferta.svelte';
 	import DrawerShell from './DrawerShell.svelte';
 	import { cambiosLocales, guardarEstado, type Descarte } from './descarte.ts';
+	import EditorCarta from './EditorCarta.svelte';
 	import EstadoOferta from './EstadoOferta.svelte';
 
 	interface Props {
@@ -266,6 +267,10 @@
 
 				<DocumentosOferta ofertaId={oferta.id} />
 
+				<div class="carta">
+					<EditorCarta oferta={oferta.id} />
+				</div>
+
 				<AsistenteOferta ofertaId={oferta.id} />
 
 				<Bitacora
@@ -305,6 +310,11 @@
 
 	.sheet-body > :global(:last-child) {
 		border-block-end: 0;
+	}
+
+	.carta {
+		padding-block: 1rem;
+		border-block-end: 1px solid var(--border);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

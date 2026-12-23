@@ -7,6 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 static COUNTER: AtomicU64 = AtomicU64::new(0);
 
 mod agente;
+mod cartas;
 mod consultas;
 mod descarte;
 mod empresas;

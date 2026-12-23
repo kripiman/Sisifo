@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import AjustesPerfiles from './AjustesPerfiles.svelte';
+	import { cartaDe } from './carta.svelte.ts';
 	import DatosPersonales from './DatosPersonales.svelte';
 	import DrawerShell from './DrawerShell.svelte';
+	import EditorCarta from './EditorCarta.svelte';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
 	import type { Identidad } from './identidad.svelte.ts';
 	import MiCv from './MiCv.svelte';
@@ -23,6 +25,7 @@
 	let titulo: HTMLHeadingElement | null = $state(null);
 	let error = $state<string | null>(null);
 
+	const cartaBase = cartaDe(null);
 	const cargado = $derived(form.borrador !== null && identidad.campos !== null);
 
 	$effect(() => {
@@ -94,6 +97,12 @@
 							<h3>Tu CV</h3>
 							<MiCv {form} {identidad} {abierto} />
 						</section>
+						<section>
+							<h3>Carta de presentación</h3>
+							<div class="marco">
+								<EditorCarta oferta={null} visible={abierto} {identidad} />
+							</div>
+						</section>
 					</fieldset>
 				{:else if error || form.error}
 					<div>
@@ -112,6 +121,7 @@
 				bloqueado={form.analisisCv !== null}
 				perfilesConError={form.errorPerfiles !== null}
 				otroPanel={form.cambiosEnAjustes ? 'Ajustes' : null}
+				cartaSinGuardar={cartaBase.hayCambios}
 				error={error ?? form.error}
 				aviso={form.aviso}
 				ondescartar={descartar}
@@ -186,6 +196,13 @@
 
 	section:last-child {
 		border-block-end: 0;
+	}
+
+	.marco {
+		min-inline-size: 0;
+		padding: 0.75rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
 	}
 
 	.nota {

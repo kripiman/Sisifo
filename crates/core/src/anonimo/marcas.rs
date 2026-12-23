@@ -27,7 +27,7 @@ pub(super) struct Tramo {
 }
 
 /// En orden y sin solapes: los que se cruzan quedan en uno, con la clase del mas largo.
-fn unir(mut tramos: Vec<Tramo>) -> Vec<Tramo> {
+pub(super) fn unir(mut tramos: Vec<Tramo>) -> Vec<Tramo> {
     tramos.sort_by_key(|t| (t.inicio, std::cmp::Reverse(t.fin)));
     let mut out: Vec<Tramo> = Vec::new();
     for t in tramos {

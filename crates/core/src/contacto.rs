@@ -69,6 +69,22 @@ fn verificador_correcto(rut: &str) -> bool {
     verificador == esperado
 }
 
+/// `12345678-5` como `12.345.678-5`.
+pub(crate) fn rut_con_puntos(rut: &str) -> String {
+    let Some((cuerpo, verificador)) = partes_rut(rut) else {
+        return rut.to_string();
+    };
+    let largo = cuerpo.len();
+    let mut out = String::new();
+    for (i, c) in cuerpo.chars().enumerate() {
+        if i > 0 && (largo - i).is_multiple_of(3) {
+            out.push('.');
+        }
+        out.push(c);
+    }
+    format!("{out}-{verificador}")
+}
+
 impl Contacto {
     pub(crate) fn desde(get: Lookup) -> Result<Self> {
         let leer = |clave: &str| -> Result<Option<String>> {
@@ -132,6 +148,12 @@ mod tests {
         assert!(verificador_correcto("10000013-k"));
         assert!(verificador_correcto("10.000.004-0"));
         assert!(!verificador_correcto("10.000.013-0"));
+    }
+
+    #[test]
+    fn el_rut_se_muestra_con_puntos() {
+        assert_eq!(rut_con_puntos("12345678-5"), "12.345.678-5");
+        assert_eq!(rut_con_puntos("9.876.543-3"), "9.876.543-3");
     }
 
     #[test]

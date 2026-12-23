@@ -28,6 +28,7 @@ mod agentes;
 mod ajustes;
 mod asistente;
 mod assets;
+mod carta;
 mod corrida;
 mod cv;
 mod documentos;
@@ -49,6 +50,10 @@ use asistente::{
     delete_respuesta, get_perfil, get_respuestas, post_asistente, post_perfil, post_respuesta,
 };
 use assets::static_handler;
+use carta::{
+    get_carta_base, get_carta_base_docx, get_carta_oferta, get_carta_oferta_docx, post_carta_base,
+    post_carta_base_proponer, post_carta_oferta, post_carta_oferta_proponer,
+};
 use corrida::{post_run, tomar_bloqueo};
 use cv::{post_cv_analizar, post_cv_anonimizar};
 use documentos::{get_documento, get_documentos};
@@ -155,6 +160,18 @@ fn router_con_entorno(cfg: Arc<Config>, entorno: Entorno) -> Router {
             delete(delete_respuesta),
         )
         .route("/api/listings/{id}/asistente", post(post_asistente))
+        .route(
+            "/api/listings/{id}/carta",
+            get(get_carta_oferta).post(post_carta_oferta),
+        )
+        .route(
+            "/api/listings/{id}/carta/proponer",
+            post(post_carta_oferta_proponer),
+        )
+        .route("/api/listings/{id}/carta.docx", get(get_carta_oferta_docx))
+        .route("/api/carta", get(get_carta_base).post(post_carta_base))
+        .route("/api/carta/proponer", post(post_carta_base_proponer))
+        .route("/api/carta.docx", get(get_carta_base_docx))
         .route("/api/perfil", get(get_perfil).post(post_perfil))
         .route("/api/empresas", get(get_empresas).post(post_empresa))
         .route("/api/empresas/{nombre_norm}", delete(delete_empresa))

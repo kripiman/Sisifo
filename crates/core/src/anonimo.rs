@@ -87,6 +87,21 @@ pub(crate) fn es_rut(texto: &str) -> bool {
     es_solo(texto, formato::RUT)
 }
 
+/// Enlaces que aparecen en `texto`, tambien los que no llevan `https://`.
+pub(crate) fn enlaces_en(texto: &str) -> Vec<&str> {
+    let mut tramos = formato::tramos(texto);
+    tramos.retain(|t| t.clase == formato::ENLACE);
+    tramos.extend(formato::rutas_sin_esquema(texto));
+    citar(texto, tramos)
+}
+
+fn citar(texto: &str, tramos: Vec<Tramo>) -> Vec<&str> {
+    marcas::unir(tramos)
+        .iter()
+        .map(|t| &texto[t.inicio..t.fin])
+        .collect()
+}
+
 pub(crate) fn separar_datos(valor: &str) -> impl Iterator<Item = &str> {
     valor.split(';').map(str::trim).filter(|d| !d.is_empty())
 }
@@ -148,6 +163,15 @@ impl Identidad {
         a.ocultar(self.datos(a.as_str()));
         a.ocultar(self.nombres(a.as_str()));
         a
+    }
+
+    /// Correos, telefonos, RUT y direcciones que aparecen en `texto`.
+    pub(crate) fn contacto_en<'a>(&self, texto: &'a str) -> Vec<&'a str> {
+        let mut tramos = formato::tramos(texto);
+        tramos.retain(|t| t.clase != formato::ENLACE);
+        tramos.extend(direccion::direcciones(texto));
+        tramos.extend(numeros::tramos(texto, &self.numeros));
+        citar(texto, tramos)
     }
 
     /// Todo lo que no es el nombre, buscado en el mismo texto: si un dato declarado contiene una

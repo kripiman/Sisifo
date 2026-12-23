@@ -269,6 +269,18 @@ impl Db {
              )",
             params![vieja.id],
         )?;
+        // De las cartas de ambas copias queda la mas reciente, bajo vieja.id.
+        tx.execute(
+            "DELETE FROM cartas WHERE listing_id IN (?1, ?2) AND listing_id <> (
+                SELECT listing_id FROM cartas WHERE listing_id IN (?1, ?2)
+                ORDER BY actualizada_at DESC, listing_id DESC LIMIT 1
+             )",
+            params![vieja.id, nueva.id],
+        )?;
+        tx.execute(
+            "UPDATE cartas SET listing_id = ?1 WHERE listing_id = ?2",
+            params![vieja.id, nueva.id],
+        )?;
         tx.execute("DELETE FROM listings WHERE id = ?1", params![nueva.id])?;
         if status != vieja.status {
             tx.execute(

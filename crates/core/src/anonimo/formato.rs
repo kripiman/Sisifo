@@ -257,3 +257,26 @@ fn enlaces(texto: &str) -> Vec<Lugar> {
     }
     out
 }
+
+/// «malo.example/x»: un dominio con ruta y sin `https://`. No se usa para ocultar, porque
+/// «Node.js/React» tambien calza.
+pub(super) fn rutas_sin_esquema(texto: &str) -> Vec<Tramo> {
+    let es_host = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '-');
+    texto
+        .match_indices('/')
+        .filter_map(|(barra, _)| {
+            let inicio = texto[..barra].trim_end_matches(es_host).len();
+            let host = &texto[inicio..barra];
+            let ruta = &texto[barra + 1..];
+            let largo = ruta
+                .find(|c: char| c.is_whitespace() || "<>\"'()[]|«»".contains(c))
+                .unwrap_or(ruta.len());
+            let ruta = ruta[..largo].trim_end_matches(['.', ',', ';', ':']);
+            (!ruta.is_empty() && es_dominio(host, host.len())).then_some(Tramo {
+                inicio,
+                fin: barra + 1 + ruta.len(),
+                clase: ENLACE,
+            })
+        })
+        .collect()
+}

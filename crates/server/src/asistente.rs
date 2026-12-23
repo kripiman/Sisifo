@@ -32,16 +32,16 @@ struct AsistenteBody {
 }
 
 /// El error de serde puede citar el cuerpo, que trae datos personales.
-fn leer_cuerpo<T: DeserializeOwned>(body: &[u8]) -> Result<T, ApiError> {
+pub(crate) fn leer_cuerpo<T: DeserializeOwned>(body: &[u8]) -> Result<T, ApiError> {
     serde_json::from_slice(body).map_err(|_| ApiError::bad_request("json invalido"))
 }
 
-fn id_de<T>(path: Result<Path<T>, PathRejection>) -> Result<T, ApiError> {
+pub(crate) fn id_de<T>(path: Result<Path<T>, PathRejection>) -> Result<T, ApiError> {
     path.map(|Path(id)| id)
         .map_err(|e| ApiError::bad_request(e.to_string()))
 }
 
-fn sin_oferta() -> ApiError {
+pub(crate) fn sin_oferta() -> ApiError {
     ApiError::not_found("oferta no encontrada")
 }
 
