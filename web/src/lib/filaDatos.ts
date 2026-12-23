@@ -3,7 +3,7 @@ import { formatLocation, formatModality, formatSource, normalizarEmpresa } from 
 
 export interface Segmento {
 	texto: string;
-	clase?: 'empresa' | 'riesgo' | 'deseable';
+	clase?: 'empresa' | 'postulaste' | 'riesgo' | 'deseable';
 	titulo?: string;
 	soloEscritorio?: boolean;
 }
@@ -54,11 +54,11 @@ export function esApagada(listing: Listing): boolean {
 	return !listing.filtered && APAGADAS.includes(listing.status);
 }
 
-export function mostrarYaPostulaste(listing: Listing): boolean {
+function mostrarYaPostulaste(listing: Listing): boolean {
 	return listing.postulaste_empresa && !POSTULADA_O_POSTERIOR.includes(listing.status);
 }
 
-/** Empresa, lugar, modalidad y fuente: se recortan si no caben. */
+/** Si ya postulaste, empresa, lugar, modalidad y fuente: se recortan si no caben. */
 export function datosMeta(listing: Listing): Segmento[] {
 	const modalidad = formatModality(listing.modality);
 	const lugarBruto = formatLocation(listing.city, listing.region);
@@ -68,6 +68,10 @@ export function datosMeta(listing: Listing): Segmento[] {
 			: lugarBruto;
 
 	const lista: Segmento[] = [];
+	// Va primero: una empresa de nombre largo no debe recortarla.
+	if (mostrarYaPostulaste(listing)) {
+		lista.push({ texto: 'Ya postulaste aquí', clase: 'postulaste' });
+	}
 	if (listing.company) lista.push({ texto: listing.company, clase: 'empresa' });
 	if (lugar) lista.push({ texto: lugar });
 	if (modalidad) lista.push({ texto: modalidad });

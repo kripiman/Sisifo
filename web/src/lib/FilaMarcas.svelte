@@ -1,24 +1,7 @@
 <script lang="ts">
-	let { yaPostulaste, nota }: { yaPostulaste: boolean; nota: string } = $props();
+	let { nota }: { nota: string } = $props();
 </script>
 
-{#if yaPostulaste}
-	<span class="marca">
-		<svg
-			class="icon"
-			viewBox="0 0 16 16"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="1.5"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-			aria-hidden="true"
-		>
-			<path d="m3 8.5 3.25 3.25L13 4.5" />
-		</svg>
-		<span class="texto">Ya postulaste aquí</span>
-	</span>
-{/if}
 {#if nota}
 	<span class="marca" title={nota}>
 		<svg
@@ -53,16 +36,5 @@
 		inline-size: 0.95em;
 		block-size: 0.95em;
 		flex: none;
-	}
-
-	@media (max-width: 639px) {
-		.texto {
-			position: absolute;
-			inline-size: 1px;
-			block-size: 1px;
-			overflow: hidden;
-			clip-path: inset(50%);
-			white-space: nowrap;
-		}
 	}
 </style>

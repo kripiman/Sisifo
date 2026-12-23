@@ -62,6 +62,10 @@
 		font-weight: 500;
 	}
 
+	.postulaste {
+		font-weight: 500;
+	}
+
 	.riesgo {
 		color: var(--risk-fg);
 	}

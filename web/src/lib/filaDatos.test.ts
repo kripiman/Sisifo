@@ -65,6 +65,13 @@ const ofertaConTurno = (shift: string | null): Listing =>
 const textos = (segmentos: { texto: string }[]): string[] => segmentos.map((s) => s.texto);
 
 describe('datosMeta y requisitosFila', () => {
+	it('«Ya postulaste aquí» va antes de la empresa, solo si esta oferta no la postulaste', () => {
+		const otra = { ...ofertaConTurno(null), company: 'Acme', postulaste_empresa: true };
+		const con = (status: ListingStatus) => textos(datosMeta({ ...otra, status }));
+		expect(con('nueva').slice(0, 2)).toEqual(['Ya postulaste aquí', 'Acme']);
+		expect(con('entrevista')[0]).toBe('Acme');
+	});
+
 	it('reconoce solo patrones NxM', () => {
 		expect(esTurno('7x7')).toBe(true);
 		expect(esTurno('14X14')).toBe(true);

@@ -3,13 +3,7 @@
 	import { STATUS_LABELS } from './format.ts';
 	import { MOTIVO_LABELS, MOTIVOS_MENU, type Descarte } from './descarte.ts';
 	import { deslizar, estadoDeslizar } from './deslizar.ts';
-	import {
-		esApagada,
-		mostrarYaPostulaste,
-		SIGUIENTE,
-		tintaEstado,
-		tintaPunto
-	} from './filaDatos.ts';
+	import { esApagada, SIGUIENTE, tintaEstado, tintaPunto } from './filaDatos.ts';
 	import FilaDatos from './FilaDatos.svelte';
 	import FilaLado from './FilaLado.svelte';
 	import FilaMarcas from './FilaMarcas.svelte';
@@ -151,7 +145,7 @@
 			>
 				{listing.title}
 			</button>
-			<FilaMarcas yaPostulaste={mostrarYaPostulaste(listing)} nota={listing.notes?.trim() ?? ''} />
+			<FilaMarcas nota={listing.notes?.trim() ?? ''} />
 		</h2>
 
 		<FilaDatos {listing} />
@@ -310,6 +304,18 @@
 		}
 	}
 
+	/* Con el sueldo al lado, al título le quedaban menos de 200 px. */
+	@media (max-width: 899px) {
+		.row-inner {
+			grid-template-columns: 0.5rem minmax(0, 1fr) auto;
+			grid-template-areas:
+				'punto titulo acciones'
+				'punto meta acciones'
+				'punto lado acciones'
+				'punto motivo acciones';
+		}
+	}
+
 	@media (max-width: 639px) {
 		.row-inner {
 			grid-template-columns: 0.5rem minmax(0, 1fr) auto;
@@ -327,6 +333,8 @@
 		.titulo-linea {
 			align-items: flex-start;
 			gap: 0.5rem;
+			/* La fila siguiente parte bajo el menú, que ocupa la esquina. */
+			min-block-size: calc(var(--control-h) - 0.75rem);
 			margin-inline-end: 2.25rem;
 		}
 
@@ -356,16 +364,17 @@
 
 		.siguiente {
 			grid-area: siguiente;
-			align-self: center;
+			align-self: start;
 			min-inline-size: 0;
 			min-block-size: 2.1334rem;
+			margin-block-start: 0.3rem;
 		}
 
-		/* Control de 32 px visibles con 44 px de zona táctil. */
+		/* Control de 32 px visibles con 44 px de zona táctil, hacia abajo para no pisar el menú. */
 		.siguiente::after {
 			content: '';
 			position: absolute;
-			inset: -0.5rem -0.25rem;
+			inset: 0 -0.25rem -0.8rem;
 		}
 	}
 

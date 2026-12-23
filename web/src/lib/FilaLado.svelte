@@ -102,29 +102,30 @@
 	}
 
 	@media (max-width: 899px) {
-		.lado {
-			min-inline-size: 0;
-		}
-	}
-
-	@media (max-width: 639px) {
-		.lado {
-			align-items: flex-start;
-			text-align: start;
-		}
-
+		.lado,
 		.pago {
-			flex-direction: row;
-			flex-wrap: wrap;
+			flex-flow: row wrap;
 			align-items: baseline;
 			gap: 0 0.5rem;
+			text-align: start;
 			white-space: normal;
+		}
+
+		.lado {
+			min-inline-size: 0;
 		}
 
 		.fecha-linea {
 			text-align: start;
 			white-space: normal;
 			margin-block-start: 0;
+		}
+	}
+
+	@media (max-width: 639px) {
+		.lado {
+			flex-flow: column;
+			align-items: flex-start;
 		}
 	}
 </style>
