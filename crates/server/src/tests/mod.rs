@@ -11,6 +11,7 @@ use tower::ServiceExt;
 mod agentes;
 mod ajustes;
 mod asistente;
+mod assets;
 mod carta;
 mod cv;
 mod documentos;

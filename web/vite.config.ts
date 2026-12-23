@@ -11,7 +11,9 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter({
-				fallback: 'index.html'
+				fallback: 'index.html',
+				// radar-server entrega la copia .br o .gz que acepte el navegador.
+				precompress: true
 			}),
 			csp: {
 				mode: 'hash',
