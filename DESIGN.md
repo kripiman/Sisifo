@@ -178,13 +178,15 @@ Una tinta por estado, definida como `--line-<estado>` y aplicada al punto de la 
 ### Reglas
 **La regla de las cifras.** `font-variant-numeric: tabular-nums` en todo el documento; sueldos, contadores y fechas se alinean en columna.
 
+**La regla de la letra elegida.** La raíz mide `93.75%` (15px con la letra normal) y todo texto va en `rem`: sigue el tamaño que la persona fija en el navegador o en Android. Hasta el 200 % nada se sale ni se corta a 320px; con `@media (max-width: 18em)` la fila pasa a una columna y los botones envuelven.
+
 **La regla de tres pesos.** 400, 500 y 600. El 700 aparece solo en casos puntuales; no es parte de la jerarquía.
 
 ## Layout
 
 - Barra superior de 48px (mínimo), contenido a 1200px máximo y centrado, gutter propio.
 - Debajo: pestañas, fila de filtros y lista. Orden y exportar quedan a la derecha de los filtros.
-- Fila de oferta: 64-72px; padding 10px 16px; rejilla de cuatro columnas (punto 8px, texto, lado, acciones) con gap de 12px. En móvil (~110px): título con el menú arriba a la derecha, sueldo con la acción siguiente compacta al lado, estado y fecha, y meta en hasta dos líneas.
+- Fila de oferta: 64-72px; padding 10px 16px; rejilla de cuatro columnas (punto 8px, texto, lado, acciones) con gap de 12px. En móvil (~110px): título con el menú arriba a la derecha, sueldo con la acción siguiente compacta al lado, estado y fecha, meta en hasta dos líneas y requisitos en línea propia.
 - Escritorio 1280x800 muestra unas 8 filas; móvil 390x844, 5.
 - Ritmo de espaciado en múltiplos de 4px (4, 8, 12, 16). Altura de control 32px; 44px con `pointer: coarse`.
 - Cajón de detalle: `min(40rem, 90dvw, 100dvw - 24px)`, entra por la derecha.
@@ -228,6 +230,9 @@ Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y
 ### Barra inferior
 Hasta 639px de ancho. BarraInferior: óvalo flotante a 12px de los bordes, superficie con borde fuerte y sombra; cinco botones de 48px con icono de 26px y sin texto, con nombre accesible. Orden: ofertas nuevas, filtrar, buscar ahora, pendientes, tu perfil (iniciales en un círculo). Contadores con el relleno de acción, nunca rojos; punto ámbar en el perfil si falta el nombre. El activo pasa a texto pleno e icono relleno. Se esconde con el teclado abierto. La barra superior pierde Pendientes y Buscar ahora, y la lista reserva `--barra-inferior` al final.
 
+### Botón Atrás
+Cada panel, menú y filtro desplegado agrega una entrada al historial (`capaMientras` en `historial.svelte.ts`): Atrás cierra el de encima. En el teléfono, desde otra pestaña vuelve a Nuevas. En la app Android, sin nada abierto avisa «Atrás otra vez para salir». Cerrar un panel con cambios los conserva y lo dice en un aviso; al intentar salir, ese panel se reabre una vez.
+
 ### Pestañas
 Texto de 13px con contador en píldora (Nuevas, Seguimiento, Cerradas, Todas, Filtradas). La activa pasa a texto pleno y lleva subrayado de 2px; la lista corre horizontal con desvanecido en los bordes.
 
@@ -235,17 +240,20 @@ Texto de 13px con contador en píldora (Nuevas, Seguimiento, Cerradas, Todas, Fi
 Texto, ubicación, modalidad y «Más filtros» (FiltrosAvanzados); orden y exportar a la derecha (ListToolbar).
 
 ### Fila de oferta
-Rejilla: punto de estado | título y sueldo, meta, motivo | lado | acciones.
-- Título 15px/600 como botón que abre el detalle; meta 13px con empresa, lugar y modalidad; riesgo (licencia excluyente) en tinta de riesgo.
+Rejilla: punto de estado | título, datos, motivo | lado | acciones.
+- Título 15px/600 como botón que abre el detalle; meta 13px con empresa, lugar y modalidad. Con el dedo, toda la fila abre el detalle.
+- **Requisitos** (`FilaDatos`): turno NxM, licencia, años, inglés y altura van aparte y nunca se recortan; en escritorio siguen a la meta y bajan si no caben. Licencia excluyente, en tinta de riesgo.
 - Hover y foco interior: fondo `surface-subtle`.
 - Filas apagadas (descartada, rechazada, cerrada) bajan de contraste.
 - En pestañas que mezclan estados (Seguimiento, Cerradas, Todas) el estado va también en texto de 12px con su tinta, antes de la fecha: el color nunca es la única señal.
 - **Acción siguiente** (`SIGUIENTE` en `filaDatos.ts`): nueva y vista, «Marcar postulada»; postulada, «Marcar entrevista»; entrevista, «Marcar oferta»; oferta, «Marcar aceptada»; descartada, «Volver a nuevas». Rechazada, cerrada y aceptada no tienen.
-- **Menú de fila** (`MenuFila`, «Más acciones»): Ver detalle, Ver aviso original; Marcar vista o Volver a nuevas; Descartar, Descartar: fuera de zona / requiere licencia / pide más experiencia, Marcar rechazada, Marcar cerrada; No aplica (fuera del rubro) en su propio grupo. Todo lo que saca la oferta es peligro. Navegable con flechas. En `Cerradas` y `Filtradas` la fila muestra «Motivo: …» bajo la meta.
+- **Menú de fila** (`MenuFila`, «Más acciones»): Ver detalle, Ver aviso original; Marcar vista o Volver a nuevas; Descartar, Descartar: fuera de zona / requiere licencia / pide más experiencia, Marcar rechazada, Marcar cerrada; No aplica (fuera del rubro) en su propio grupo. Todo lo que saca la oferta es peligro. Navegable con flechas. Hasta 639px es una hoja inferior sobre telón al 48%, con opciones de 48px; tocar el telón solo la cierra. En `Cerradas` y `Filtradas` la fila muestra «Motivo: …» bajo la meta.
 - **Deslizar en táctil** (`deslizar.ts`): izquierda descarta, derecha marca vista. Confirma al pasar el 40% del ancho (máximo 60%) o con fling (0.5 px/ms y 48px de recorrido). El eje se bloquea a los 10px. Salida de 160ms. Aviso con Deshacer por 5s.
 
 ### Detalle
-Cajón lateral (DrawerShell, DetailDrawer). Cabecera con título y empresa; **EstadoOferta**: tinta del estado actual, pasos del recorrido en línea con tramos rellenos hasta el actual, el paso actual con `aria-current="step"`, y acciones de estado (Descartar, Marcar rechazada, Marcar cerrada en `.btn-danger`). Debajo: meta, bitácora, ficha de postulación, otras ofertas de la empresa. Pie de acciones; en móvil, barra inferior (DetalleBarraMovil).
+Cajón lateral (DrawerShell, DetailDrawer). Cabecera con título y empresa; **EstadoOferta**: tinta del estado actual, pasos del recorrido en línea con tramos rellenos hasta el actual, el paso actual con `aria-current="step"`, y acciones de estado (Descartar, Marcar rechazada, Marcar cerrada en `.btn-danger`). Debajo: meta, bitácora, ficha de postulación, otras ofertas de la empresa. Pie de acciones; en móvil, barra fija (DetalleBarraMovil): ✕, «Ver aviso» con borde y la acción siguiente como principal; sin acción siguiente, el principal es «Ver aviso». Con el teclado abierto el pie deja de ser fijo (`.Drawer-pie`).
+
+Cambiar el estado desde el detalle ofrece el mismo Deshacer que la lista. El foco va al título «Estado»; al cerrar, a la fila o a la que quedó en su lugar.
 
 ### Ventana de claves
 VentanaClaves, `<dialog>` nativo sobre telón negro al 48%. Centrada, `min(44rem, 100dvw - 3rem)`, radio 8px; hasta 600px de ancho ocupa toda la pantalla. Baja 12px en 320ms al abrir. Se cierra con Cerrar o Escape, no con un clic afuera: puede haber una clave a medio pegar.
@@ -255,7 +263,7 @@ VentanaClaves, `<dialog>` nativo sobre telón negro al 48%. Centrada, `min(44rem
 - Quitar pide confirmación en la misma fila, con el foco en Cancelar.
 
 ### Avisos
-AvisosInferiores: toast de 40-48px abajo, 4s (deshacer: 5s). ErrorBanner y AlertaFuentes usan los tonos de riesgo. ListaVacia: frase y una acción, sin ilustración.
+AvisosInferiores: toast de 40-48px abajo, 4s (deshacer: 5s). Con un cajón abierto se muestran dentro de él. ErrorBanner y AlertaFuentes usan los tonos de riesgo; si la carga falla, ErrorBanner cambia Cerrar por Reintentar y la lista no se anuncia vacía. ListaVacia: frase y una acción, sin ilustración.
 
 ## Motion
 
@@ -284,7 +292,7 @@ Español de Chile, plano. Las acciones son verbos en infinitivo o imperativo cla
 - **Do** dar a cada fila una acción siguiente y dejar el resto en el menú.
 - **Do** usar `.btn-danger` en Descartar, Marcar rechazada y Marcar cerrada.
 - **Do** mantener cifras tabulares y la escala 12/13/15/18/24.
-- **Do** ofrecer Deshacer tras cada cambio de estado hecho al deslizar.
+- **Do** ofrecer Deshacer tras cada cambio de estado hecho al deslizar o desde el detalle.
 - **Do** probar claro y oscuro, y táctil con controles de 44px.
 
 ### Don't:

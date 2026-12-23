@@ -75,6 +75,12 @@ Abre `http://127.0.0.1:8787` en el navegador (o la dirección definida en `HTTP_
 - `u`: deshacer el último cambio de estado mientras se ve la franja `Deshacer`.
 - `/`: enfocar el buscador.
 
+En el teléfono:
+
+- Toca cualquier parte de una oferta para abrirla. Deslízala a la izquierda para descartarla o a la derecha para marcarla vista.
+- **Atrás** cierra lo último que abriste, luego vuelve a **Nuevas** y, en la app Android, pide un segundo Atrás para salir. Lo escrito sin guardar se conserva al cerrar un panel; si intentas salir, radar lo reabre una vez.
+- Sin conexión con el PC aparece **Reintentar**. Radar también prueba solo cada 15 segundos.
+
 ## Estados y notas
 
 Estados de una oferta:
