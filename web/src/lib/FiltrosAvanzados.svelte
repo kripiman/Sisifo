@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { FilterState } from './api.ts';
+	import { abrirExterno } from './externo.ts';
 	import { formatSource } from './format.ts';
 
 	let {
@@ -68,7 +69,14 @@
 				<span class="contador num">{activeCount}</span>
 			</button>
 		{/if}
-		<a class="btn btn-secondary exportar" href="/api/exportar.csv" download>Exportar CSV</a>
+		<a
+			class="btn btn-secondary exportar"
+			href="/api/exportar.csv"
+			download
+			onclick={(e) => abrirExterno(e, e.currentTarget.href)}
+		>
+			Exportar CSV
+		</a>
 	</div>
 </div>
 

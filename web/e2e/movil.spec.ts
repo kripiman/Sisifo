@@ -173,3 +173,21 @@ test('desde el detalle se marca postulada, se deshace y el foco no se pierde', a
 	await page.getByRole('button', { name: 'Deshacer' }).click();
 	await expect(fila).toBeFocused();
 });
+
+test('en la app, «Exportar CSV» se abre con el navegador del teléfono', async ({ page }) => {
+	const pedidos: unknown[] = [];
+	await page.exposeFunction('anotar', (comando: string, args: unknown) => {
+		pedidos.push([comando, args]);
+	});
+	await page.addInitScript(() => {
+		const w = window as unknown as Record<string, unknown>;
+		w.isTauri = true;
+		w.__TAURI_INTERNALS__ = { invoke: w.anotar };
+	});
+	await page.goto('/');
+	const barra = page.getByRole('navigation', { name: 'Principal' });
+	await barra.getByRole('button', { name: 'Filtrar ofertas' }).click();
+	await page.getByRole('link', { name: 'Exportar CSV' }).click();
+	const url = new URL('/api/exportar.csv', page.url()).href;
+	await expect.poll(() => pedidos).toEqual([['plugin:opener|open_url', { url }]]);
+});

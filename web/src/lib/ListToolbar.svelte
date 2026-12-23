@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { SortOption } from './api.ts';
+	import { abrirExterno } from './externo.ts';
 	import { formatNumber } from './format.ts';
 	import { capaMientras } from './historial.svelte.ts';
 
@@ -88,7 +89,14 @@
 		</select>
 	</div>
 
-	<a class="btn btn-ghost exportar" href="/api/exportar.csv" download>Exportar CSV</a>
+	<a
+		class="btn btn-ghost exportar"
+		href="/api/exportar.csv"
+		download
+		onclick={(e) => abrirExterno(e, e.currentTarget.href)}
+	>
+		Exportar CSV
+	</a>
 
 	<div class="atajos">
 		<button
