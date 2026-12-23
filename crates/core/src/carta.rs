@@ -141,17 +141,19 @@ fn es_saludo_o_firma(parrafo: &str) -> bool {
         .any(|p| norm.starts_with(p))
 }
 
-fn cuerpo_de(stdout: &str, enviado: &Anonimo) -> Option<String> {
+/// El cuerpo con los datos reales, y cuales se repusieron.
+fn cuerpo_de<'a>(stdout: &str, enviado: &'a Anonimo) -> Option<(String, Vec<&'a str>)> {
     let r: Respuesta = serde_json::from_value(objeto_con(stdout, "parrafos")?).ok()?;
-    let cuerpo = r
+    let con_marcas = r
         .parrafos
         .iter()
         .map(|p| p.split_whitespace().collect::<Vec<_>>().join(" "))
         .filter(|p| !p.is_empty() && !es_saludo_o_firma(p))
-        .map(|p| enviado.restaurar(&p))
         .collect::<Vec<_>>()
         .join("\n\n");
-    (!cuerpo.is_empty() && cuerpo.len() <= MAX_CUERPO_BYTES).then_some(cuerpo)
+    let cuerpo = enviado.restaurar(&con_marcas);
+    (!cuerpo.is_empty() && cuerpo.len() <= MAX_CUERPO_BYTES)
+        .then(|| (cuerpo, enviado.repuestos(&con_marcas)))
 }
 
 /// Los errores nunca citan la salida: puede repetir el CV.
@@ -174,10 +176,10 @@ pub async fn proponer(
         },
     )
     .await?;
-    let cuerpo = cuerpo_de(&contestacion.texto, &enviado)
+    let (cuerpo, repuestos) = cuerpo_de(&contestacion.texto, &enviado)
         .ok_or_else(|| anyhow!("{} no devolvio una carta valida", agente.nombre()))?;
     Ok(Propuesta {
-        avisos: revisar(&cuerpo, material, identidad, hoy),
+        avisos: revisar(&cuerpo, &repuestos, material, identidad, hoy),
         cuerpo,
         ia: contestacion.ia,
     })

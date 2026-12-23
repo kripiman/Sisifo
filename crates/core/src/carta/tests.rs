@@ -106,7 +106,7 @@ fn el_cuerpo_vuelve_con_los_datos_y_sin_saludo_ni_firma() {
     ]}})
     .to_string();
     assert_eq!(
-        cuerpo_de(&raw, &enviado).unwrap(),
+        cuerpo_de(&raw, &enviado).unwrap().0,
         "Trabajo en soporte desde 2020. Soy Ana María Prueba de la Fuente, \
 ana.prueba@example.com.\n\nMe interesa el cargo."
     );
@@ -123,7 +123,7 @@ fn avisa_lo_que_el_cv_no_respalda() {
     let cv = "Experiencia\nSoporte TI | 2024 - 2026\nhttps://example.com/ana";
     let m = material(cv, "Llevo 8 años ayudando a personas", None);
     let identidad = Identidad::de(&cfg(COMPLETA)).unwrap();
-    let avisos = |cuerpo: &str| revisar(cuerpo, &m, &identidad, hoy());
+    let avisos = |cuerpo: &str| revisar(cuerpo, &[], &m, &identidad, hoy());
     assert!(avisos("Llevo 2 años en soporte y 8 años con personas.").is_empty());
     assert!(avisos("Mi portafolio: https://example.com/ana").is_empty());
     assert_eq!(
@@ -147,6 +147,7 @@ fn avisa_lo_que_el_cv_no_respalda() {
     assert!(
         revisar(
             "Tengo 5 años de experiencia.",
+            &[],
             &en_palabras,
             &identidad,
             hoy()
@@ -171,7 +172,7 @@ fn avisa_los_datos_de_contacto_aunque_esten_en_el_cv() {
     let m = material(cv, "", None);
     let identidad = Identidad::de(&cfg(COMPLETA)).unwrap();
     for dato in ["12 345 678-5", "912 345 678", "Av. Siempre Viva 742"] {
-        let avisos = revisar(&format!("Mi dato es {dato}."), &m, &identidad, hoy());
+        let avisos = revisar(&format!("Mi dato es {dato}."), &[], &m, &identidad, hoy());
         assert_eq!(avisos.len(), 1, "{avisos:?}");
         assert!(avisos[0].starts_with(&format!("«{dato}» es un dato personal")));
     }
@@ -184,12 +185,72 @@ fn un_dato_repetido_se_avisa_una_vez() {
     let cuerpo = "Escribe a ana@example.com o mira malo.example/x. \
                   Repito: ana@example.com y malo.example/x.";
     assert_eq!(
-        revisar(cuerpo, &m, &identidad, hoy()),
+        revisar(cuerpo, &[], &m, &identidad, hoy()),
         [
             "«ana@example.com» es un dato personal: bórralo si no quieres repetirlo en el texto.",
             "«malo.example/x» no está en tu CV: bórralo si no es tuyo."
         ]
     );
+}
+
+/// Un aviso no puede nombrar una marca, pero si pedir que se copie lo que va entre corchetes.
+#[test]
+fn avisa_cada_dato_oculto_que_la_ia_repuso() {
+    let mut cfg = cfg(COMPLETA);
+    cfg.ocultar_datos = vec!["Clínica Los Robles".to_string()];
+    let identidad = Identidad::de(&cfg).unwrap();
+    let cv = "Soporte TI, Ana Prueba, https://example.com/ana
+Domicilio: Los Aromos 123
+Trabajo en Clínica Los Robles";
+    let avisos_si_copia = |bloque: &str, ciudad: &str| {
+        let o = Listing {
+            city: Some(ciudad.to_string()),
+            ..oferta()
+        };
+        let m = material(cv, "Vivo en Calama.", Some(&o));
+        let enviado = identidad.ocultar(&prompt(&m));
+        let (_, copia) = enviado
+            .as_str()
+            .rsplit_once(&format!("<{bloque}>"))
+            .unwrap();
+        let (copia, _) = copia.split_once("</").unwrap();
+        let raw = serde_json::json!({ "parrafos": [copia] }).to_string();
+        let (cuerpo, repuestos) = cuerpo_de(&raw, &enviado).unwrap();
+        revisar(&cuerpo, &repuestos, &m, &identidad, hoy())
+    };
+    let personal = |dato: &str| {
+        format!("«{dato}» es un dato personal: bórralo si no quieres repetirlo en el texto.")
+    };
+    assert_eq!(
+        avisos_si_copia("cv", "Calama"),
+        [personal("Los Aromos 123"), personal("Clínica Los Robles")]
+    );
+    assert_eq!(
+        avisos_si_copia("carta_base", "Antofagasta"),
+        [personal("Calama")]
+    );
+    for ciudad in [
+        "CALAMA",
+        "Calama, Antofagasta",
+        "Calama / Antofagasta",
+        "El Loa - Calama, R.Antofagasta",
+    ] {
+        assert!(avisos_si_copia("carta_base", ciudad).is_empty(), "{ciudad}");
+    }
+}
+
+#[test]
+fn un_correo_ajeno_no_es_tuyo_por_nombrar_tu_comuna() {
+    let identidad = Identidad::de(&cfg(COMPLETA)).unwrap();
+    let avisos = |cuerpo: &str| {
+        let m = material("Soporte TI", "", None);
+        revisar(cuerpo, &[], &m, &identidad, hoy())
+    };
+    assert_eq!(
+        avisos("Escribe a rrhh@calama.cl."),
+        ["«rrhh@calama.cl» no está en tu CV: bórralo si no es tuyo."]
+    );
+    assert!(avisos("Mi correo es ana.prueba@example.com.")[0].contains("es un dato personal"));
 }
 
 #[test]

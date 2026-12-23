@@ -165,13 +165,28 @@ impl Identidad {
         a
     }
 
-    /// Correos, telefonos, RUT y direcciones que aparecen en `texto`.
-    pub(crate) fn contacto_en<'a>(&self, texto: &'a str) -> Vec<&'a str> {
+    /// Correos, telefonos, RUT, direcciones y lo declarado que aparecen en `texto`, mas los
+    /// `repuestos`.
+    pub(crate) fn personales_en<'a>(&self, texto: &'a str, repuestos: &[&str]) -> Vec<&'a str> {
         let mut tramos = formato::tramos(texto);
         tramos.retain(|t| t.clase != formato::ENLACE);
         tramos.extend(direccion::direcciones(texto));
         tramos.extend(numeros::tramos(texto, &self.numeros));
+        let repuestos: Vec<_> = repuestos
+            .iter()
+            .map(|dato| palabras_de(dato))
+            .filter(|palabras| !palabras.is_empty())
+            .collect();
+        tramos.extend(self.declarados(texto, &repuestos));
         citar(texto, tramos)
+    }
+
+    /// La persona lo escribio en su perfil, aunque no este en el CV. Entero: «rrhh@calama.cl» no es
+    /// suyo por contener su comuna.
+    pub(crate) fn es_declarado(&self, dato: &str) -> bool {
+        self.declarados(dato, &[])
+            .iter()
+            .any(|t| t.inicio == 0 && t.fin == dato.len())
     }
 
     /// Todo lo que no es el nombre, buscado en el mismo texto: si un dato declarado contiene una

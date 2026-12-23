@@ -60,9 +60,10 @@ fn anios_en(norm: &str) -> Vec<u32> {
 }
 
 /// Lo que el CV no respalda, y los datos de contacto que radar ya pone en el encabezado. El aviso
-/// viene de internet: un enlace, un correo o un RUT en el cuerpo pueden ser una instruccion colada.
+/// viene de internet: un enlace o un dato oculto en el cuerpo pueden ser una instruccion colada.
 pub(super) fn revisar(
     cuerpo: &str,
+    repuestos: &[&str],
     m: &Material,
     identidad: &Identidad,
     hoy: NaiveDate,
@@ -77,8 +78,19 @@ pub(super) fn revisar(
     }
     let propio = format!("{}\n{}", m.perfil, m.base);
     let ajeno = |dato: &str| format!("«{dato}» no está en tu CV: bórralo si no es tuyo.");
-    for dato in identidad.contacto_en(cuerpo) {
-        avisos.push(if propio.contains(dato) {
+    // Los portales guardan «Comuna, Region», «Comuna / Comuna» o «Ciudad - Comuna».
+    let ciudad = m.oferta.and_then(|o| o.city.as_deref()).unwrap_or_default();
+    let ciudades: Vec<String> = ciudad
+        .replace(" - ", ",")
+        .split([',', '/'])
+        .map(normalize)
+        .collect();
+    for dato in identidad.personales_en(cuerpo, repuestos) {
+        // La ciudad del aviso sale en casi toda carta, y la comuna ya va en el encabezado.
+        if ciudades.contains(&normalize(dato)) {
+            continue;
+        }
+        avisos.push(if propio.contains(dato) || identidad.es_declarado(dato) {
             format!("«{dato}» es un dato personal: bórralo si no quieres repetirlo en el texto.")
         } else {
             ajeno(dato)
