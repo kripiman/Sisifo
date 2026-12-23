@@ -13,8 +13,8 @@ mod marcas;
 pub(crate) mod tests;
 
 pub use marcas::Anonimo;
-pub(crate) use marcas::sin_restaurar;
 use marcas::{DATO, NOMBRE, NOMBRE_COMPLETO, Tramo};
+pub(crate) use marcas::{sin_marcas, sin_restaurar};
 
 /// Palabras de un nombre que no identifican por si solas.
 const PARTICULAS: [&str; 14] = [

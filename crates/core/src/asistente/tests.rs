@@ -83,6 +83,23 @@ fn ningun_texto_ajeno_cierra_su_marca() {
 }
 
 #[test]
+fn un_aviso_no_puede_pedir_los_datos_por_su_marca() {
+    let mut o = oferta("Incluye [RUT 1] y [teléfono 1]");
+    o.company = Some("Acme [RUT 1]".to_string());
+    let p = prompt(
+        &o,
+        "RUT 12.345.678-5, fono 912345678",
+        &[],
+        &[mensaje(Rol::Usuario, "¿Experiencia?")],
+    );
+    let enviado = crate::anonimo::tests::identidad(&[]).ocultar(&p);
+    let (_, resto) = enviado.as_str().rsplit_once("<aviso>").unwrap();
+    let (aviso, resto) = resto.split_once("</aviso>").unwrap();
+    assert!(!aviso.contains('['), "{aviso}");
+    assert!(resto.contains("RUT [RUT 1], fono [teléfono 1]"), "{resto}");
+}
+
+#[test]
 fn validar_limita_la_conversacion() {
     let u = |t: &str| mensaje(Rol::Usuario, t);
     let ia = |t: &str| mensaje(Rol::Asistente, t);

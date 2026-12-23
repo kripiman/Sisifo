@@ -10,7 +10,7 @@ use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
 use crate::agents::{Agente, Pregunta, objeto_con, preguntar};
-use crate::anonimo::{Identidad, sin_restaurar};
+use crate::anonimo::{Identidad, sin_marcas, sin_restaurar};
 use crate::config::Config;
 use crate::cv::anios_respaldados;
 use crate::db::Respuesta;
@@ -232,7 +232,7 @@ escribio la persona y el texto listo para pegar. Si no cambia ninguna, deja la l
 - `texto`: comentario breve para la persona, sin repetir las respuestas.\n\
 <aviso>\n{}\n</aviso>\n<perfil>\n{}\n</perfil>\n<aprobadas>\n{}\n</aprobadas>\n\
 <conversacion>{chat}\n</conversacion>",
-        dato(&aviso(oferta)),
+        dato(&sin_marcas(&aviso(oferta))),
         dato(perfil),
         previas.trim(),
     )

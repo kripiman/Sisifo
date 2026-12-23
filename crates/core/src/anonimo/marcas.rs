@@ -118,6 +118,12 @@ impl Anonimo {
     }
 }
 
+/// Un aviso con «[RUT 1]» haria que la IA copie la marca y [`Anonimo::restaurar`] ponga ahi el RUT
+/// real: sin corchetes, un texto ajeno no puede nombrar un dato oculto.
+pub(crate) fn sin_marcas(texto: &str) -> String {
+    texto.replace('[', "(").replace(']', ")")
+}
+
 /// Que datos siguen ocultos en `texto`: los borro la interfaz antes de guardar, o la IA cambio la
 /// marca.
 pub(crate) fn sin_restaurar(texto: &str) -> Vec<&'static str> {
