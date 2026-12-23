@@ -4,6 +4,8 @@
 	import { slide } from 'svelte/transition';
 	import type { FilterState } from './api.ts';
 	import FiltrosAvanzados from './FiltrosAvanzados.svelte';
+	import { NIVEL } from './capas.ts';
+	import { capaMientras } from './historial.svelte.ts';
 	import { contarFiltrosActivos } from './urlState.ts';
 
 	interface Props {
@@ -46,6 +48,12 @@
 			buscar?.select();
 		});
 	});
+
+	capaMientras(
+		() => !ancho.current && expandido,
+		() => (expandido = false),
+		NIVEL.filtros
+	);
 
 	function patch(partial: Partial<FilterState>, debounce = false): void {
 		onChange({ ...filters, ...partial }, debounce);

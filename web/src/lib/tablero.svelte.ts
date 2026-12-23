@@ -1,6 +1,4 @@
 import { prefersReducedMotion } from 'svelte/motion';
-import { goto } from '$app/navigation';
-import { page } from '$app/state';
 import {
 	triggerRun,
 	type FilterState,
@@ -13,6 +11,7 @@ import { CambiosEstado } from './cambiosEstado.svelte.ts';
 import { cambiosLocales, type Descarte } from './descarte.ts';
 import { Deshacer } from './deshacer.svelte.ts';
 import { FocoTarjetas } from './focoTarjetas.ts';
+import { capas } from './historial.svelte.ts';
 import { Listado } from './listado.svelte.ts';
 import { Meta } from './meta.svelte.ts';
 import { accionTecla, isEditableTarget } from './shortcuts.ts';
@@ -107,11 +106,7 @@ export class Tablero {
 
 	#syncUrl(tab: TabId, estacion: Estacion, f: FilterState): void {
 		const qs = paramsDeUrl(tab, estacion, f).toString();
-		const target = qs ? `${page.url.pathname}?${qs}` : page.url.pathname;
-		const current = `${page.url.pathname}${page.url.search}`;
-		if (target !== current) {
-			void goto(target, { replace: true, reset: false });
-		}
+		capas.fijarUrl(qs ? `${location.pathname}?${qs}` : location.pathname);
 	}
 
 	loadListings = (

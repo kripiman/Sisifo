@@ -18,8 +18,14 @@
 	let {
 		form,
 		identidad,
-		abierto
-	}: { form: FormularioAjustes; identidad: Identidad; abierto: boolean } = $props();
+		abierto,
+		sinGuardar = $bindable(false)
+	}: {
+		form: FormularioAjustes;
+		identidad: Identidad;
+		abierto: boolean;
+		sinGuardar?: boolean;
+	} = $props();
 
 	let texto = $state('');
 	let guardado = $state<string | null>(null);
@@ -37,6 +43,10 @@
 	const ia = $derived(selector.ia);
 	const listo = $derived(!ocupado && texto.trim() !== '');
 	const listoIa = $derived(listo && nombre !== '');
+
+	$effect(() => {
+		sinGuardar = cambio;
+	});
 
 	// Con otros datos por ocultar, lo que se mostró ya no es lo que se enviaría.
 	$effect(() => {

@@ -14,11 +14,13 @@
 		form,
 		identidad,
 		abierto,
+		cvSinGuardar = $bindable(false),
 		oncerrar
 	}: {
 		form: FormularioAjustes;
 		identidad: Identidad;
 		abierto: boolean;
+		cvSinGuardar?: boolean;
 		oncerrar: () => void;
 	} = $props();
 
@@ -95,7 +97,7 @@
 						</section>
 						<section>
 							<h3>Tu CV</h3>
-							<MiCv {form} {identidad} {abierto} />
+							<MiCv {form} {identidad} {abierto} bind:sinGuardar={cvSinGuardar} />
 						</section>
 						<section>
 							<h3>Carta de presentación</h3>

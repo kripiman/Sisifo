@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { cubicOut } from 'svelte/easing';
+	import { avisosCajon } from './avisosCajon.ts';
+	import { capaMientras } from './historial.svelte.ts';
 	import VentanaControles from './VentanaControles.svelte';
 
 	let {
@@ -25,6 +27,7 @@
 	let dialogEl: HTMLDialogElement | null = $state(null);
 	let scrollerEl: HTMLDivElement | null = $state(null);
 	let sheetEl: HTMLElement | null = $state(null);
+	const avisos = avisosCajon();
 	const escritorio = typeof window !== 'undefined' && window.__RADAR_ESCRITORIO__ === true;
 
 	let phase: 'closed' | 'opening' | 'open' | 'closing' = 'closed';
@@ -187,6 +190,8 @@
 		};
 	});
 
+	capaMientras(() => clave !== null, requestClose);
+
 	$effect(() => {
 		if (clave === null) {
 			if (dialogEl?.open) requestClose();
@@ -206,6 +211,7 @@
 	<div class="Drawer-scroller" bind:this={scrollerEl}>
 		<section class="Drawer-sheet" bind:this={sheetEl}>
 			{@render children(requestClose)}
+			{#if clave !== null}{@render avisos()}{/if}
 		</section>
 	</div>
 	{#if escritorio}
@@ -216,6 +222,17 @@
 <style>
 	.Drawer:modal {
 		overscroll-behavior: contain;
+	}
+
+	/* Alto del pie de los paneles: los avisos van encima. */
+	.Drawer {
+		--barra-inferior: 4rem;
+	}
+
+	.Drawer-sheet > :global(.bottom-notices) {
+		inset-inline: auto 0;
+		inline-size: var(--drawer-width);
+		padding-inline: 1rem;
 	}
 
 	.Drawer::backdrop {

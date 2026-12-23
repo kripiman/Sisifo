@@ -163,6 +163,11 @@ export class Carta {
 /** Por oferta, mientras la página viva: cerrar el detalle no pierde un borrador sin guardar. */
 const cartas = new Map<OfertaCarta, Carta>();
 
+/** Ofertas con una carta escrita y sin guardar; `null` es la carta base. */
+export function cartasSinGuardar(): OfertaCarta[] {
+	return [...cartas].filter(([, carta]) => carta.hayCambios).map(([oferta]) => oferta);
+}
+
 export function cartaDe(oferta: OfertaCarta): Carta {
 	let carta = cartas.get(oferta);
 	if (!carta) {

@@ -3,6 +3,7 @@
 	import { Claves } from './claves.svelte.ts';
 	import FilaProveedor from './FilaProveedor.svelte';
 	import { recuperarFoco } from './foco.ts';
+	import { capaMientras } from './historial.svelte.ts';
 	import OtrasClaves from './OtrasClaves.svelte';
 	import VentanaControles from './VentanaControles.svelte';
 
@@ -22,6 +23,11 @@
 			dialogo.close();
 		}
 	});
+
+	capaMientras(
+		() => abierta,
+		() => dialogo?.close()
+	);
 </script>
 
 <dialog bind:this={dialogo} class:escritorio aria-labelledby="claves-titulo" onclose={oncerrar}>

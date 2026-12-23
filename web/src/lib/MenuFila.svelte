@@ -10,6 +10,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { abrirExterno } from './externo.ts';
+	import { capaMientras } from './historial.svelte.ts';
 
 	let {
 		etiqueta,
@@ -47,6 +48,11 @@
 		abierto = false;
 		if (devolverFoco) disparador?.focus();
 	}
+
+	capaMientras(
+		() => abierto,
+		() => cerrar(true)
+	);
 
 	function elegir(item: ItemMenu): void {
 		cerrar(true);

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Pendientes } from './api.ts';
+	import { capaMientras } from './historial.svelte.ts';
 	import ListaPendientes, { cuando } from './ListaPendientes.svelte';
 
 	interface Props {
@@ -43,6 +44,7 @@
 		return partes;
 	});
 
+	let abierto = $state(false);
 	let detalles: HTMLDetailsElement | null = $state(null);
 	let resumenEl: HTMLElement | null = $state(null);
 
@@ -51,6 +53,11 @@
 		detalles.open = false;
 		if (devolverFoco) resumenEl?.focus();
 	}
+
+	capaMientras(
+		() => abierto,
+		() => cerrar(true)
+	);
 
 	function abrirOferta(id: number): void {
 		cerrar();
@@ -68,7 +75,7 @@
 />
 
 {#if pendientes && resumen.length > 0}
-	<details class="panel" bind:this={detalles}>
+	<details class="panel" bind:open={abierto} bind:this={detalles}>
 		<summary class="btn btn-ghost" bind:this={resumenEl}>
 			<span class="titulo">
 				<span class="rotulo">Pendientes</span>

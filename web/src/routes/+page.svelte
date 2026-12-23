@@ -4,14 +4,18 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import { Ssgoi } from '@ssgoi/svelte';
 	import { SSGOI_CONFIG } from '#lib/ssgoi.ts';
+	import { fijarAvisosCajon } from '#lib/avisosCajon.ts';
 	import AvisosInferiores from '#lib/AvisosInferiores.svelte';
 	import BarraInferior from '#lib/BarraInferior.svelte';
+	import { NIVEL } from '#lib/capas.ts';
+	import { cartaDe, cartasSinGuardar } from '#lib/carta.svelte.ts';
 	import CajonPendientes from '#lib/CajonPendientes.svelte';
 	import DetailDrawer from '#lib/DetailDrawer.svelte';
 	import ErrorBanner from '#lib/ErrorBanner.svelte';
 	import EstacionFilter from '#lib/EstacionFilter.svelte';
 	import Filters from '#lib/Filters.svelte';
 	import { FormularioAjustes } from '#lib/formularioAjustes.svelte.ts';
+	import { capaMientras, vigilarHistorial, vigilarSalida } from '#lib/historial.svelte.ts';
 	import { Identidad } from '#lib/identidad.svelte.ts';
 	import ListaOfertas from '#lib/ListaOfertas.svelte';
 	import ListaVacia from '#lib/ListaVacia.svelte';
@@ -44,6 +48,49 @@
 
 	let cima: HTMLElement | undefined = $state();
 	let altoBarra = $state(0);
+	let cvSinGuardar = $state(false);
+
+	// Fuera del `$derived`: Svelte no sigue el estado que se crea dentro.
+	const cartaBase = cartaDe(null);
+	const perfilSinGuardar = $derived(
+		form.cambiosEnPerfiles || identidad.hayCambios || cvSinGuardar || cartaBase.hayCambios
+	);
+
+	function avisarBorrador(hay: boolean, donde: string): void {
+		if (hay) aviso.mostrar(`Quedan cambios sin guardar en ${donde}`);
+	}
+
+	/** Reabre donde quedó algo escrito, que se perdería al salir de la app. */
+	function abrirBorrador(): boolean {
+		const oferta = cartasSinGuardar().find((id) => id !== null);
+		if (perfilSinGuardar) t.perfilAbierto = true;
+		else if (form.cambiosEnAjustes) t.ajustesAbiertos = true;
+		else if (oferta) t.openDrawerById(oferta);
+		else return false;
+		aviso.mostrar('Aquí quedan cambios sin guardar');
+		return true;
+	}
+
+	/** El borrador se reabre una vez; si la persona insiste, sale sin guardarlo. */
+	let borradorVisto = false;
+
+	function alSalir(): boolean {
+		borradorVisto = !borradorVisto && abrirBorrador();
+		if (borradorVisto) return true;
+		aviso.mostrar('Atrás otra vez para salir');
+		return false;
+	}
+
+	function cerrarDetalle(): void {
+		const id = t.openListingId;
+		t.closeDrawer();
+		avisarBorrador(cartasSinGuardar().includes(id), 'la carta de esta oferta');
+	}
+
+	fijarAvisosCajon(avisos);
+	vigilarHistorial();
+	capaMientras(() => movil.current && t.activeTab !== 'nuevas', t.irAlInicio, NIVEL.pestana);
+	onMount(() => vigilarSalida(alSalir));
 
 	onMount(t.iniciar);
 	// Sin el nombre la barra muestra un ícono genérico; el panel avisa si algo falla.
@@ -51,6 +98,16 @@
 </script>
 
 <svelte:window onkeydown={t.handleWindowKeydown} />
+
+{#snippet avisos()}
+	<AvisosInferiores
+		runMessage={aviso.texto}
+		pendingUndo={deshacer.pendiente}
+		undoing={deshacer.deshaciendo}
+		oncerrar={aviso.limpiar}
+		ondeshacer={() => void t.handleUndo()}
+	/>
+{/snippet}
 
 <div class="shell" class:movil={movil.current} style:--topbar-h="{altoBarra}px">
 	<div class="cima" bind:this={cima} aria-hidden="true"></div>
@@ -167,13 +224,7 @@
 			</div>
 		</div>
 	</main>
-	<AvisosInferiores
-		runMessage={aviso.texto}
-		pendingUndo={deshacer.pendiente}
-		undoing={deshacer.deshaciendo}
-		oncerrar={aviso.limpiar}
-		ondeshacer={() => void t.handleUndo()}
-	/>
+	{@render avisos()}
 	{#if movil.current}
 		<BarraInferior
 			enInicio={t.activeTab === 'nuevas'}
@@ -203,7 +254,7 @@
 <DetailDrawer
 	listingId={t.openListingId}
 	preview={t.openPreview}
-	onClose={t.closeDrawer}
+	onClose={cerrarDetalle}
 	onStatusUpdated={t.handleDrawerStatusUpdated}
 	onOpenOther={t.openDrawerById}
 	onEmpresaChanged={t.handleEmpresaChanged}
@@ -213,7 +264,10 @@
 <PanelAjustes
 	{form}
 	abierto={t.ajustesAbiertos}
-	oncerrar={() => (t.ajustesAbiertos = false)}
+	oncerrar={() => {
+		t.ajustesAbiertos = false;
+		avisarBorrador(form.cambiosEnAjustes, 'Ajustes');
+	}}
 	onperfil={() => (t.perfilAbierto = true)}
 	onclaves={() => (t.clavesAbiertas = true)}
 />
@@ -222,7 +276,11 @@
 	{form}
 	{identidad}
 	abierto={t.perfilAbierto}
-	oncerrar={() => (t.perfilAbierto = false)}
+	bind:cvSinGuardar
+	oncerrar={() => {
+		t.perfilAbierto = false;
+		avisarBorrador(perfilSinGuardar, 'Tu perfil');
+	}}
 />
 
 <VentanaClaves abierta={t.clavesAbiertas} oncerrar={() => (t.clavesAbiertas = false)} />

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { capaMientras } from './historial.svelte.ts';
 	import { esquemaActual, toggleTheme, type ColorScheme } from './theme.ts';
 
 	let {
@@ -41,6 +42,11 @@
 		abierto = false;
 		if (devolverFoco) disparador?.focus();
 	}
+
+	capaMientras(
+		() => abierto,
+		() => cerrar(true)
+	);
 
 	function elegir(accion: () => void): void {
 		cerrar(true);

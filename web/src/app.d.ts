@@ -5,7 +5,10 @@ declare global {
 		// interface Error {}
 		// interface Locals {}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			/** Paneles y menús abiertos en esta entrada del historial. */
+			capa?: number;
+		}
 		// interface Platform {}
 	}
 }

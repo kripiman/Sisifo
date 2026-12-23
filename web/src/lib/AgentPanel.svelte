@@ -12,6 +12,7 @@
 	} from './agentesApi.ts';
 
 	import { clavesGuardadas } from './claves.svelte.ts';
+	import { capaMientras } from './historial.svelte.ts';
 
 	interface Props {
 		onBusquedaTerminada: () => void;
@@ -201,6 +202,8 @@
 		}
 		triggerEl?.focus();
 	}
+
+	capaMientras(() => isOpen, closePopover);
 
 	async function handleCancelar(): Promise<void> {
 		if (cancelling || !isRunning) return;

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { SortOption } from './api.ts';
 	import { formatNumber } from './format.ts';
+	import { capaMientras } from './historial.svelte.ts';
 
 	let {
 		total,
@@ -30,6 +31,11 @@
 
 	let disparador: HTMLButtonElement | null = $state(null);
 	let popover: HTMLElement | null = $state(null);
+
+	capaMientras(
+		() => atajosAbiertos,
+		() => (atajosAbiertos = false)
+	);
 
 	$effect(() => {
 		if (!atajosAbiertos) return;
