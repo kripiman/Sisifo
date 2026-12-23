@@ -1,5 +1,7 @@
 //! Lo que la persona debe mirar en una carta redactada por una IA.
 
+use std::collections::HashSet;
+
 use chrono::NaiveDate;
 
 use super::Material;
@@ -94,5 +96,8 @@ pub(super) fn revisar(
             avisos.push(format!("Dice «{n} años» y tu CV no lo respalda."));
         }
     }
+    // La IA puede repetir el mismo correo o enlace.
+    let mut vistos = HashSet::new();
+    avisos.retain(|a| vistos.insert(a.clone()));
     avisos
 }

@@ -54,7 +54,8 @@ test('la carta de una oferta se redacta, se guarda y se descarga con los datos',
 		r.fulfill({
 			json: {
 				cuerpo: 'Trabajo en soporte.\n\nMe interesa el cargo.',
-				avisos: ['Dice «9 años» y tu CV no lo respalda.'],
+				// Repetido a propósito: una clave repetida dejaba la app en «500».
+				avisos: Array(2).fill('Dice «9 años» y tu CV no lo respalda.'),
 				ia: 'Groq'
 			}
 		})
@@ -67,7 +68,7 @@ test('la carta de una oferta se redacta, se guarda y se descarga con los datos',
 	await detalle.getByRole('button', { name: 'Redactar con IA por API' }).click();
 	const texto = detalle.getByRole('textbox', { name: 'Texto de la carta' });
 	await expect(texto).toHaveValue(/^Trabajo en soporte/);
-	await expect(detalle.getByText('Dice «9 años»')).toBeVisible();
+	await expect(detalle.getByText('Dice «9 años»')).toHaveCount(2);
 	const word = detalle.getByRole('link', { name: 'Descargar Word' });
 	await expect(word).toHaveCount(0);
 

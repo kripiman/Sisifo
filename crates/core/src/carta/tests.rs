@@ -178,6 +178,21 @@ fn avisa_los_datos_de_contacto_aunque_esten_en_el_cv() {
 }
 
 #[test]
+fn un_dato_repetido_se_avisa_una_vez() {
+    let m = material("Correo ana@example.com", "", None);
+    let identidad = Identidad::de(&cfg(COMPLETA)).unwrap();
+    let cuerpo = "Escribe a ana@example.com o mira malo.example/x. \
+                  Repito: ana@example.com y malo.example/x.";
+    assert_eq!(
+        revisar(cuerpo, &m, &identidad, hoy()),
+        [
+            "«ana@example.com» es un dato personal: bórralo si no quieres repetirlo en el texto.",
+            "«malo.example/x» no está en tu CV: bórralo si no es tuyo."
+        ]
+    );
+}
+
+#[test]
 fn compone_con_los_datos_reales() {
     let carta = componer(
         &cfg(COMPLETA),

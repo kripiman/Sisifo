@@ -136,7 +136,7 @@
 				{/if}
 				{#if carta.avisos.length > 0}
 					<ul class="avisos">
-						{#each carta.avisos as a (a)}
+						{#each carta.avisos as a, i (i)}
 							<li>{a}</li>
 						{/each}
 					</ul>

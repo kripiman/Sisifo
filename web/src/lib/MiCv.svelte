@@ -257,7 +257,7 @@
 				<div role="status">
 					{#if cambios.length > 0}
 						<ul class="ayuda">
-							{#each cambios as c (c)}
+							{#each cambios as c, i (i)}
 								<li>{c}</li>
 							{/each}
 						</ul>
