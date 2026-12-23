@@ -5,8 +5,7 @@ export interface Segmento {
 	texto: string;
 	clase?: 'empresa' | 'riesgo' | 'deseable';
 	titulo?: string;
-	/** Visible también en la fila móvil, que solo muestra empresa, lugar y modalidad. */
-	movil?: boolean;
+	soloEscritorio?: boolean;
 }
 
 export const SIGUIENTE: Partial<
@@ -59,8 +58,8 @@ export function mostrarYaPostulaste(listing: Listing): boolean {
 	return listing.postulaste_empresa && !POSTULADA_O_POSTERIOR.includes(listing.status);
 }
 
-export function segmentosMeta(listing: Listing): Segmento[] {
-	const r = listing.requirements;
+/** Empresa, lugar, modalidad y fuente: se recortan si no caben. */
+export function datosMeta(listing: Listing): Segmento[] {
 	const modalidad = formatModality(listing.modality);
 	const lugarBruto = formatLocation(listing.city, listing.region);
 	const lugar =
@@ -69,18 +68,27 @@ export function segmentosMeta(listing: Listing): Segmento[] {
 			: lugarBruto;
 
 	const lista: Segmento[] = [];
-	if (listing.company) lista.push({ texto: listing.company, clase: 'empresa', movil: true });
-	if (lugar) lista.push({ texto: lugar, movil: true });
-	if (modalidad) lista.push({ texto: modalidad, movil: true });
-	if (listing.shift) {
-		lista.push({ texto: esTurno(listing.shift) ? `Turno ${listing.shift}` : listing.shift });
+	if (listing.company) lista.push({ texto: listing.company, clase: 'empresa' });
+	if (lugar) lista.push({ texto: lugar });
+	if (modalidad) lista.push({ texto: modalidad });
+	if (listing.shift && !esTurno(listing.shift)) {
+		lista.push({ texto: listing.shift, soloEscritorio: true });
 	}
 	lista.push({
 		texto: formatSource(listing.source),
-		titulo: listing.is_original ? 'Aviso original' : undefined
+		titulo: listing.is_original ? 'Aviso original' : undefined,
+		soloEscritorio: true
 	});
+	return lista;
+}
+
+/** Lo que puede descartar la oferta de un vistazo; la fila nunca lo recorta. */
+export function requisitosFila(listing: Listing): Segmento[] {
+	const r = listing.requirements;
+	const lista: Segmento[] = [];
+	if (esTurno(listing.shift)) lista.push({ texto: `Turno ${listing.shift}` });
 	if (r.driver_license === 'excluyente') {
-		lista.push({ texto: 'Licencia excluyente', clase: 'riesgo', movil: true });
+		lista.push({ texto: 'Licencia excluyente', clase: 'riesgo' });
 	} else if (r.driver_license === 'deseable') {
 		lista.push({ texto: 'Licencia deseable', clase: 'deseable' });
 	} else if (r.driver_license) {

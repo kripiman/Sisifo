@@ -22,8 +22,11 @@
 
 	let abierto = $state(false);
 	let arriba = $state(false);
+	/** En el teléfono, hoja inferior en la capa superior: ni la barra ni el borde la tapan. */
+	let hoja = $state(false);
 	let disparador: HTMLButtonElement | null = $state(null);
 	let menu: HTMLElement | null = $state(null);
+	let capa: HTMLElement | null = $state(null);
 
 	const visibles = $derived(grupos.filter((g) => g.length > 0));
 
@@ -34,8 +37,11 @@
 	async function abrir(): Promise<void> {
 		abierto = true;
 		arriba = false;
+		hoja = window.matchMedia('(max-width: 639px)').matches;
 		await tick();
-		if (disparador && menu) {
+		if (hoja) {
+			capa?.showPopover();
+		} else if (disparador && menu) {
 			const caja = disparador.getBoundingClientRect();
 			const alto = menu.offsetHeight + 8;
 			arriba = caja.bottom + alto > window.innerHeight && caja.top > alto;
@@ -87,7 +93,7 @@
 
 <svelte:window
 	onpointerdown={(e) => {
-		if (!abierto || !(e.target instanceof Node)) return;
+		if (!abierto || hoja || !(e.target instanceof Node)) return;
 		if (menu?.contains(e.target) || disparador?.contains(e.target)) return;
 		cerrar(false);
 	}}
@@ -125,46 +131,57 @@
 
 	{#if abierto}
 		<div
-			id={menuId}
-			class="menu"
-			class:arriba
-			role="menu"
-			aria-label={etiqueta}
-			tabindex="-1"
-			bind:this={menu}
-			onkeydown={teclaMenu}
+			class="capa"
+			class:hoja
+			role="presentation"
+			popover={hoja ? 'manual' : undefined}
+			bind:this={capa}
+			onclick={(e) => {
+				if (e.target === e.currentTarget) cerrar(true);
+			}}
 		>
-			{#each visibles as grupo, g (g)}
-				{#if g > 0}
-					<div class="sep" role="separator"></div>
-				{/if}
-				{#each grupo as item (item.etiqueta)}
-					{#if item.href}
-						<a
-							class="btn btn-ghost item"
-							role="menuitem"
-							tabindex="-1"
-							href={item.href}
-							target="_blank"
-							rel="noopener noreferrer"
-							onclick={(e) => elegirEnlace(e, { ...item, href: item.href ?? '' })}
-						>
-							{item.etiqueta}
-						</a>
-					{:else}
-						<button
-							type="button"
-							class="btn btn-ghost item"
-							class:peligro={item.peligro}
-							role="menuitem"
-							tabindex="-1"
-							onclick={() => elegir(item)}
-						>
-							{item.etiqueta}
-						</button>
+			<div
+				id={menuId}
+				class="menu"
+				class:arriba
+				role="menu"
+				aria-label={etiqueta}
+				tabindex="-1"
+				bind:this={menu}
+				onkeydown={teclaMenu}
+			>
+				{#each visibles as grupo, g (g)}
+					{#if g > 0}
+						<div class="sep" role="separator"></div>
 					{/if}
+					{#each grupo as item (item.etiqueta)}
+						{#if item.href}
+							<a
+								class="btn btn-ghost item"
+								role="menuitem"
+								tabindex="-1"
+								href={item.href}
+								target="_blank"
+								rel="noopener noreferrer"
+								onclick={(e) => elegirEnlace(e, { ...item, href: item.href ?? '' })}
+							>
+								{item.etiqueta}
+							</a>
+						{:else}
+							<button
+								type="button"
+								class="btn btn-ghost item"
+								class:peligro={item.peligro}
+								role="menuitem"
+								tabindex="-1"
+								onclick={() => elegir(item)}
+							>
+								{item.etiqueta}
+							</button>
+						{/if}
+					{/each}
 				{/each}
-			{/each}
+			</div>
 		</div>
 	{/if}
 </div>
@@ -196,6 +213,45 @@
 		--desde: 12px;
 		inset-block-start: auto;
 		inset-block-end: calc(100% + 0.25rem);
+	}
+
+	.capa:not(.hoja) {
+		display: contents;
+	}
+
+	/* Cubre la pantalla: tocar fuera cierra sin abrir la oferta de abajo. */
+	.hoja {
+		position: fixed;
+		inset: 0;
+		display: flex;
+		align-items: flex-end;
+		inline-size: 100%;
+		block-size: 100%;
+		max-inline-size: none;
+		max-block-size: none;
+		margin: 0;
+		padding: 0;
+		background: oklch(0% 0 0 / 0.48);
+		border: 0;
+		touch-action: none;
+	}
+
+	.hoja .menu {
+		position: static;
+		inline-size: 100%;
+		max-block-size: 90%;
+		padding: 0.5rem 0.5rem max(0.5rem, env(safe-area-inset-bottom, 0px));
+		border-width: 1px 0 0;
+		border-end-start-radius: 0;
+		border-end-end-radius: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		touch-action: pan-y;
+	}
+
+	.hoja .item {
+		flex: none;
+		min-block-size: 48px;
 	}
 
 	.item {

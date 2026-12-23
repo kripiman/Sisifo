@@ -6,11 +6,11 @@
 	import {
 		esApagada,
 		mostrarYaPostulaste,
-		segmentosMeta,
 		SIGUIENTE,
 		tintaEstado,
 		tintaPunto
 	} from './filaDatos.ts';
+	import FilaDatos from './FilaDatos.svelte';
 	import FilaLado from './FilaLado.svelte';
 	import FilaMarcas from './FilaMarcas.svelte';
 	import FilaRevela from './FilaRevela.svelte';
@@ -52,7 +52,6 @@
 	const estadoTexto = $derived(filtrada ? 'Descartada por filtro' : STATUS_LABELS[listing.status]);
 	const rotulo = $derived(mostrarEstado && !filtrada ? STATUS_LABELS[listing.status] : null);
 	const siguiente = $derived(filtrada ? undefined : SIGUIENTE[listing.status]);
-	const segmentos = $derived(segmentosMeta(listing));
 
 	const opcionesDeslizar = $derived({
 		clave: `${listing.status}|${filtrada}`,
@@ -155,20 +154,7 @@
 			<FilaMarcas yaPostulaste={mostrarYaPostulaste(listing)} nota={listing.notes?.trim() ?? ''} />
 		</h2>
 
-		<p class="meta">
-			{#each segmentos as seg, i (i)}
-				{#if i > 0}
-					<span class="sep" class:solo-desktop={!seg.movil}>
-						<span aria-hidden="true">·</span><span class="sr-only">,</span>
-					</span>
-				{/if}
-				<span class={['dato', seg.clase, !seg.movil && 'solo-desktop']} title={seg.titulo}>
-					{seg.texto}{#if seg.titulo === 'Aviso original'}<span class="sr-only">
-							(original)
-						</span>{/if}
-				</span>
-			{/each}
-		</p>
+		<FilaDatos {listing} />
 
 		{#if motivoTexto}
 			<p class="motivo"><strong>Motivo:</strong> {motivoTexto}</p>
@@ -286,35 +272,6 @@
 		color: var(--text-muted);
 	}
 
-	.meta {
-		grid-area: meta;
-		min-width: 0;
-		margin: 0.125rem 0 0;
-		font-size: var(--text-sm);
-		line-height: 1.4;
-		color: var(--text-muted);
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.sep {
-		margin-inline: 0.4em;
-	}
-
-	.empresa {
-		color: var(--text);
-		font-weight: 500;
-	}
-
-	.riesgo {
-		color: var(--risk-fg);
-	}
-
-	.deseable {
-		color: var(--entrevista-fg);
-	}
-
 	.motivo {
 		grid-area: motivo;
 		margin: 0.125rem 0 0;
@@ -339,7 +296,18 @@
 	}
 
 	.siguiente {
+		position: relative;
 		min-inline-size: 8.5rem;
+	}
+
+	/* Con el dedo, toda la fila abre la oferta; las acciones quedan por encima. En escritorio
+	   taparía los textos emergentes. */
+	@media (pointer: coarse), (max-width: 639px) {
+		.titulo::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+		}
 	}
 
 	@media (max-width: 639px) {
@@ -371,19 +339,6 @@
 			overflow-wrap: anywhere;
 		}
 
-		.meta {
-			margin: 0;
-			display: -webkit-box;
-			-webkit-box-orient: vertical;
-			-webkit-line-clamp: 2;
-			line-clamp: 2;
-			white-space: normal;
-		}
-
-		.solo-desktop {
-			display: none;
-		}
-
 		.motivo {
 			margin: 0;
 		}
@@ -402,7 +357,6 @@
 		.siguiente {
 			grid-area: siguiente;
 			align-self: center;
-			position: relative;
 			min-inline-size: 0;
 			min-block-size: 2.1334rem;
 		}

@@ -191,6 +191,8 @@ export function deslizar(node: HTMLElement, opciones: OpcionesDeslizar) {
 	function alBajar(e: PointerEvent): void {
 		if (e.pointerType !== 'touch' || !e.isPrimary || op.ocupado || fase === 'fuera') return;
 		if (idPuntero >= 0) return;
+		// El menú abierto cubre la pantalla, pero en el DOM está dentro de la fila.
+		if (e.target instanceof Element && e.target.closest('[popover]')) return;
 		suprimirClick = false;
 		const retomando = fase === 'animando';
 		if (retomando) {

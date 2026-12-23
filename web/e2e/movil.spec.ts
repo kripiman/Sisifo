@@ -87,3 +87,61 @@ test('con el teclado abierto, el campo que se escribe queda a la vista', async (
 	}
 	await expect(guardar).toBeInViewport();
 });
+
+test('los requisitos se leen completos y toda la fila abre la oferta', async ({ page }) => {
+	await page.route('**/api/listings?*', async (ruta) => {
+		const respuesta = await ruta.fetch();
+		const ofertas = await respuesta.json();
+		Object.assign(ofertas[0], {
+			company: 'Servicios Tecnológicos y Mantención Integral del Norte Grande Limitada',
+			city: 'San Pedro de Atacama',
+			shift: '14x14',
+			requirements: {
+				driver_license: 'excluyente',
+				years_experience: 3,
+				english: true,
+				degree_required: false,
+				high_altitude: true
+			}
+		});
+		await ruta.fulfill({ response: respuesta, json: ofertas });
+	});
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.goto('/');
+	const fila = page.getByRole('article').first();
+	for (const texto of ['Turno 14x14', 'Licencia excluyente', '3+ años', 'Altura geográfica']) {
+		const dato = fila.getByText(texto);
+		await expect(dato).toBeInViewport({ ratio: 1 });
+		const recortado = await dato.evaluate((el) => {
+			const p = el.closest('p')!;
+			return p.scrollHeight > p.clientHeight || p.scrollWidth > p.clientWidth;
+		});
+		expect(recortado).toBe(false);
+	}
+
+	// El sueldo no es un control: se toca su punto en la pantalla.
+	const sueldo = (await fila.locator('.sueldo').boundingBox())!;
+	await page.touchscreen.tap(sueldo.x + sueldo.width / 2, sueldo.y + sueldo.height / 2);
+	await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('el menú de la fila cabe entero y tocar fuera solo lo cierra', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.goto('/');
+	const disparador = page.getByRole('button', { name: 'Más acciones' }).last();
+	await disparador.click();
+	const menu = page.getByRole('menu');
+	await expect(menu).toBeVisible();
+	for (const item of await menu.getByRole('menuitem').all()) {
+		await expect(item).toBeInViewport({ ratio: 1 });
+		const alcanzable = await item.evaluate((el) => {
+			const c = el.getBoundingClientRect();
+			return el.contains(document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2));
+		});
+		expect(alcanzable).toBe(true);
+	}
+	await page.touchscreen.tap(160, 40);
+	await expect(menu).toHaveCount(0);
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(disparador).toBeFocused();
+});

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Listing, ListingStatus } from './api.ts';
 import {
+	datosMeta,
 	esTurno,
 	mostrarEstadoEnFila,
-	segmentosMeta,
+	requisitosFila,
 	tintaEstado,
 	tintaPunto
 } from './filaDatos.ts';
@@ -61,7 +62,9 @@ const ofertaConTurno = (shift: string | null): Listing =>
 		}
 	}) as Listing;
 
-describe('esTurno y segmentosMeta', () => {
+const textos = (segmentos: { texto: string }[]): string[] => segmentos.map((s) => s.texto);
+
+describe('datosMeta y requisitosFila', () => {
 	it('reconoce solo patrones NxM', () => {
 		expect(esTurno('7x7')).toBe(true);
 		expect(esTurno('14X14')).toBe(true);
@@ -70,11 +73,38 @@ describe('esTurno y segmentosMeta', () => {
 		expect(esTurno(null)).toBe(false);
 	});
 
-	it('antepone Turno solo cuando shift es NxM', () => {
-		expect(segmentosMeta(ofertaConTurno('7x7')).map((s) => s.texto)).toContain('Turno 7x7');
-		expect(segmentosMeta(ofertaConTurno('14X14')).map((s) => s.texto)).toContain('Turno 14X14');
-		const textos = segmentosMeta(ofertaConTurno('Jornada Completa')).map((s) => s.texto);
-		expect(textos).toContain('Jornada Completa');
-		expect(textos).not.toContain('Turno Jornada Completa');
+	it('el turno NxM es requisito; la jornada, un dato que solo cabe en escritorio', () => {
+		for (const turno of ['7x7', '14X14']) {
+			expect(textos(requisitosFila(ofertaConTurno(turno)))).toEqual([`Turno ${turno}`]);
+			expect(textos(datosMeta(ofertaConTurno(turno)))).not.toContain(`Turno ${turno}`);
+		}
+		const jornada = ofertaConTurno('Jornada Completa');
+		expect(requisitosFila(jornada)).toEqual([]);
+		expect(datosMeta(jornada)).toContainEqual({
+			texto: 'Jornada Completa',
+			soloEscritorio: true
+		});
+	});
+
+	it('todo requisito se ve también en el teléfono', () => {
+		const exigente = {
+			...ofertaConTurno('7x7'),
+			requirements: {
+				driver_license: 'excluyente',
+				years_experience: 3,
+				english: true,
+				degree_required: false,
+				high_altitude: true
+			}
+		} as Listing;
+		const requisitos = requisitosFila(exigente);
+		expect(textos(requisitos)).toEqual([
+			'Turno 7x7',
+			'Licencia excluyente',
+			'3+ años',
+			'Inglés',
+			'Altura geográfica'
+		]);
+		expect(requisitos.some((s) => s.soloEscritorio)).toBe(false);
 	});
 });
