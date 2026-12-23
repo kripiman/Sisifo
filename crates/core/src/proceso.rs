@@ -14,6 +14,9 @@ pub type Log = Arc<dyn Fn(&str) + Send + Sync>;
 /// Tope de la salida de un agente: una respuesta valida trae a lo mas unas decenas de ofertas.
 pub(crate) const MAX_STDOUT_BYTES: usize = 4 * 1024 * 1024;
 
+/// Lo que se espera el cierre de las tuberias cuando el agente ya salio.
+const GRACIA: Duration = Duration::from_secs(2);
+
 /// Sin esto, cada subproceso abre una consola cuando el padre no tiene una (la app de escritorio).
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -78,18 +81,22 @@ impl GrupoGuard {
     pub(crate) fn desarmar(&mut self) {
         self.0 = None;
     }
-}
 
-#[cfg(unix)]
-impl Drop for GrupoGuard {
-    fn drop(&mut self) {
-        if let Some(pid) = self.0 {
+    fn matar(&mut self) {
+        if let Some(pid) = self.0.take() {
             let _ = std::process::Command::new("kill")
                 .args(["-KILL", &format!("-{pid}")])
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
                 .status();
         }
+    }
+}
+
+#[cfg(unix)]
+impl Drop for GrupoGuard {
+    fn drop(&mut self) {
+        self.matar();
     }
 }
 
@@ -112,6 +119,10 @@ impl GrupoGuard {
 
     /// El lider ya termino: cerrar el job solo alcanza a los hijos que haya dejado.
     pub(crate) fn desarmar(&mut self) {
+        self.matar();
+    }
+
+    fn matar(&mut self) {
         self.0 = None;
     }
 }
@@ -155,7 +166,7 @@ pub(crate) async fn ejecutar(
     let stdin = child.stdin.take();
     let mut stdout = child.stdout.take().ok_or_else(|| anyhow!("sin stdout"))?;
     let stderr = child.stderr.take().ok_or_else(|| anyhow!("sin stderr"))?;
-    let stderr_task = cola_stderr(stderr, log);
+    let mut stderr_task = cola_stderr(stderr, log);
 
     let escribir = async move {
         if let (Some(mut stdin), Some(texto)) = (stdin, entrada) {
@@ -166,16 +177,39 @@ pub(crate) async fn ejecutar(
         Ok::<_, anyhow::Error>(())
     };
     let collect = async {
+        let mut bytes = Vec::new();
         // Si pasa el tope, el error suelta `guard` sin desarmar y mata al agente.
         // `try_join`: con `join`, un hijo que tampoco lee su stdin lo dejaria esperando el plazo.
         let leer = async {
-            leer_acotado(&mut stdout, max_stdout)
+            leer_acotado(&mut stdout, max_stdout, &mut bytes)
                 .await
                 .map_err(|e| anyhow!("{nombre}: {e}"))
         };
-        let ((), bytes) = tokio::try_join!(escribir, leer)?;
-        let estado = child.wait().await?;
-        let cola_stderr = stderr_task.await.unwrap_or_default();
+        let comunicar = async { tokio::try_join!(escribir, leer).map(|_| ()) };
+        // Un hijo del agente (un servidor MCP, un navegador) puede quedar vivo con las tuberias
+        // abiertas: su cierre no llegaria nunca y el resultado, ya escrito, se perderia.
+        let salio = async {
+            let estado = child.wait().await;
+            tokio::time::sleep(GRACIA).await;
+            estado
+        };
+        let estado = tokio::select! {
+            res = comunicar => {
+                res?;
+                child.wait().await?
+            }
+            estado = salio => {
+                guard.matar();
+                estado?
+            }
+        };
+        let mut cola = tokio::time::timeout(GRACIA, &mut stderr_task).await;
+        if cola.is_err() {
+            guard.matar();
+            cola = tokio::time::timeout(GRACIA, &mut stderr_task).await;
+        }
+        stderr_task.abort();
+        let cola_stderr = cola.ok().and_then(Result::ok).unwrap_or_default();
         Ok::<_, anyhow::Error>(Salida {
             estado,
             stdout: String::from_utf8_lossy(&bytes).into_owned(),
@@ -192,13 +226,17 @@ pub(crate) async fn ejecutar(
     Ok(salida)
 }
 
-async fn leer_acotado<R: AsyncRead + Unpin>(lector: R, max: usize) -> Result<Vec<u8>> {
-    let mut bytes = Vec::new();
-    lector.take(max as u64 + 1).read_to_end(&mut bytes).await?;
+/// Deja en `bytes` lo leido aunque se cancele.
+async fn leer_acotado<R: AsyncRead + Unpin>(
+    lector: R,
+    max: usize,
+    bytes: &mut Vec<u8>,
+) -> Result<()> {
+    lector.take(max as u64 + 1).read_to_end(bytes).await?;
     if bytes.len() > max {
         bail!("la salida supera {} MiB", max / (1024 * 1024));
     }
-    Ok(bytes)
+    Ok(())
 }
 
 /// Registra cada linea de stderr y devuelve las ultimas 15 para el mensaje de error.
@@ -262,6 +300,29 @@ mod tests {
         assert_eq!(err.to_string(), "sh: la salida supera 4 MiB");
     }
 
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn un_hijo_que_sigue_vivo_no_pierde_la_salida() {
+        let caso = async |hereda: &str| {
+            let mut cmd = Command::new("sh");
+            cmd.args([
+                "-c",
+                &format!("sleep 60 {hereda} & echo listo; echo aviso >&2"),
+            ]);
+            aislar(&mut cmd);
+            let limite = Duration::from_secs(30);
+            let log: Log = Arc::new(|_: &str| {});
+            let salida = ejecutar(&mut cmd, "sh", None, MAX_STDOUT_BYTES, limite, log)
+                .await
+                .unwrap();
+            assert!(salida.estado.success());
+            assert_eq!(salida.stdout, "listo\n", "{hereda}");
+            // La cola llega solo si se cerro stderr: el hijo murio.
+            assert_eq!(salida.cola_stderr, "aviso", "{hereda}");
+        };
+        tokio::join!(caso(""), caso(">/dev/null"), caso("2>/dev/null"));
+    }
+
     #[test]
     fn aislar_quita_secretos() {
         let mut cmd = Command::new("true");
@@ -293,9 +354,14 @@ mod tests {
     #[tokio::test]
     async fn leer_acotado_corta_la_salida_que_pasa_el_tope() {
         let dos_mib = vec![b'x'; 2 * 1024 * 1024];
-        let leido = leer_acotado(&dos_mib[..], dos_mib.len()).await.unwrap();
+        let mut leido = Vec::new();
+        leer_acotado(&dos_mib[..], dos_mib.len(), &mut leido)
+            .await
+            .unwrap();
         assert_eq!(leido.len(), dos_mib.len());
-        let err = leer_acotado(&dos_mib[..], 1024 * 1024).await.unwrap_err();
+        let err = leer_acotado(&dos_mib[..], 1024 * 1024, &mut Vec::new())
+            .await
+            .unwrap_err();
         assert_eq!(err.to_string(), "la salida supera 1 MiB");
     }
 }
