@@ -25,6 +25,7 @@ const CAMBIOS_SIN_RF = {
   '1.29': 'Un corte de red al verificar ya no descarta las ofertas de un agente (RF-23).',
   '1.30': 'Avisos de la carta por dato repuesto, procesos del agente que quedan vivos, detalles caídos y Workday con idioma (RF-23, RF-42, RF-53, RNF-08).',
   '1.31': 'Anchos intermedios, teléfono acostado, alertas que se ocultan, exportar desde las apps, datos repuestos en el asistente, interfaz comprimida, cambios que esperan conexión y conteo con portales bloqueados (RF-16, RF-22, RF-32, RF-34, RF-44, RF-48, RF-52, RNF-02, RNF-08, RNF-11).',
+  '1.32': 'Botón «Exportar CSV» en pausa; siguen el comando y la API (RF-16, RF-34).',
 };
 
 const NOMBRES = {

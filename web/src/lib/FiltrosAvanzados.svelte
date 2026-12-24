@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { FilterState } from './api.ts';
-	import { abrirExterno } from './externo.ts';
 	import { formatSource } from './format.ts';
 
 	let {
@@ -62,22 +61,12 @@
 		<span>Solo con sueldo</span>
 	</label>
 
-	<div class="pie">
-		{#if activeCount > 0}
-			<button type="button" class="btn btn-ghost" onclick={onClear}>
-				Limpiar filtros
-				<span class="contador num">{activeCount}</span>
-			</button>
-		{/if}
-		<a
-			class="btn btn-secondary exportar"
-			href="/api/exportar.csv"
-			download
-			onclick={(e) => abrirExterno(e, e.currentTarget.href)}
-		>
-			Exportar CSV
-		</a>
-	</div>
+	{#if activeCount > 0}
+		<button type="button" class="btn btn-ghost limpiar" onclick={onClear}>
+			Limpiar filtros
+			<span class="contador num">{activeCount}</span>
+		</button>
+	{/if}
 </div>
 
 <style>
@@ -134,10 +123,7 @@
 		cursor: pointer;
 	}
 
-	.pie {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
+	.limpiar {
 		margin-inline-start: auto;
 	}
 
@@ -154,10 +140,6 @@
 		font-weight: 500;
 	}
 
-	.exportar {
-		display: none;
-	}
-
 	@media (max-width: 899px) {
 		.avanzados {
 			flex-direction: column;
@@ -168,14 +150,8 @@
 			inline-size: auto;
 		}
 
-		.pie {
-			flex-direction: column;
-			align-items: stretch;
+		.limpiar {
 			margin-inline-start: 0;
-		}
-
-		.exportar {
-			display: inline-flex;
 		}
 	}
 </style>

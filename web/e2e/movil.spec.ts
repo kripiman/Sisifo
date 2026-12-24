@@ -175,7 +175,7 @@ test('desde el detalle se marca postulada, se deshace y el foco no se pierde', a
 	await expect(fila).toBeFocused();
 });
 
-test('en la app, «Exportar CSV» se abre con el navegador del teléfono', async ({ page }) => {
+test('en la app, «Ver aviso» se abre con el navegador del teléfono', async ({ page }) => {
 	const pedidos: unknown[] = [];
 	await page.exposeFunction('anotar', (comando: string, args: unknown) => {
 		pedidos.push([comando, args]);
@@ -186,10 +186,12 @@ test('en la app, «Exportar CSV» se abre con el navegador del teléfono', async
 		w.__TAURI_INTERNALS__ = { invoke: w.anotar };
 	});
 	await page.goto('/');
-	const barra = page.getByRole('navigation', { name: 'Principal' });
-	await barra.getByRole('button', { name: 'Filtrar ofertas' }).click();
-	await page.getByRole('link', { name: 'Exportar CSV' }).click();
-	const url = new URL('/api/exportar.csv', page.url()).href;
+	await page.getByRole('button', { name: 'Técnico de prueba uno' }).click();
+	const detalle = page.getByRole('dialog', { name: 'Técnico de prueba uno' });
+	await esperarPanel(detalle);
+	const enlace = detalle.getByRole('link', { name: 'Ver aviso' });
+	const url = await enlace.getAttribute('href');
+	await enlace.click();
 	await expect.poll(() => pedidos).toEqual([['plugin:opener|open_url', { url }]]);
 });
 

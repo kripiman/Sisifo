@@ -184,7 +184,7 @@ Una tinta por estado, definida como `--line-<estado>` y aplicada al punto de la 
 ## Layout
 
 - Barra superior de 48px (mínimo), contenido a 1200px máximo y centrado, gutter propio.
-- Debajo: pestañas, fila de filtros y lista. Orden y exportar quedan a la derecha de los filtros.
+- Debajo: pestañas, fila de filtros y lista. El orden queda a la derecha de los filtros.
 - Fila de oferta: 64-72px; padding 10px 16px; rejilla de cuatro columnas (punto 8px, texto, lado, acciones) con gap de 12px. En móvil (~110px): título con el menú arriba a la derecha, sueldo con la acción siguiente compacta al lado, estado y fecha, meta en hasta dos líneas y requisitos en línea propia.
 - Escritorio 1280x800 muestra unas 8 filas; móvil 390x844, 5.
 - Ritmo de espaciado en múltiplos de 4px (4, 8, 12, 16). Altura de control 32px; 44px con `pointer: coarse`.
@@ -236,7 +236,7 @@ Cada panel, menú y filtro desplegado agrega una entrada al historial (`capaMien
 Texto de 13px con contador en píldora (Nuevas, Seguimiento, Cerradas, Todas, Filtradas). La activa pasa a texto pleno y lleva subrayado de 2px; la lista corre horizontal con desvanecido en los bordes.
 
 ### Fila de filtros
-Texto, ubicación, modalidad y «Más filtros» (FiltrosAvanzados); orden y exportar a la derecha (ListToolbar).
+Texto, ubicación, modalidad y «Más filtros» (FiltrosAvanzados); orden a la derecha (ListToolbar).
 
 ### Fila de oferta
 Rejilla: punto de estado | título, datos, motivo | lado | acciones.
