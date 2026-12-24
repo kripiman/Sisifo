@@ -13,6 +13,8 @@
 		listings: Listing[];
 		vistaClave: TabId;
 		busyIds: Record<number, boolean>;
+		abierta: number | null;
+		ultimaAbierta: number | null;
 		hayMas: boolean;
 		cargandoMas: boolean;
 		vuelo: (id: number, index: number) => VueloTarjeta;
@@ -28,6 +30,8 @@
 		listings,
 		vistaClave,
 		busyIds,
+		abierta,
+		ultimaAbierta,
 		hayMas,
 		cargandoMas,
 		vuelo,
@@ -50,6 +54,8 @@
 	{#each listings as listing, i (listing.id)}
 		<li
 			class="fila-item"
+			class:abierta={listing.id === abierta}
+			aria-current={listing.id === ultimaAbierta ? 'true' : undefined}
 			animate:flip={{ duration: reduced ? 0 : 200 }}
 			in:fly={sutil(vuelo(listing.id, i))}
 			out:fade={{ duration: reduced ? 0 : 120 }}
@@ -110,6 +116,30 @@
 	.fila-item:last-child :global(.fila) {
 		border-end-start-radius: calc(var(--radius) - 1px);
 		border-end-end-radius: calc(var(--radius) - 1px);
+	}
+
+	.fila-item[aria-current] :global(.fila) {
+		background: color-mix(in oklab, var(--accent-soft) 65%, var(--surface));
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.abierta :global(.fila) {
+			animation: iluminar 900ms var(--ease-out);
+		}
+	}
+
+	@keyframes iluminar {
+		from {
+			background: color-mix(in oklab, var(--accent) 45%, var(--surface));
+		}
+	}
+
+	/* Con colores forzados no hay fondo. */
+	@media (forced-colors: active) {
+		.fila-item[aria-current] :global(.fila) {
+			outline: 2px solid Highlight;
+			outline-offset: -2px;
+		}
 	}
 
 	.mas {

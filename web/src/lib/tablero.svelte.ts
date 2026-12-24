@@ -54,6 +54,8 @@ export class Tablero {
 	running = $state(false);
 	openListingId = $state<number | null>(null);
 	openPreview = $state<Listing | null>(null);
+	/** Fila marcada, también con el detalle cerrado. */
+	ultimaAbierta = $state<number | null>(null);
 	focusedIndex = $state(-1);
 	focusSearchTick = $state(0);
 	atajosAbiertos = $state(false);
@@ -209,13 +211,19 @@ export class Tablero {
 
 	openDrawerFor = (listing: Listing): void => {
 		this.openPreview = listing;
-		this.openListingId = listing.id;
+		this.#abrirDetalle(listing.id);
 	};
 
 	openDrawerById = (id: number): void => {
 		this.openPreview = null;
-		this.openListingId = id;
+		this.#abrirDetalle(id);
 	};
+
+	#abrirDetalle(id: number): void {
+		this.openListingId = id;
+		// Un duplicado de otra pestaña no quita la marca de la fila de donde se partió.
+		if (this.listado.listings.some((l) => l.id === id)) this.ultimaAbierta = id;
+	}
 
 	closeDrawer = (): void => {
 		this.openListingId = null;

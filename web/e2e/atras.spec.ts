@@ -94,7 +94,7 @@ test.describe('en el teléfono', () => {
 		for (let i = 0; i < 2; i += 1) {
 			await page.getByRole('button', { name: 'Técnico de prueba uno' }).click();
 			await esperarPanel(detalle);
-			await detalle.getByRole('button', { name: 'Cerrar' }).click();
+			await detalle.getByRole('button', { name: 'Volver' }).click();
 			await expect(detalle).toBeHidden();
 			await expect.poll(() => capa(page)).toBe(0);
 		}

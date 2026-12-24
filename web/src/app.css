@@ -535,17 +535,17 @@ select.input option {
 	overscroll-behavior: contain;
 	scroll-snap-align: end;
 	/* El campo enfocado no queda bajo la cabecera ni el pie fijos. */
-	scroll-padding-block: 4rem 5rem;
+	scroll-padding-block: 8rem 5rem;
 }
 
-/* El teclado deja media pantalla: mientras se escribe, el pie no se fija. */
+/* El teclado deja media pantalla: mientras se escribe, la cabecera y el pie no se fijan. */
 @media (max-height: 600px) {
 	:is(.Drawer-sheet, .Ventana-contenido):has(
 		:is(textarea, input:not([type='checkbox'], [type='radio'], [type='file'])):focus
 	) {
-		scroll-padding-block-end: 1rem;
+		scroll-padding-block: 1rem;
 
-		& .Drawer-pie {
+		& :is(.Drawer-cabecera, .Drawer-pie) {
 			position: static;
 		}
 	}

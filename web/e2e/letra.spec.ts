@@ -46,7 +46,13 @@ for (const ancho of [390, 320]) {
 		const abierto = page.getByRole('dialog');
 		await esperarPanel(abierto);
 		expect(await desbordes(abierto)).toEqual([]);
-		await abierto.getByRole('button', { name: 'Cerrar', exact: true }).click();
+		const hoja = abierto.locator('.Drawer-sheet');
+		const titulo = abierto.getByRole('heading', { name: 'Técnico de prueba uno' });
+		const libre = (await hoja.boundingBox())!.width;
+		expect((await titulo.boundingBox())!.width).toBeGreaterThan(libre * 0.75);
+		await hoja.evaluate((el) => el.scrollTo(0, 800));
+		await expect(abierto.getByRole('link', { name: 'Ver aviso original' })).toBeInViewport();
+		await abierto.getByRole('button', { name: 'Volver', exact: true }).click();
 		await expect(abierto).toHaveCount(0);
 
 		const perfil = await abrirPerfil(page);

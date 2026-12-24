@@ -234,6 +234,8 @@
 						listings={listado.listings}
 						{vistaClave}
 						busyIds={t.busyIds}
+						abierta={t.openListingId}
+						ultimaAbierta={t.ultimaAbierta}
 						hayMas={listado.hayMas}
 						cargandoMas={listado.cargandoMas}
 						vuelo={(id, i) => listado.vuelo(id, i, reduced)}

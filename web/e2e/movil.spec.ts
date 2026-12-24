@@ -168,7 +168,7 @@ test('desde el detalle se marca postulada, se deshace y el foco no se pierde', a
 
 	await detalle.getByRole('button', { name: 'Marcar postulada' }).click();
 	await expect(actual).toHaveText('Postulada');
-	await detalle.getByRole('button', { name: 'Cerrar', exact: true }).click();
+	await detalle.getByRole('button', { name: 'Volver', exact: true }).click();
 	await expect(detalle).toBeHidden();
 	await expect(fila).toHaveCount(0);
 	// La oferta vecina o, si no queda ninguna, la pestaña.

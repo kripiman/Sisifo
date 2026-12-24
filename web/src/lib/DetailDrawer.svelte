@@ -17,6 +17,7 @@
 	import DetalleCabecera from './DetalleCabecera.svelte';
 	import DetalleFooter from './DetalleFooter.svelte';
 	import DetalleMeta from './DetalleMeta.svelte';
+	import DetalleResumen from './DetalleResumen.svelte';
 	import DocumentosOferta from './DocumentosOferta.svelte';
 	import DrawerShell from './DrawerShell.svelte';
 	import { cambiosLocales, guardarEstado, type Descarte } from './descarte.ts';
@@ -272,7 +273,7 @@
 	onclose={onClose}
 >
 	{#snippet children(requestClose)}
-		<DetalleCabecera {oferta} conAcciones={!isMobile.current} onCerrar={requestClose} />
+		<DetalleCabecera {oferta} onCerrar={requestClose} />
 
 		<div class="sheet-body">
 			{#if errorCarga}
@@ -288,6 +289,8 @@
 			{/if}
 
 			{#if oferta}
+				<DetalleResumen {oferta} />
+
 				<EstadoOferta
 					{status}
 					motivo={oferta.motivo_descarte}
@@ -330,7 +333,6 @@
 			<DetalleBarraMovil
 				{oferta}
 				busy={savingStatus || savingNote}
-				onCerrar={requestClose}
 				onCambiar={(estado) => void persist(estado)}
 			/>
 		{/if}
@@ -395,6 +397,7 @@
 	@media (max-width: 600px) {
 		.sheet-body {
 			padding-inline: 1rem;
+			padding-block-end: calc(1.5rem + env(safe-area-inset-bottom, 0px));
 		}
 	}
 </style>
