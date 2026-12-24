@@ -1,5 +1,7 @@
-import { elementos, type Borrador } from './ajustes.ts';
+import type { Borrador } from './ajustes.ts';
 import type { PropuestaCv } from './api.ts';
+import { agregarCargos } from './cargos.ts';
+import { elementos } from './format.ts';
 
 const CORREO =
 	/[\p{L}\p{N}._%+-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}\b/gu;
@@ -50,23 +52,22 @@ export function aplicarPropuesta(
 ): { borrador: Borrador; cambios: string[] } {
 	const textos = { ...b.textos };
 	const escritas = new Set<string>();
-	let perfiles = b.perfiles.map((perfil) => ({ ...perfil }));
-	let restaurarPerfiles = b.restaurarPerfiles;
+	let { cargos, restaurarCargos } = b;
 	const cambios: string[] = [];
 
-	const cargos = limpiar(p.cargos);
-	if (cargos.length > 0) {
-		const idx = perfiles.findIndex((perfil) => perfil.nombre.trim().toLowerCase() === 'cv');
-		if (idx >= 0) {
-			const actual = perfiles[idx];
-			perfiles[idx] = { ...actual, consultas: cargos.join('\n') };
-			cambios.push(`Perfil «${actual.nombre}» actualizado.`);
+	const propuestos = limpiar(p.cargos);
+	if (propuestos.length > 0) {
+		const antes = elementos(cargos);
+		const lista = agregarCargos(antes, propuestos.join('\n'));
+		const nuevos = lista.slice(antes.length);
+		if (nuevos.length > 0) {
+			const aviso = restaurarCargos ? ' Ya no se restauran los de .env.' : '';
+			cargos = lista.join('\n');
+			restaurarCargos = false;
+			cambios.push(`Cargos agregados: ${nuevos.join(', ')}.${aviso}`);
 		} else {
-			const id = perfiles.reduce((max, perfil) => Math.max(max, perfil.id), -1) + 1;
-			perfiles = [...perfiles, { id, nombre: 'cv', consultas: cargos.join('\n'), ubicaciones: '' }];
-			cambios.push('Perfil «cv» creado.');
+			cambios.push('Los cargos de tu CV ya estaban en la lista.');
 		}
-		restaurarPerfiles = false;
 	}
 
 	const existentes = elementos(textos.INCLUDE_KEYWORDS ?? '');
@@ -122,7 +123,7 @@ export function aplicarPropuesta(
 	}
 
 	const faltan: string[] = [];
-	if (cargos.length === 0) faltan.push('cargos');
+	if (propuestos.length === 0) faltan.push('cargos');
 	if (limpiar(p.ubicaciones).length === 0) faltan.push('ciudad');
 	if (p.anios_experiencia === null) faltan.push('años de experiencia');
 	if (faltan.length > 0) {
@@ -133,8 +134,8 @@ export function aplicarPropuesta(
 		borrador: {
 			textos,
 			restaurar: b.restaurar.filter((clave) => !escritas.has(clave)),
-			perfiles,
-			restaurarPerfiles
+			cargos,
+			restaurarCargos
 		},
 		cambios
 	};

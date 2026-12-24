@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { elementos } from './ajustes.ts';
+	import { ubicacionesGuardadas } from './ajustes.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
 	import type { Identidad } from './identidad.svelte.ts';
 
@@ -7,10 +7,7 @@
 
 	const { datos, region } = $derived(identidad);
 	const comuna = $derived(datos.comuna.trim());
-	/** Las de antes de usar la comuna: valen mientras no haya una reconocida. */
-	const guardadas = $derived([
-		...new Set(form.borrador?.perfiles.flatMap((p) => elementos(p.ubicaciones)))
-	]);
+	const guardadas = $derived(form.guardado ? ubicacionesGuardadas(form.guardado.campos) : []);
 </script>
 
 <div class="zona">
@@ -18,13 +15,13 @@
 		<p>Tu región: <strong>{region}</strong></p>
 		<label>
 			<input type="checkbox" aria-describedby="zona-ayuda" bind:checked={datos.fuera} />
-			Disponible para trabajar fuera de mi región
+			Disponible para trabajar de forma presencial fuera de mi región
 		</label>
 		<p class="ayuda" id="zona-ayuda">
 			{#if datos.fuera}
-				Ves ofertas de todo Chile, presenciales y remotas. Las de tu región suben en prioridad.
+				Ves lo presencial de todo Chile; lo de tu región sube en prioridad. Lo remoto se ve siempre.
 			{:else}
-				Ves todas las ofertas de tu región y, del resto de Chile, solo las remotas.
+				Ves lo presencial solo de tu región. Lo remoto de todo Chile se ve siempre.
 			{/if}
 		</p>
 	{:else}

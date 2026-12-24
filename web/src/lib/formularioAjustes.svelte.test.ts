@@ -4,7 +4,7 @@ import { FormularioAjustes } from './formularioAjustes.svelte.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('distingue los cambios de perfiles de los del resto', async () => {
+it('distingue los cambios de cargos de los del resto', async () => {
 	const campo = (valor: string): Ajuste => ({
 		valor,
 		configurado: true,
@@ -20,13 +20,47 @@ it('distingue los cambios de perfiles de los del resto', async () => {
 	vi.stubGlobal('fetch', async () => Response.json({ campos, fuentes: [], regiones: [] }));
 	const form = new FormularioAjustes(() => {});
 	await form.abrir();
-	expect([form.cambiosEnPerfiles, form.cambiosEnAjustes]).toEqual([false, false]);
-	form.borrador!.perfiles[0].consultas = 'mesa de ayuda';
-	expect([form.cambiosEnPerfiles, form.cambiosEnAjustes]).toEqual([true, false]);
+	expect([form.cambiosEnCargos, form.cambiosEnAjustes]).toEqual([false, false]);
+	form.borrador!.cargos = 'mesa de ayuda';
+	expect([form.cambiosEnCargos, form.cambiosEnAjustes]).toEqual([true, false]);
 	form.borrador!.textos.EXCLUDE_KEYWORDS = 'ventas, bodega';
-	expect([form.cambiosEnPerfiles, form.cambiosEnAjustes]).toEqual([true, true]);
+	expect([form.cambiosEnCargos, form.cambiosEnAjustes]).toEqual([true, true]);
 	form.descartar();
 	expect(form.hayCambios).toBe(false);
+});
+
+it('no guarda con más de 20 cargos, salvo que ya estuvieran así', async () => {
+	const muchos = Array.from({ length: 21 }, (_, i) => `cargo ${i}`);
+	const campo = (valor: string): Ajuste => ({
+		valor,
+		configurado: true,
+		ilegible: false,
+		origen: 'env'
+	});
+	const campos = {
+		PROFILES: campo('a,b'),
+		PROFILE_A_QUERIES: campo(muchos.slice(0, 11).join(',')),
+		PROFILE_B_QUERIES: campo(muchos.slice(11).join(',')),
+		EXCLUDE_KEYWORDS: campo('ventas')
+	};
+	const envios: unknown[] = [];
+	vi.stubGlobal('fetch', async (_: string, init?: RequestInit) => {
+		if (init?.body) envios.push(JSON.parse(String(init.body)));
+		return Response.json({ campos, fuentes: [], regiones: [] });
+	});
+	const form = new FormularioAjustes(() => {});
+	await form.abrir();
+	form.borrador!.textos.EXCLUDE_KEYWORDS = 'bodega';
+	expect(form.errorCargos).toBeNull();
+	await form.guardar();
+	expect(envios).toEqual([{ cambios: { EXCLUDE_KEYWORDS: 'bodega' } }]);
+
+	form.borrador!.cargos += '\notro';
+	expect(form.errorCargos).toContain('22 cargos');
+	expect(await form.guardar()).toBeNull();
+	expect(envios).toHaveLength(1);
+	form.borrador!.restaurarCargos = true;
+	expect(form.errorCargos).toBeNull();
 });
 
 it('guarda los datos personales en el mismo envío y no aplica nada si falla', async () => {

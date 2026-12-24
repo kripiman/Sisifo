@@ -128,7 +128,7 @@ async function abrirCv(page: Page): Promise<Locator> {
 	return page.getByRole('textbox', { name: 'Texto del CV' });
 }
 
-test('un CV guardado una vez sirve para proponer el perfil al volver', async ({ page }) => {
+test('un CV guardado una vez sirve para proponer los cargos al volver', async ({ page }) => {
 	await page.goto('/');
 	const texto = await abrirCv(page);
 	await texto.fill('Ana Prueba, RUT 12.345.678-5\nMesa de Ayuda\nAntofagasta, Chile');
@@ -138,9 +138,10 @@ test('un CV guardado una vez sirve para proponer el perfil al volver', async ({ 
 	await page.reload();
 	await abrirCv(page);
 	await expect(texto).toHaveValue('Ana Prueba, RUT [RUT]\nMesa de Ayuda\nAntofagasta, Chile');
-	await page.getByRole('button', { name: 'Proponer perfil en este equipo' }).click();
-	const perfil = page.getByRole('group', { name: 'Perfil cv' });
-	const cargos = perfil.getByRole('listitem');
+	await page.getByRole('button', { name: 'Proponer cargos en este equipo' }).click();
+	const cargos = page
+		.getByRole('list', { name: 'Cargos a los que postulas' })
+		.getByRole('listitem');
 	await expect(cargos).toHaveText(['mesa de ayuda']);
 	await expect(page.getByLabel('Comuna o ciudad')).toHaveValue('Antofagasta');
 	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
@@ -169,7 +170,7 @@ test('la IA recibe el CV anonimizado, y sin nombre no recibe nada', async ({ pag
 	await texto.fill('Ana Prueba\nSoporte TI en Empresa Ficticia');
 	const ver = page.getByRole('button', { name: 'Ver qué se envía' });
 	await expect(ver).toBeDisabled();
-	await expect(page.getByRole('button', { name: 'Proponer perfil con IA por API' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Proponer cargos con IA por API' })).toBeDisabled();
 
 	await page.getByRole('textbox', { name: 'Tu nombre' }).fill('Ana Prueba');
 	await page.getByRole('textbox', { name: 'Otros datos por ocultar' }).fill('Empresa Ficticia');

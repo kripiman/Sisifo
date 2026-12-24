@@ -2,13 +2,13 @@ import { fetchAjustes, guardarAjustes, type Ajuste, type Ajustes } from './api.t
 import {
 	alternarFuente,
 	calcularCambios,
+	cargosPropios,
 	crearBorrador,
-	elementos,
+	errorCargos,
 	errorConEtiqueta,
-	errorPerfiles,
-	perfilesPropios,
 	type Borrador
 } from './ajustes.ts';
+import { elementos } from './format.ts';
 import { errorIdentidad } from './identidad.svelte.ts';
 
 type Cambios = Record<string, string | null>;
@@ -16,7 +16,7 @@ type Cambios = Record<string, string | null>;
 const mensajeDe = (err: unknown, porDefecto: string): string =>
 	err instanceof Error ? err.message : porDefecto;
 
-const esDePerfiles = (clave: string): boolean => /^PROFILES?(_|$)/.test(clave);
+const esDeCargos = (clave: string): boolean => /^PROFILES?(_|$)/.test(clave);
 
 /** Estado del panel de ajustes: lo guardado, el borrador y las llamadas a la API. */
 export class FormularioAjustes {
@@ -35,16 +35,16 @@ export class FormularioAjustes {
 		this.guardado && this.borrador ? calcularCambios(this.guardado, this.borrador) : {}
 	);
 	hayCambios = $derived(Object.keys(this.cambios).length > 0);
-	/** Los perfiles se editan en «Tu perfil» y el resto en Ajustes, con un solo borrador. */
-	cambiosEnPerfiles = $derived(Object.keys(this.cambios).some(esDePerfiles));
-	cambiosEnAjustes = $derived(!Object.keys(this.cambios).every(esDePerfiles));
-	/** Solo si cambian los nombres: `.env` admite algunos que el panel no, y no deben frenar lo demás. */
-	errorPerfiles = $derived(
-		this.borrador && typeof this.cambios.PROFILES === 'string'
-			? errorPerfiles(this.borrador.perfiles)
+	/** Los cargos se editan en «Tu perfil» y el resto en Ajustes, con un solo borrador. */
+	cambiosEnCargos = $derived(Object.keys(this.cambios).some(esDeCargos));
+	cambiosEnAjustes = $derived(!Object.keys(this.cambios).every(esDeCargos));
+	/** Solo si se editan: varios perfiles de `.env` pueden sumar más y no deben frenar lo demás. */
+	errorCargos = $derived(
+		this.borrador && !this.borrador.restaurarCargos && this.cambiosEnCargos
+			? errorCargos(this.borrador.cargos)
 			: null
 	);
-	perfilesPropios = $derived(this.guardado !== null && perfilesPropios(this.guardado.campos));
+	cargosPropios = $derived(this.guardado !== null && cargosPropios(this.guardado.campos));
 	ocupado = $derived(this.guardando || this.cargando);
 	faltaLaborum = $derived.by(() => {
 		if (!this.borrador || this.borrador.restaurar.includes('SOURCES')) return false;
@@ -90,7 +90,7 @@ export class FormularioAjustes {
 	guardar = async (personales: Cambios = {}): Promise<Ajustes | null> => {
 		const cambios = { ...this.cambios, ...personales };
 		if (Object.keys(cambios).length === 0) return null;
-		if (this.ocupado || this.analisisCv || this.errorPerfiles) return null;
+		if (this.ocupado || this.analisisCv || this.errorCargos) return null;
 		this.guardando = true;
 		this.error = null;
 		this.aviso = null;
@@ -113,16 +113,6 @@ export class FormularioAjustes {
 		if (!this.borrador || !this.guardado) return;
 		const { textos } = this.borrador;
 		textos.SOURCES = alternarFuente(textos.SOURCES, fuente, this.guardado.fuentes);
-	};
-
-	agregarPerfil = (): void => {
-		const perfiles = this.borrador?.perfiles;
-		perfiles?.push({
-			id: Math.max(-1, ...perfiles.map((p) => p.id)) + 1,
-			nombre: '',
-			consultas: '',
-			ubicaciones: ''
-		});
 	};
 
 	#fijar(a: Ajustes): void {

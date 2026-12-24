@@ -4,7 +4,7 @@
 		hayCambios,
 		guardando,
 		bloqueado,
-		perfilesConError,
+		cargosConError,
 		otroPanel,
 		cartaSinGuardar = false,
 		error,
@@ -15,7 +15,7 @@
 		hayCambios: boolean;
 		guardando: boolean;
 		bloqueado: boolean;
-		perfilesConError: boolean;
+		cargosConError: boolean;
 		/** Panel que no se ve y también tiene cambios: Guardar y Descartar los incluyen. */
 		otroPanel: string | null;
 		cartaSinGuardar?: boolean;
@@ -48,7 +48,7 @@
 			type="submit"
 			class="btn btn-primary"
 			bind:this={boton}
-			aria-disabled={!hayCambios || guardando || bloqueado || perfilesConError}
+			aria-disabled={!hayCambios || guardando || bloqueado || cargosConError}
 			aria-busy={guardando}
 		>
 			{guardando ? 'Guardando…' : 'Guardar'}
@@ -56,8 +56,8 @@
 		{#if hayCambios && !guardando}
 			<button type="button" class="btn btn-ghost" onclick={descartar}>Descartar cambios</button>
 		{/if}
-		{#if perfilesConError}
-			<span class="aviso">Corrige los perfiles para guardar.</span>
+		{#if cargosConError}
+			<span class="aviso">Quita cargos en «Tu perfil» para guardar.</span>
 		{/if}
 		<span class="aviso" role="status">{hayCambios ? '' : (aviso ?? '')}</span>
 	</div>

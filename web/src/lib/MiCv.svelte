@@ -167,7 +167,7 @@
 	</summary>
 	<div class="contenido">
 		<p class="ayuda" id="cv-ayuda">
-			Cárgalo una vez: sirve para proponer tu perfil de búsqueda y para responder las preguntas de
+			Cárgalo una vez: sirve para proponer los cargos que buscas y para responder las preguntas de
 			cada oferta. Agrega lo que el CV no dice: renta, disponibilidad, nivel de inglés. RUT, correo
 			y teléfono se borran del texto al guardarlo.
 		</p>
@@ -245,7 +245,7 @@
 						aria-busy={ocupado === 'local'}
 						onclick={() => void proponer('local')}
 					>
-						Proponer perfil en este equipo
+						Proponer cargos en este equipo
 					</button>
 					{#if ia}
 						<button
@@ -256,7 +256,7 @@
 							aria-describedby="cv-ia"
 							onclick={() => void proponer(ia)}
 						>
-							{ocupado === ia ? 'Analizando…' : `Proponer perfil con ${NOMBRES[ia]}`}
+							{ocupado === ia ? 'Analizando…' : `Proponer cargos con ${NOMBRES[ia]}`}
 						</button>
 					{/if}
 					<SelectIa {selector} id="cv-ia-elegida" disabled={ocupado !== null} />
@@ -282,8 +282,8 @@
 							{/each}
 						</ul>
 						<p class="ayuda">
-							El perfil aún no se guarda: revisa los perfiles y filtros, agrega «remoto» o un sueldo
-							mínimo si corresponde y pulsa «Guardar» al final del panel.
+							Aún no se guarda: quita los cargos que no quieras, revisa los filtros en Ajustes y
+							pulsa «Guardar» al final del panel.
 						</p>
 					{/if}
 				</div>

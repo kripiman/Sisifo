@@ -1,5 +1,4 @@
-import { elementos } from './ajustes.ts';
-import { normalizarTexto } from './format.ts';
+import { elementos, normalizarTexto } from './format.ts';
 
 export function agregarCargos(lista: string[], texto: string): string[] {
 	const vistos = new Set(lista.map(normalizarTexto));

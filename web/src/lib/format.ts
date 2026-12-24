@@ -267,3 +267,11 @@ export function resultadoFuente({ fuente, ofertas, nuevas, error }: SourceRunRes
 	const conteo = `${fuente}: ${ofertas} ofertas, ${nuevas} nuevas`;
 	return error ? `${conteo} (error: ${error})` : conteo;
 }
+
+/** Lista separada por comas o saltos de línea, como en los ajustes. */
+export function elementos(texto: string): string[] {
+	return texto
+		.split(/[,\n]/)
+		.map((s) => s.trim())
+		.filter(Boolean);
+}

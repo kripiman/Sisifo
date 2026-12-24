@@ -20,8 +20,8 @@ const borradorBase = (extra: Partial<Borrador> = {}): Borrador => ({
 		EXCLUDE_DRIVER_LICENSE: 'true'
 	},
 	restaurar: ['INCLUDE_KEYWORDS', 'MAX_YEARS_EXPERIENCE', 'EXCLUDE_DRIVER_LICENSE'],
-	perfiles: [{ id: 0, nombre: 'soporte', consultas: 'soporte ti', ubicaciones: 'remoto' }],
-	restaurarPerfiles: false,
+	cargos: 'soporte ti',
+	restaurarCargos: false,
 	...extra
 });
 
@@ -55,40 +55,30 @@ describe('ocultarDatos', () => {
 });
 
 describe('aplicarPropuesta', () => {
-	it('no muta el borrador y crea perfil cv con id max + 1', () => {
-		const b = congelar(borradorBase({ restaurarPerfiles: true }));
+	it('agrega los cargos a los que ya están, sin repetir ni mutar el borrador', () => {
+		const b = congelar(borradorBase({ restaurarCargos: true }));
 		const { borrador, cambios } = aplicarPropuesta(
 			b,
-			propuestaBase({ cargos: ['Soporte', 'NOC'] })
+			propuestaBase({ cargos: ['Soporte TI', 'NOC', ' '] })
 		);
-
-		expect(borrador.perfiles).toEqual([
-			{ id: 0, nombre: 'soporte', consultas: 'soporte ti', ubicaciones: 'remoto' },
-			{ id: 1, nombre: 'cv', consultas: 'Soporte\nNOC', ubicaciones: '' }
-		]);
-		expect(borrador.restaurarPerfiles).toBe(false);
-		expect(cambios.some((c) => c.includes('cv'))).toBe(true);
+		expect(borrador.cargos).toBe('soporte ti\nNOC');
+		expect(borrador.restaurarCargos).toBe(false);
+		expect(cambios).toContain('Cargos agregados: NOC. Ya no se restauran los de .env.');
 	});
 
-	it('actualiza perfil cv sin distinguir mayúsculas y conserva sus ubicaciones', () => {
-		const b = congelar(
-			borradorBase({
-				perfiles: [{ id: 7, nombre: 'CV', consultas: 'mesa de ayuda', ubicaciones: 'Calama' }],
-				restaurarPerfiles: true
-			})
+	it('dice si los cargos del CV ya estaban', () => {
+		const { borrador, cambios } = aplicarPropuesta(
+			borradorBase({ restaurarCargos: true }),
+			propuestaBase({ cargos: ['SOPORTE TI'] })
 		);
-		const { borrador } = aplicarPropuesta(b, propuestaBase({ cargos: ['DevOps'] }));
-		expect(borrador.perfiles).toEqual([
-			{ id: 7, nombre: 'CV', consultas: 'DevOps', ubicaciones: 'Calama' }
-		]);
-		expect(borrador.restaurarPerfiles).toBe(false);
+		expect([borrador.cargos, borrador.restaurarCargos]).toEqual(['soporte ti', true]);
+		expect(cambios).toContain('Los cargos de tu CV ya estaban en la lista.');
 	});
 
-	it('no toca perfiles ni restaurarPerfiles si faltan cargos', () => {
-		const b = congelar(borradorBase({ restaurarPerfiles: true }));
+	it('no toca los cargos ni restaurarCargos si el CV no trae', () => {
+		const b = congelar(borradorBase({ restaurarCargos: true }));
 		const { borrador } = aplicarPropuesta(b, propuestaBase({ cargos: [] }));
-		expect(borrador.perfiles).toEqual(b.perfiles);
-		expect(borrador.restaurarPerfiles).toBe(true);
+		expect([borrador.cargos, borrador.restaurarCargos]).toEqual(['soporte ti', true]);
 	});
 
 	it('une palabras clave sin duplicar por mayúsculas ni tildes', () => {
@@ -191,7 +181,7 @@ describe('aplicarPropuesta', () => {
 it('sin palabras clave, no filtra en silencio', () => {
 	const b = borradorBase({
 		textos: { INCLUDE_KEYWORDS: '', MAX_YEARS_EXPERIENCE: '', EXCLUDE_DRIVER_LICENSE: 'true' },
-		perfiles: []
+		cargos: ''
 	});
 	const { borrador, cambios } = aplicarPropuesta(b, propuestaBase());
 	expect(borrador.textos.INCLUDE_KEYWORDS).toBe('');

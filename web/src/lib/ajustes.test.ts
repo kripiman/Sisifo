@@ -6,12 +6,13 @@ import {
 	alternarFuente,
 	calcularCambios,
 	crearBorrador,
-	elementos,
+	errorCargos,
 	errorConEtiqueta,
-	errorPerfiles
+	ubicacionesGuardadas
 } from './ajustes.ts';
 import { OTRAS_CLAVES } from './claves.ts';
 import type { Ajuste, Ajustes } from './api.ts';
+import { elementos } from './format.ts';
 
 const campo = (valor: string | null, origen: Ajuste['origen'] = 'env'): Ajuste => ({
 	valor,
@@ -67,30 +68,71 @@ describe('calcularCambios', () => {
 		expect(calcularCambios(a, b)).toEqual({ SEGUIMIENTO_DIAS: null });
 	});
 
-	it('quitar un perfil borra solo lo guardado desde la interfaz', () => {
-		const a = ajustes();
+	it('junta los cargos de todos los perfiles sin repetir', () => {
+		const a = ajustes({
+			PROFILE_SOPORTE_QUERIES: campo('soporte ti,Mesa de ayuda'),
+			PROFILE_NOC_QUERIES: campo('noc,mesa de ayuda,Soporte TI', 'ajustes')
+		});
 		const b = crearBorrador(a);
-		b.perfiles = b.perfiles.filter((p) => p.nombre !== 'noc');
-		expect(calcularCambios(a, b)).toEqual({ PROFILES: 'soporte', PROFILE_NOC_QUERIES: null });
+		expect(elementos(b.cargos)).toEqual(['soporte ti', 'Mesa de ayuda', 'noc']);
+		expect(calcularCambios(a, b)).toEqual({});
 	});
 
-	it('renombrar un perfil mueve sus dos listas', () => {
-		const a = ajustes();
+	it('editar los cargos deja un solo perfil y conserva las ubicaciones', () => {
+		const a = ajustes({ PROFILE_NOC_LOCATIONS: campo('Calama,remoto', 'ajustes') });
 		const b = crearBorrador(a);
-		b.perfiles[1].nombre = 'redes';
+		b.cargos += '\nredes';
 		expect(calcularCambios(a, b)).toEqual({
-			PROFILES: 'soporte,redes',
-			PROFILE_REDES_QUERIES: 'noc',
-			PROFILE_REDES_LOCATIONS: '',
+			PROFILES: 'soporte',
+			PROFILE_SOPORTE_QUERIES: 'soporte ti,noc,redes',
+			PROFILE_SOPORTE_LOCATIONS: 'remoto,Calama',
+			PROFILE_NOC_QUERIES: null,
+			PROFILE_NOC_LOCATIONS: null
+		});
+	});
+
+	it('con un solo perfil conserva su nombre', () => {
+		const a = ajustes({ PROFILES: campo('soporte') });
+		const b = crearBorrador(a);
+		b.cargos = 'redes';
+		expect(calcularCambios(a, b)).toEqual({ PROFILE_SOPORTE_QUERIES: 'redes' });
+		b.cargos = '';
+		expect(calcularCambios(a, b)).toEqual({ PROFILE_SOPORTE_QUERIES: '' });
+	});
+
+	it('se queda con el primero que la API acepta', () => {
+		const a = ajustes({
+			PROFILES: campo('mesa-ayuda,redes,noc'),
+			PROFILE_REDES_QUERIES: campo('redes', 'ajustes'),
+			PROFILE_REDES_LOCATIONS: campo('Calama', 'ajustes')
+		});
+		const b = crearBorrador(a);
+		b.cargos = 'soporte ti';
+		expect(calcularCambios(a, b)).toEqual({
+			PROFILES: 'redes',
+			PROFILE_REDES_QUERIES: 'soporte ti',
 			PROFILE_NOC_QUERIES: null
 		});
 	});
 
-	it('restaurar perfiles suelta todos los ajustes de perfiles', () => {
+	it('crea el perfil si no hay ninguno o si la API no acepta su nombre', () => {
+		for (const nombres of ['', 'mesa-ayuda']) {
+			const a = ajustes({ PROFILES: campo(nombres) });
+			const b = crearBorrador(a);
+			b.cargos = 'noc';
+			expect(calcularCambios(a, b)).toEqual({
+				PROFILES: 'busqueda',
+				PROFILE_BUSQUEDA_QUERIES: 'noc',
+				PROFILE_BUSQUEDA_LOCATIONS: ''
+			});
+		}
+	});
+
+	it('restaurar los cargos suelta todos los ajustes de perfiles', () => {
 		const a = ajustes();
 		const b = crearBorrador(a);
-		b.perfiles = [];
-		b.restaurarPerfiles = true;
+		b.cargos = '';
+		b.restaurarCargos = true;
 		expect(calcularCambios(a, b)).toEqual({ PROFILES: null, PROFILE_NOC_QUERIES: null });
 	});
 });
@@ -121,12 +163,24 @@ describe('ayudas', () => {
 		expect(elementos(' a, b\n\nc ,')).toEqual(['a', 'b', 'c']);
 	});
 
-	it('errorPerfiles revisa vacíos, caracteres y repetidos', () => {
-		const p = (nombre: string) => ({ id: 0, nombre, consultas: '', ubicaciones: '' });
-		expect(errorPerfiles([p('soporte'), p('noc_2')])).toBeNull();
-		expect(errorPerfiles([p(' ')])?.texto).toContain('Falta');
-		expect(errorPerfiles([p('área')])?.texto).toContain('área');
-		expect(errorPerfiles([p('noc'), p('NOC')])?.texto).toContain('repetido');
+	it('ubicacionesGuardadas junta las de todos los perfiles', () => {
+		const extra = { PROFILE_NOC_LOCATIONS: campo('remoto,Calama') };
+		expect(ubicacionesGuardadas(ajustes(extra).campos)).toEqual(['remoto', 'Calama']);
+	});
+
+	it('errorCargos avisa sobre el tope sin recortar', () => {
+		const cargos = (n: number) => Array.from({ length: n }, (_, i) => `cargo ${i}`).join('\n');
+		expect(errorCargos(cargos(20))).toBeNull();
+		expect(errorCargos(cargos(21))).toContain('21 cargos');
+	});
+
+	it('errorConEtiqueta no muestra el nombre del perfil', () => {
+		expect(errorConEtiqueta('PROFILE_NOC_2_QUERIES invalido: maximo 20 elementos')).toBe(
+			'Cargos a los que postulas: valor inválido: maximo 20 elementos'
+		);
+		expect(errorConEtiqueta("PROFILE_NOC_LOCATIONS invalido: «O'Higgins» x")).toBe(
+			"Ubicaciones de PROFILE_*_LOCATIONS, que se corrigen en .env: valor inválido: «O'Higgins» x"
+		);
 	});
 
 	it('errorConEtiqueta cambia la variable por su etiqueta', () => {

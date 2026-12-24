@@ -63,7 +63,7 @@
 	// Fuera del `$derived`: Svelte no sigue el estado que se crea dentro.
 	const cartaBase = cartaDe(null);
 	const perfilSinGuardar = $derived(
-		form.cambiosEnPerfiles || identidad.hayCambios || cvSinGuardar || cartaBase.hayCambios
+		form.cambiosEnCargos || identidad.hayCambios || cvSinGuardar || cartaBase.hayCambios
 	);
 
 	/** El borrador se reabre una vez; si la persona insiste, sale sin guardarlo. */

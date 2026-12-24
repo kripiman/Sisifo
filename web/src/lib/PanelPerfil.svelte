@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import AjustesPerfiles from './AjustesPerfiles.svelte';
+	import AjustesCargos from './AjustesCargos.svelte';
 	import { cartaDe } from './carta.svelte.ts';
 	import DatosPersonales from './DatosPersonales.svelte';
 	import EditorCarta from './EditorCarta.svelte';
@@ -85,9 +85,9 @@
 						<DatosPersonales {identidad} />
 					</section>
 					<section>
-						<h3>Perfiles de búsqueda</h3>
+						<h3>Búsqueda</h3>
 						<ZonaBusqueda {form} {identidad} />
-						<AjustesPerfiles {form} />
+						<AjustesCargos {form} />
 					</section>
 					<section>
 						<h3>Tu CV</h3>
@@ -113,7 +113,7 @@
 			hayCambios={form.hayCambios || identidad.hayCambios}
 			guardando={form.guardando || identidad.guardando}
 			bloqueado={form.analisisCv !== null}
-			perfilesConError={form.errorPerfiles !== null}
+			cargosConError={form.errorCargos !== null}
 			otroPanel={form.cambiosEnAjustes ? 'Ajustes' : null}
 			cartaSinGuardar={cartaBase.hayCambios}
 			error={error ?? form.error}

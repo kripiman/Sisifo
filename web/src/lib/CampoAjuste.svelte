@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { elementos, origenTexto, type DefCampo } from './ajustes.ts';
+	import { origenTexto, type DefCampo } from './ajustes.ts';
+	import { elementos } from './format.ts';
 	import { formatSource } from './format.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
 

@@ -116,8 +116,8 @@
 				hayCambios={form.hayCambios}
 				guardando={form.guardando}
 				bloqueado={form.analisisCv !== null}
-				perfilesConError={form.errorPerfiles !== null}
-				otroPanel={form.cambiosEnPerfiles ? '«Tu perfil»' : null}
+				cargosConError={form.errorCargos !== null}
+				otroPanel={form.cambiosEnCargos ? '«Tu perfil»' : null}
 				error={form.error}
 				aviso={form.aviso}
 				ondescartar={descartar}

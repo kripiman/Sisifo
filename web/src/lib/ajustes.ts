@@ -1,4 +1,6 @@
 import type { Ajuste, Ajustes } from './api.ts';
+import { agregarCargos } from './cargos.ts';
+import { elementos } from './format.ts';
 
 export type TipoCampo = 'si-no' | 'entero' | 'decimal' | 'lista' | 'fuentes';
 
@@ -114,28 +116,14 @@ export const SECCIONES: Seccion[] = [
 
 const EDITABLES = SECCIONES.flatMap((s) => s.campos);
 
-export interface PerfilBorrador {
-	id: number;
-	nombre: string;
-	consultas: string;
-	/** Ya no se editan: se conservan por si falta la comuna. */
-	ubicaciones: string;
-}
-
 export interface Borrador {
 	/** Texto de cada campo; las listas van con un elemento por línea. */
 	textos: Record<string, string>;
 	/** Campos que vuelven al valor de `.env`. */
 	restaurar: string[];
-	perfiles: PerfilBorrador[];
-	restaurarPerfiles: boolean;
-}
-
-export function elementos(texto: string): string[] {
-	return texto
-		.split(/[,\n]/)
-		.map((s) => s.trim())
-		.filter(Boolean);
+	/** Los de todos los perfiles, uno por línea. */
+	cargos: string;
+	restaurarCargos: boolean;
 }
 
 const aLineas = (valor: string | null | undefined): string => elementos(valor ?? '').join('\n');
@@ -157,60 +145,61 @@ const clavesPerfil = (nombre: string): [string, string] => {
 const nombresGuardados = (campos: Ajustes['campos']): string[] =>
 	elementos(campos.PROFILES?.valor ?? '');
 
+const guardados = (campos: Ajustes['campos'], lista: 0 | 1): string[] =>
+	nombresGuardados(campos).flatMap((n) => elementos(campos[clavesPerfil(n)[lista]]?.valor ?? ''));
+
+const cargosGuardados = (campos: Ajustes['campos']): string[] =>
+	agregarCargos([], guardados(campos, 0).join('\n'));
+
+/** Las de antes de usar la comuna: valen mientras no haya una reconocida. */
+export const ubicacionesGuardadas = (campos: Ajustes['campos']): string[] => [
+	...new Set(guardados(campos, 1))
+];
+
 export function crearBorrador({ campos }: Ajustes): Borrador {
 	return {
 		textos: Object.fromEntries(
 			EDITABLES.map((d) => [d.clave, aTexto(d.tipo, campos[d.clave]?.valor ?? null)])
 		),
 		restaurar: [],
-		perfiles: nombresGuardados(campos).map((nombre, id) => {
-			const [consultas, ubicaciones] = clavesPerfil(nombre);
-			return {
-				id,
-				nombre,
-				consultas: aLineas(campos[consultas]?.valor),
-				ubicaciones: aLineas(campos[ubicaciones]?.valor)
-			};
-		}),
-		restaurarPerfiles: false
+		cargos: cargosGuardados(campos).join('\n'),
+		restaurarCargos: false
 	};
 }
 
-function cambiosPerfiles(campos: Ajustes['campos'], b: Borrador): Record<string, string | null> {
+/** Editar los cargos deja un solo perfil: la búsqueda ya juntaba los de todos. */
+function cambiosCargos(campos: Ajustes['campos'], b: Borrador): Record<string, string | null> {
 	const cambios: Record<string, string | null> = {};
-	const propias = nombresGuardados(campos)
+	const nombres = nombresGuardados(campos);
+	const propias = nombres
 		.flatMap(clavesPerfil)
 		.filter((clave) => campos[clave]?.origen === 'ajustes');
-	if (b.restaurarPerfiles) {
+	if (b.restaurarCargos) {
 		if (campos.PROFILES?.origen === 'ajustes') cambios.PROFILES = null;
 		for (const clave of propias) cambios[clave] = null;
 		return cambios;
 	}
 
-	const nombres = b.perfiles.map((p) => p.nombre.trim()).join(',');
-	if (nombres !== nombresGuardados(campos).join(',')) cambios.PROFILES = nombres;
+	const cargos = elementos(b.cargos).join(',');
+	if (cargos === cargosGuardados(campos).join(',')) return cambios;
 
-	const vigentes = new Set<string>();
-	for (const p of b.perfiles) {
-		const [consultas, ubicaciones] = clavesPerfil(p.nombre);
-		for (const [clave, texto] of [
-			[consultas, p.consultas],
-			[ubicaciones, p.ubicaciones]
-		]) {
-			vigentes.add(clave);
-			const valor = elementos(texto).join(',');
-			// Un perfil nuevo manda también los vacíos: `.env` puede tener otro con ese nombre.
-			const actual = campos[clave];
-			if (!actual || valor !== elementos(actual.valor ?? '').join(',')) cambios[clave] = valor;
-		}
-	}
-	for (const clave of propias) if (!vigentes.has(clave)) cambios[clave] = null;
+	// `.env` admite nombres que la API no. Se conserva uno para no romper `radar run --profile`.
+	const nombre = nombres.find((n) => /^[A-Za-z0-9_]{1,40}$/.test(n)) ?? 'busqueda';
+	const [consultas, ubicaciones] = clavesPerfil(nombre);
+	if (nombres.length !== 1 || nombres[0] !== nombre) cambios.PROFILES = nombre;
+	for (const clave of propias) cambios[clave] = null;
+	cambios[consultas] = cargos;
+	delete cambios[ubicaciones];
+	const zonas = ubicacionesGuardadas(campos).join(',');
+	const actual = campos[ubicaciones];
+	// Una clave nueva va también vacía: `.env` puede tener otro perfil con ese nombre.
+	if (!actual || zonas !== elementos(actual.valor ?? '').join(',')) cambios[ubicaciones] = zonas;
 	return cambios;
 }
 
 /** Solo lo que cambió respecto de lo guardado. `null` vuelve al valor de `.env`. */
 export function calcularCambios({ campos }: Ajustes, b: Borrador): Record<string, string | null> {
-	const cambios = cambiosPerfiles(campos, b);
+	const cambios = cambiosCargos(campos, b);
 	for (const { clave, tipo } of EDITABLES) {
 		if (b.restaurar.includes(clave)) {
 			cambios[clave] = null;
@@ -222,29 +211,15 @@ export function calcularCambios({ campos }: Ajustes, b: Borrador): Record<string
 	return cambios;
 }
 
-export const perfilesPropios = (campos: Ajustes['campos']): boolean =>
+export const cargosPropios = (campos: Ajustes['campos']): boolean =>
 	Object.entries(campos).some(([c, a]) => c.startsWith('PROFILE') && a.origen === 'ajustes');
 
-export interface ErrorPerfil {
-	id: number;
-	texto: string;
-}
+const MAX_CARGOS = 20;
 
-/** Primer problema con los nombres de perfil, o `null`. Las demás reglas las aplica la API. */
-export function errorPerfiles(perfiles: PerfilBorrador[]): ErrorPerfil | null {
-	const vistos = new Set<string>();
-	for (const p of perfiles) {
-		const nombre = p.nombre.trim();
-		const error = (texto: string): ErrorPerfil => ({ id: p.id, texto });
-		if (!nombre) return error('Falta el nombre de un perfil.');
-		if (!/^[A-Za-z0-9_]{1,40}$/.test(nombre)) {
-			return error(`«${nombre}»: usa solo letras sin acento, números y _, hasta 40.`);
-		}
-		const norm = nombre.toUpperCase();
-		if (vistos.has(norm)) return error(`El perfil «${nombre}» está repetido.`);
-		vistos.add(norm);
-	}
-	return null;
+/** Las demás reglas las aplica la API. */
+export function errorCargos(cargos: string): string | null {
+	const n = elementos(cargos).length;
+	return n > MAX_CARGOS ? `Son ${n} cargos: deja ${MAX_CARGOS} o menos para guardar.` : null;
 }
 
 export function alternarFuente(texto: string, fuente: string, fuentes: string[]): string {
@@ -260,6 +235,15 @@ export function origenTexto(a: Ajuste | undefined): string {
 
 /** La API nombra la variable (`USD_CLP invalido…`); el panel muestra la etiqueta del campo. */
 export function errorConEtiqueta(mensaje: string): string {
+	if (/^PROFILE_\w+_QUERIES invalido/.test(mensaje)) {
+		return mensaje.replace(/^\w+ invalido/, 'Cargos a los que postulas: valor inválido');
+	}
+	if (/^PROFILE_\w+_LOCATIONS invalido/.test(mensaje)) {
+		return mensaje.replace(
+			/^\w+ invalido/,
+			'Ubicaciones de PROFILE_*_LOCATIONS, que se corrigen en .env: valor inválido'
+		);
+	}
 	return mensaje.replace(/^([A-Z_]+) invalido/, (todo, clave: string) => {
 		const def = EDITABLES.find((d) => d.clave === clave);
 		return def ? `${def.etiqueta}: valor inválido` : todo;

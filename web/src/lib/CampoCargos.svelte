@@ -1,14 +1,21 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { elementos } from './ajustes.ts';
 	import { agregarCargos, focoTrasQuitar, quitarCargo, separarEscrito } from './cargos.ts';
+	import { elementos } from './format.ts';
 
 	let {
 		id,
 		etiqueta,
 		valor = $bindable(),
-		ayuda
-	}: { id: string; etiqueta: string; valor: string; ayuda?: string } = $props();
+		ayuda,
+		error = null
+	}: {
+		id: string;
+		etiqueta: string;
+		valor: string;
+		ayuda?: string;
+		error?: string | null;
+	} = $props();
 
 	let entrada: HTMLInputElement;
 	let pildoras: HTMLUListElement | undefined = $state();
@@ -112,7 +119,7 @@
 	<label for={id}>{etiqueta}</label>
 	<div class="caja" role="presentation" onmousedown={enfocarEntrada}>
 		{#if cargos.length}
-			<ul bind:this={pildoras}>
+			<ul bind:this={pildoras} aria-label={etiqueta}>
 				{#each cargos as cargo, i (i)}
 					<li>
 						<span>{cargo}</span>
@@ -140,13 +147,15 @@
 			autocapitalize="off"
 			spellcheck="false"
 			enterkeyhint="done"
-			aria-describedby={ayuda ? `${id}-ayuda` : undefined}
+			aria-invalid={error !== null}
+			aria-describedby="{id}-error {id}-ayuda"
 			onkeydown={teclaEntrada}
 			oninput={escribir}
 			onpaste={pegar}
 			onblur={agregarEscrito}
 		/>
 	</div>
+	<p class="ayuda fallo" id="{id}-error" role="status">{error ?? ''}</p>
 	{#if ayuda}
 		<p class="ayuda" id="{id}-ayuda">{ayuda}</p>
 	{/if}
@@ -253,6 +262,14 @@
 		margin: 0;
 		font-size: var(--text-xs);
 		color: var(--text-muted);
+	}
+
+	.fallo {
+		color: var(--risk-fg);
+	}
+
+	.fallo:empty {
+		display: none;
 	}
 
 	@media (pointer: coarse) {
