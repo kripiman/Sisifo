@@ -12,6 +12,10 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : TauriActivity() {
+  // Tauri atiende Atrás solo en la primera actividad. Si Android la recrea (al cambiar el tamaño
+  // de letra, por ejemplo), sin esto un Atrás cierra la app aunque haya un panel abierto.
+  override val handleBackNavigation: Boolean = true
+
   /** El tema que informó la página; `null` hasta que lo haga. */
   private var temaDePagina: Boolean? = null
 
