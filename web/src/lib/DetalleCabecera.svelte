@@ -9,7 +9,7 @@
 		formatSalaryRefClp,
 		formatSource,
 		hasSalary,
-		normalizarEmpresa
+		normalizarTexto
 	} from './format.ts';
 
 	interface Props {
@@ -26,7 +26,7 @@
 		const lugar = formatLocation(oferta.city, oferta.region);
 		const modalidad = formatModality(oferta.modality);
 		const mismo = Boolean(
-			lugar && modalidad && normalizarEmpresa(lugar) === normalizarEmpresa(modalidad)
+			lugar && modalidad && normalizarTexto(lugar) === normalizarTexto(modalidad)
 		);
 		const fecha = oferta.posted_at ?? oferta.first_seen;
 		return [

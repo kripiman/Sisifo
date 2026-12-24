@@ -7,14 +7,14 @@
 		type Empresa,
 		type TipoLista
 	} from './api.ts';
-	import { normalizarEmpresa } from './format.ts';
 
 	interface Props {
 		empresa: string;
+		empresaNorm: string;
 		onChanged: () => void;
 	}
 
-	let { empresa, onChanged }: Props = $props();
+	let { empresa, empresaNorm, onChanged }: Props = $props();
 
 	let empresas = $state<Empresa[]>([]);
 	let ocupado = $state(false);
@@ -23,11 +23,10 @@
 	let cancelarBtnEl: HTMLButtonElement | null = $state(null);
 	let negraBtnEl: HTMLButtonElement | null = $state(null);
 
-	const nombreNorm = $derived(normalizarEmpresa(empresa));
-	const actual = $derived(empresas.find((e) => e.nombre_norm === nombreNorm)?.lista ?? null);
+	const actual = $derived(empresas.find((e) => e.nombre_norm === empresaNorm)?.lista ?? null);
 
 	$effect(() => {
-		void nombreNorm;
+		void empresaNorm;
 		confirmandoNegra = false;
 	});
 
@@ -65,7 +64,7 @@
 	}
 
 	function quitar(): void {
-		void aplicar(() => borrarEmpresa(nombreNorm));
+		void aplicar(() => borrarEmpresa(empresaNorm));
 	}
 
 	async function pedirConfirmacionNegra(): Promise<void> {

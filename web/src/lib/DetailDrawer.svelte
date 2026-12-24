@@ -87,7 +87,7 @@
 			savedNote || oferta?.cv_version || oferta?.contacto || oferta?.entrevista_at || oferta?.carta
 		)
 	);
-	let empresaListable = $state(false);
+	let empresaNorm = $state<string | null>(null);
 	/** Guardados hechos desde el detalle: si suben mientras carga, la respuesta ya quedó vieja. */
 	let guardados = 0;
 	/** Cambia en cada apertura: cerrar y reabrir la misma oferta también cuenta como otra. */
@@ -106,7 +106,7 @@
 		detail = null;
 		otherSources = null;
 		postulacionesEmpresa = [];
-		empresaListable = false;
+		empresaNorm = null;
 		errorMsg = null;
 		errorCarga = null;
 		noteFeedback = null;
@@ -133,7 +133,7 @@
 		detail = res.oferta;
 		otherSources = res.otras_fuentes;
 		postulacionesEmpresa = res.postulaciones_empresa;
-		empresaListable = res.empresa_listable;
+		empresaNorm = res.empresa_norm;
 		status = res.oferta.status;
 		// Se puede escribir sobre la vista previa: lo tecleado no se pisa con la nota guardada.
 		if (!notas.has(id)) noteText = res.oferta.notes ?? '';
@@ -320,7 +320,7 @@
 					onPostulacionSaved={handlePostulacionSaved}
 				/>
 
-				<DetalleFooter {oferta} {empresaListable} {onEmpresaChanged} />
+				<DetalleFooter {oferta} {empresaNorm} {onEmpresaChanged} />
 			{:else if loading}
 				<p class="muted">Cargando oferta…</p>
 			{/if}

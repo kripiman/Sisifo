@@ -113,16 +113,21 @@ async fn postulacion_ok_devuelve_204_y_persiste() {
 }
 
 #[tokio::test]
-async fn detalle_indica_si_la_empresa_es_listable() {
+async fn detalle_trae_la_clave_de_la_empresa_en_las_listas() {
     let api = Api::nueva("listable");
-    for (job, empresa, listable) in [
-        ("1", "Acme", true),
-        ("2", "Importante empresa del sector retail", false),
+    for (job, empresa, clave) in [
+        ("1", " Acmé  SA ", Some("acme sa")),
+        ("2", "Importante empresa del sector retail", None),
+        ("3", "Conceição Serviços", Some("conceição serviços")),
     ] {
         let id = api.oferta(job, empresa, "Soporte TI");
         let (st, detalle) = api.pedir("GET", &format!("/api/listings/{id}"), None).await;
         assert_eq!(st, StatusCode::OK);
-        assert_eq!(detalle["empresa_listable"], listable, "{empresa}");
+        assert_eq!(
+            detalle["empresa_norm"],
+            serde_json::json!(clave),
+            "{empresa}"
+        );
     }
 }
 

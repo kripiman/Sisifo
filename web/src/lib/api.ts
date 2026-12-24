@@ -93,7 +93,8 @@ export interface ListingDetail {
 	oferta: Listing;
 	otras_fuentes: OtherSource[];
 	postulaciones_empresa: PostulacionEmpresa[];
-	empresa_listable: boolean;
+	/** Clave de la empresa en `/api/empresas`; `null` si no puede ir a una lista. */
+	empresa_norm: string | null;
 }
 
 export interface DatosPostulacion {

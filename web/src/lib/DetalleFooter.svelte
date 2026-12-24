@@ -5,11 +5,11 @@
 
 	interface Props {
 		oferta: Listing;
-		empresaListable: boolean;
+		empresaNorm: string | null;
 		onEmpresaChanged: () => void;
 	}
 
-	let { oferta, empresaListable, onEmpresaChanged }: Props = $props();
+	let { oferta, empresaNorm, onEmpresaChanged }: Props = $props();
 </script>
 
 <footer class="sheet-footer">
@@ -64,10 +64,10 @@
 		{/if}
 	</dl>
 
-	{#if empresaListable && oferta.company}
+	{#if empresaNorm && oferta.company}
 		<section class="footer-empresa" aria-labelledby="empresa-titulo">
 			<h3 id="empresa-titulo">Empresa</h3>
-			<ListaEmpresa empresa={oferta.company} onChanged={onEmpresaChanged} />
+			<ListaEmpresa empresa={oferta.company} {empresaNorm} onChanged={onEmpresaChanged} />
 		</section>
 	{/if}
 </footer>

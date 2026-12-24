@@ -8,7 +8,7 @@ import {
 	formatSalaryRefClp,
 	formatSource,
 	isoALocalInput,
-	normalizarEmpresa,
+	normalizarTexto,
 	resultadoFuente
 } from './format.ts';
 
@@ -154,9 +154,9 @@ describe('formatSource', () => {
 	});
 });
 
-describe('normalizarEmpresa', () => {
+describe('normalizarTexto', () => {
 	it('sin tildes, minúsculas y espacios simples', () => {
-		expect(normalizarEmpresa('  Compañía   Minera ÁRIDOS ')).toBe('compania minera aridos');
+		expect(normalizarTexto('  Compañía   Minera ÁRIDOS ')).toBe('compania minera aridos');
 	});
 });
 

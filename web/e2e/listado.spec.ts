@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { esperarPanel } from './paneles';
 
 interface Fila {
 	id: number;
@@ -71,4 +72,20 @@ test.describe('con más ofertas que una página', () => {
 		await marcarPrimeras(page, 3);
 		await expect(page.getByText('Sin ofertas nuevas')).toBeVisible();
 	});
+});
+
+test('una empresa con «ç» se agrega a la lista blanca y se quita', async ({ page }) => {
+	// Otra prueba puede haberla dejado en Seguimiento.
+	await page.goto('/?tab=todas');
+	await page.getByRole('button', { name: 'Técnico de prueba dos' }).click();
+	const detalle = page.getByRole('dialog', { name: 'Técnico de prueba dos' });
+	await esperarPanel(detalle);
+	const quitar = detalle.getByRole('button', { name: 'Quitar de la lista' });
+	await expect(detalle.getByText('Conceição Serviços no está en ninguna lista.')).toBeVisible();
+
+	await detalle.getByRole('button', { name: 'Agregar a lista blanca' }).click();
+	await expect(detalle.getByText('Conceição Serviços está en tu lista blanca.')).toBeVisible();
+	await quitar.click();
+	await expect(detalle.getByText('Conceição Serviços no está en ninguna lista.')).toBeVisible();
+	await expect(quitar).toHaveCount(0);
 });

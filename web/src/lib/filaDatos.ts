@@ -1,5 +1,5 @@
 import type { Listing, ListingStatus } from './api.ts';
-import { formatLocation, formatModality, formatSource, normalizarEmpresa } from './format.ts';
+import { formatLocation, formatModality, formatSource, normalizarTexto } from './format.ts';
 
 export interface Segmento {
 	texto: string;
@@ -63,7 +63,7 @@ export function datosMeta(listing: Listing): Segmento[] {
 	const modalidad = formatModality(listing.modality);
 	const lugarBruto = formatLocation(listing.city, listing.region);
 	const lugar =
-		lugarBruto && modalidad && normalizarEmpresa(lugarBruto) === normalizarEmpresa(modalidad)
+		lugarBruto && modalidad && normalizarTexto(lugarBruto) === normalizarTexto(modalidad)
 			? null
 			: lugarBruto;
 

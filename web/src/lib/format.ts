@@ -180,7 +180,7 @@ export function formatYears(years: number): string {
 	return years === 1 ? '1 año exp.' : `${years} años exp.`;
 }
 
-export function normalizarEmpresa(nombre: string): string {
+export function normalizarTexto(nombre: string): string {
 	return nombre
 		.trim()
 		.toLowerCase()

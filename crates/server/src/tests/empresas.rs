@@ -40,6 +40,31 @@ async fn empresas_alta_lista_y_baja() {
 }
 
 #[tokio::test]
+async fn la_clave_del_detalle_sirve_para_quitarla_de_la_lista() {
+    let api = Api::nueva("empresas_cedilla");
+    let id = api.oferta("1", "Conceição Serviços", "Soporte TI");
+    let (st, _) = api
+        .pedir(
+            "POST",
+            "/api/empresas",
+            Some(r#"{"nombre":"Conceição Serviços","lista":"negra"}"#),
+        )
+        .await;
+    assert_eq!(st, StatusCode::NO_CONTENT);
+
+    let (_, detalle) = api.pedir("GET", &format!("/api/listings/{id}"), None).await;
+    let (_, lista) = api.pedir("GET", "/api/empresas", None).await;
+    assert_eq!(lista[0]["nombre_norm"], detalle["empresa_norm"]);
+
+    // `encodeURIComponent` de la clave, como la pide la web.
+    let ruta = "/api/empresas/concei%C3%A7%C3%A3o%20servi%C3%A7os";
+    let (st, _) = api.pedir("DELETE", ruta, None).await;
+    assert_eq!(st, StatusCode::NO_CONTENT);
+    let (_, lista) = api.pedir("GET", "/api/empresas", None).await;
+    assert_eq!(lista, serde_json::json!([]));
+}
+
+#[tokio::test]
 async fn empresas_rechaza_entradas_invalidas() {
     let api = Api::nueva("empresas_400");
     for cuerpo in [

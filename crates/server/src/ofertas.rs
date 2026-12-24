@@ -13,8 +13,8 @@ pub(crate) struct ListingDetail {
     oferta: Listing,
     otras_fuentes: Vec<OtherSource>,
     postulaciones_empresa: Vec<PostulacionEmpresa>,
-    /// La empresa identifica al empleador y puede ir a una lista.
-    empresa_listable: bool,
+    /// Clave de la empresa en `/api/empresas`; `None` si no identifica al empleador.
+    empresa_norm: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -89,12 +89,12 @@ pub(crate) async fn get_listing(
             title: o.title,
         })
         .collect();
-    let empresa_listable = filter::empresa_norm(listing.company.as_deref()).is_some();
+    let empresa_norm = filter::empresa_norm(listing.company.as_deref());
     Ok(Json(ListingDetail {
         oferta: listing,
         otras_fuentes,
         postulaciones_empresa,
-        empresa_listable,
+        empresa_norm,
     }))
 }
 
