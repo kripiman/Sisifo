@@ -54,6 +54,15 @@ async fn secretos_se_guardan_y_nunca_se_devuelven() {
 }
 
 #[tokio::test]
+async fn ofrece_las_regiones_y_el_trabajo_fuera() {
+    let (api, dir) = api("regiones");
+    let (_, body) = api.pedir("GET", "/api/ajustes", None).await;
+    assert_eq!(body["regiones"].as_array().unwrap().len(), 16);
+    assert_eq!(body["campos"]["TRABAJO_FUERA"]["valor"], "false");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[tokio::test]
 async fn un_cambio_invalido_no_guarda_nada() {
     let (api, dir) = api("invalido");
     for cuerpo in [

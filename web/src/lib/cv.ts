@@ -55,36 +55,18 @@ export function aplicarPropuesta(
 	const cambios: string[] = [];
 
 	const cargos = limpiar(p.cargos);
-	const ubicaciones = limpiar(p.ubicaciones);
-	if (cargos.length > 0 || ubicaciones.length > 0) {
+	if (cargos.length > 0) {
 		const idx = perfiles.findIndex((perfil) => perfil.nombre.trim().toLowerCase() === 'cv');
 		if (idx >= 0) {
 			const actual = perfiles[idx];
-			perfiles[idx] = {
-				...actual,
-				consultas: cargos.length > 0 ? cargos.join('\n') : actual.consultas,
-				ubicaciones: ubicaciones.length > 0 ? ubicaciones.join('\n') : actual.ubicaciones
-			};
+			perfiles[idx] = { ...actual, consultas: cargos.join('\n') };
 			cambios.push(`Perfil «${actual.nombre}» actualizado.`);
 		} else {
 			const id = perfiles.reduce((max, perfil) => Math.max(max, perfil.id), -1) + 1;
-			perfiles = [
-				...perfiles,
-				{
-					id,
-					nombre: 'cv',
-					consultas: cargos.join('\n'),
-					ubicaciones: ubicaciones.join('\n')
-				}
-			];
+			perfiles = [...perfiles, { id, nombre: 'cv', consultas: cargos.join('\n'), ubicaciones: '' }];
 			cambios.push('Perfil «cv» creado.');
 		}
 		restaurarPerfiles = false;
-	}
-
-	const sinZona = b.perfiles.every((perfil) => elementos(perfil.ubicaciones).length === 0);
-	if (ubicaciones.length > 0 && sinZona) {
-		cambios.push(`Se activa el filtro de zona: solo ${ubicaciones.join(', ')}.`);
 	}
 
 	const existentes = elementos(textos.INCLUDE_KEYWORDS ?? '');
@@ -141,7 +123,7 @@ export function aplicarPropuesta(
 
 	const faltan: string[] = [];
 	if (cargos.length === 0) faltan.push('cargos');
-	if (ubicaciones.length === 0) faltan.push('ciudad');
+	if (limpiar(p.ubicaciones).length === 0) faltan.push('ciudad');
 	if (p.anios_experiencia === null) faltan.push('años de experiencia');
 	if (faltan.length > 0) {
 		cambios.push(`No detectado: ${faltan.join(', ')}.`);

@@ -87,6 +87,8 @@ test('con el teclado abierto, el campo que se escribe queda a la vista', async (
 		await page.setViewportSize({ width: 390, height: 844 });
 	}
 	await expect(guardar).toBeInViewport();
+	const sobra = await perfil.evaluate((el) => el.scrollHeight - el.clientHeight);
+	expect(sobra, 'la ventana entera no se desplaza').toBe(0);
 });
 
 test('los requisitos se leen completos y toda la fila abre la oferta', async ({ page }) => {

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import CampoCargos from './CampoCargos.svelte';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
 
 	let { form }: { form: FormularioAjustes } = $props();
@@ -21,10 +22,7 @@
 </script>
 
 {#if form.borrador}
-	<p class="ayuda">
-		Cada perfil busca sus cargos. Las ubicaciones de todos se suman para filtrar por zona; «remoto»
-		acepta las ofertas remotas. Hasta 20 elementos por lista, de 6 palabras cada uno.
-	</p>
+	<p class="ayuda">Cada perfil busca sus cargos: hasta 20, de 6 palabras cada uno.</p>
 	{#if form.borrador.restaurarPerfiles}
 		<p class="ayuda">Al guardar vuelven los perfiles de .env.</p>
 	{:else}
@@ -61,27 +59,15 @@
 				{#if form.errorPerfiles?.id === perfil.id}
 					<p class="ayuda fallo" id="perfil-{perfil.id}-error">{form.errorPerfiles.texto}</p>
 				{/if}
-				<div class="listas">
-					<div class="campo">
-						<label for="perfil-{perfil.id}-consultas">Cargos, uno por línea</label>
-						<textarea
-							id="perfil-{perfil.id}-consultas"
-							class="input"
-							rows="4"
-							bind:value={perfil.consultas}></textarea>
-					</div>
-					<div class="campo">
-						<label for="perfil-{perfil.id}-ubicaciones">Ubicaciones, una por línea</label>
-						<textarea
-							id="perfil-{perfil.id}-ubicaciones"
-							class="input"
-							rows="4"
-							bind:value={perfil.ubicaciones}></textarea>
-					</div>
-				</div>
+				<CampoCargos
+					id="perfil-{perfil.id}-consultas"
+					etiqueta="Cargos"
+					ayuda="Coma o Enter para agregar. Retroceso, Supr o la × para quitar."
+					bind:valor={perfil.consultas}
+				/>
 			</fieldset>
 		{:else}
-			<p class="ayuda">No hay perfiles: se busca «soporte ti» en todas las ubicaciones.</p>
+			<p class="ayuda">No hay perfiles: se busca «soporte ti».</p>
 		{/each}
 	{/if}
 	<div class="botones">
@@ -131,12 +117,6 @@
 		flex: 1;
 	}
 
-	.listas {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-		gap: 0.75rem;
-	}
-
 	.campo {
 		display: flex;
 		flex-direction: column;
@@ -147,12 +127,6 @@
 	label {
 		font-size: var(--text-sm);
 		font-weight: 500;
-	}
-
-	textarea {
-		padding-block: 0.5rem;
-		line-height: 1.5;
-		resize: vertical;
 	}
 
 	.botones {

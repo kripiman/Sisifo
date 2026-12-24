@@ -62,6 +62,7 @@ pub const CAMPOS: &[Campo] = &[
     campo_de("MI_CORREO", "", Tipo::Texto),
     campo_de("MI_TELEFONO", "", Tipo::Texto),
     campo_de("MI_COMUNA", "", Tipo::Texto),
+    campo_de("TRABAJO_FUERA", "false", Tipo::SiNo),
     campo_de("MI_RUT", "", Tipo::Secreto),
     campo_de("DESKTOP_NOTIFY", "true", Tipo::SiNo),
     campo_de("PROFILES", "", Tipo::Texto),

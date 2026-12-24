@@ -108,7 +108,7 @@ pub fn prompt_buscar(
     let ubicaciones = if q.locations.is_empty() {
         "Chile".to_string()
     } else {
-        q.locations.join(", ")
+        q.locations.join("; ")
     };
     // Los demas se limitan a los portales sin fuente propia en radar.
     let (portales, maximo) = match agente {
@@ -153,7 +153,7 @@ No uses la terminal.",
 `valig--indeed-jobs-scraper` con country \"cl\", title '{kw}', location = la ubicacion \
 (\"remoto\" = \"remote\") y limit 10; lee los avisos con `get-dataset-items`.\
 \nNo uses la terminal ni search_web.",
-                ubicaciones_agy.join(", ")
+                ubicaciones_agy.join("; ")
             );
         }
     }

@@ -59,8 +59,20 @@
 			class="input"
 			autocomplete="address-level2"
 			spellcheck="false"
+			list="perfil-comunas"
+			aria-describedby="perfil-comuna-ayuda"
 			bind:value={datos.comuna}
 		/>
+		<datalist id="perfil-comunas">
+			{#each identidad.regiones as region (region.nombre)}
+				{#each region.comunas as comuna (comuna)}
+					<option value={comuna}>{region.nombre}</option>
+				{/each}
+			{/each}
+		</datalist>
+		<p class="ayuda" id="perfil-comuna-ayuda">
+			Define tu zona de búsqueda. A LinkedIn y a los agentes llega solo tu región.
+		</p>
 	</div>
 	<div class="campo">
 		<label for="perfil-rut">RUT</label>

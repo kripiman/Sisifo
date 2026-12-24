@@ -9,6 +9,7 @@ use crate::db::{Db, NO_APLICA};
 use crate::filter;
 use crate::model::{Listing, Status};
 use crate::sources::{self, Cosecha, SearchQuery};
+use crate::zona::Zona;
 
 #[derive(Debug)]
 pub struct RunSummary {
@@ -22,7 +23,7 @@ pub fn ingest(
     db: &Db,
     origin: &str,
     source_label: &str,
-    locations: &[String],
+    zona: &Zona,
     started_at: &str,
     cosecha: impl Into<Cosecha>,
 ) -> Result<(usize, usize, Vec<Listing>)> {
@@ -55,11 +56,11 @@ pub fn ingest(
                 &cfg.include_keywords,
                 &cfg.exclude_keywords,
                 cfg.max_years_experience,
-                locations,
+                zona,
                 cfg.exclude_driver_license,
                 &listas.negra,
             );
-            valorar(cfg, listing, locations, &listas.blanca);
+            valorar(cfg, listing, zona, &listas.blanca);
             listing.origin = origin.to_string();
             let grupo_nuevo = !db.grupo_existe(&listing.group_key)?;
             // Una copia nueva hereda el estado del grupo; en una fila existente el upsert no pisa status.
@@ -91,18 +92,18 @@ pub fn ingest(
     })
 }
 
-fn valorar(cfg: &Config, l: &mut Listing, ubicaciones: &[String], lista_blanca: &HashSet<String>) {
+fn valorar(cfg: &Config, l: &mut Listing, zona: &Zona, lista_blanca: &HashSet<String>) {
     l.salary_ref_clp = filter::sueldo_ref_clp(l, cfg.usd_clp);
     l.score = filter::puntaje(
         l,
-        ubicaciones,
+        zona,
         cfg.salary_min_clp,
         filter::en_lista(l, lista_blanca),
     );
 }
 
 pub async fn run(cfg: &Config, db: &Db, origin: &str, q: &SearchQuery) -> Result<RunSummary> {
-    let ubicaciones = cfg.ubicaciones_filtro();
+    let zona = cfg.zona();
     let http = reqwest::Client::builder()
         .timeout(Duration::from_secs(30))
         .user_agent("radar-empleo-cl/0.1")
@@ -128,7 +129,7 @@ pub async fn run(cfg: &Config, db: &Db, origin: &str, q: &SearchQuery) -> Result
                 let error_parcial = cosecha.error_parcial.clone();
                 let guardado = db.en_transaccion(|db| {
                     db.tocar_vistas(prefix, &cosecha.conocidas)?;
-                    ingest(cfg, db, origin, source, &ubicaciones, &started_at, cosecha)
+                    ingest(cfg, db, origin, source, &zona, &started_at, cosecha)
                 });
                 match guardado {
                     Ok((total, new_count, new_unf)) => {
@@ -152,7 +153,7 @@ pub async fn run(cfg: &Config, db: &Db, origin: &str, q: &SearchQuery) -> Result
         }
     }
     // Las ofertas ya guardadas deben notificarse aunque falle el refiltro.
-    if let Err(err) = refiltrar(cfg, db, &ubicaciones) {
+    if let Err(err) = refiltrar(cfg, db, &zona) {
         per_source.push(("refiltrar".to_string(), 0, 0, Some(err.to_string())));
     }
     if let Err(err) = db.cerrar_vencidas(Local::now().date_naive()) {
@@ -167,7 +168,7 @@ pub async fn run(cfg: &Config, db: &Db, origin: &str, q: &SearchQuery) -> Result
 
 /// Aplica el filtro vigente y recalcula sueldo de referencia y puntaje en toda la base.
 /// Devuelve cuantas filas cambiaron.
-pub fn refiltrar(cfg: &Config, db: &Db, ubicaciones: &[String]) -> Result<usize> {
+pub fn refiltrar(cfg: &Config, db: &Db, zona: &Zona) -> Result<usize> {
     // Lee las listas y escribe en la misma transaccion: un cambio de lista concurrente no se pierde.
     db.en_transaccion(|db| {
         let mut cambiadas = Vec::new();
@@ -179,11 +180,11 @@ pub fn refiltrar(cfg: &Config, db: &Db, ubicaciones: &[String]) -> Result<usize>
                 &cfg.include_keywords,
                 &cfg.exclude_keywords,
                 cfg.max_years_experience,
-                ubicaciones,
+                zona,
                 cfg.exclude_driver_license,
                 &listas.negra,
             );
-            valorar(cfg, &mut l, ubicaciones, &listas.blanca);
+            valorar(cfg, &mut l, zona, &listas.blanca);
             // guardar_refiltro no toca el veredicto fuera de `nueva`: compararlo daria falsos cambios.
             let veredicto_cambia = original.status == Status::Nueva
                 && !original.rescatada
@@ -230,6 +231,7 @@ mod tests {
             mi_nombre: None,
             ocultar_datos: Vec::new(),
             contacto: Default::default(),
+            trabajo_fuera: false,
             desktop_notify: false,
             apify_max_items: 0,
             career_pages: Vec::new(),
@@ -278,7 +280,7 @@ mod tests {
             &db,
             "manual",
             "x",
-            &[],
+            &Zona::default(),
             "2026-01-01T00:00:00Z",
             vec![oferta("bne", "1", "Acme"), oferta("laborum", "9", "Acme")],
         )
@@ -296,7 +298,7 @@ mod tests {
             oferta("chiletrabajos", "1", " Confidencial "),
             oferta("bne", "2", " Acme "),
         ];
-        ingest(&cfg, &db, "manual", "x", &[], "t", ofertas).unwrap();
+        ingest(&cfg, &db, "manual", "x", &Zona::default(), "t", ofertas).unwrap();
         let mut empresas: Vec<Option<String>> =
             db.todas().unwrap().into_iter().map(|l| l.company).collect();
         empresas.sort();
@@ -322,7 +324,8 @@ mod tests {
         .collect();
         ofertas.push(oferta("bne", "buena", "Acme"));
 
-        let (total, nuevas, _) = ingest(&cfg, &db, "manual", "x", &[], "t", ofertas).unwrap();
+        let (total, nuevas, _) =
+            ingest(&cfg, &db, "manual", "x", &Zona::default(), "t", ofertas).unwrap();
         assert_eq!((total, nuevas), (5, 1));
         let guardadas = db.todas().unwrap();
         assert_eq!(guardadas.len(), 1);
@@ -338,7 +341,7 @@ mod tests {
             &db,
             "manual",
             "x",
-            &[],
+            &Zona::default(),
             "t",
             vec![oferta("bne", "1", "Acme")],
         )
@@ -351,7 +354,7 @@ mod tests {
             &db,
             "manual",
             "x",
-            &[],
+            &Zona::default(),
             "t",
             vec![oferta("laborum", "9", "Acme")],
         )
@@ -373,8 +376,8 @@ mod tests {
             db.upsert_listing(&l).unwrap();
         }
         let cfg = config(&["soporte"]);
-        refiltrar(&cfg, &db, &[]).unwrap();
-        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 0);
+        refiltrar(&cfg, &db, &Zona::default()).unwrap();
+        assert_eq!(refiltrar(&cfg, &db, &Zona::default()).unwrap(), 0);
 
         let filas = db.todas().unwrap();
         let id = |job: &str| {
@@ -389,14 +392,14 @@ mod tests {
         db.set_status(id_post, Status::Postulada).unwrap();
 
         let cfg = config(&["redes"]);
-        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 2);
+        assert_eq!(refiltrar(&cfg, &db, &Zona::default()).unwrap(), 2);
         let nueva = db.get_listing(id_nueva).unwrap().unwrap();
         assert!(nueva.filtered);
         assert_eq!(nueva.filter_reason.as_deref(), Some("sin palabras clave"));
         let post = db.get_listing(id_post).unwrap().unwrap();
         assert!(!post.filtered);
         assert!(post.matched_keywords.is_empty());
-        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 0);
+        assert_eq!(refiltrar(&cfg, &db, &Zona::default()).unwrap(), 0);
     }
 
     #[test]
@@ -404,12 +407,12 @@ mod tests {
         let db = Db::open(":memory:").unwrap();
         db.upsert_listing(&oferta("bne", "1", "Acme")).unwrap();
         let cfg = config(&["redes"]);
-        refiltrar(&cfg, &db, &[]).unwrap();
+        refiltrar(&cfg, &db, &Zona::default()).unwrap();
         let id = db.todas().unwrap()[0].id.unwrap();
         assert!(db.get_listing(id).unwrap().unwrap().filtered);
 
         assert!(db.rescatar(id).unwrap());
-        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 0);
+        assert_eq!(refiltrar(&cfg, &db, &Zona::default()).unwrap(), 0);
         assert!(!db.get_listing(id).unwrap().unwrap().filtered);
     }
 
@@ -423,7 +426,7 @@ mod tests {
         })
         .unwrap();
         let mut cfg = config(&["soporte"]);
-        refiltrar(&cfg, &db, &[]).unwrap();
+        refiltrar(&cfg, &db, &Zona::default()).unwrap();
         let id = db.todas().unwrap()[0].id.unwrap();
         db.set_status(id, Status::Postulada).unwrap();
         assert_eq!(
@@ -432,12 +435,12 @@ mod tests {
         );
 
         cfg.usd_clp = 1000.0;
-        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 1);
+        assert_eq!(refiltrar(&cfg, &db, &Zona::default()).unwrap(), 1);
         assert_eq!(
             db.get_listing(id).unwrap().unwrap().salary_ref_clp,
             Some(1_000_000)
         );
-        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 0);
+        assert_eq!(refiltrar(&cfg, &db, &Zona::default()).unwrap(), 0);
     }
 
     #[test]
@@ -455,7 +458,7 @@ mod tests {
             &db,
             "manual",
             "x",
-            &["antofagasta".to_string()],
+            &Zona::Lugares(vec!["antofagasta".to_string()]),
             "t",
             vec![l],
         )
@@ -480,7 +483,7 @@ mod tests {
             db.upsert_listing(&l).unwrap();
         }
         let cfg = config(&["soporte"]);
-        refiltrar(&cfg, &db, &[]).unwrap();
+        refiltrar(&cfg, &db, &Zona::default()).unwrap();
         let filas = db.todas().unwrap();
         let id = |job: &str| {
             filas
@@ -494,7 +497,7 @@ mod tests {
 
         db.guardar_empresa(&Empresa::nueva("  MALA  sa ", "negra").unwrap())
             .unwrap();
-        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 1);
+        assert_eq!(refiltrar(&cfg, &db, &Zona::default()).unwrap(), 1);
         let nueva = db.get_listing(id("1")).unwrap().unwrap();
         assert!(nueva.filtered);
         assert_eq!(
@@ -505,7 +508,7 @@ mod tests {
         assert!(!db.get_listing(id("3")).unwrap().unwrap().filtered);
 
         assert!(db.borrar_empresa("mala sa").unwrap());
-        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 1);
+        assert_eq!(refiltrar(&cfg, &db, &Zona::default()).unwrap(), 1);
         assert!(!db.get_listing(id("1")).unwrap().unwrap().filtered);
     }
 
@@ -514,13 +517,13 @@ mod tests {
         let db = Db::open(":memory:").unwrap();
         db.upsert_listing(&oferta("bne", "1", "Acme")).unwrap();
         let cfg = config(&["soporte"]);
-        refiltrar(&cfg, &db, &[]).unwrap();
+        refiltrar(&cfg, &db, &Zona::default()).unwrap();
         let id = db.todas().unwrap()[0].id.unwrap();
         let base = db.get_listing(id).unwrap().unwrap().score;
 
         db.guardar_empresa(&Empresa::nueva("acme", "blanca").unwrap())
             .unwrap();
-        assert_eq!(refiltrar(&cfg, &db, &[]).unwrap(), 1);
+        assert_eq!(refiltrar(&cfg, &db, &Zona::default()).unwrap(), 1);
         assert_eq!(db.get_listing(id).unwrap().unwrap().score, base + 20);
 
         ingest(
@@ -528,7 +531,7 @@ mod tests {
             &db,
             "manual",
             "x",
-            &[],
+            &Zona::default(),
             "t",
             vec![oferta("laborum", "9", "ACME")],
         )
@@ -554,7 +557,16 @@ mod tests {
         let id = db.todas().unwrap()[0].id.unwrap();
         db.set_status(id, Status::Cerrada).unwrap();
 
-        ingest(&cfg, &db, "manual", "x", &[], "t", vec![vencida.clone()]).unwrap();
+        ingest(
+            &cfg,
+            &db,
+            "manual",
+            "x",
+            &Zona::default(),
+            "t",
+            vec![vencida.clone()],
+        )
+        .unwrap();
         assert_eq!(db.get_listing(id).unwrap().unwrap().status, Status::Cerrada);
 
         let extendida = Listing {
@@ -562,7 +574,16 @@ mod tests {
             ..vencida
         };
         for _ in 0..2 {
-            ingest(&cfg, &db, "manual", "x", &[], "t", vec![extendida.clone()]).unwrap();
+            ingest(
+                &cfg,
+                &db,
+                "manual",
+                "x",
+                &Zona::default(),
+                "t",
+                vec![extendida.clone()],
+            )
+            .unwrap();
         }
         let l = db.get_listing(id).unwrap().unwrap();
         assert_eq!(
@@ -592,7 +613,7 @@ mod tests {
             &db,
             "manual",
             "x",
-            &[],
+            &Zona::default(),
             "t",
             vec![oferta("bne", "1", "Acme"), oferta("bne", "rompe", "Beta")],
         );
@@ -649,14 +670,15 @@ mod tests {
                 conocidas: vec!["https://example.com/bne/1".to_string()],
                 ..Cosecha::default()
             };
-            let (total, nuevas, _) = ingest(&cfg, &db, "timer", "bne", &[], "t", cosecha).unwrap();
+            let (total, nuevas, _) =
+                ingest(&cfg, &db, "timer", "bne", &Zona::default(), "t", cosecha).unwrap();
             assert_eq!((total, nuevas), (1, 0));
         }
         let fuentes = ["bne".to_string()];
         assert!(db.alertas_fuentes(&fuentes, 3).unwrap().is_empty());
 
         for _ in 0..3 {
-            ingest(&cfg, &db, "timer", "bne", &[], "t", Vec::new()).unwrap();
+            ingest(&cfg, &db, "timer", "bne", &Zona::default(), "t", Vec::new()).unwrap();
         }
         assert_eq!(db.alertas_fuentes(&fuentes, 3).unwrap().len(), 1);
     }
@@ -734,16 +756,7 @@ mod tests {
             en("presencial", "Santiago", "presencial"),
             en("hibrida", "Santiago", "hibrido"),
         ];
-        ingest(
-            &cfg,
-            &db,
-            "manual",
-            "bne",
-            &cfg.ubicaciones_filtro(),
-            "t",
-            ofertas,
-        )
-        .unwrap();
+        ingest(&cfg, &db, "manual", "bne", &cfg.zona(), "t", ofertas).unwrap();
 
         let q = SearchQuery {
             queries: Vec::new(),
@@ -772,7 +785,7 @@ mod tests {
                 error_parcial: Some("HTTP 403".to_string()),
                 ..Cosecha::default()
             };
-            ingest(&cfg, &db, "timer", "bne", &[], "t", cosecha).unwrap();
+            ingest(&cfg, &db, "timer", "bne", &Zona::default(), "t", cosecha).unwrap();
         }
         assert_eq!(db.todas().unwrap().len(), 1);
         let alertas = db.alertas_fuentes(&["bne".to_string()], 3).unwrap();

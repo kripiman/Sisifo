@@ -191,9 +191,16 @@ export interface Ajuste {
 	origen: OrigenAjuste;
 }
 
+export interface Region {
+	nombre: string;
+	/** Los nombres que acepta `MI_COMUNA`. */
+	comunas: string[];
+}
+
 export interface Ajustes {
 	campos: Record<string, Ajuste>;
 	fuentes: string[];
+	regiones: Region[];
 }
 
 export interface ListingQuery {

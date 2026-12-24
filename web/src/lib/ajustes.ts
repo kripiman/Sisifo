@@ -118,6 +118,7 @@ export interface PerfilBorrador {
 	id: number;
 	nombre: string;
 	consultas: string;
+	/** Ya no se editan: se conservan por si falta la comuna. */
 	ubicaciones: string;
 }
 

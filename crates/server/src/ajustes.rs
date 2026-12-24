@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use radar_core::ajustes::{self, Ajuste, Ajustes, Cambios};
-use radar_core::notify;
+use radar_core::{notify, zona};
 
 use super::*;
 
@@ -10,6 +10,14 @@ pub(crate) struct AjustesResponse {
     campos: BTreeMap<String, Ajuste>,
     /// Nombres que acepta `SOURCES`.
     fuentes: &'static [&'static str],
+    /// Para elegir `MI_COMUNA`.
+    regiones: Vec<RegionResponse>,
+}
+
+#[derive(Serialize)]
+struct RegionResponse {
+    nombre: &'static str,
+    comunas: Vec<&'static str>,
 }
 
 #[derive(Deserialize)]
@@ -22,6 +30,9 @@ fn respuesta(state: &AppState, cfg: &Config, actuales: &Ajustes) -> AjustesRespo
     AjustesResponse {
         campos: ajustes::vigentes(cfg, actuales, state.entorno),
         fuentes: sources::FUENTES,
+        regiones: zona::regiones()
+            .map(|(nombre, comunas)| RegionResponse { nombre, comunas })
+            .collect(),
     }
 }
 
@@ -62,7 +73,7 @@ pub(crate) async fn post_ajustes(
         let _bloqueo = bloqueo;
         let mut guardado = false;
         let res = db.en_transaccion(|db| {
-            pipeline::refiltrar(&cfg, db, &cfg.ubicaciones_filtro())?;
+            pipeline::refiltrar(&cfg, db, &cfg.zona())?;
             ajustes::guardar(&cfg.db_path, &nuevos)?;
             guardado = true;
             state_bg.cambiar_cfg(cfg);

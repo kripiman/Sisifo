@@ -182,7 +182,7 @@ async fn cmd_serve(cfg: Config) -> Result<ExitCode> {
 fn cmd_refiltrar(cfg: &Config) -> Result<ExitCode> {
     let _bloqueo = bloqueo::tomar(&cfg.db_path)?;
     let db = Db::open(&cfg.db_path)?;
-    let n = pipeline::refiltrar(cfg, &db, &cfg.ubicaciones_filtro())?;
+    let n = pipeline::refiltrar(cfg, &db, &cfg.zona())?;
     println!("{n} ofertas actualizadas");
     Ok(ExitCode::SUCCESS)
 }

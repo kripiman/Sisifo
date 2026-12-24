@@ -17,7 +17,7 @@ it('distingue los cambios de perfiles de los del resto', async () => {
 		PROFILE_CV_LOCATIONS: campo('calama'),
 		EXCLUDE_KEYWORDS: campo('ventas')
 	};
-	vi.stubGlobal('fetch', async () => Response.json({ campos, fuentes: [] }));
+	vi.stubGlobal('fetch', async () => Response.json({ campos, fuentes: [], regiones: [] }));
 	const form = new FormularioAjustes(() => {});
 	await form.abrir();
 	expect([form.cambiosEnPerfiles, form.cambiosEnAjustes]).toEqual([false, false]);
@@ -40,11 +40,15 @@ it('guarda los datos personales en el mismo envío y no aplica nada si falla', a
 	const envios: unknown[] = [];
 	let falla = true;
 	vi.stubGlobal('fetch', async (_: string, init?: RequestInit) => {
-		if (!init?.body) return Response.json({ campos, fuentes: [] });
+		if (!init?.body) return Response.json({ campos, fuentes: [], regiones: [] });
 		envios.push(JSON.parse(String(init.body)));
 		return falla
 			? Response.json({ error: 'MI_TELEFONO invalido: no es un teléfono' }, { status: 400 })
-			: Response.json({ campos: { ...campos, EXCLUDE_KEYWORDS: campo('bodega') }, fuentes: [] });
+			: Response.json({
+					campos: { ...campos, EXCLUDE_KEYWORDS: campo('bodega') },
+					fuentes: [],
+					regiones: []
+				});
 	});
 	const alGuardar = vi.fn();
 	const form = new FormularioAjustes(alGuardar);

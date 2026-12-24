@@ -59,7 +59,7 @@
 		{#if perfilesConError}
 			<span class="aviso">Corrige los perfiles para guardar.</span>
 		{/if}
-		<span class="aviso" role="status">{aviso ?? ''}</span>
+		<span class="aviso" role="status">{hayCambios ? '' : (aviso ?? '')}</span>
 	</div>
 </footer>
 

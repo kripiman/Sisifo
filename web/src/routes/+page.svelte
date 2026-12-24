@@ -45,7 +45,7 @@
 	const mensaje = $derived(enEspera ? SIN_RESPUESTA : aviso.texto);
 	/** Compartido por Ajustes y Tu perfil: la propuesta del CV cambia filtros y perfiles. */
 	const form = new FormularioAjustes(t.handleAjustesGuardados);
-	const identidad = new Identidad();
+	const identidad = new Identidad(t.handleAjustesGuardados);
 	const movil = new MediaQuery(MOVIL, false);
 	const reduced = $derived(prefersReducedMotion.current);
 	const vistaClave = $derived(listado.vistaClave);

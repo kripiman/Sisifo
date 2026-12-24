@@ -20,18 +20,21 @@ const datos = (parcial: Partial<DatosPersonales>): DatosPersonales => ({
 	correo: '',
 	telefono: '',
 	comuna: '',
+	fuera: false,
 	otros: '',
 	...parcial
 });
+
+const REGIONES = [{ nombre: 'Antofagasta', comunas: ['Calama'] }];
 
 /** Responde `GET` con lo guardado y anota los cambios de cada `POST`. */
 function servidor(campos: Ajustes['campos'], fallo?: string): unknown[] {
 	const pedidos: unknown[] = [];
 	vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
-		if (init?.method !== 'POST') return Response.json({ campos, fuentes: [] });
+		if (init?.method !== 'POST') return Response.json({ campos, fuentes: [], regiones: REGIONES });
 		pedidos.push(JSON.parse(String(init.body)).cambios);
 		if (fallo) return Response.json({ error: fallo }, { status: 400 });
-		return Response.json({ campos, fuentes: [] });
+		return Response.json({ campos, fuentes: [], regiones: REGIONES });
 	});
 	return pedidos;
 }
@@ -61,6 +64,41 @@ describe('cambiosIdentidad', () => {
 			OCULTAR_DATOS: null
 		});
 	});
+});
+
+describe('trabajar fuera', () => {
+	it('se guarda solo si cambia, también para tapar un «true» de .env', () => {
+		const campos = { TRABAJO_FUERA: campo('false', 'defecto') };
+		expect(cambiosIdentidad(campos, datos({}))).toEqual({});
+		expect(cambiosIdentidad(campos, datos({ fuera: true }))).toEqual({ TRABAJO_FUERA: 'true' });
+		const deEnv = { TRABAJO_FUERA: campo('true', 'env') };
+		expect(cambiosIdentidad(deEnv, datos({}))).toEqual({ TRABAJO_FUERA: 'false' });
+	});
+
+	it('la región sigue a la comuna escrita y vuelve al descartar', async () => {
+		servidor({ MI_COMUNA: campo('Calama'), TRABAJO_FUERA: campo('true') });
+		const identidad = new Identidad();
+		await identidad.cargar();
+		expect([identidad.region, identidad.datos.fuera]).toEqual(['Antofagasta', true]);
+		identidad.datos.comuna = 'Springfield';
+		identidad.datos.fuera = false;
+		expect(identidad.region).toBeNull();
+		identidad.descartar();
+		expect([identidad.region, identidad.datos.fuera]).toEqual(['Antofagasta', true]);
+	});
+});
+
+it('avisa que cambió la zona, no otros datos', async () => {
+	servidor({ MI_NOMBRE: campo('') });
+	const alCambiarZona = vi.fn();
+	const identidad = new Identidad(alCambiarZona);
+	await identidad.cargar();
+	identidad.datos.nombre = 'Ana Prueba';
+	await identidad.guardar();
+	expect(alCambiarZona).not.toHaveBeenCalled();
+	identidad.datos.comuna = 'Calama';
+	await identidad.guardar();
+	expect(alCambiarZona).toHaveBeenCalledOnce();
 });
 
 describe('iniciales', () => {

@@ -38,6 +38,7 @@ fn test_config() -> Config {
         mi_nombre: Some("Ana Prueba".to_string()),
         ocultar_datos: Vec::new(),
         contacto: Default::default(),
+        trabajo_fuera: false,
         desktop_notify: false,
         apify_max_items: 50,
         career_pages: Vec::new(),

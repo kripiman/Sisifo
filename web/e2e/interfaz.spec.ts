@@ -147,14 +147,16 @@ test('un CV guardado una vez sirve para proponer el perfil al volver', async ({ 
 	await expect(texto).toHaveValue('Ana Prueba, RUT [RUT]\nMesa de Ayuda\nAntofagasta, Chile');
 	await page.getByRole('button', { name: 'Proponer perfil en este equipo' }).click();
 	const perfil = page.getByRole('group', { name: 'Perfil cv' });
-	const cargos = perfil.getByRole('textbox', { name: 'Cargos, uno por línea' });
-	await expect(cargos).toHaveValue('mesa de ayuda');
+	const cargos = perfil.getByRole('listitem');
+	await expect(cargos).toHaveText(['mesa de ayuda']);
+	await expect(page.getByLabel('Comuna o ciudad')).toHaveValue('Antofagasta');
 	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Descartar cambios' })).toBeHidden();
 
 	await page.reload();
 	await abrirCv(page);
-	await expect(cargos).toHaveValue('mesa de ayuda');
+	await expect(cargos).toHaveText(['mesa de ayuda']);
+	await expect(page.getByText('Tu región: Antofagasta')).toBeVisible();
 	await texto.fill('');
 	await page.getByRole('button', { name: 'Guardar CV' }).click();
 	await expect(page.getByText('CV borrado', { exact: true })).toBeVisible();

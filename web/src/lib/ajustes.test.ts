@@ -35,7 +35,8 @@ function ajustes(extra: Record<string, Ajuste> = {}): Ajustes {
 			PROFILE_NOC_LOCATIONS: campo('', 'defecto'),
 			...extra
 		},
-		fuentes: ['getonboard', 'laborum', 'bne']
+		fuentes: ['getonboard', 'laborum', 'bne'],
+		regiones: []
 	};
 }
 
@@ -105,6 +106,7 @@ describe('campos del panel', () => {
 			'MI_CORREO',
 			'MI_TELEFONO',
 			'MI_COMUNA',
+			'TRABAJO_FUERA',
 			'MI_RUT',
 			'OCULTAR_DATOS'
 		];

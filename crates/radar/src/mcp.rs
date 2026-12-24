@@ -93,7 +93,7 @@ impl RadarMcp {
     }
 
     #[tool(
-        description = "Ejecuta una busqueda en vivo en las fuentes configuradas y guarda nuevas ofertas. Falla si ya hay otra busqueda corriendo. Las ofertas fuera de las ubicaciones de los perfiles quedan filtradas, salvo las que la fuente informa como remotas si algun perfil incluye remoto"
+        description = "Ejecuta una busqueda en vivo en las fuentes configuradas y guarda nuevas ofertas. Falla si ya hay otra busqueda corriendo. Las ofertas fuera de la region de la persona quedan filtradas, salvo las remotas o si acepta trabajar fuera; si no hay comuna declarada, se aplican las ubicaciones de los perfiles"
     )]
     async fn ejecutar_busqueda(&self, Parameters(params): Parameters<RunSearchParams>) -> Salida {
         if let Some(mala) = params

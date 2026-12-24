@@ -59,42 +59,34 @@ describe('aplicarPropuesta', () => {
 		const b = congelar(borradorBase({ restaurarPerfiles: true }));
 		const { borrador, cambios } = aplicarPropuesta(
 			b,
-			propuestaBase({ cargos: ['Soporte', 'NOC'], ubicaciones: ['Santiago', 'Remoto'] })
+			propuestaBase({ cargos: ['Soporte', 'NOC'] })
 		);
 
 		expect(borrador.perfiles).toEqual([
 			{ id: 0, nombre: 'soporte', consultas: 'soporte ti', ubicaciones: 'remoto' },
-			{ id: 1, nombre: 'cv', consultas: 'Soporte\nNOC', ubicaciones: 'Santiago\nRemoto' }
+			{ id: 1, nombre: 'cv', consultas: 'Soporte\nNOC', ubicaciones: '' }
 		]);
 		expect(borrador.restaurarPerfiles).toBe(false);
 		expect(cambios.some((c) => c.includes('cv'))).toBe(true);
 	});
 
-	it('actualiza perfil cv sin distinguir mayúsculas y conserva listas vacías', () => {
+	it('actualiza perfil cv sin distinguir mayúsculas y conserva sus ubicaciones', () => {
 		const b = congelar(
 			borradorBase({
 				perfiles: [{ id: 7, nombre: 'CV', consultas: 'mesa de ayuda', ubicaciones: 'Calama' }],
 				restaurarPerfiles: true
 			})
 		);
-		const soloUbicacion = aplicarPropuesta(
-			b,
-			propuestaBase({ cargos: [], ubicaciones: ['La Serena'] })
-		);
-		expect(soloUbicacion.borrador.perfiles).toEqual([
-			{ id: 7, nombre: 'CV', consultas: 'mesa de ayuda', ubicaciones: 'La Serena' }
-		]);
-		expect(soloUbicacion.borrador.restaurarPerfiles).toBe(false);
-
-		const soloCargo = aplicarPropuesta(b, propuestaBase({ cargos: ['DevOps'], ubicaciones: [] }));
-		expect(soloCargo.borrador.perfiles).toEqual([
+		const { borrador } = aplicarPropuesta(b, propuestaBase({ cargos: ['DevOps'] }));
+		expect(borrador.perfiles).toEqual([
 			{ id: 7, nombre: 'CV', consultas: 'DevOps', ubicaciones: 'Calama' }
 		]);
+		expect(borrador.restaurarPerfiles).toBe(false);
 	});
 
-	it('no toca perfiles ni restaurarPerfiles si faltan cargos y ubicaciones', () => {
+	it('no toca perfiles ni restaurarPerfiles si faltan cargos', () => {
 		const b = congelar(borradorBase({ restaurarPerfiles: true }));
-		const { borrador } = aplicarPropuesta(b, propuestaBase({ cargos: [], ubicaciones: [] }));
+		const { borrador } = aplicarPropuesta(b, propuestaBase({ cargos: [] }));
 		expect(borrador.perfiles).toEqual(b.perfiles);
 		expect(borrador.restaurarPerfiles).toBe(true);
 	});
@@ -196,13 +188,12 @@ describe('aplicarPropuesta', () => {
 	});
 });
 
-it('sin palabras clave ni zona, no filtra en silencio', () => {
+it('sin palabras clave, no filtra en silencio', () => {
 	const b = borradorBase({
 		textos: { INCLUDE_KEYWORDS: '', MAX_YEARS_EXPERIENCE: '', EXCLUDE_DRIVER_LICENSE: 'true' },
 		perfiles: []
 	});
 	const { borrador, cambios } = aplicarPropuesta(b, propuestaBase());
 	expect(borrador.textos.INCLUDE_KEYWORDS).toBe('');
-	expect(cambios).toContain('Se activa el filtro de zona: solo Antofagasta.');
 	expect(cambios.join()).toContain('se siguen aceptando todas las ofertas');
 });

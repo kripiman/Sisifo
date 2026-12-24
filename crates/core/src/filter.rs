@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use crate::model::{Listing, Requirements};
+use crate::zona::Zona;
 
 mod puntaje;
 mod requisitos;
@@ -162,8 +163,13 @@ pub fn group_key(l: &Listing) -> String {
 }
 
 pub(crate) fn contains_word(haystack: &str, needle: &str) -> bool {
+    find_word(haystack, needle).is_some()
+}
+
+/// Donde empieza `needle` como palabra completa.
+pub(crate) fn find_word(haystack: &str, needle: &str) -> Option<usize> {
     if needle.is_empty() {
-        return false;
+        return None;
     }
     let mut offset = 0;
     while let Some(rel) = haystack[offset..].find(needle) {
@@ -178,58 +184,12 @@ pub(crate) fn contains_word(haystack: &str, needle: &str) -> bool {
             .next()
             .is_none_or(|c| !c.is_alphanumeric());
         if before_ok && after_ok {
-            return true;
+            return Some(start);
         }
         let step = haystack[start..].chars().next().map_or(1, char::len_utf8);
         offset = start + step;
     }
-    false
-}
-
-fn outside_locations(listing: &Listing, locations: &[String]) -> Option<String> {
-    let norm_locs: Vec<String> = locations
-        .iter()
-        .map(|l| normalize(l))
-        .filter(|l| !l.is_empty())
-        .collect();
-    if norm_locs.is_empty() {
-        return None;
-    }
-
-    let city = listing
-        .city
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty());
-    let region = listing
-        .region
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty());
-    let label = city.or(region)?;
-
-    let is_remote = listing
-        .modality
-        .as_deref()
-        .is_some_and(|m| normalize(m) == "remoto");
-    if is_remote && norm_locs.iter().any(|l| l == "remoto") {
-        return None;
-    }
-
-    if zona_calza(listing, &norm_locs) {
-        return None;
-    }
-
-    Some(label.to_string())
-}
-
-fn zona_calza(listing: &Listing, norm_locs: &[String]) -> bool {
-    let place = normalize(&format!(
-        "{} {}",
-        listing.city.as_deref().unwrap_or(""),
-        listing.region.as_deref().unwrap_or("")
-    ));
-    norm_locs.iter().any(|l| contains_word(&place, l))
+    None
 }
 
 pub fn apply(
@@ -237,7 +197,7 @@ pub fn apply(
     include: &[String],
     exclude: &[String],
     max_years: Option<u32>,
-    locations: &[String],
+    zona: &Zona,
     exclude_driver_license: bool,
     lista_negra: &HashSet<String>,
 ) {
@@ -283,7 +243,7 @@ pub fn apply(
     {
         listing.filtered = true;
         listing.filter_reason = Some(format!("experiencia: {years} años"));
-    } else if let Some(loc) = outside_locations(listing, locations) {
+    } else if let Some(loc) = zona.descarta(listing) {
         listing.filtered = true;
         listing.filter_reason = Some(format!("fuera de zona: {loc}"));
     } else if !include.is_empty() && listing.matched_keywords.is_empty() {

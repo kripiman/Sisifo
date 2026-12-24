@@ -171,6 +171,8 @@
 	}
 
 	.Ventana-contenido {
+		/* Sin esto, los textos `sr-only` alargan el diálogo y al enfocar se corre entero. */
+		position: relative;
 		display: flex;
 		flex: 1;
 		flex-direction: column;

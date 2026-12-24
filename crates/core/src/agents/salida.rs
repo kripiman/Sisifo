@@ -440,7 +440,7 @@ mod tests {
             &["soporte".to_string()],
             &[],
             None,
-            &["antofagasta".to_string()],
+            &crate::zona::Zona::Lugares(vec!["antofagasta".to_string()]),
             true,
             &std::collections::HashSet::new(),
         );

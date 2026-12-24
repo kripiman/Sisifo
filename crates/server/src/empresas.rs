@@ -26,7 +26,7 @@ pub(crate) async fn post_empresa(
         db.en_transaccion(|db| {
             db.guardar_empresa(&empresa)?;
             let cfg = state.cfg();
-            pipeline::refiltrar(&cfg, db, &cfg.ubicaciones_filtro()).map(|_| ())
+            pipeline::refiltrar(&cfg, db, &cfg.zona()).map(|_| ())
         })
     })
     .await?;
@@ -44,7 +44,7 @@ pub(crate) async fn delete_empresa(
                 return Ok(false);
             }
             let cfg = state.cfg();
-            pipeline::refiltrar(&cfg, db, &cfg.ubicaciones_filtro())?;
+            pipeline::refiltrar(&cfg, db, &cfg.zona())?;
             Ok(true)
         })
     })

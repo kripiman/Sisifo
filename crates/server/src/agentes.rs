@@ -213,7 +213,7 @@ pub(crate) async fn post_agentes_buscar(
                             db,
                             &origin,
                             "agente",
-                            &cfg.ubicaciones_filtro(),
+                            &cfg.zona(),
                             &started,
                             listings,
                         )?;

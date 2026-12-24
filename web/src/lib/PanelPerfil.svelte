@@ -10,6 +10,7 @@
 	import MiCv from './MiCv.svelte';
 	import PieAjustes from './PieAjustes.svelte';
 	import Ventana from './Ventana.svelte';
+	import ZonaBusqueda from './ZonaBusqueda.svelte';
 
 	let {
 		form,
@@ -85,6 +86,7 @@
 					</section>
 					<section>
 						<h3>Perfiles de búsqueda</h3>
+						<ZonaBusqueda {form} {identidad} />
 						<AjustesPerfiles {form} />
 					</section>
 					<section>

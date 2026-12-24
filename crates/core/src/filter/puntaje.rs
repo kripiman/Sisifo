@@ -45,7 +45,7 @@ pub fn sueldo_ref_clp(l: &Listing, usd_clp: f64) -> Option<i64> {
 /// Puntaje estatico de la oferta. Requiere `matched_keywords` y `salary_ref_clp` ya calculados.
 pub fn puntaje(
     l: &Listing,
-    ubicaciones: &[String],
+    zona: &Zona,
     salary_min_clp: Option<i64>,
     en_lista_blanca: bool,
 ) -> i64 {
@@ -56,16 +56,11 @@ pub fn puntaje(
         total += PESO_LISTA_BLANCA;
     }
 
-    let norm_locs: Vec<String> = ubicaciones
-        .iter()
-        .map(|u| normalize(u))
-        .filter(|u| !u.is_empty())
-        .collect();
     let es_remoto = l
         .modality
         .as_deref()
         .is_some_and(|m| normalize(m) == "remoto");
-    if zona_calza(l, &norm_locs) {
+    if zona.incluye(l) {
         total += PESO_ZONA;
     } else if es_remoto {
         total += PESO_REMOTO;
@@ -134,13 +129,17 @@ mod tests {
         v.iter().map(std::string::ToString::to_string).collect()
     }
 
+    fn lugares(v: &[&str]) -> Zona {
+        Zona::Lugares(ubic(v))
+    }
+
     #[test]
     fn puntaje_palabras_clave() {
         let l = Listing {
             matched_keywords: ubic(&["soporte", "helpdesk"]),
             ..Listing::default()
         };
-        assert_eq!(puntaje(&l, &[], None, false), 20);
+        assert_eq!(puntaje(&l, &Zona::default(), None, false), 20);
     }
 
     #[test]
@@ -150,10 +149,10 @@ mod tests {
             ..Listing::default()
         };
         assert_eq!(
-            puntaje(&en_zona, &ubic(&["antofagasta"]), None, false),
+            puntaje(&en_zona, &lugares(&["antofagasta"]), None, false),
             PESO_ZONA
         );
-        assert_eq!(puntaje(&en_zona, &ubic(&["calama"]), None, false), 0);
+        assert_eq!(puntaje(&en_zona, &lugares(&["calama"]), None, false), 0);
 
         let remota = Listing {
             modality: Some("remoto".to_string()),
@@ -161,7 +160,7 @@ mod tests {
             ..Listing::default()
         };
         assert_eq!(
-            puntaje(&remota, &ubic(&["antofagasta", "remoto"]), None, false),
+            puntaje(&remota, &lugares(&["antofagasta", "remoto"]), None, false),
             PESO_REMOTO
         );
         let remota_en_zona = Listing {
@@ -169,7 +168,7 @@ mod tests {
             ..remota
         };
         assert_eq!(
-            puntaje(&remota_en_zona, &ubic(&["antofagasta"]), None, false),
+            puntaje(&remota_en_zona, &lugares(&["antofagasta"]), None, false),
             PESO_ZONA
         );
     }
@@ -182,16 +181,22 @@ mod tests {
             salary_ref_clp: Some(700_000),
             ..Listing::default()
         };
-        assert_eq!(puntaje(&l, &[], None, false), PESO_SUELDO_INFORMADO);
         assert_eq!(
-            puntaje(&l, &[], Some(800_000), false),
+            puntaje(&l, &Zona::default(), None, false),
             PESO_SUELDO_INFORMADO
         );
         assert_eq!(
-            puntaje(&l, &[], Some(700_000), false),
+            puntaje(&l, &Zona::default(), Some(800_000), false),
+            PESO_SUELDO_INFORMADO
+        );
+        assert_eq!(
+            puntaje(&l, &Zona::default(), Some(700_000), false),
             PESO_SUELDO_INFORMADO + PESO_SUELDO_MINIMO
         );
-        assert_eq!(puntaje(&Listing::default(), &[], Some(1), false), 0);
+        assert_eq!(
+            puntaje(&Listing::default(), &Zona::default(), Some(1), false),
+            0
+        );
     }
 
     #[test]
@@ -200,8 +205,8 @@ mod tests {
             company: Some("Acme".to_string()),
             ..Listing::default()
         };
-        assert_eq!(puntaje(&l, &[], None, false), 0);
-        assert_eq!(puntaje(&l, &[], None, true), 20);
+        assert_eq!(puntaje(&l, &Zona::default(), None, false), 0);
+        assert_eq!(puntaje(&l, &Zona::default(), None, true), 20);
         let lista: HashSet<String> = ["confidencial".to_string(), "acme sa".to_string()].into();
         assert!(!en_lista(&l, &lista));
         l.company = Some("ACME  S.A.".to_string());

@@ -1,4 +1,5 @@
 use super::*;
+const SZ: &Zona = &Zona::Lugares(Vec::new()); // sin zona
 
 #[test]
 fn lista_negra_es_el_primer_motivo_de_descarte() {
@@ -14,7 +15,7 @@ fn lista_negra_es_el_primer_motivo_de_descarte() {
         &["soporte".to_string()],
         &["licencia clase b".to_string()],
         None,
-        &[],
+        SZ,
         true,
         &negra,
     );
@@ -37,7 +38,7 @@ fn exclude_keyword_sets_filtered_and_reason() {
         &["soporte".to_string()],
         &["licencia clase b".to_string()],
         None,
-        &[],
+        SZ,
         true,
         &HashSet::new(),
     );
@@ -60,7 +61,7 @@ fn include_miss_sets_reason() {
         &["soporte".to_string()],
         &[],
         None,
-        &[],
+        SZ,
         true,
         &HashSet::new(),
     );
@@ -80,7 +81,7 @@ fn max_years_filters_excess_experience() {
         &["soporte".to_string()],
         &[],
         Some(2),
-        &[],
+        SZ,
         true,
         &HashSet::new(),
     );
@@ -104,7 +105,7 @@ fn accents_normalized_matching() {
         &["tecnico".to_string()],
         &[],
         None,
-        &[],
+        SZ,
         true,
         &HashSet::new(),
     );
@@ -124,7 +125,7 @@ fn word_boundary_keyword_matching() {
         &["noc".to_string()],
         &[],
         None,
-        &[],
+        SZ,
         true,
         &HashSet::new(),
     );
@@ -140,7 +141,7 @@ fn word_boundary_keyword_matching() {
         &["noc".to_string()],
         &[],
         None,
-        &[],
+        SZ,
         true,
         &HashSet::new(),
     );
@@ -156,7 +157,7 @@ fn word_boundary_keyword_matching() {
         &["n1".to_string()],
         &[],
         None,
-        &[],
+        SZ,
         true,
         &HashSet::new(),
     );
@@ -172,7 +173,7 @@ fn word_boundary_keyword_matching() {
         &["n1".to_string()],
         &[],
         None,
-        &[],
+        SZ,
         true,
         &HashSet::new(),
     );
@@ -182,7 +183,7 @@ fn word_boundary_keyword_matching() {
 
 #[test]
 fn location_filter_rules() {
-    let locs = vec!["Antofagasta".to_string(), "remoto".to_string()];
+    let locs = Zona::Lugares(vec!["Antofagasta".to_string(), "remoto".to_string()]);
     let inc = vec!["soporte".to_string()];
 
     let mut stgo_presencial = Listing {
@@ -258,7 +259,7 @@ fn driver_license_filter_rules() {
         description: "Licencia B deseable".to_string(),
         ..Listing::default()
     };
-    apply(&mut desirable, &inc, &[], None, &[], true, &HashSet::new());
+    apply(&mut desirable, &inc, &[], None, SZ, true, &HashSet::new());
     assert!(!desirable.filtered);
     assert_eq!(desirable.filter_reason, None);
 
@@ -267,7 +268,7 @@ fn driver_license_filter_rules() {
         description: "Licencia de conducir clase B vigente (excluyente)".to_string(),
         ..Listing::default()
     };
-    apply(&mut required, &inc, &[], None, &[], true, &HashSet::new());
+    apply(&mut required, &inc, &[], None, SZ, true, &HashSet::new());
     assert!(required.filtered);
     assert_eq!(
         required.filter_reason.as_deref(),
@@ -279,7 +280,7 @@ fn driver_license_filter_rules() {
         description: "Licencia de conducir clase B vigente (excluyente)".to_string(),
         ..Listing::default()
     };
-    apply(&mut allowed, &inc, &[], None, &[], false, &HashSet::new());
+    apply(&mut allowed, &inc, &[], None, SZ, false, &HashSet::new());
     assert!(!allowed.filtered);
     assert_eq!(allowed.filter_reason, None);
 }
@@ -390,7 +391,7 @@ fn shift_reemplaza_jornada_solo_si_texto_trae_patron() {
         let mut l = Listing::default();
         (l.shift, l.description) = (Some(ini.into()), desc.into());
         for _ in 0..2 {
-            apply(&mut l, &[], &[], None, &[], false, &HashSet::new());
+            apply(&mut l, &[], &[], None, SZ, false, &HashSet::new());
             assert_eq!(l.shift.as_deref(), Some(esp));
         }
     };

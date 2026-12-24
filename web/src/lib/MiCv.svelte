@@ -12,6 +12,7 @@
 	import type { Identidad } from './identidad.svelte.ts';
 	import SelectIa from './SelectIa.svelte';
 	import { SelectorIa } from './selectorIa.svelte.ts';
+	import { comunasEn } from './zona.ts';
 
 	type Tarea = 'cargar' | 'leer' | 'guardar' | 'ver' | ModoCv;
 
@@ -140,6 +141,15 @@
 				form.borrador = res.borrador;
 				form.aviso = null;
 				cambios = propuesta.ia ? [`Propuesto por ${propuesta.ia}.`, ...res.cambios] : res.cambios;
+				const comunas = comunasEn(propuesta.ubicaciones, identidad.regiones);
+				if (identidad.datos.comuna.trim() || comunas.length === 0) return;
+				if (comunas.length === 1) {
+					identidad.datos.comuna = comunas[0];
+					cambios = [...cambios, `Comuna: ${comunas[0]}. Define tu zona de búsqueda.`];
+				} else {
+					// No se sabe en cuál vive.
+					cambios = [...cambios, `Tu CV nombra ${comunas.join(', ')}: escribe tu comuna.`];
+				}
 			} catch (err: unknown) {
 				if (!control.signal.aborted) throw err;
 			} finally {

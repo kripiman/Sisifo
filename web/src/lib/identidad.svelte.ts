@@ -1,6 +1,7 @@
-import { fetchAjustes, guardarAjustes, type Ajustes } from './api.ts';
+import { fetchAjustes, guardarAjustes, type Ajustes, type Region } from './api.ts';
 import { valorAlQuitar } from './claves.ts';
 import { separarDatos } from './cv.ts';
+import { regionDe } from './zona.ts';
 
 type Campos = Ajustes['campos'];
 
@@ -9,11 +10,22 @@ export interface DatosPersonales {
 	correo: string;
 	telefono: string;
 	comuna: string;
+	/** Acepta trabajar fuera de su región. */
+	fuera: boolean;
 	/** Uno por línea; la API los separa con «;». */
 	otros: string;
 }
 
-const VACIOS: DatosPersonales = { nombre: '', correo: '', telefono: '', comuna: '', otros: '' };
+const VACIOS: DatosPersonales = {
+	nombre: '',
+	correo: '',
+	telefono: '',
+	comuna: '',
+	fuera: false,
+	otros: ''
+};
+
+type CampoTexto = Exclude<keyof DatosPersonales, 'fuera'>;
 
 const VARIABLES = {
 	nombre: 'MI_NOMBRE',
@@ -21,7 +33,7 @@ const VARIABLES = {
 	telefono: 'MI_TELEFONO',
 	comuna: 'MI_COMUNA',
 	otros: 'OCULTAR_DATOS'
-} as const satisfies Record<keyof DatosPersonales, string>;
+} as const satisfies Record<CampoTexto, string>;
 
 const ETIQUETAS: Record<string, string> = {
 	MI_NOMBRE: 'Nombre',
@@ -46,8 +58,10 @@ export function iniciales(nombre: string): string {
 		.join('');
 }
 
-const normal = (campo: keyof DatosPersonales, valor: string): string =>
+const normal = (campo: CampoTexto, valor: string): string =>
 	campo === 'otros' ? separarDatos(valor).join(';') : valor.trim();
+
+const aceptaFuera = (campos: Campos): boolean => campos.TRABAJO_FUERA?.valor === 'true';
 
 /** Solo lo que cambió: un valor vacío guardado de más taparía el que se ponga en `.env`. */
 export function cambiosIdentidad(
@@ -55,7 +69,8 @@ export function cambiosIdentidad(
 	datos: DatosPersonales
 ): Record<string, string | null> {
 	const cambios: Record<string, string | null> = {};
-	for (const campo of Object.keys(VARIABLES) as (keyof DatosPersonales)[]) {
+	if (datos.fuera !== aceptaFuera(campos)) cambios.TRABAJO_FUERA = String(datos.fuera);
+	for (const campo of Object.keys(VARIABLES) as CampoTexto[]) {
 		const variable = VARIABLES[campo];
 		const valor = normal(campo, datos[campo]);
 		if (valor === normal(campo, campos[variable]?.valor ?? '')) continue;
@@ -71,8 +86,11 @@ export function errorIdentidad(mensaje: string): string {
 
 /** Los datos de la persona: se ocultan a la IA y radar los pone en la carta. */
 export class Identidad {
+	readonly #alCambiarZona: () => void;
+
 	/** Lo guardado; `null` hasta la primera carga. */
 	campos = $state.raw<Campos | null>(null);
+	regiones = $state.raw<Region[]>([]);
 	datos = $state<DatosPersonales>({ ...VACIOS });
 	/** Solo el nuevo: el guardado nunca vuelve del servidor. */
 	rut = $state('');
@@ -80,6 +98,8 @@ export class Identidad {
 	guardando = $state(false);
 
 	nombreGuardado = $derived(this.campos ? (this.campos.MI_NOMBRE?.valor ?? '') : null);
+	/** La de la comuna escrita, aunque no se haya guardado. */
+	region = $derived(regionDe(this.datos.comuna, this.regiones));
 	rutConfigurado = $derived(this.campos?.MI_RUT?.configurado ?? false);
 	/** Lo que «Guardar» del panel envía junto con los perfiles. */
 	cambios = $derived.by(() => {
@@ -91,14 +111,25 @@ export class Identidad {
 	});
 	hayCambios = $derived(Object.keys(this.cambios).length > 0);
 
+	/** Con otra zona, el servidor vuelve a filtrar las ofertas. */
+	constructor(alCambiarZona: () => void = () => {}) {
+		this.#alCambiarZona = alCambiarZona;
+	}
+
 	/** Lo que respondió la API al leer o guardar. */
-	fijar({ campos }: Ajustes): void {
+	fijar({ campos, regiones }: Ajustes): void {
 		this.campos = campos;
+		this.regiones = regiones;
+		this.#llenar(campos);
+	}
+
+	#llenar(campos: Campos): void {
 		this.datos = {
 			nombre: campos.MI_NOMBRE?.valor ?? '',
 			correo: campos.MI_CORREO?.valor ?? '',
 			telefono: campos.MI_TELEFONO?.valor ?? '',
 			comuna: campos.MI_COMUNA?.valor ?? '',
+			fuera: aceptaFuera(campos),
 			otros: separarDatos(campos.OCULTAR_DATOS?.valor ?? '').join('\n')
 		};
 		this.rut = '';
@@ -116,7 +147,9 @@ export class Identidad {
 		if (!this.hayCambios || this.guardando) return;
 		this.guardando = true;
 		try {
-			this.fijar(await guardarAjustes(this.cambios));
+			const { cambios } = this;
+			this.fijar(await guardarAjustes(cambios));
+			if ('MI_COMUNA' in cambios || 'TRABAJO_FUERA' in cambios) this.#alCambiarZona();
 		} catch (err: unknown) {
 			throw new Error(
 				err instanceof Error ? errorIdentidad(err.message) : 'No se pudieron guardar tus datos',
@@ -128,6 +161,6 @@ export class Identidad {
 	};
 
 	descartar = (): void => {
-		if (this.campos) this.fijar({ campos: this.campos, fuentes: [] });
+		if (this.campos) this.#llenar(this.campos);
 	};
 }

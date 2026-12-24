@@ -6,6 +6,7 @@ use crate::contacto::Contacto;
 use crate::ia_api::IaApi;
 use crate::proveedores;
 use crate::sources::{SearchQuery, ats};
+use crate::zona::Zona;
 
 #[derive(Debug, Clone)]
 pub struct Profile {
@@ -32,6 +33,8 @@ pub struct Config {
     pub mi_nombre: Option<String>,
     pub ocultar_datos: Vec<String>,
     pub contacto: Contacto,
+    /// Acepta trabajar fuera de su region.
+    pub trabajo_fuera: bool,
     pub desktop_notify: bool,
     pub apify_max_items: u32,
     pub career_pages: Vec<String>,
@@ -61,26 +64,25 @@ pub struct Config {
 impl Config {
     /// Consultas de un perfil (sin distinguir mayusculas) o de todos si `nombre` es `None` o vacio.
     pub fn query_de_perfil(&self, nombre: Option<&str>) -> Result<SearchQuery> {
-        match nombre.map(str::trim).filter(|s| !s.is_empty()) {
+        let mut query = match nombre.map(str::trim).filter(|s| !s.is_empty()) {
             Some(nombre) => self
                 .profiles
                 .iter()
                 .find(|p| p.name.eq_ignore_ascii_case(nombre))
                 .map(|p| SearchQuery::from_profiles(std::slice::from_ref(p)))
-                .ok_or_else(|| anyhow!("perfil desconocido: {nombre}")),
-            None => Ok(SearchQuery::from_profiles(&self.profiles)),
+                .ok_or_else(|| anyhow!("perfil desconocido: {nombre}"))?,
+            None => SearchQuery::from_profiles(&self.profiles),
+        };
+        if let Some(ubicaciones) = self.zona().busqueda() {
+            query.locations = ubicaciones;
         }
+        Ok(query)
     }
 
-    /// El filtro de zona usa siempre todas las ubicaciones; `--profile` solo elige consultas.
-    pub fn ubicaciones_filtro(&self) -> Vec<String> {
-        let mut out: Vec<String> = Vec::new();
-        for loc in self.profiles.iter().flat_map(|p| &p.locations) {
-            if !out.contains(loc) {
-                out.push(loc.clone());
-            }
-        }
-        out
+    /// El filtro de zona no depende de `--profile`: sin comuna usa las ubicaciones de todos.
+    pub fn zona(&self) -> Zona {
+        let lugares = SearchQuery::from_profiles(&self.profiles).locations;
+        Zona::desde(self.contacto.comuna.as_deref(), self.trabajo_fuera, lugares)
     }
 
     /// Carga el `.env` del directorio actual (si existe) y lee la configuracion del entorno,
@@ -100,7 +102,7 @@ impl Config {
         let ilegibles: Vec<&str> = ajustes::ilegibles(&guardados).collect();
         if !ilegibles.is_empty() {
             eprintln!(
-                "aviso: no se pueden leer {}: {}. Restaura la llave o pega las claves de nuevo en la ventana Claves",
+                "aviso: no se pueden leer {}: {}. Restaura la llave o pega las claves de nuevo en Ajustes, Claves",
                 ilegibles.join(", "),
                 ajustes::problema_llave(&self.db_path)
             );
@@ -225,6 +227,7 @@ impl Config {
             mi_nombre: env_opt(get, "MI_NOMBRE"),
             ocultar_datos: anonimo::datos_ocultos(get)?,
             contacto: Contacto::desde(get)?,
+            trabajo_fuera: env_bool(get, "TRABAJO_FUERA", false)?,
             desktop_notify: env_bool(get, "DESKTOP_NOTIFY", true)?,
             apify_max_items: env_parse(get, "APIFY_MAX_ITEMS", 5)?,
             career_pages,
@@ -411,6 +414,29 @@ mod tests {
         for malo in ["0", "-1", "NaN", "inf", "dos"] {
             assert!(con(malo).is_err(), "{malo}");
         }
+    }
+
+    #[test]
+    fn la_comuna_cambia_la_busqueda_y_no_sale_de_la_config() {
+        let base = [("PROFILES", "a"), ("PROFILE_A_LOCATIONS", "Santiago")];
+        let ubicaciones = |extra: &[(&str, &str)]| {
+            desde(&[&base[..], extra].concat())
+                .unwrap()
+                .query_de_perfil(None)
+                .unwrap()
+                .locations
+        };
+        assert_eq!(ubicaciones(&[]), ["Santiago"]);
+        let comuna = ("MI_COMUNA", "Calama");
+        assert_eq!(ubicaciones(&[comuna]), ["Antofagasta, Chile", "remoto"]);
+        assert_eq!(
+            ubicaciones(&[comuna, ("TRABAJO_FUERA", "true")]),
+            ["Antofagasta, Chile", "Chile"]
+        );
+        let err = desde(&[("TRABAJO_FUERA", "quizas")])
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("TRABAJO_FUERA"), "{err}");
     }
 
     #[test]

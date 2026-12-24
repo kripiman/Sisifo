@@ -24,7 +24,7 @@ function proveedor(parcial: Partial<Proveedor> & Pick<Proveedor, 'id'>): Proveed
 }
 
 function ajustes(campos: Ajustes['campos'] = {}): Ajustes {
-	return { campos, fuentes: [] };
+	return { campos, fuentes: [], regiones: [] };
 }
 
 function json(data: unknown, status = 200): Response {
