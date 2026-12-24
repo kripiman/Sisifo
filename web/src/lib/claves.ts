@@ -24,7 +24,8 @@ export const OTRAS_CLAVES: readonly OtraClave[] = [
 	{
 		variable: 'APIFY_TOKEN',
 		etiqueta: 'Token de Apify',
-		ayuda: 'Lo usa la fuente Laborum, que se activa en Ajustes. Apify cobra por aviso consultado.',
+		ayuda:
+			'Lo usa la fuente Laborum, que se activa en «Fuentes». Apify cobra por aviso consultado.',
 		enlace: { url: 'https://console.apify.com/settings/integrations', texto: 'Obtener el token' }
 	},
 	{

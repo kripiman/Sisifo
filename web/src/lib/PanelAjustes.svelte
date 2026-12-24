@@ -2,32 +2,42 @@
 	import { untrack } from 'svelte';
 	import { SECCIONES } from './ajustes.ts';
 	import CampoAjuste from './CampoAjuste.svelte';
-	import { clavesGuardadas } from './claves.svelte.ts';
-	import DrawerShell from './DrawerShell.svelte';
+	import { Claves, clavesGuardadas } from './claves.svelte.ts';
+	import { enfocar } from './foco.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
+	import PanelClaves from './PanelClaves.svelte';
+	import PestanasAjustes from './PestanasAjustes.svelte';
 	import PieAjustes from './PieAjustes.svelte';
+	import Ventana from './Ventana.svelte';
 
 	let {
 		form,
 		abierto,
-		oncerrar,
-		onperfil,
-		onclaves
+		oncerrar
 	}: {
 		form: FormularioAjustes;
 		abierto: boolean;
 		oncerrar: () => void;
-		onperfil: () => void;
-		onclaves: () => void;
 	} = $props();
+
+	const CLAVES = { id: 'claves', titulo: 'Claves' };
+
+	const claves = new Claves();
+	let pestana = $state(CLAVES.id);
+	let contenido: HTMLDivElement | null = $state(null);
+	let botonGuardar: HTMLButtonElement | null = $state(null);
+
+	const seccion = $derived(SECCIONES.find((s) => s.id === pestana));
 
 	$effect(() => {
 		void clavesGuardadas.veces;
 		if (abierto) untrack(() => void form.abrir());
 	});
 
-	let botonGuardar: HTMLButtonElement | null = $state(null);
-	let titulo: HTMLHeadingElement | null = $state(null);
+	function elegir(id: string): void {
+		pestana = id;
+		contenido?.scrollTo({ top: 0, behavior: 'instant' });
+	}
 
 	// El botón desaparece al pulsarlo: el foco pasa a uno que sigue en pantalla.
 	function activarLaborum(): void {
@@ -36,8 +46,14 @@
 	}
 
 	function reintentar(): void {
-		titulo?.focus();
+		void enfocar('ajustes-titulo');
 		void form.abrir();
+	}
+
+	/** En Claves el pie se va al quedar sin cambios: el foco pasa a la pestaña. */
+	function descartar(): void {
+		form.descartar();
+		if (!seccion) void enfocar(`ajustes-tab-${pestana}`);
 	}
 
 	function enviar(event: SubmitEvent): void {
@@ -46,72 +62,54 @@
 	}
 </script>
 
-<DrawerShell clave={abierto ? 1 : null} labelledby="ajustes-titulo" onclose={oncerrar}>
-	{#snippet children(requestClose)}
-		<header class="cabecera">
-			<h2 id="ajustes-titulo" tabindex="-1" bind:this={titulo}>Ajustes</h2>
-			<button type="button" class="btn btn-ghost" data-drawer-close onclick={requestClose}>
-				Cerrar
-			</button>
-		</header>
+<Ventana id="ajustes" titulo="Ajustes" abierta={abierto} bind:contenido {oncerrar}>
+	{#snippet pestanas()}
+		<PestanasAjustes pestanas={[CLAVES, ...SECCIONES]} activa={pestana} onelegir={elegir} />
+	{/snippet}
 
-		<form class="cuerpo" onsubmit={enviar} oninput={() => (form.aviso = null)}>
-			<div class="secciones">
-				<p class="nota">
-					Lo que cambies aquí tiene prioridad sobre .env. Cualquiera que pueda abrir esta interfaz
-					puede cambiarlo.
-				</p>
+	{#if !seccion}
+		<div class="seccion" role="tabpanel" aria-labelledby="ajustes-tab-{pestana}">
+			{#if abierto}<PanelClaves {claves} />{/if}
+		</div>
+	{/if}
 
-				{#if form.borrador}
-					<fieldset disabled={form.ocupado}>
-						<legend class="sr-only">Ajustes</legend>
-						<section>
-							<h3>Claves</h3>
-							<p class="nota">Proveedores de IA, Apify y Telegram tienen su propia ventana.</p>
-							<div>
-								<button type="button" class="btn btn-secondary" onclick={onclaves}>
-									Abrir claves
-								</button>
-							</div>
-						</section>
-						<section>
-							<h3>Tu perfil</h3>
-							<p class="nota">Tus datos, los perfiles de búsqueda, el CV y la carta.</p>
-							<div>
-								<button type="button" class="btn btn-secondary" onclick={onperfil}>
-									Abrir tu perfil
-								</button>
-							</div>
-						</section>
-						{#each SECCIONES as seccion (seccion.titulo)}
-							<section>
-								<h3>{seccion.titulo}</h3>
-								{#each seccion.campos as def (def.clave)}
-									<CampoAjuste {def} {form} />
-									{#if def.clave === 'SOURCES' && form.faltaLaborum}
-										<div class="aviso-laborum">
-											<p class="nota">
-												Hay token de Apify, pero Laborum no está entre las fuentes activas.
-											</p>
-											<button type="button" class="btn btn-secondary" onclick={activarLaborum}>
-												Activar Laborum
-											</button>
-										</div>
-									{/if}
-								{/each}
-							</section>
-						{/each}
-					</fieldset>
-				{:else if form.cargando}
-					<p class="nota" role="status">Cargando ajustes…</p>
-				{:else}
-					<div>
-						<button type="button" class="btn btn-secondary" onclick={reintentar}>
-							Reintentar
-						</button>
-					</div>
-				{/if}
-			</div>
+	<!-- En Claves queda solo el pie, y solo si otra pestaña tiene cambios: cada clave se guarda sola. -->
+	{#if seccion || form.hayCambios || form.aviso}
+		<form class:cuerpo={seccion} onsubmit={enviar} oninput={() => (form.aviso = null)}>
+			{#if seccion}
+				<div class="seccion" role="tabpanel" aria-labelledby="ajustes-tab-{pestana}">
+					<p class="nota">
+						Lo que cambies aquí tiene prioridad sobre .env. Cualquiera que pueda abrir esta interfaz
+						puede cambiarlo.
+					</p>
+					{#if form.borrador}
+						<fieldset disabled={form.ocupado}>
+							<legend class="sr-only">{seccion.titulo}</legend>
+							{#each seccion.campos as def (def.clave)}
+								<CampoAjuste {def} {form} />
+								{#if def.clave === 'SOURCES' && form.faltaLaborum}
+									<div class="aviso-laborum">
+										<p class="nota">
+											Hay token de Apify, pero Laborum no está entre las fuentes activas.
+										</p>
+										<button type="button" class="btn btn-secondary" onclick={activarLaborum}>
+											Activar Laborum
+										</button>
+									</div>
+								{/if}
+							{/each}
+						</fieldset>
+					{:else if form.cargando}
+						<p class="nota" role="status">Cargando ajustes…</p>
+					{:else}
+						<div>
+							<button type="button" class="btn btn-secondary" onclick={reintentar}>
+								Reintentar
+							</button>
+						</div>
+					{/if}
+				</div>
+			{/if}
 
 			<PieAjustes
 				bind:boton={botonGuardar}
@@ -122,68 +120,42 @@
 				otroPanel={form.cambiosEnPerfiles ? '«Tu perfil»' : null}
 				error={form.error}
 				aviso={form.aviso}
-				ondescartar={form.descartar}
+				ondescartar={descartar}
 			/>
 		</form>
-	{/snippet}
-</DrawerShell>
+	{/if}
+</Ventana>
 
 <style>
-	.cabecera {
+	.cuerpo {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		padding: 0.75rem 1.35rem;
-		border-block-end: 1px solid var(--border);
+		flex: 1;
+		flex-direction: column;
+		min-inline-size: 0;
 	}
 
-	:global(.Drawer.escritorio) .cabecera {
-		padding-block-start: 2.75rem;
+	/* Sin caja: el pie se fija y se suelta igual que en las otras pestañas. */
+	form:not(.cuerpo) {
+		display: contents;
 	}
 
-	h2 {
-		margin: 0;
-		font-size: var(--text-lg);
-		font-weight: 600;
+	.seccion {
+		display: flex;
+		flex: 1 0 auto;
+		flex-direction: column;
+		gap: 1.25rem;
+		min-inline-size: 0;
+		padding: 1.25rem 1.35rem 1.5rem;
 	}
 
 	fieldset {
+		display: flex;
+		flex-direction: column;
+		gap: 1.25rem;
 		min-inline-size: 0;
 		margin: 0;
 		padding: 0;
 		border: 0;
-	}
-
-	h3 {
-		margin: 0;
-		font-size: var(--text-md);
-		font-weight: 600;
-	}
-
-	.cuerpo {
-		display: flex;
-		flex-direction: column;
-		min-inline-size: 0;
-	}
-
-	.secciones {
-		flex: 1;
-		min-inline-size: 0;
-		padding: 1rem 1.35rem 1.5rem;
-	}
-
-	section {
-		display: flex;
-		flex-direction: column;
-		gap: 1rem;
-		padding-block: 1.25rem;
-		border-block-end: 1px solid var(--border);
-	}
-
-	section:last-child {
-		border-block-end: 0;
 	}
 
 	.nota {
@@ -200,8 +172,7 @@
 	}
 
 	@media (max-width: 600px) {
-		.cabecera,
-		.secciones {
+		.seccion {
 			padding-inline: 1rem;
 		}
 	}

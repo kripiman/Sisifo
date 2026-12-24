@@ -54,7 +54,7 @@ async fn rechaza_texto_largo_y_un_segundo_analisis_con_ia() {
 async fn sin_proveedor_con_clave_el_modo_api_da_502() {
     let (status, json) = post_json(URI, r#"{"texto":"Ana Prueba","modo":"api"}"#).await;
     assert_eq!(status, StatusCode::BAD_GATEWAY);
-    assert!(json.to_string().contains("ventana Claves"), "{json}");
+    assert!(json.to_string().contains("Ajustes, Claves"), "{json}");
 }
 
 #[tokio::test]

@@ -227,7 +227,7 @@ async fn si_fallan_todos_el_error_los_nombra() {
         .to_string();
     assert!(err.contains("Groq: ") && err.contains("Google: "), "{err}");
     let vacio = completar_en_orden(&[], &esquema, "p", false, limite, &sin_log()).await;
-    assert!(vacio.unwrap_err().to_string().contains("ventana Claves"));
+    assert!(vacio.unwrap_err().to_string().contains("Ajustes, Claves"));
 }
 
 /// Entrega la lista de modelos a cualquiera y contesta la consulta con `consulta`.

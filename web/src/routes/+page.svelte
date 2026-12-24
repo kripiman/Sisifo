@@ -30,7 +30,6 @@
 	import SubirArriba from '#lib/SubirArriba.svelte';
 	import TabsBar from '#lib/TabsBar.svelte';
 	import Topbar from '#lib/Topbar.svelte';
-	import VentanaClaves from '#lib/VentanaClaves.svelte';
 	import { Tablero } from '#lib/tablero.svelte.ts';
 	import {
 		conteoEstacion,
@@ -151,7 +150,6 @@
 		ontoggleBarra={t.toggleBarra}
 		onperfil={() => (t.perfilAbierto = true)}
 		onajustes={() => (t.ajustesAbiertos = true)}
-		onclaves={() => (t.clavesAbiertas = true)}
 		onrun={t.handleRunNow}
 		onbusquedaTerminada={() => Promise.all([t.loadListings(), meta.cargar()])}
 		onabrir={t.openDrawerById}
@@ -305,8 +303,6 @@
 		t.ajustesAbiertos = false;
 		avisarBorrador(form.cambiosEnAjustes ? 'Ajustes' : null);
 	}}
-	onperfil={() => (t.perfilAbierto = true)}
-	onclaves={() => (t.clavesAbiertas = true)}
 />
 
 <PanelPerfil
@@ -319,8 +315,6 @@
 		avisarBorrador(perfilSinGuardar ? 'Tu perfil' : null);
 	}}
 />
-
-<VentanaClaves abierta={t.clavesAbiertas} oncerrar={() => (t.clavesAbiertas = false)} />
 
 <style>
 	.shell {

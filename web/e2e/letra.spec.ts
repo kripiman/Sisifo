@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { abrirPerfil, esperarPanel } from './paneles';
+import { abrirAjustes, abrirPerfil, esperarPanel } from './paneles';
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -51,17 +51,15 @@ for (const ancho of [390, 320]) {
 
 		const perfil = await abrirPerfil(page);
 		expect(await desbordes(perfil)).toEqual([]);
-		await perfil.getByRole('button', { name: 'Cerrar', exact: true }).click();
+		await perfil.getByRole('button', { name: 'Volver', exact: true }).click();
 		await expect(abierto).toHaveCount(0);
 
-		await page.getByRole('button', { name: 'Más opciones' }).click();
-		await page.getByRole('menuitem', { name: 'Ajustes' }).click();
-		const ajustes = page.getByRole('dialog', { name: 'Ajustes' });
-		await esperarPanel(ajustes);
-		expect(await desbordes(ajustes)).toEqual([]);
-		await page.getByRole('button', { name: 'Abrir claves' }).click();
-		const claves = page.getByRole('dialog', { name: 'Claves' });
-		await expect(claves).toBeVisible();
-		expect(await desbordes(claves)).toEqual([]);
+		const ajustes = await abrirAjustes(page);
+		await expect(ajustes.getByRole('region', { name: 'Proveedores de IA' })).toBeVisible();
+		for (const pestana of await ajustes.getByRole('tab').all()) {
+			await pestana.click();
+			await expect(pestana).toBeInViewport({ ratio: 1 });
+			expect(await desbordes(ajustes)).toEqual([]);
+		}
 	});
 }

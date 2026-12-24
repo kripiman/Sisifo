@@ -21,7 +21,6 @@
 		ontoggleBarra,
 		onperfil,
 		onajustes,
-		onclaves,
 		onrun,
 		onbusquedaTerminada,
 		onabrir
@@ -37,7 +36,6 @@
 		ontoggleBarra: () => void;
 		onperfil: () => void;
 		onajustes: () => void;
-		onclaves: () => void;
 		onrun: () => void;
 		onbusquedaTerminada: () => Promise<unknown>;
 		onabrir: (id: number) => void;
@@ -151,7 +149,7 @@
 			<div class="agente" hidden={barraOculta}>
 				<AgentPanel onBusquedaTerminada={onbusquedaTerminada} />
 			</div>
-			<MenuTopbar {barraOculta} {ontoggleBarra} {onperfil} {onajustes} {onclaves} />
+			<MenuTopbar {barraOculta} {ontoggleBarra} {onperfil} {onajustes} />
 		</div>
 	</div>
 

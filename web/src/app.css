@@ -540,7 +540,7 @@ select.input option {
 
 /* El teclado deja media pantalla: mientras se escribe, el pie no se fija. */
 @media (max-height: 600px) {
-	.Drawer-sheet:has(
+	:is(.Drawer-sheet, .Ventana-contenido):has(
 		:is(textarea, input:not([type='checkbox'], [type='radio'], [type='file'])):focus
 	) {
 		scroll-padding-block-end: 1rem;

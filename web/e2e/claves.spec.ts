@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { abrirAjustes } from './paneles';
 import type { EstadoProveedor, Proveedor } from '../src/lib/proveedoresApi.ts';
 
 const CLAVE_GROQ = 'clave-ficticia-groq';
@@ -10,9 +11,7 @@ interface RespuestaSimulada {
 }
 
 async function abrirClaves(page: Page): Promise<Locator> {
-	await page.getByRole('button', { name: 'Más opciones' }).first().click();
-	await page.getByRole('menuitem', { name: 'Claves' }).click();
-	const dialogo = page.getByRole('dialog', { name: 'Claves' });
+	const dialogo = await abrirAjustes(page);
 	await expect(dialogo.getByRole('region', { name: 'Proveedores de IA' })).toBeVisible();
 	return dialogo;
 }
@@ -166,14 +165,22 @@ test('agrega claves, prueba estados, reordena, no expone valores y las quita', a
 test('Escape cierra la ventana y devuelve el foco', async ({ page }) => {
 	await simularPruebas(page, {});
 	await page.goto('/');
-	const botonMenu = page.getByRole('button', { name: 'Más opciones' }).first();
-	await botonMenu.click();
-	await page.getByRole('menuitem', { name: 'Claves' }).click();
-
-	const dialogo = page.getByRole('dialog', { name: 'Claves' });
-	await expect(dialogo.getByRole('region', { name: 'Proveedores de IA' })).toBeVisible();
+	const dialogo = await abrirClaves(page);
 
 	await page.keyboard.press('Escape');
 	await expect(dialogo).toBeHidden();
-	await expect(botonMenu).toBeFocused();
+	await expect(page.getByRole('button', { name: 'Más opciones' }).first()).toBeFocused();
+});
+
+test('una clave a medio escribir no queda al cambiar de pestaña', async ({ page }) => {
+	await simularPruebas(page, {});
+	await page.goto('/');
+	const dialogo = await abrirClaves(page);
+	const agregar = dialogo.getByRole('button', { name: 'Agregar: Groq' });
+	await agregar.click();
+	await dialogo.getByLabel('Groq: clave nueva').fill(CLAVE_GROQ);
+	await dialogo.getByRole('tab', { name: 'Filtros' }).click();
+	await dialogo.getByRole('tab', { name: 'Claves' }).click();
+	await agregar.click();
+	await expect(dialogo.getByLabel('Groq: clave nueva')).toHaveValue('');
 });

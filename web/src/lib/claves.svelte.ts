@@ -15,7 +15,7 @@ export const clavesGuardadas = $state({ veces: 0 });
 const mensajeDe = (err: unknown, porDefecto: string): string =>
 	err instanceof Error ? errorDeClave(err.message) : porDefecto;
 
-/** Estado de la ventana «Claves». Cada clave se guarda al momento y nunca vuelve del servidor. */
+/** Estado de «Claves», en Ajustes. Cada clave se guarda al momento y nunca vuelve del servidor. */
 export class Claves {
 	proveedores = $state<Proveedor[]>([]);
 	campos = $state<Ajustes['campos']>({});

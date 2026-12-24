@@ -298,8 +298,8 @@
 			</p>
 		{:else if cargado}
 			<p class="ayuda">
-				Para redactar respuestas, agrega la clave de un proveedor en Más opciones, «Claves», o
-				instala Claude o Codex en el equipo que corre radar.
+				Para redactar respuestas, agrega la clave de un proveedor en Ajustes, «Claves», o instala
+				Claude o Codex en el equipo que corre radar.
 			</p>
 		{/if}
 	</div>

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { abrirPerfil, esperarPanel } from './paneles';
+import { abrirAjustes, abrirPerfil, esperarPanel } from './paneles';
 
 const MOVIL = { viewport: { width: 390, height: 844 }, hasTouch: true };
 /** Capas de la entrada actual. SvelteKit guarda el estado como `[{"capa":1},valor]`. */
@@ -20,8 +20,6 @@ test.describe('en el teléfono', () => {
 		const url = page.url();
 		const oferta = page.getByRole('button', { name: 'Técnico de prueba uno' });
 		const detalle = page.getByRole('dialog', { name: 'Técnico de prueba uno' });
-		const perfil = page.getByRole('dialog', { name: 'Tu perfil' });
-		const ajustes = page.getByRole('dialog', { name: 'Ajustes' });
 
 		await oferta.click();
 		await esperarPanel(detalle);
@@ -29,21 +27,15 @@ test.describe('en el teléfono', () => {
 		await expect(detalle).toBeHidden();
 		await expect(oferta).toBeFocused();
 
-		await page.getByRole('button', { name: 'Más opciones' }).click();
-		await page.getByRole('menuitem', { name: 'Ajustes' }).click();
-		await esperarPanel(ajustes);
-		await ajustes.getByRole('button', { name: 'Abrir tu perfil' }).click();
-		await esperarPanel(perfil);
-		await page.goBack();
-		await expect(perfil).toBeHidden();
-		await expect(ajustes).toBeVisible();
-		await ajustes.getByRole('button', { name: 'Abrir claves' }).click();
-		await expect(page.getByRole('dialog', { name: 'Claves' })).toBeVisible();
-		await expect.poll(() => capa(page)).toBe(2);
-		await page.goBack();
-		await expect(page.getByRole('dialog', { name: 'Claves' })).toBeHidden();
+		// Cambiar de pestaña no agrega capas.
+		const ajustes = await abrirAjustes(page, 'Fuentes');
+		await expect.poll(() => capa(page)).toBe(1);
 		await page.goBack();
 		await expect(ajustes).toBeHidden();
+		const perfil = await abrirPerfil(page);
+		await expect.poll(() => capa(page)).toBe(1);
+		await page.goBack();
+		await expect(perfil).toBeHidden();
 
 		for (const nombre of ['Más opciones', 'Más acciones']) {
 			await page.getByRole('button', { name: nombre }).first().click();

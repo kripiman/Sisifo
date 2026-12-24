@@ -1,10 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { abrirOpcion, abrirPerfil, agentes, declararNombre, esperarPanel } from './paneles';
-
-async function abrirAjustes(page: Page): Promise<void> {
-	await abrirOpcion(page, 'Ajustes');
-	await esperarPanel(page.getByRole('dialog', { name: 'Ajustes' }));
-}
+import {
+	abrirAjustes,
+	abrirOpcion,
+	abrirPerfil,
+	agentes,
+	declararNombre,
+	esperarPanel
+} from './paneles';
 
 test('abre el detalle de una oferta y lo cierra con Escape', async ({ page }) => {
 	await page.goto('/');
@@ -75,15 +77,56 @@ test('Filtradas separa los otros rubros y permite rescatar', async ({ page }) =>
 
 test('los ajustes guardados siguen al recargar', async ({ page }) => {
 	await page.goto('/');
-	await abrirAjustes(page);
+	await abrirAjustes(page, 'Filtros');
 	const campo = page.getByRole('textbox', { name: 'Máximo de años de experiencia' });
 	await campo.fill('4');
 	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Descartar cambios' })).toBeHidden();
 
 	await page.reload();
-	await abrirAjustes(page);
+	await abrirAjustes(page, 'Filtros');
 	await expect(campo).toHaveValue('4');
+});
+
+test('las pestañas de Ajustes comparten el borrador y se recorren con flechas', async ({
+	page
+}) => {
+	await page.goto('/');
+	const ajustes = await abrirAjustes(page);
+	const pestanas = ajustes.getByRole('tab');
+	await expect(pestanas).toHaveText(['Claves', 'Filtros', 'Fuentes', 'Avisos y límites']);
+	const guardar = ajustes.getByRole('button', { name: 'Guardar', exact: true });
+	await expect(guardar).toHaveCount(0);
+
+	await pestanas.first().press('ArrowRight');
+	await expect(pestanas.nth(1)).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(pestanas.nth(1)).toHaveAttribute('aria-selected', 'true');
+	await expect(ajustes.getByRole('tabpanel', { name: 'Filtros' })).toBeVisible();
+
+	const excluye = ajustes.getByRole('textbox', { name: 'Palabras que descartan' });
+	await excluye.fill('vendedor');
+	await pestanas.first().click();
+	await expect(guardar).toBeInViewport({ ratio: 1 });
+	await ajustes.getByRole('button', { name: 'Volver' }).click();
+	await expect(ajustes).toBeHidden();
+	await expect(page.getByText('Quedan cambios sin guardar en Ajustes')).toBeVisible();
+
+	await abrirAjustes(page, 'Filtros');
+	await expect(excluye).toHaveValue('vendedor');
+	await pestanas.first().click();
+	await ajustes.getByRole('button', { name: 'Descartar cambios' }).press('Enter');
+	await expect(guardar).toHaveCount(0);
+	await expect(pestanas.first()).toBeFocused();
+	await pestanas.nth(1).click();
+	await expect(excluye).toHaveValue('');
+
+	await excluye.fill('vendedor');
+	await pestanas.first().click();
+	await guardar.press('Enter');
+	await expect(ajustes.getByRole('status').filter({ hasText: 'Ajustes guardados' })).toBeVisible();
+	await expect(guardar).toBeFocused();
+	await page.request.post('/api/ajustes', { data: { cambios: { EXCLUDE_KEYWORDS: null } } });
 });
 
 async function abrirCv(page: Page): Promise<Locator> {

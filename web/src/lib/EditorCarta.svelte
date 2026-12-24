@@ -114,7 +114,7 @@
 				</p>
 			{:else}
 				<p class="ayuda">
-					Para que una IA la redacte, agrega la clave de un proveedor en Más opciones, «Claves», o
+					Para que una IA la redacte, agrega la clave de un proveedor en Ajustes, «Claves», o
 					instala Claude o Codex en el equipo que corre radar.
 				</p>
 			{/if}

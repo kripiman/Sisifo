@@ -3,12 +3,13 @@
 	import AjustesPerfiles from './AjustesPerfiles.svelte';
 	import { cartaDe } from './carta.svelte.ts';
 	import DatosPersonales from './DatosPersonales.svelte';
-	import DrawerShell from './DrawerShell.svelte';
 	import EditorCarta from './EditorCarta.svelte';
+	import { enfocar } from './foco.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
 	import type { Identidad } from './identidad.svelte.ts';
 	import MiCv from './MiCv.svelte';
 	import PieAjustes from './PieAjustes.svelte';
+	import Ventana from './Ventana.svelte';
 
 	let {
 		form,
@@ -24,7 +25,6 @@
 		oncerrar: () => void;
 	} = $props();
 
-	let titulo: HTMLHeadingElement | null = $state(null);
 	let error = $state<string | null>(null);
 
 	const cartaBase = cartaDe(null);
@@ -44,7 +44,7 @@
 	}
 
 	function reintentar(): void {
-		titulo?.focus();
+		void enfocar('perfil-titulo');
 		void cargar();
 	}
 
@@ -73,90 +73,55 @@
 	}
 </script>
 
-<DrawerShell clave={abierto ? 1 : null} labelledby="perfil-titulo" onclose={cerrado}>
-	{#snippet children(requestClose)}
-		<header class="cabecera">
-			<h2 id="perfil-titulo" tabindex="-1" bind:this={titulo}>Tu perfil</h2>
-			<button type="button" class="btn btn-ghost" data-drawer-close onclick={requestClose}>
-				Cerrar
-			</button>
-		</header>
+<Ventana id="perfil" titulo="Tu perfil" abierta={abierto} oncerrar={cerrado}>
+	<form class="cuerpo" novalidate onsubmit={guardar} oninput={editado}>
+		<div class="secciones">
+			{#if cargado}
+				<fieldset disabled={form.ocupado || identidad.guardando}>
+					<legend class="sr-only">Tu perfil</legend>
+					<section>
+						<h3>Tus datos</h3>
+						<DatosPersonales {identidad} />
+					</section>
+					<section>
+						<h3>Perfiles de búsqueda</h3>
+						<AjustesPerfiles {form} />
+					</section>
+					<section>
+						<h3>Tu CV</h3>
+						<MiCv {form} {identidad} {abierto} bind:sinGuardar={cvSinGuardar} />
+					</section>
+					<section>
+						<h3>Carta de presentación</h3>
+						<div class="marco">
+							<EditorCarta oferta={null} visible={abierto} {identidad} />
+						</div>
+					</section>
+				</fieldset>
+			{:else if error || form.error}
+				<div>
+					<button type="button" class="btn btn-secondary" onclick={reintentar}> Reintentar </button>
+				</div>
+			{:else}
+				<p class="nota" role="status">Cargando tu perfil…</p>
+			{/if}
+		</div>
 
-		<form class="cuerpo" novalidate onsubmit={guardar} oninput={editado}>
-			<div class="secciones">
-				{#if cargado}
-					<fieldset disabled={form.ocupado || identidad.guardando}>
-						<legend class="sr-only">Tu perfil</legend>
-						<section>
-							<h3>Tus datos</h3>
-							<DatosPersonales {identidad} />
-						</section>
-						<section>
-							<h3>Perfiles de búsqueda</h3>
-							<AjustesPerfiles {form} />
-						</section>
-						<section>
-							<h3>Tu CV</h3>
-							<MiCv {form} {identidad} {abierto} bind:sinGuardar={cvSinGuardar} />
-						</section>
-						<section>
-							<h3>Carta de presentación</h3>
-							<div class="marco">
-								<EditorCarta oferta={null} visible={abierto} {identidad} />
-							</div>
-						</section>
-					</fieldset>
-				{:else if error || form.error}
-					<div>
-						<button type="button" class="btn btn-secondary" onclick={reintentar}>
-							Reintentar
-						</button>
-					</div>
-				{:else}
-					<p class="nota" role="status">Cargando tu perfil…</p>
-				{/if}
-			</div>
-
-			<PieAjustes
-				hayCambios={form.hayCambios || identidad.hayCambios}
-				guardando={form.guardando || identidad.guardando}
-				bloqueado={form.analisisCv !== null}
-				perfilesConError={form.errorPerfiles !== null}
-				otroPanel={form.cambiosEnAjustes ? 'Ajustes' : null}
-				cartaSinGuardar={cartaBase.hayCambios}
-				error={error ?? form.error}
-				aviso={form.aviso}
-				ondescartar={descartar}
-			/>
-		</form>
-	{/snippet}
-</DrawerShell>
+		<PieAjustes
+			hayCambios={form.hayCambios || identidad.hayCambios}
+			guardando={form.guardando || identidad.guardando}
+			bloqueado={form.analisisCv !== null}
+			perfilesConError={form.errorPerfiles !== null}
+			otroPanel={form.cambiosEnAjustes ? 'Ajustes' : null}
+			cartaSinGuardar={cartaBase.hayCambios}
+			error={error ?? form.error}
+			aviso={form.aviso}
+			ondescartar={descartar}
+		/>
+	</form>
+</Ventana>
 
 <style>
-	.cabecera {
-		position: sticky;
-		inset-block-start: 0;
-		z-index: 2;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		padding: 0.75rem 1.35rem;
-		background: var(--surface);
-		border-block-end: 1px solid var(--border);
-	}
-
-	:global(.Drawer.escritorio) .cabecera {
-		padding-block-start: 2.75rem;
-	}
-
-	h2 {
-		margin: 0;
-		font-size: var(--text-lg);
-		font-weight: 600;
-	}
-
 	h3 {
 		margin: 0;
 		font-size: var(--text-md);
@@ -172,6 +137,7 @@
 
 	.cuerpo {
 		display: flex;
+		flex: 1 0 auto;
 		flex-direction: column;
 		min-inline-size: 0;
 	}
@@ -208,7 +174,6 @@
 	}
 
 	@media (max-width: 600px) {
-		.cabecera,
 		.secciones {
 			padding-inline: 1rem;
 		}

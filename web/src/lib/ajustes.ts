@@ -10,12 +10,14 @@ export interface DefCampo {
 }
 
 export interface Seccion {
+	id: string;
 	titulo: string;
 	campos: DefCampo[];
 }
 
 export const SECCIONES: Seccion[] = [
 	{
+		id: 'filtros',
 		titulo: 'Filtros',
 		campos: [
 			{
@@ -51,6 +53,7 @@ export const SECCIONES: Seccion[] = [
 		]
 	},
 	{
+		id: 'fuentes',
 		titulo: 'Fuentes',
 		campos: [
 			{
@@ -80,6 +83,7 @@ export const SECCIONES: Seccion[] = [
 		]
 	},
 	{
+		id: 'avisos',
 		titulo: 'Avisos y límites',
 		campos: [
 			{ clave: 'DESKTOP_NOTIFY', etiqueta: 'Notificaciones de escritorio', tipo: 'si-no' },

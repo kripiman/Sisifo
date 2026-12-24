@@ -60,7 +60,6 @@ export class Tablero {
 	perfilAbierto = $state(false);
 	pendientesAbiertos = $state(false);
 	ajustesAbiertos = $state(false);
-	clavesAbiertas = $state(false);
 	barraOculta = $state(false);
 	escritorio = $state(false);
 
@@ -321,7 +320,7 @@ export class Tablero {
 		const accion = accionTecla({
 			key: event.key,
 			modificador: event.metaKey || event.ctrlKey || event.altKey,
-			drawerAbierto: this.cajonAbierto || this.clavesAbiertas,
+			drawerAbierto: this.cajonAbierto,
 			editable: isEditableTarget(event.target),
 			hayDeshacer: this.deshacer.pendiente !== null,
 			total: listings.length,

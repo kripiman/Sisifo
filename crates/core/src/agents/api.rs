@@ -13,7 +13,7 @@ const LIMITE_PRUEBA: Duration = Duration::from_secs(45);
 const MAX_MODELOS: usize = 500;
 const FUERA_DE_PLAZO: &str = "pasó el límite de tiempo";
 pub(super) const SIN_PROVEEDOR: &str =
-    "no hay un proveedor de IA con clave; agrégala en la ventana Claves";
+    "no hay un proveedor de IA con clave; agrégala en Ajustes, Claves";
 /// Modelos de las listas que no responden texto.
 const NO_CONVERSAN: [&str; 14] = [
     "embed",
