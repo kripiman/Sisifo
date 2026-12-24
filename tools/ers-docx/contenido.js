@@ -27,6 +27,9 @@ const CAMBIOS_SIN_RF = {
   '1.31': 'Anchos intermedios, teléfono acostado, alertas que se ocultan, exportar desde las apps, datos repuestos en el asistente, interfaz comprimida, cambios que esperan conexión y conteo con portales bloqueados (RF-16, RF-22, RF-32, RF-34, RF-44, RF-48, RF-52, RNF-02, RNF-08, RNF-11).',
   '1.32': 'Botón «Exportar CSV» en pausa; siguen el comando y la API (RF-16, RF-34).',
   '1.33': 'Empleos Públicos en pausa; las ofertas ya guardadas se cuentan aunque se alcance el tope de nuevas (RF-09, RF-23, RNF-08).',
+  '1.34': 'Preguntas de postulación sin guardar que se conservan, y reintentos tras un corte (RF-16, RF-52).',
+  '1.35': '«Cargar más» sin saltos, empresas con «ç» o «ã» y resumen del MCP al día (RF-16, RF-20).',
+  '1.36': 'Zona según la comuna, Ajustes con pestañas, barra superior con tema, GitHub y perfil, oferta abierta iluminada y cargos en óvalos (RF-01, RF-11, RF-16, RF-31, RF-35, RF-45, RF-46, RF-50, RF-52).',
 };
 
 const NOMBRES = {
@@ -184,7 +187,7 @@ const CASOS = [
     resumen: 'El usuario abre «Ajustes», edita los valores y guarda. El sistema los valida, los guarda en `ajustes.json`, re-filtra la base y los aplica sin reiniciar.',
     refs: 'RF-45, RF-46, RF-48, RF-50, RF-51, RF-26 y RF-31 del presente documento.',
     curso: [
-      { a: '1. El usuario abre el menú «Más opciones» y elige «Ajustes».', s: ['2. La SPA pide `GET /api/ajustes` y muestra cada valor vigente y su origen. De las claves muestra solo si están configuradas.'] },
+      { a: '1. El usuario pulsa la tuerca de «Ajustes» en la barra superior y elige una pestaña.', s: ['2. La SPA pide `GET /api/ajustes` y muestra cada valor vigente y su origen. De las claves muestra solo si están configuradas.'] },
       { a: '3. El usuario edita los campos y pulsa «Guardar».', s: ['4. La SPA envía `POST /api/ajustes` solo con lo que cambió.', '5. El sistema toma el bloqueo de corridas y valida todos los cambios.', '6. En una transacción re-filtra la base, escribe `ajustes.json` y reemplaza la configuración en memoria.', '7. Responde con los valores vigentes y la interfaz recarga la lista.'] },
     ],
     alt: '**ALT 3a.** El usuario pulsa «Restaurar» en un campo o clave: se borra el ajuste y vuelve el valor de `.env`.<br>**ALT 3b.** El usuario quita una clave: queda vacía aunque `.env` la tenga.<br>**ALT 3c.** El usuario pulsa «Probar Telegram»: el sistema envía un mensaje con las claves guardadas.',

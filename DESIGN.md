@@ -141,7 +141,7 @@ Neutros fríos sin matiz marcado (hue 255-260, croma 0.002-0.012). La paleta pri
 
 ### Neutral
 - **Fondo** (`bg`, oscuro `bg-dark`): fondo de página.
-- **Superficie** (`surface`): filas, controles, cajón, menús. `surface-subtle` marca hover, opción activa y contadores.
+- **Superficie** (`surface`): filas, controles, cajón, menús. `surface-subtle` marca hover, opción activa y contadores. `accent-soft`, mezclado al 65% con la superficie, ilumina la última oferta abierta.
 - **Borde** (`border`) separa filas y secciones; **borde fuerte** (`border-strong`) rodea controles; **borde de campo** (`borde-campo`), más marcado, rodea lo que se escribe o se elige: 3:1 contra el fondo en los dos temas.
 - **Texto** y **texto atenuado** (`text-muted`): metadatos, placeholders, pestañas inactivas.
 - **Acción** (`--action-bg/--action-fg`): el botón principal usa texto sobre fondo invertido, sin color de acento.
@@ -194,10 +194,11 @@ Una tinta por estado, definida como `--line-<estado>` y aplicada al punto de la 
 
 Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y de separadores de 1px, no de sombras. Las sombras existen solo en capas flotantes:
 
-- **Menús y popovers** (`0 8px 24px -8px` con 35% de `text`): menú de fila, menú de la barra, menú de la lista.
+- **Menús y popovers** (`0 8px 24px -8px` con 35% de `text`): menú de fila, menú de la lista.
 - **Panel del agente** (`0 12px 32px -12px`).
 - **Aviso inferior** (`0 4px 12px` negro al 25%).
 - **Cajón:** sin sombra; borde de 1px y telón negro al 48% que sigue el desplazamiento.
+- **Ventana:** sin sombra; borde de 1px, telón negro al 40% y fondo difuminado 6px. Es el único difuminado de la interfaz.
 
 **La regla de lo plano.** Filas, pestañas, controles y paneles en línea no llevan sombra. Una sombra señala que algo flota sobre la lista.
 
@@ -205,8 +206,8 @@ Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y
 
 - 2px (`--radius-xs`): etiquetas de datos y enlaces de título al enfocar.
 - 4px (`--radius-sm`): botones, campos, control segmentado, pestañas (esquinas superiores).
-- 8px (`--radius`): paneles y menús.
-- Píldora (`--radius-pill`): contadores (conteo de pestañas, pendientes) y la barra inferior del teléfono. El punto de estado es un círculo de 8px, no una píldora.
+- 8px (`--radius`): paneles, ventanas y menús.
+- Píldora (`--radius-pill`): contadores (conteo de pestañas, pendientes), la barra inferior del teléfono, los cargos de Tu perfil y el interruptor de tema. El punto de estado es un círculo de 8px, no una píldora.
 - Bordes de 1px; sin franjas laterales de color ni líneas de acento en bordes.
 
 ## Components
@@ -224,7 +225,10 @@ Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y
 `.input` 32px, borde de campo, radio 4px; hover oscurece el borde, foco lo pasa al acento. `.select-wrap` pone una flecha SVG por máscara. `.seg` / `.seg-item` es el control segmentado: borde de 1px, opción activa con `surface-subtle` y peso 600.
 
 ### Barra superior
-48px. Marca «Radar de empleo» (15px/600), pendientes en una línea, Buscar ahora (principal), Agente (texto; su panel se ancla al botón) y menú de la barra (Ajustes, Claves, tema, ocultar barra). «Última búsqueda» y «Respuestas» van en un renglón: el que no cabe se oculta entero, nunca recortado.
+48px. Marca «Radar de empleo» (15px/600) y pendientes en una línea. A la derecha: Buscar ahora (principal), Agente (texto; su panel se ancla al botón), interruptor de tema, GitHub, perfil (Avatar), flecha para ocultar la barra y tuerca de Ajustes. Oculta, quedan los avisos en texto y del tema en adelante. Hasta 820px los pendientes bajan a su propia línea y el panel del agente se ancla a la ventana. En el teléfono no lleva perfil ni flecha, y el título se parte en dos líneas antes de que los controles bajen. «Última búsqueda» y «Respuestas» van en un renglón: el que no cabe se oculta entero, nunca recortado.
+
+### Interruptor de tema
+InterruptorTema, `role="switch"` con nombre «Tema oscuro». Riel de 52×28px con sol y luna; la perilla, con el relleno de acción, tapa la mitad del tema que se ve. Se desliza en 320ms.
 
 ### Barra inferior
 En pantalla de teléfono (`MOVIL` en `movil.ts`: hasta 639px de ancho, o acostado). BarraInferior: óvalo flotante a 12px de los bordes, superficie con borde fuerte y sombra; cinco botones de 48px con icono de 26px y sin texto, con nombre accesible. Orden: ofertas nuevas, filtrar, buscar ahora, pendientes, tu perfil (iniciales en un círculo). Contadores con el relleno de acción, nunca rojos; punto ámbar en el perfil si falta el nombre. El activo pasa a texto pleno e icono relleno. Se esconde con el teclado abierto. La barra superior pierde Pendientes y Buscar ahora, y la lista reserva `--barra-inferior` al final. Acostado (táctil, 540–950px de ancho, menos de 500 de alto) es una columna de 48px a la izquierda y la barra superior se va al bajar.
@@ -244,6 +248,7 @@ Rejilla: punto de estado | título, datos, motivo | lado | acciones.
 - Título 15px/600 como botón que abre el detalle; meta 13px con empresa, lugar y modalidad; «Ya postulaste aquí» la abre, con peso 500, para no quedar recortado. Con el dedo, toda la fila abre el detalle.
 - **Requisitos** (`FilaDatos`): turno NxM, licencia, años, inglés y altura van aparte y nunca se recortan; en escritorio siguen a la meta y bajan si no caben. Licencia excluyente, en tinta de riesgo.
 - Hover y foco interior: fondo `surface-subtle`.
+- **Oferta abierta:** al abrir el detalle la fila destella 900ms desde el acento y queda con fondo celeste y `aria-current`, también al cerrar, hasta que se abre otra. El texto conserva 4.5:1 en los dos temas. Con colores forzados lleva contorno.
 - Filas apagadas (descartada, rechazada, cerrada) bajan de contraste.
 - En pestañas que mezclan estados (Seguimiento, Cerradas, Todas) el estado va también en texto de 12px con su tinta, antes de la fecha: el color nunca es la única señal.
 - **Acción siguiente** (`SIGUIENTE` en `filaDatos.ts`): nueva y vista, «Marcar postulada»; postulada, «Marcar entrevista»; entrevista, «Marcar oferta»; oferta, «Marcar aceptada»; descartada, «Volver a nuevas». Rechazada, cerrada y aceptada no tienen.
@@ -251,19 +256,28 @@ Rejilla: punto de estado | título, datos, motivo | lado | acciones.
 - **Deslizar en táctil** (`deslizar.ts`): izquierda descarta, derecha marca vista. Confirma al pasar el 40% del ancho (máximo 60%) o con fling (0.5 px/ms y 48px de recorrido). El eje se bloquea a los 10px. Salida de 160ms. Aviso con Deshacer por 10s.
 
 ### Detalle
-Cajón lateral (DrawerShell, DetailDrawer). Cabecera con título y empresa; **EstadoOferta**: tinta del estado actual, pasos del recorrido en línea con tramos rellenos hasta el actual, el paso actual con `aria-current="step"`, y acciones de estado (Descartar, Marcar rechazada, Marcar cerrada en `.btn-danger`). Debajo: meta, bitácora, ficha de postulación, otras ofertas de la empresa. Pie de acciones; en móvil, barra fija (DetalleBarraMovil): ✕, «Ver aviso» con borde y la acción siguiente como principal; sin acción siguiente, el principal es «Ver aviso». Con el teclado abierto el pie deja de ser fijo (`.Drawer-pie`).
+Cajón lateral (DrawerShell, DetailDrawer). Cabecera fija (DetalleCabecera): ← a la izquierda, título y empresa centrados y «Ver aviso original» a la derecha, solo el icono hasta 600px. Con la letra al doble en pantalla angosta quedan fijos los dos botones y el título pasa a DetalleResumen. Lugar, fecha y sueldo (DetalleResumen) se desplazan con el contenido. **EstadoOferta**: tinta del estado actual, pasos del recorrido en línea con tramos rellenos hasta el actual, el paso actual con `aria-current="step"`, y acciones de estado (Descartar, Marcar rechazada, Marcar cerrada en `.btn-danger`). Debajo: meta, bitácora, ficha de postulación, otras ofertas de la empresa. Pie de acciones; en móvil, barra fija (DetalleBarraMovil) solo con la acción siguiente; sin acción, no hay barra. Con el teclado abierto, la cabecera y el pie dejan de ser fijos (`.Drawer-cabecera`, `.Drawer-pie`).
 
 Cambiar el estado desde el detalle ofrece el mismo Deshacer que la lista. El foco va al título «Estado»; al cerrar, a la fila o a la que quedó en su lugar.
 
-### Ventana de claves
-VentanaClaves, `<dialog>` nativo sobre telón negro al 48%. Centrada, `min(44rem, 100dvw - 3rem)`, radio 8px; hasta 600px de ancho ocupa toda la pantalla. Baja 12px en 320ms al abrir. Se cierra con Cerrar o Escape, no con un clic afuera: puede haber una clave a medio pegar.
+### Ventanas
+Ventana, `<dialog>` nativo para lo que se configura: Ajustes y Tu perfil. Centrada, `min(46rem, 100dvw - 3rem)` de ancho y alto fijo para que no salte al cambiar de pestaña; hasta 600px de ancho, o con menos de 500 de alto, ocupa toda la pantalla y no difumina. Baja 12px en 320ms al abrir. ← arriba a la izquierda; también cierran Escape y Atrás, no un clic afuera: puede haber una clave a medio pegar. El detalle y Pendientes siguen en cajón: no son configuración, y sin difuminar se ve la fila iluminada.
+
+### Ajustes
+Pestañas Claves, Filtros, Fuentes y Avisos y límites (PestanasAjustes), con flechas y activación manual. Las tres últimas comparten borrador y pie. En Claves el pie sale solo si otra pestaña tiene cambios sin guardar.
+
+### Cargos
+CampoCargos: los cargos en óvalos dentro del campo, cada uno con su ×. Coma o Enter agregan; el espacio queda dentro del cargo. Con el campo vacío, Retroceso quita el último; ← entra a los óvalos, y ahí Supr o Retroceso quitan el enfocado. Al pegar, separan las comas y los saltos de línea.
+
+### Claves
+PanelClaves, primera pestaña de Ajustes.
 - Fila con clave: puesto en gris, nombre 15px/600, punto de 8px con el estado en texto y la hora de la prueba; debajo, modelo, qué hace el proveedor con los datos y acciones. Probar es secundario; Usar primero, Cambiar clave y Quitar, de texto.
 - Tintas del estado: Funciona, verde de `postulada`; Sin cupo, Modelo no disponible y Sin conexión, ámbar de `entrevista`; Clave inválida y Con error, riesgo; Sin probar, gris.
 - Fila sin clave: nombre y nota a la izquierda, Agregar a la derecha. El campo de la clave ocupa el ancho completo.
 - Quitar pide confirmación en la misma fila, con el foco en Cancelar.
 
 ### Avisos
-AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientras tenga el ratón o el foco encima; el dedo no lo detiene. Con un cajón abierto se muestran dentro de él. ErrorBanner y AlertaFuentes usan los tonos de riesgo, y AlertaFuentes se puede ocultar; si la carga falla, ErrorBanner cambia Cerrar por Reintentar y la lista no se anuncia vacía. El detalle que no cargó lleva el mismo Reintentar en su aviso. ListaVacia: frase y una acción, sin ilustración.
+AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientras tenga el ratón o el foco encima; el dedo no lo detiene. Con un cajón o una ventana abierta se muestran dentro. ErrorBanner y AlertaFuentes usan los tonos de riesgo, y AlertaFuentes se puede ocultar; si la carga falla, ErrorBanner cambia Cerrar por Reintentar y la lista no se anuncia vacía. El detalle que no cargó lleva el mismo Reintentar en su aviso. ListaVacia: frase y una acción, sin ilustración.
 
 ## Motion
 
@@ -280,7 +294,7 @@ Español de Chile, plano. Las acciones son verbos en infinitivo o imperativo cla
 
 - Foco visible: anillo de 2px en `--accent`, offset 2px (−2px en pestañas y segmentado).
 - Objetivos táctiles de 44px con `pointer: coarse`.
-- Pestañas con `role="tablist"/"tab"` y `aria-selected`; menús con `aria-haspopup`, `aria-expanded`, `role="menu"`/`menuitem`; pasos con `aria-current="step"`; el punto y los tramos son `aria-hidden`.
+- Pestañas con `role="tablist"/"tab"` y `aria-selected`; la última oferta abierta con `aria-current="true"`; menús con `aria-haspopup`, `aria-expanded`, `role="menu"`/`menuitem`; pasos con `aria-current="step"`; el punto y los tramos son `aria-hidden`.
 - Capa de «vista» al deslizar con par fondo/tinta de 4.5:1 en ambos temas.
 - Atajos de teclado (j/k) conservados; `sr-only` para texto solo de lector.
 
@@ -297,7 +311,7 @@ Español de Chile, plano. Las acciones son verbos en infinitivo o imperativo cla
 
 ### Don't:
 - **Don't** usar tarjetas ni recuadros con sombra para las ofertas.
-- **Don't** usar píldoras salvo en contadores y la barra inferior.
+- **Don't** usar píldoras salvo en contadores, la barra inferior, los cargos y el interruptor de tema.
 - **Don't** poner franjas de color en el borde de filas, avisos o paneles.
 - **Don't** usar degradados ni fondos decorativos.
 - **Don't** usar glifos unicode como iconos; van en SVG.

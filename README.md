@@ -24,7 +24,7 @@ Agregador local de ofertas de soporte TI y mesa de ayuda en Chile. Consulta diez
 - **Filtra** por palabras clave, zona, años de experiencia, licencia de conducir excluyente y lista negra de empresas, y ordena por un puntaje de prioridad.
 - **Agrupa** la misma oferta publicada en varios portales y propaga los cambios de estado entre las copias.
 - **Sigue tus postulaciones** de `nueva` a `aceptada`, con ficha (CV enviado, carta, contacto, entrevista), los PDF y Word de cada postulación, recordatorios por Telegram y tasa de respuesta.
-- **Prepara tu perfil y tu CV:** propone cargos, ubicaciones y años de experiencia desde un PDF o DOCX, con análisis local o con IA. Con [career-ops](docs/career-ops.md) genera CV y carta por oferta a partir de una copia anonimizada.
+- **Prepara tu perfil y tu CV:** propone cargos, comuna y años de experiencia desde un PDF o DOCX, con análisis local o con IA. Con [career-ops](docs/career-ops.md) genera CV y carta por oferta a partir de una copia anonimizada.
 - **Se usa** desde una interfaz web local, desde la app de escritorio o Android (por Tailscale) y como servidor MCP para asistentes IA.
 
 ## Arquitectura
@@ -73,14 +73,14 @@ docker compose up -d --build        # interfaz en http://127.0.0.1:8787
 docker compose run --rm corrida     # primera búsqueda
 ```
 
-La imagen no trae CLI de agentes: ahí la IA funciona solo con [proveedores por API](docs/instalacion.md#ia-sin-claude-ni-agy), que se agregan en la ventana **Claves**. El modelo y el tope de gasto de Claude se fijan en `.env` con `CLAUDE_MODEL` y `CLAUDE_MAX_USD`. Detalle en [Docker](docs/instalacion.md#docker).
+La imagen no trae CLI de agentes: ahí la IA funciona solo con [proveedores por API](docs/instalacion.md#ia-sin-claude-ni-agy), que se agregan en **Ajustes** → **Claves**. El modelo y el tope de gasto de Claude se fijan en `.env` con `CLAUDE_MODEL` y `CLAUDE_MAX_USD`. Detalle en [Docker](docs/instalacion.md#docker).
 
 ## Documentación
 
 | Documento | Contenido |
 | --- | --- |
 | [Fuentes](docs/fuentes.md) | Portales soportados, cómo se consulta cada uno y qué cubren los agentes IA |
-| [Configuración](docs/configuracion.md) | Variables de `.env`, perfiles, ubicaciones y motivos de descarte |
+| [Configuración](docs/configuracion.md) | Variables de `.env`, perfiles, zona y motivos de descarte |
 | [Uso](docs/uso.md) | Comandos, interfaz web, estados, pendientes, API HTTP y servidor MCP |
 | [Uso con career-ops](docs/career-ops.md) | Evaluar ofertas y preparar CV y carta con el CV anonimizado |
 | [Instalación y despliegue](docs/instalacion.md) | Docker, app de escritorio, cliente Android, Telegram, ejecución diaria con systemd, Windows y publicación de versiones |

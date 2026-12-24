@@ -17,7 +17,7 @@ radar run --notify --origin timer
 
 Solo corre una búsqueda a la vez sobre la misma base. `radar run`, `radar refiltrar`, `radar canonicalizar`, `POST /api/run` y la herramienta MCP `ejecutar_busqueda` toman el bloqueo `<DB_PATH>.lock`; si otra corrida lo tiene, el comando falla con `ya hay una busqueda corriendo` y la API responde HTTP `409`.
 
-Cada `radar run` termina reaplicando el filtro a toda la base, con las ubicaciones de todos los perfiles, y luego cierra los avisos vencidos (ver [Cierre automático](#cierre-automático)). Si alguno de esos pasos falla, la corrida no se aborta: el error aparece como `refiltrar` o `cerrar_vencidas` en el resumen por fuente. Tras cambiar `INCLUDE_KEYWORDS`, `EXCLUDE_KEYWORDS`, `MAX_YEARS_EXPERIENCE` o las ubicaciones, puedes hacerlo sin buscar:
+Cada `radar run` termina reaplicando el filtro a toda la base, con la zona vigente, y luego cierra los avisos vencidos (ver [Cierre automático](#cierre-automático)). Si alguno de esos pasos falla, la corrida no se aborta: el error aparece como `refiltrar` o `cerrar_vencidas` en el resumen por fuente. Tras cambiar `INCLUDE_KEYWORDS`, `EXCLUDE_KEYWORDS`, `MAX_YEARS_EXPERIENCE` o la zona, puedes hacerlo sin buscar:
 
 ```bash
 radar refiltrar
@@ -32,7 +32,7 @@ Al actualizar a esta versión la base migra sola (`user_version = 11`), pero las
 El orden `prioridad` (parámetro `sort=prioridad`) pone primero las ofertas con más puntaje, restando un punto por día desde su publicación (o desde que se detectó), con un máximo de 30. El puntaje de cada oferta suma:
 
 - 10 por cada palabra clave de `INCLUDE_KEYWORDS` encontrada.
-- 15 si su ciudad o región coincide con una ubicación de los perfiles; si no coincide pero es remota, 10.
+- 15 si es de tu región (o, sin comuna, si coincide con una ubicación de los perfiles); si no pero es remota, 10.
 - 5 si informa sueldo, y 10 más si su sueldo de referencia alcanza `SALARY_MIN_CLP`.
 - 20 si la empresa está en la lista blanca.
 
@@ -223,17 +223,30 @@ La lista negra descarta ofertas de una empresa y la blanca les suma 20 puntos. S
 
 Tras cada alta o baja el servidor re-filtra la base, salvo que haya una búsqueda corriendo (esa búsqueda re-filtra al terminar). La lista negra solo afecta a ofertas en estado `nueva`.
 
+## Zona de búsqueda
+
+En **Tu perfil**, tu comuna fija la zona:
+
+| Oferta | Normal | Con «Disponible para trabajar fuera de mi región» |
+|---|---|---|
+| De tu región, cualquier modalidad | visible | visible |
+| De otra región, remota | visible | visible |
+| De otra región, presencial o híbrida | `fuera de zona` | visible |
+| Sin ciudad ni región | visible | visible |
+
+A LinkedIn y a los agentes llega el nombre de tu región, nunca la comuna. Si la comuna falta o no está entre las de Chile, valen las ubicaciones guardadas en los perfiles (`PROFILE_<NOMBRE>_LOCATIONS`), y el panel las muestra.
+
 ## Ajustes
 
-Menú «Más opciones» → **Ajustes**: filtros, fuentes, avisos y límites. Tus datos, los perfiles de búsqueda, el CV y la carta base están en «Más opciones» → **Tu perfil**, o en el último botón de la barra inferior del teléfono. Las claves de IA, Apify y Telegram están en «Más opciones» → **Claves**. Prioridad y límites en [configuración](configuracion.md#ajustes-desde-la-interfaz). Por API:
+La tuerca de la barra superior abre **Ajustes**, con cuatro pestañas: Claves, Filtros, Fuentes y Avisos y límites. Tus datos, los perfiles de búsqueda, el CV y la carta base están en **Tu perfil**: el círculo con tus iniciales, arriba en el computador y en la barra inferior del teléfono. Prioridad y límites en [configuración](configuracion.md#ajustes-desde-la-interfaz). Por API:
 
-- `GET /api/ajustes`: `{"campos": {"<VARIABLE>": {"valor", "configurado", "origen"}}, "fuentes": [...]}`. `valor` es `null` en las claves; `origen` es `ajustes`, `env` o `defecto`.
+- `GET /api/ajustes`: `{"campos": {"<VARIABLE>": {"valor", "configurado", "ilegible", "origen"}}, "fuentes": [...], "regiones": [{"nombre", "comunas"}]}`. `valor` es `null` en las claves; `ilegible`, `true` si una clave guardada no se puede descifrar; `origen` es `ajustes`, `env` o `defecto`. `regiones` trae los nombres que acepta `MI_COMUNA`.
 - `POST /api/ajustes` con `{"cambios": {"<VARIABLE>": "valor"|null}}`: guarda y re-filtra la base; `null` vuelve al valor de `.env`. `400` si algún valor no valida (no se guarda nada), `409` si hay una búsqueda corriendo.
 - `POST /api/ajustes/probar-telegram`: envía un mensaje de prueba con las claves guardadas. `204`; `400` si faltan claves; `502` si Telegram lo rechaza.
 
 ### Claves
 
-La ventana **Claves** agrega, cambia y quita las de los proveedores de IA, Apify y Telegram. Cada cambio se guarda al momento. Los pasos y los estados están en [instalación](instalacion.md#con-una-clave). Las claves se guardan con `POST /api/ajustes` (`IA_KEY_<ID>`, `IA_MODEL_<ID>`, `IA_ORDEN`). Además:
+La pestaña **Claves** agrega, cambia y quita las de los proveedores de IA, Apify y Telegram. Cada cambio se guarda al momento. Los pasos y los estados están en [instalación](instalacion.md#con-una-clave). Las claves se guardan con `POST /api/ajustes` (`IA_KEY_<ID>`, `IA_MODEL_<ID>`, `IA_ORDEN`). Además:
 
 - `GET /api/ia/proveedores`: `{"proveedores": [{"id", "nombre", "catalogo", "puesto", "de_env", "modelo", "modelos", "estado", "detalle", "probada"}]}`, primero los que tienen clave, en su orden de uso. Nunca trae la clave. `estado` es `sin_probar`, `funciona`, `clave`, `cupo`, `modelo`, `conexion` o `error`.
 - `POST /api/ia/proveedores/{id}/probar`: hace una consulta corta y responde la fila. `400` si no tiene clave, `404` si el proveedor no existe. Los resultados se pierden al reiniciar `radar serve`.
@@ -245,7 +258,7 @@ En **Tu perfil** → **Tu CV**, elige un PDF o DOCX (hasta 5 MB) o pega el texto
 - **Proponer perfil en este equipo:** busca cargos TI conocidos. Nada sale del equipo.
 - **Proponer perfil con IA:** aparece si hay Claude, Codex o un [proveedor por API](instalacion.md#con-una-clave). El texto del cuadro se envía, [anonimizado](#qué-recibe-la-ia), al proveedor que nombra el panel.
 
-La propuesta queda en el perfil `cv` y en los filtros, sin guardar: revísala y pulsa **Guardar**, o **Descartar cambios**. Los años de experiencia cuentan solo empleos TI con fecha, también cuando los propone la IA. Si tu CV los declara («6 años en soporte TI»), la IA puede usar esa cifra. La propuesta nunca baja tu límite actual. Si no tenías palabras clave, siguen vacías para no esconder ofertas; la ciudad sí activa el filtro de zona.
+La propuesta queda en el perfil `cv` y en los filtros, sin guardar: revísala y pulsa **Guardar**, o **Descartar cambios**. Los años de experiencia cuentan solo empleos TI con fecha, también cuando los propone la IA. Si tu CV los declara («6 años en soporte TI»), la IA puede usar esa cifra. La propuesta nunca baja tu límite actual. Si no tenías palabras clave, siguen vacías para no esconder ofertas. Si falta tu comuna y el CV nombra una sola, la completa, y con eso fija tu [zona](#zona-de-búsqueda); si nombra varias, te pide elegirla.
 
 ### Qué recibe la IA
 
@@ -279,7 +292,7 @@ Herramientas disponibles:
 
 - `buscar_ofertas`: busca ofertas guardadas por texto, fuente, estado (`status`) o varios estados (`estados`, separados por coma), filtro, ubicación, modalidad, sueldo, sueldo mínimo en CLP (`min_salary_clp`), fecha y orden (`prioridad` incluido).
 - `ver_oferta`: devuelve el detalle completo de una oferta por ID y sus duplicados en otras fuentes.
-- `ejecutar_busqueda`: ejecuta una búsqueda en vivo con perfil, consultas o fuentes opcionales y guarda las nuevas. El filtro de zona usa siempre las ubicaciones de los perfiles: de otras ciudades solo quedan visibles las ofertas que la fuente informa como remotas, si algún perfil incluye `remoto`. Pedir una fuente sin configurar responde con error. Falla si ya hay otra búsqueda corriendo.
+- `ejecutar_busqueda`: ejecuta una búsqueda en vivo con perfil, consultas o fuentes opcionales y guarda las nuevas. El filtro de zona es siempre el [de la configuración](#zona-de-búsqueda): de otras regiones solo quedan visibles las remotas, salvo que aceptes trabajar fuera. Pedir una fuente sin configurar responde con error. Falla si ya hay otra búsqueda corriendo.
 - `marcar_estado`: cambia el estado de una oferta (`nueva`, `vista`, `postulada`, `entrevista`, `oferta`, `aceptada`, `descartada`, `no-aplica`, `rechazada`, `cerrada`), con `motivo` opcional para `descartada`, y guarda una nota opcional (una nota vacía la borra).
 - `registrar_postulacion`: guarda la ficha de postulación de una oferta (`cv_version`, `carta`, `contacto`, `entrevista_at`) con las mismas reglas que la API; reemplaza los cuatro valores.
 - `resumen`: entrega totales por estado y fuente, fecha de la última ejecución, `ofertas`, `cerradas`, `tasa_respuesta` y `pendientes` (por lista, `total` y las 5 `primeras`).

@@ -48,7 +48,7 @@ La interfaz ofrece las IA que encuentra. Basta una.
 
 ### Con una clave
 
-En la app, la web o el celular: menú «Más opciones» → **Claves**.
+En la app, la web o el celular: la tuerca de la barra superior (**Ajustes**) → **Claves**.
 
 1. En **Agregar un proveedor**, pulsa **Obtener clave** y créala en la página del proveedor.
 2. Pulsa **Agregar**, pega la clave y guarda. radar hace una consulta corta y muestra el estado.
@@ -76,7 +76,7 @@ Se configuran en el `.env` que usa `radar serve`; al cambiarlo, reinícialo.
 | [Ollama](https://ollama.com), en tu equipo | `ollama pull <modelo>` | `IA_API_URL=http://localhost:11434/v1`<br>`IA_API_MODEL=<modelo>` |
 | [freellmapi](https://github.com/tashfeenahmed/freellmapi) | Instálalo aparte y agrega claves en su panel | `IA_API_URL=http://localhost:3001/v1`<br>`IA_API_MODEL=gpt-oss-120b`<br>`IA_API_KEY=<clave de su panel>`<br>`IA_API_ESFUERZO=low` |
 
-Hay un solo `IA_API_URL`. En la ventana **Claves** aparece como «Servicio propio» y se combina con los demás proveedores.
+Hay un solo `IA_API_URL`. En **Claves** aparece como «Servicio propio» y se combina con los demás proveedores.
 
 - **Codex:** funciona con el plan gratis de ChatGPT, que tiene uso limitado. Una búsqueda en una ciudad trajo 13 ofertas en 7 minutos y gastó 620.000 tokens de entrada, 89 % en caché; por API, leer 20 avisos gasta unos 26.000.
 - **Ollama:** con menos de 24 GB de VRAM usa 4.000 tokens de contexto. Alcanza para leer avisos, pero corta el CV y el chat del asistente. Súbelo con `OLLAMA_CONTEXT_LENGTH`.

@@ -2,7 +2,7 @@
 
 Todo se configura en `.env` (copia de [`.env.example`](../.env.example)). El CLI lee el `.env` del directorio actual; `radar-app` y las unidades de systemd leen `~/.config/radar-empleo/.env` (en Windows, `%APPDATA%\radar-empleo\.env`; ahí las rutas se escriben con `/`).
 
-También puedes cambiarla sin editar archivos: en la interfaz, menú «Más opciones» → **Ajustes**. Ver [Ajustes desde la interfaz](#ajustes-desde-la-interfaz).
+También puedes cambiarla sin editar archivos: en la interfaz, con la tuerca de la barra superior (**Ajustes**). Ver [Ajustes desde la interfaz](#ajustes-desde-la-interfaz).
 
 Si usas `.env`, edítalo antes de ejecutar `radar`. Los valores que contengan espacios deben ir entre comillas dobles (por ejemplo, `INCLUDE_KEYWORDS="soporte,mesa de ayuda"`).
 
@@ -17,7 +17,7 @@ Si usas `.env`, edítalo antes de ejecutar `radar`. Los valores que contengan es
 | `ALLOWED_HOSTS` | Hosts adicionales aceptados por `radar serve`, separados por coma (por ejemplo, `<pc>.<tailnet>.ts.net` para `tailscale serve`). |
 | `PROFILES` | Lista de nombres de perfiles separados por coma. |
 | `PROFILE_<NOMBRE>_QUERIES` | Términos de búsqueda del perfil `<NOMBRE>`, separados por coma. |
-| `PROFILE_<NOMBRE>_LOCATIONS` | Ciudades, regiones o `remoto` del perfil `<NOMBRE>`. El filtro de zona usa la unión de las ubicaciones de todos los perfiles. |
+| `PROFILE_<NOMBRE>_LOCATIONS` | Ciudades, regiones o `remoto` del perfil `<NOMBRE>`. Valen solo si `MI_COMUNA` falta o no se reconoce: entonces el filtro de zona usa la unión de las de todos los perfiles. |
 | `INCLUDE_KEYWORDS` | Palabras clave requeridas; si está definida, la oferta debe incluir al menos una. |
 | `EXCLUDE_KEYWORDS` | Palabras o frases que descartan la oferta si aparecen en título o descripción. |
 | `EXCLUDE_DRIVER_LICENSE` | Descarta ofertas con licencia de conducir excluyente (`true` por defecto); si es deseable o solo mencionada queda visible. |
@@ -46,6 +46,7 @@ Si usas `.env`, edítalo antes de ejecutar `radar`. Los valores que contengan es
 | `MI_NOMBRE` | Tu nombre completo, que radar oculta en lo que recibe una IA. Sin él, el análisis de CV con IA y el asistente no envían nada. |
 | `OCULTAR_DATOS` | Otros datos por ocultar, separados por `;` (opcional). |
 | `MI_CORREO`, `MI_TELEFONO`, `MI_COMUNA` | Contacto que radar pone en la [carta de presentación](uso.md#carta-de-presentación) y oculta en lo que recibe una IA (opcionales). El teléfono, chileno: `+56 9 1234 5678`. |
+| `TRABAJO_FUERA` | `true` acepta también ofertas presenciales e híbridas de otras regiones. Por defecto `false`. Solo cuenta con una `MI_COMUNA` reconocida, que [fija la zona](#perfiles-y-ubicaciones). |
 | `MI_RUT` | RUT con guion y dígito verificador (opcional). Va en la carta solo si lo pides. Guardado desde **Tu perfil** queda cifrado; aquí, en texto plano. |
 | `CLAVE_CIFRADO` | Llave que cifra las claves guardadas desde la interfaz: 64 caracteres hexadecimales (opcional). Sin ella se usa el archivo [`.clave-cifrado`](#cifrado-de-las-claves). Solo en `.env`. |
 | `IA_API_URL` | Base de un servicio propio con API compatible con OpenAI, hasta antes de `/chat/completions` (opcional, p. ej. `http://localhost:11434/v1`). Sin usuario, parámetros ni fragmento. `http` solo sirve para hosts locales o privados; el resto exige `https`. |
@@ -58,11 +59,11 @@ Si usas `.env`, edítalo antes de ejecutar `radar`. Los valores que contengan es
 
 El panel guarda los cambios en `ajustes.json`, junto a la base (`DB_PATH`), con permisos `0600`. `.env` no se modifica.
 
-- **Prioridad:** `ajustes.json`, luego el entorno y `.env`, luego el valor por defecto. Un valor vacío guardado en la interfaz anula el de `.env` y deja el valor por defecto; «Restaurar» borra el ajuste y vuelve al de `.env`. En la ventana **Claves**, «Quitar» borra la clave guardada; si `.env` trae otra, se usa esa hasta que la quites también. Una clave de `.env` quitada en la ventana no vuelve sola: pégala ahí para usarla otra vez.
+- **Prioridad:** `ajustes.json`, luego el entorno y `.env`, luego el valor por defecto. Un valor vacío guardado en la interfaz anula el de `.env` y deja el valor por defecto; «Restaurar» borra el ajuste y vuelve al de `.env`. En **Claves**, «Quitar» borra la clave guardada; si `.env` trae otra, se usa esa hasta que la quites también. Una clave de `.env` quitada ahí no vuelve sola: pégala ahí para usarla otra vez.
 - **Cuándo se aplica:** al guardar, en `radar serve` y la app. `radar run` lo lee al partir. Una sesión `radar mcp` abierta los relee en cada búsqueda; para el resto debe reiniciarse. Con una búsqueda en curso, guardar responde `409`.
-- **Claves:** `IA_KEY_*`, `APIFY_TOKEN`, `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` tienen su ventana, en «Más opciones» → **Claves**. Se guardan al momento y se pueden cambiar o quitar, pero la API nunca devuelve su valor. Quedan [cifradas en el disco](#cifrado-de-las-claves), a diferencia de `.env`, y no entran en `radar respaldar`.
-- **Solo en `.env`:** `DB_PATH`, `HTTP_BIND`, `ALLOWED_HOSTS`, `OBSCURA_BIN`, `CLAUDE_BIN`, `AGY_BIN`, `AGY_MODEL`, `CLAUDE_MODEL`, `CLAUDE_MAX_USD`, `CODEX_*`, `KIMI_*` e `IA_API_*`. La API no tiene autenticación: un binario editable por red permitiría ejecutar cualquier programa, y una dirección editable, desviar tu CV. Por eso tampoco se cambia la de los proveedores de la ventana **Claves**.
-- **Límites de los perfiles:** desde la interfaz, hasta 10 perfiles y 20 cargos o ubicaciones por lista, cada uno de hasta 6 palabras y 50 caracteres, con letras, números, espacios y `. + # - / &`. Esos textos entran en las instrucciones de los agentes IA; en `.env` no hay límite.
+- **Claves:** `IA_KEY_*`, `APIFY_TOKEN`, `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` tienen su pestaña en **Ajustes** → **Claves**. Se guardan al momento y se pueden cambiar o quitar, pero la API nunca devuelve su valor. Quedan [cifradas en el disco](#cifrado-de-las-claves), a diferencia de `.env`, y no entran en `radar respaldar`.
+- **Solo en `.env`:** `DB_PATH`, `HTTP_BIND`, `ALLOWED_HOSTS`, `OBSCURA_BIN`, `CLAUDE_BIN`, `AGY_BIN`, `AGY_MODEL`, `CLAUDE_MODEL`, `CLAUDE_MAX_USD`, `CODEX_*`, `KIMI_*` e `IA_API_*`. La API no tiene autenticación: un binario editable por red permitiría ejecutar cualquier programa, y una dirección editable, desviar tu CV. Por eso tampoco se cambia la de los proveedores de **Claves**.
+- **Límites de los perfiles:** desde la interfaz, hasta 10 perfiles y 20 cargos por perfil, cada uno de hasta 6 palabras y 50 caracteres, con letras, números, espacios y `. + # - / &`. Esos textos entran en las instrucciones de los agentes IA; en `.env` no hay límite.
 - **Riesgo:** cualquiera que pueda abrir la interfaz, también por tu tailnet, puede cambiar o borrar estos ajustes.
 - Dos bases en la misma carpeta comparten `ajustes.json`.
 
@@ -71,15 +72,17 @@ El panel guarda los cambios en `ajustes.json`, junto a la base (`DB_PATH`), con 
 Las claves de `ajustes.json` se cifran con AES-256-GCM. La llave es `CLAVE_CIFRADO` o, si falta, el archivo `.clave-cifrado` junto a la base, que radar crea con permisos `0600` al guardar la primera clave. Las que una versión anterior dejó en texto plano se cifran al iniciar `radar serve` o la app.
 
 - **Respaldo:** copia `ajustes.json` y la llave, en lugares distintos. Juntas equivalen a las claves en texto plano.
-- **Mover la llave a `.env`:** pega el contenido de `.clave-cifrado` en `CLAVE_CIFRADO`, reinicia, comprueba en la ventana que las claves se leen y borra el archivo. Para partir con una llave propia, antes de guardar claves: `openssl rand -hex 32`.
-- **Si se pierde, cambia o queda mal escrita:** radar sigue funcionando sin esas claves y no usa en su lugar las de `.env`. La ventana dice «No se puede leer: pégala de nuevo». Si recuperas la llave antes de pegarlas, vuelven solas al reiniciar. Con una llave mal escrita, radar no la reemplaza: corrígela o bórrala antes de guardar claves.
+- **Mover la llave a `.env`:** pega el contenido de `.clave-cifrado` en `CLAVE_CIFRADO`, reinicia, comprueba en **Claves** que se leen y borra el archivo. Para partir con una llave propia, antes de guardar claves: `openssl rand -hex 32`.
+- **Si se pierde, cambia o queda mal escrita:** radar sigue funcionando sin esas claves y no usa en su lugar las de `.env`. La pestaña dice «No se puede leer: pégala de nuevo». Si recuperas la llave antes de pegarlas, vuelven solas al reiniciar. Con una llave mal escrita, radar no la reemplaza: corrígela o bórrala antes de guardar claves.
 - **Volver a una versión sin cifrado:** no entiende estos valores; hay que pegar las claves de nuevo.
 
 ## Perfiles y ubicaciones
 
-Define los perfiles en `PROFILES` (por ejemplo, `PROFILES=soporte,noc`) y luego sus variables en mayúsculas: `PROFILE_SOPORTE_QUERIES`, `PROFILE_SOPORTE_LOCATIONS`, `PROFILE_NOC_QUERIES`, `PROFILE_NOC_LOCATIONS`. Sin `--profile`, `radar run` combina las consultas y ubicaciones de todos los perfiles. Con `--profile`, solo se eligen las consultas de búsqueda: el filtro de zona sigue usando la unión de las ubicaciones de todos los perfiles.
+Define los perfiles en `PROFILES` (por ejemplo, `PROFILES=soporte,noc`) y luego sus variables en mayúsculas: `PROFILE_SOPORTE_QUERIES`, `PROFILE_SOPORTE_LOCATIONS`, `PROFILE_NOC_QUERIES`, `PROFILE_NOC_LOCATIONS`. Sin `--profile`, `radar run` combina las consultas de todos los perfiles. Con `--profile`, solo se eligen las consultas de búsqueda: la zona no cambia.
 
-En ubicaciones, incluir `remoto` acepta cualquier oferta con modalidad remota sin importar la ciudad. Si una oferta no indica ciudad ni región, no se descarta por zona.
+La zona sale de `MI_COMUNA`, una de las 346 comunas de Chile o una localidad conocida, sin importar tildes ni mayúsculas. Se acepta todo lo de su región y lo remoto del resto; con `TRABAJO_FUERA=true`, también lo presencial de las demás. Ver la tabla en [uso](uso.md#zona-de-búsqueda).
+
+Sin una comuna reconocida valen las ubicaciones de los perfiles: ciudades, regiones o `remoto`, que acepta cualquier oferta remota sin importar la ciudad. Si una oferta no indica ciudad ni región, no se descarta por zona.
 
 ## Motivos de descarte
 
@@ -89,5 +92,5 @@ El filtro evalúa las reglas en este orden y guarda el primer motivo que aplica:
 - `excluye: <palabra>`: el título o la descripción contiene una entrada de `EXCLUDE_KEYWORDS`.
 - `licencia de conducir excluyente`: se detectó licencia clase B como requisito excluyente y `EXCLUDE_DRIVER_LICENSE=true`.
 - `experiencia: <N> años`: los años mínimos de experiencia detectados superan `MAX_YEARS_EXPERIENCE`. No cuentan la edad, la antigüedad de la empresa o de la licencia ni la vigencia de cursos.
-- `fuera de zona: <ubicacion>`: la ciudad o región informada no coincide con ninguna ubicación de los perfiles ni aplica `remoto`.
+- `fuera de zona: <ubicacion>`: la oferta no es remota y la ciudad o región que informa no es de tu región. Sin comuna, no coincide con ninguna ubicación de los perfiles ni aplica `remoto`.
 - `sin palabras clave`: `INCLUDE_KEYWORDS` tiene valores y ninguno aparece como palabra completa en título o descripción.

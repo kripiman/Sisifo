@@ -35,14 +35,14 @@ Solo sale del equipo, y anonimizado, si usas la IA en **Tu CV** o en el asistent
 | --- | --- | --- |
 | Claude | Anthropic | No guarda la sesión en el equipo |
 | Codex | OpenAI | No guarda la sesión en el equipo |
-| Proveedores por API | El primero de la ventana **Claves**; si falla, los que siguen | Cada uno tiene sus reglas, resumidas en la ventana: varios planes gratis usan lo que envías para entrenar, y NVIDIA prohíbe enviar datos personales |
+| Proveedores por API | El primero de **Claves**, en Ajustes; si falla, los que siguen | Cada uno tiene sus reglas, resumidas ahí: varios planes gratis usan lo que envías para entrenar, y NVIDIA prohíbe enviar datos personales |
 | Servicio propio | El host de `IA_API_URL` | Uno local puede reenviar. En freellmapi fija un modelo: con `auto`, el texto puede llegar a [cualquier proveedor](docs/instalacion.md#ia-sin-claude-ni-agy) |
 
 `agy` y Kimi Code no reciben tu CV: solo buscan ofertas. Los proveedores usan `https`; `IA_API_URL` también lo exige fuera de la red local. radar no sigue redirecciones, para que el texto llegue solo a ese host.
 
 ## Secretos
 
-Las claves (`IA_KEY_*`, `APIFY_TOKEN`, `TELEGRAM_BOT_TOKEN`) van en `.env` o en `ajustes.json`, junto a la base, si se guardan desde la ventana **Claves**. En `.env` van en texto plano; en `ajustes.json`, cifradas con AES-256-GCM y permisos `0600`. La llave que las abre es `CLAVE_CIFRADO` (`.env`) o, si falta, el archivo `.clave-cifrado` junto a la base, que radar crea. El cifrado protege una copia suelta de `ajustes.json`; no protege de quien pueda leer los archivos de tu cuenta, porque radar arranca solo y la llave está en el mismo equipo. `IA_API_KEY` va solo en `.env`. La API no devuelve ninguna, los errores y registros no las citan y los subprocesos no las heredan. Con la base en `data/`, ambos quedan fuera de git. Nunca los pongas en `.env.example` ni en otro archivo del repositorio.
+Las claves (`IA_KEY_*`, `APIFY_TOKEN`, `TELEGRAM_BOT_TOKEN`) van en `.env` o en `ajustes.json`, junto a la base, si se guardan desde **Ajustes** → **Claves**. En `.env` van en texto plano; en `ajustes.json`, cifradas con AES-256-GCM y permisos `0600`. La llave que las abre es `CLAVE_CIFRADO` (`.env`) o, si falta, el archivo `.clave-cifrado` junto a la base, que radar crea. El cifrado protege una copia suelta de `ajustes.json`; no protege de quien pueda leer los archivos de tu cuenta, porque radar arranca solo y la llave está en el mismo equipo. `IA_API_KEY` va solo en `.env`. La API no devuelve ninguna, los errores y registros no las citan y los subprocesos no las heredan. Con la base en `data/`, ambos quedan fuera de git. Nunca los pongas en `.env.example` ni en otro archivo del repositorio.
 
 ## Reportar una vulnerabilidad
 

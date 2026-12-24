@@ -27,11 +27,12 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Asistente para preguntas de postulación en cada oferta: redacta con Claude a partir del aviso, tu CV y respuestas que ya aprobaste, señala lo que falta, permite volver a un mensaje anterior y guarda las que elijas.
 - Control de lo que devuelve la IA: ofertas de agentes marcadas «Sin verificar» si el aviso no respalda título y empresa, propuesta de CV contrastada con su texto (los años de otro rubro no cuentan), aviso cuando el asistente afirma años sin respaldo, búsquedas rechazadas si el agente no abrió ninguna página, ofertas descartadas si su URL no estaba en lo que leyó, «soporte remoto» no cuenta como modalidad remota, antigüedad del aviso convertida en fecha aproximada y verificación de hechos antes de generar PDF y DOCX.
 - IA sin Claude ni agy: Codex, Kimi Code o un servicio compatible con OpenAI (Ollama, freellmapi, API de Kimi u OpenAI) para buscar ofertas, analizar el CV y responder preguntas; Kimi Code solo busca. La interfaz dice a dónde va el texto.
-- Ventana «Claves»: 13 proveedores de IA por API que se agregan pegando la clave, con prueba real de cada una, modelo elegible y paso automático al siguiente si uno falla. Las claves de Apify y Telegram se mudan ahí desde Ajustes.
+- Claves en Ajustes: 13 proveedores de IA por API que se agregan pegando la clave, con prueba real de cada una, modelo elegible y paso automático al siguiente si uno falla. Las de Apify y Telegram van ahí mismo.
 - Claves guardadas desde la interfaz cifradas con AES-256-GCM, con la llave en `.clave-cifrado` o `CLAVE_CIFRADO`; las que estaban en texto plano se cifran al iniciar.
 - Anonimización de todo texto que recibe una IA (CV, respuestas guardadas y chat): nombre, RUT, correo, teléfono, dirección, enlaces y los datos que declares. Sin tu nombre declarado no se envía nada, y «Ver qué se envía» muestra el texto exacto.
 - Barra inferior en el teléfono y en la app Android: ofertas nuevas, filtros, buscar ahora, pendientes y perfil.
-- «Tu perfil»: nombre, correo, teléfono, comuna, RUT, perfiles de búsqueda, CV y carta base en un panel. CV y perfiles salen de Ajustes.
+- «Tu perfil»: nombre, correo, teléfono, comuna, RUT, perfiles de búsqueda, CV y carta base en una ventana, con los cargos en óvalos.
+- Zona según tu comuna: todo lo de tu región y lo remoto del resto de Chile; `TRABAJO_FUERA` agrega lo presencial de las demás regiones. A LinkedIn y a los agentes sale la región, nunca la comuna.
 - Carta de presentación base y por oferta: la IA redacta el cuerpo con datos anonimizados y radar pone los reales. Se copia o se descarga en Word.
 - Consumo de tokens y costo por búsqueda con agentes, modelo y tope de gasto de Claude configurables, `IA_API_ESFUERZO` para el servicio por API y menos herramientas cargadas por búsqueda.
 - Herramientas de desarrollo: `make ci`, rustfmt, clippy con `[workspace.lints]`, Prettier, ESLint, Vitest, pre-commit y workflow de CI.
@@ -48,7 +49,9 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Código reorganizado en módulos por tema (`db/`, `agents/`, `filter/`, rutas del servidor, subcomandos del CLI, `mcp/dto.rs`) y la página principal dividida en componentes y estado en `web/src/lib/`; ningún archivo supera las 400 líneas.
 - SQLite corre fuera de los hilos async; lecturas sin `raw_json`, índices nuevos y búsqueda sin tildes.
 - La paleta de colores vive en `web/src/tokens.css` y la comparten la SPA y el shell de Tauri.
-- La barra superior sigue al tema claro u oscuro.
+- La barra superior sigue al tema claro u oscuro, y trae a la vista el interruptor de tema, el enlace a GitHub, tu perfil y la tuerca de Ajustes. Sale el menú «Más opciones».
+- Ajustes y «Tu perfil» se abren en una ventana centrada con el fondo difuminado; Ajustes reparte sus campos en pestañas.
+- En el detalle, volver a la izquierda, título al centro y aviso original a la derecha, siempre a la vista. La última oferta abierta queda iluminada en la lista.
 
 ### Eliminado
 
