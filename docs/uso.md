@@ -82,6 +82,7 @@ En el teléfono:
 - **Atrás** cierra lo último que abriste, luego vuelve a **Nuevas** y, en la app Android, pide un segundo Atrás para salir. Lo escrito sin guardar se conserva al cerrar un panel; si intentas salir, radar lo reabre una vez.
 - Con el teléfono acostado, la barra de accesos va al costado izquierdo.
 - Sin conexión con el PC aparece **Reintentar**. Radar también prueba solo cada 15 segundos.
+- Si un cambio tarda más de 4 segundos en guardarse, radar avisa que sigue pendiente. No cierres la app: se guarda al volver la conexión.
 
 ## Estados y notas
 
