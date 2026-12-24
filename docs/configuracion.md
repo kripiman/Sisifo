@@ -43,7 +43,7 @@ Si usas `.env`, edítalo antes de ejecutar `radar`. Los valores que contengan es
 | `IA_KEY_<ID>` | Clave de un proveedor de IA. Ids: `GOOGLE`, `GROQ`, `CEREBRAS`, `MISTRAL`, `OPENROUTER`, `NVIDIA`, `COHERE`, `HUGGINGFACE`, `OLLAMA`, `ZAI`, `KIMI`, `DEEPSEEK` y `OPENAI`. Se agregan mejor en la ventana [Claves](instalacion.md#con-una-clave). |
 | `IA_MODEL_<ID>` | Modelo de ese proveedor (opcional; vacío usa el sugerido por radar). |
 | `IA_ORDEN` | Orden de uso, con ids en minúscula separados por coma; `propio` es el de `IA_API_URL`. Los que no nombras van al final. Si uno falla, sigue el siguiente. |
-| `MI_NOMBRE` | Tu nombre completo, que radar oculta en lo que recibe una IA. Sin él, el análisis de CV con IA y el asistente no envían nada. |
+| `MI_NOMBRE` | Tu nombre, que radar oculta en lo que recibe una IA; mejor completo. Con un nombre y un apellido, oculta también [los otros dos que tu CV traiga junto a ellos](uso.md#qué-recibe-la-ia). Sin él, el análisis de CV con IA y el asistente no envían nada. |
 | `OCULTAR_DATOS` | Otros datos por ocultar, separados por `;` (opcional). |
 | `MI_CORREO`, `MI_TELEFONO`, `MI_COMUNA` | Contacto que radar pone en la [carta de presentación](uso.md#carta-de-presentación) y oculta en lo que recibe una IA (opcionales). El teléfono, chileno: `+56 9 1234 5678`. |
 | `TRABAJO_FUERA` | `true` acepta también ofertas presenciales e híbridas de otras regiones. Por defecto `false`. Solo cuenta con una `MI_COMUNA` reconocida, que [fija la zona](#perfiles-y-ubicaciones). |
@@ -63,7 +63,8 @@ El panel guarda los cambios en `ajustes.json`, junto a la base (`DB_PATH`), con 
 - **Cuándo se aplica:** al guardar, en `radar serve` y la app. `radar run` lo lee al partir. Una sesión `radar mcp` abierta los relee en cada búsqueda; para el resto debe reiniciarse. Con una búsqueda en curso, guardar responde `409`.
 - **Claves:** `IA_KEY_*`, `APIFY_TOKEN`, `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` tienen su pestaña en **Ajustes** → **Claves**. Se guardan al momento y se pueden cambiar o quitar, pero la API nunca devuelve su valor. Quedan [cifradas en el disco](#cifrado-de-las-claves), a diferencia de `.env`, y no entran en `radar respaldar`.
 - **Solo en `.env`:** `DB_PATH`, `HTTP_BIND`, `ALLOWED_HOSTS`, `OBSCURA_BIN`, `CLAUDE_BIN`, `AGY_BIN`, `AGY_MODEL`, `CLAUDE_MODEL`, `CLAUDE_MAX_USD`, `CODEX_*`, `KIMI_*` e `IA_API_*`. La API no tiene autenticación: un binario editable por red permitiría ejecutar cualquier programa, y una dirección editable, desviar tu CV. Por eso tampoco se cambia la de los proveedores de **Claves**.
-- **Límites de los perfiles:** desde la interfaz, hasta 10 perfiles y 20 cargos por perfil, cada uno de hasta 6 palabras y 50 caracteres, con letras, números, espacios y `. + # - / &`. Esos textos entran en las instrucciones de los agentes IA; en `.env` no hay límite.
+- **Cargos:** la interfaz muestra una sola lista con los de todos los perfiles, sin repetir. Al cambiarla quedan todos en el primer perfil, con las `_LOCATIONS` de todos, y los demás nombres dejan de existir para `radar run --profile` y el MCP. «Restaurar los de .env» deshace eso.
+- **Límites de los cargos:** desde la interfaz, hasta 20, cada uno de hasta 6 palabras y 50 caracteres, con letras, números, espacios y `. + # - / &`. Esos textos entran en las instrucciones de los agentes IA; en `.env` no hay límite.
 - **Riesgo:** cualquiera que pueda abrir la interfaz, también por tu tailnet, puede cambiar o borrar estos ajustes.
 - Dos bases en la misma carpeta comparten `ajustes.json`.
 

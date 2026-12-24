@@ -18,10 +18,10 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Servidor MCP por stdio (`buscar_ofertas`, `ver_oferta`, `ejecutar_busqueda`, `marcar_estado`, `registrar_postulacion`, `resumen`).
 - App de escritorio para Linux y Windows y cliente Android con Tauri 2 (este último abre `radar serve` por Tailscale).
 - Soporte de Windows 10 y 11: instalador de la app, `radar.exe`, tareas programadas con `contrib/windows/tareas.ps1` y job de CI.
-- Interfaz web sobria con tema claro y oscuro: lista de filas densas con acción siguiente y menú por oferta, filtros en una fila, detalle con pasos de estado, deslizar para descartar o marcar vista en pantallas táctiles y movimiento reducido respetado.
+- Interfaz web sobria con tema claro y oscuro: lista de filas densas con acción siguiente y menú por oferta, filtros en una fila, detalle con pasos de estado, oferta abierta con borde animado, deslizar para descartar o marcar vista en pantallas táctiles y movimiento reducido respetado, salvo en paneles, tema y oferta abierta.
 - Dos formas de descartar: con motivo (fuera de zona, requiere licencia, pide más experiencia), que queda en `Cerradas`, y «No aplica» (tecla `n`), que manda las ofertas fuera del rubro a `Filtradas`.
 - `Filtradas` en dos partes: las de tu rubro según el título y `Otros rubros`, que reúne lo ajeno que devuelven los portales.
-- Perfil de búsqueda a partir de un CV en PDF, DOCX o texto pegado, con análisis local o con Claude y revisión antes de guardar. El CV se carga una vez y, si lo guardas, también responde preguntas de postulación.
+- Cargos y filtros de búsqueda a partir de un CV en PDF, DOCX o texto pegado, con análisis local o con Claude y revisión antes de guardar. El CV se carga una vez y, si lo guardas, también responde preguntas de postulación.
 - Puente con career-ops en `contrib/career-ops/`: pasa ofertas, anonimiza el CV antes de que Claude lo lea y repone los datos reales en PDF y DOCX.
 - Documentos por oferta: los PDF y DOCX de `documentos/<id>/` se abren desde el detalle en la web, la app de escritorio y Android.
 - Asistente para preguntas de postulación en cada oferta: redacta con Claude a partir del aviso, tu CV y respuestas que ya aprobaste, señala lo que falta, permite volver a un mensaje anterior y guarda las que elijas.
@@ -29,9 +29,9 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - IA sin Claude ni agy: Codex, Kimi Code o un servicio compatible con OpenAI (Ollama, freellmapi, API de Kimi u OpenAI) para buscar ofertas, analizar el CV y responder preguntas; Kimi Code solo busca. La interfaz dice a dónde va el texto.
 - Claves en Ajustes: 13 proveedores de IA por API que se agregan pegando la clave, con prueba real de cada una, modelo elegible y paso automático al siguiente si uno falla. Las de Apify y Telegram van ahí mismo.
 - Claves guardadas desde la interfaz cifradas con AES-256-GCM, con la llave en `.clave-cifrado` o `CLAVE_CIFRADO`; las que estaban en texto plano se cifran al iniciar.
-- Anonimización de todo texto que recibe una IA (CV, respuestas guardadas y chat): nombre, RUT, correo, teléfono, dirección, enlaces y los datos que declares. Sin tu nombre declarado no se envía nada, y «Ver qué se envía» muestra el texto exacto.
+- Anonimización de todo texto que recibe una IA (CV, respuestas guardadas y chat): nombre, también el segundo nombre y el segundo apellido que no declaraste, RUT, correo, teléfono, dirección, enlaces y los datos que declares. Sin tu nombre declarado no se envía nada, y «Ver qué se envía» muestra el texto exacto.
 - Barra inferior en el teléfono y en la app Android: ofertas nuevas, filtros, buscar ahora, pendientes y perfil.
-- «Tu perfil»: nombre, correo, teléfono, comuna, RUT, perfiles de búsqueda, CV y carta base en una ventana, con los cargos en óvalos.
+- «Tu perfil»: nombre, correo, teléfono, comuna, RUT, cargos a los que postulas en una sola casilla, CV y carta base en una ventana.
 - Zona según tu comuna: todo lo de tu región y lo remoto del resto de Chile; `TRABAJO_FUERA` agrega lo presencial de las demás regiones. A LinkedIn y a los agentes sale la región, nunca la comuna.
 - Carta de presentación base y por oferta: la IA redacta el cuerpo con datos anonimizados y radar pone los reales. Se copia o se descarga en Word.
 - Consumo de tokens y costo por búsqueda con agentes, modelo y tope de gasto de Claude configurables, `IA_API_ESFUERZO` para el servicio por API y menos herramientas cargadas por búsqueda.

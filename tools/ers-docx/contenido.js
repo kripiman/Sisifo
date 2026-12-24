@@ -30,6 +30,7 @@ const CAMBIOS_SIN_RF = {
   '1.34': 'Preguntas de postulación sin guardar que se conservan, y reintentos tras un corte (RF-16, RF-52).',
   '1.35': '«Cargar más» sin saltos, empresas con «ç» o «ã» y resumen del MCP al día (RF-16, RF-20).',
   '1.36': 'Zona según la comuna, Ajustes con pestañas, barra superior con tema, GitHub y perfil, oferta abierta iluminada y cargos en óvalos (RF-01, RF-11, RF-16, RF-31, RF-35, RF-45, RF-46, RF-50, RF-52).',
+  '1.37': 'Segundo nombre y segundo apellido ocultos para la IA, una sola casilla de cargos y borde animado en la oferta abierta (RF-16, RF-45, RF-46, RF-51, RF-52, RNF-11).',
 };
 
 const NOMBRES = {
@@ -76,7 +77,7 @@ const NOMBRES = {
   'RF-43': ['Búsqueda con agy por MCP', 'Usuario'],
   'RF-44': ['Rescatar oferta filtrada', 'Usuario'],
   'RF-45': ['Ajustes desde la interfaz', 'Usuario'],
-  'RF-46': ['Perfil a partir de un CV', 'Usuario'],
+  'RF-46': ['Cargos a partir de un CV', 'Usuario'],
   'RF-47': ['Documentos por oferta', 'Usuario'],
   'RF-48': ['Asistente de postulación', 'Usuario'],
   'RF-49': ['IA sin claude ni agy', 'Usuario'],
@@ -183,7 +184,7 @@ const CASOS = [
   },
   {
     id: 'CU-19', nombre: 'Cambiar ajustes', actores: 'Usuario. Secundario: Telegram.',
-    desc: 'Configurar claves, perfiles, filtros, fuentes y límites sin editar `.env`.',
+    desc: 'Configurar claves, cargos, filtros, fuentes y límites sin editar `.env`.',
     resumen: 'El usuario abre «Ajustes», edita los valores y guarda. El sistema los valida, los guarda en `ajustes.json`, re-filtra la base y los aplica sin reiniciar.',
     refs: 'RF-45, RF-46, RF-48, RF-50, RF-51, RF-26 y RF-31 del presente documento.',
     curso: [

@@ -197,7 +197,7 @@ Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y
 - **Menús y popovers** (`0 8px 24px -8px` con 35% de `text`): menú de fila, menú de la lista.
 - **Panel del agente** (`0 12px 32px -12px`).
 - **Aviso inferior** (`0 4px 12px` negro al 25%).
-- **Cajón:** sin sombra; borde de 1px y telón negro al 48% que sigue el desplazamiento.
+- **Cajón:** sin sombra; borde de 1px y telón negro que sigue el desplazamiento: al 48% en claro y al 20% en oscuro, para que la línea blanca de la oferta abierta no quede gris.
 - **Ventana:** sin sombra; borde de 1px, telón negro al 40% y fondo difuminado 6px. Es el único difuminado de la interfaz.
 
 **La regla de lo plano.** Filas, pestañas, controles y paneles en línea no llevan sombra. Una sombra señala que algo flota sobre la lista.
@@ -228,7 +228,7 @@ Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y
 48px. Marca «Radar de empleo» (15px/600) y pendientes en una línea. A la derecha: Buscar ahora (principal), Agente (texto; su panel se ancla al botón), interruptor de tema, GitHub, perfil (Avatar), flecha para ocultar la barra y tuerca de Ajustes. Oculta, quedan los avisos en texto y del tema en adelante. Hasta 820px los pendientes bajan a su propia línea y el panel del agente se ancla a la ventana. En el teléfono no lleva perfil ni flecha, y el título se parte en dos líneas antes de que los controles bajen. «Última búsqueda» y «Respuestas» van en un renglón: el que no cabe se oculta entero, nunca recortado.
 
 ### Interruptor de tema
-InterruptorTema, `role="switch"` con nombre «Tema oscuro». Riel de 52×28px con sol y luna; la perilla, con el relleno de acción, tapa la mitad del tema que se ve. Se desliza en 320ms.
+InterruptorTema, `role="switch"` con nombre «Tema oscuro». Riel de 52×28px con sol y luna; la perilla, con el relleno de acción, tapa la mitad del tema que se ve. Se desliza en 420ms, por encima de la ola del tema.
 
 ### Barra inferior
 En pantalla de teléfono (`MOVIL` en `movil.ts`: hasta 639px de ancho, o acostado). BarraInferior: óvalo flotante a 12px de los bordes, superficie con borde fuerte y sombra; cinco botones de 48px con icono de 26px y sin texto, con nombre accesible. Orden: ofertas nuevas, filtrar, buscar ahora, pendientes, tu perfil (iniciales en un círculo). Contadores con el relleno de acción, nunca rojos; punto ámbar en el perfil si falta el nombre. El activo pasa a texto pleno e icono relleno. Se esconde con el teclado abierto. La barra superior pierde Pendientes y Buscar ahora, y la lista reserva `--barra-inferior` al final. Acostado (táctil, 540–950px de ancho, menos de 500 de alto) es una columna de 48px a la izquierda y la barra superior se va al bajar.
@@ -248,7 +248,7 @@ Rejilla: punto de estado | título, datos, motivo | lado | acciones.
 - Título 15px/600 como botón que abre el detalle; meta 13px con empresa, lugar y modalidad; «Ya postulaste aquí» la abre, con peso 500, para no quedar recortado. Con el dedo, toda la fila abre el detalle.
 - **Requisitos** (`FilaDatos`): turno NxM, licencia, años, inglés y altura van aparte y nunca se recortan; en escritorio siguen a la meta y bajan si no caben. Licencia excluyente, en tinta de riesgo.
 - Hover y foco interior: fondo `surface-subtle`.
-- **Oferta abierta:** al abrir el detalle la fila destella 900ms desde el acento y queda con fondo celeste y `aria-current`, también al cerrar, hasta que se abre otra. El texto conserva 4.5:1 en los dos temas. Con colores forzados lleva contorno.
+- **Oferta abierta:** la fila lleva fondo celeste, `aria-current` y un borde redondeado de 2px color texto (BordeOferta: casi blanco en oscuro, casi negro en claro), también al cerrar, hasta que se abre otra. En el computador, un tramo del borde gira mientras el detalle está abierto y al cerrar queda entero. En el teléfono el detalle tapa la lista: al volver, la línea da una vuelta y queda. El texto conserva 4.5:1 en los dos temas. Con colores forzados lleva el contorno del sistema.
 - Filas apagadas (descartada, rechazada, cerrada) bajan de contraste.
 - En pestañas que mezclan estados (Seguimiento, Cerradas, Todas) el estado va también en texto de 12px con su tinta, antes de la fecha: el color nunca es la única señal.
 - **Acción siguiente** (`SIGUIENTE` en `filaDatos.ts`): nueva y vista, «Marcar postulada»; postulada, «Marcar entrevista»; entrevista, «Marcar oferta»; oferta, «Marcar aceptada»; descartada, «Volver a nuevas». Rechazada, cerrada y aceptada no tienen.
@@ -261,13 +261,13 @@ Cajón lateral (DrawerShell, DetailDrawer). Cabecera fija (DetalleCabecera): ←
 Cambiar el estado desde el detalle ofrece el mismo Deshacer que la lista. El foco va al título «Estado»; al cerrar, a la fila o a la que quedó en su lugar.
 
 ### Ventanas
-Ventana, `<dialog>` nativo para lo que se configura: Ajustes y Tu perfil. Centrada, `min(46rem, 100dvw - 3rem)` de ancho y alto fijo para que no salte al cambiar de pestaña; hasta 600px de ancho, o con menos de 500 de alto, ocupa toda la pantalla y no difumina. Baja 12px en 320ms al abrir. ← arriba a la izquierda; también cierran Escape y Atrás, no un clic afuera: puede haber una clave a medio pegar. El detalle y Pendientes siguen en cajón: no son configuración, y sin difuminar se ve la fila iluminada.
+Ventana, `<dialog>` nativo para lo que se configura: Ajustes y Tu perfil. Centrada, `min(46rem, 100dvw - 3rem)` de ancho y alto fijo para que no salte al cambiar de pestaña; hasta 600px de ancho, o con menos de 500 de alto, ocupa toda la pantalla y no difumina. Baja 12px en 320ms al abrir. ← arriba a la izquierda; también cierran Escape y Atrás, no un clic afuera: puede haber una clave a medio pegar. El detalle y Pendientes siguen en cajón: no son configuración, y sin difuminar se ve la oferta abierta.
 
 ### Ajustes
 Pestañas Claves, Filtros, Fuentes y Avisos y límites (PestanasAjustes), con flechas y activación manual. Las tres últimas comparten borrador y pie. En Claves el pie sale solo si otra pestaña tiene cambios sin guardar.
 
 ### Cargos
-CampoCargos: los cargos en óvalos dentro del campo, cada uno con su ×. Coma o Enter agregan; el espacio queda dentro del cargo. Con el campo vacío, Retroceso quita el último; ← entra a los óvalos, y ahí Supr o Retroceso quitan el enfocado. Al pegar, separan las comas y los saltos de línea.
+CampoCargos, un solo campo en la sección Búsqueda de Tu perfil: los cargos en óvalos dentro del campo, cada uno con su ×. Coma o Enter agregan; el espacio queda dentro del cargo. Con el campo vacío, Retroceso quita el último; ← entra a los óvalos, y ahí Supr o Retroceso quitan el enfocado. Al pegar, separan las comas y los saltos de línea.
 
 ### Claves
 PanelClaves, primera pestaña de Ajustes.
@@ -284,7 +284,8 @@ AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientra
 - Cambio de tinta del punto: 160ms, `ease`. Hover de fondo y botones: 140ms (`--dur-1`). Tokens: `--ease-out` cubic-bezier(0.16, 1, 0.3, 1), `--ease-in-out`, `--dur-1/2/3` = 140/220/320ms.
 - Cajón con scroll-snap y telón enlazado al desplazamiento: 500ms al abrir, 380ms al cerrar.
 - Lo que se abre se desliza en 320ms (`--dur-3`): menús, Atajos, Agente y Pendientes bajan 12px; Más filtros, Bitácora y avisos de fuentes despliegan su alto. Los menús se cierran al instante. Las pestañas mueven la lista en horizontal.
-- Cajón, desplegables, pestañas y cambio de tema se animan siempre, aunque el sistema pida `prefers-reduced-motion: reduce`. El resto lo respeta: transiciones en `none` (FilaOferta, EstadoOferta, FilaRevela), y sin animar la entrada de filas, la salida al deslizar ni Subir arriba.
+- Oferta abierta: el tramo del borde da una vuelta cada 2,6s, solo con el detalle abierto; en el teléfono, una vuelta de 1,1s.
+- Cajón, desplegables, pestañas, cambio de tema y borde de la oferta abierta se animan siempre, aunque el sistema pida `prefers-reduced-motion: reduce`. El resto lo respeta: transiciones en `none` (FilaOferta, EstadoOferta, FilaRevela), y sin animar la entrada de filas, la salida al deslizar ni Subir arriba.
 
 ## Voz del texto
 

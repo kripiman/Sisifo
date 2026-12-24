@@ -145,7 +145,7 @@ El detalle de cada oferta muestra los PDF y DOCX guardados en `documentos/<id>/`
 
 Algunos avisos piden responder preguntas al postular. El asistente redacta borradores; radar no lee las preguntas del portal ni envía la postulación.
 
-1. En **Tu perfil** → **Tu CV**, carga tu CV y agrega lo que no dice: renta, disponibilidad, nivel de inglés. Escribe **Tu nombre**, que radar oculta en lo que envía, y pulsa **Guardar CV**. El mismo texto sirve para [proponer un perfil](#perfil-desde-un-cv).
+1. En **Tu perfil** → **Tu CV**, carga tu CV y agrega lo que no dice: renta, disponibilidad, nivel de inglés. Escribe **Tu nombre**, que radar oculta en lo que envía, y pulsa **Guardar CV**. El mismo texto sirve para [proponer cargos](#cargos-desde-un-cv).
 2. En el detalle de la oferta, abre **Preguntas de postulación**, pega las preguntas y pulsa **Enviar** (`Ctrl+Enter`).
 3. Edita la respuesta o pide un cambio («más corta»). «Falta» nombra los datos que no están en tu CV ni en el chat: la IA tiene la instrucción de no inventarlos, pero revisa cada respuesta. Si dice «respaldo para…», la respuesta afirma años que no escribiste y que no caben desde el primer empleo con fechas de tu CV. «Lleva datos tuyos» nombra el RUT, teléfono, correo, enlace u otro dato que la respuesta incluye: déjalos solo si la pregunta los pide.
 4. **Volver aquí**, en un mensaje tuyo, lo quita del chat con todo lo que sigue y deja su texto en el cuadro para corregirlo y enviarlo de nuevo. **Deshacer** lo recupera hasta que la IA responda otra vez. Lo guardado no cambia.
@@ -227,18 +227,20 @@ Tras cada alta o baja el servidor re-filtra la base, salvo que haya una búsqued
 
 En **Tu perfil**, tu comuna fija la zona:
 
-| Oferta | Normal | Con «Disponible para trabajar fuera de mi región» |
+| Oferta | Normal | Con «Disponible para trabajar de forma presencial fuera de mi región» |
 |---|---|---|
 | De tu región, cualquier modalidad | visible | visible |
 | De otra región, remota | visible | visible |
 | De otra región, presencial o híbrida | `fuera de zona` | visible |
 | Sin ciudad ni región | visible | visible |
 
-A LinkedIn y a los agentes llega el nombre de tu región, nunca la comuna. Si la comuna falta o no está entre las de Chile, valen las ubicaciones guardadas en los perfiles (`PROFILE_<NOMBRE>_LOCATIONS`), y el panel las muestra.
+A LinkedIn y a los agentes llega el nombre de tu región, nunca la comuna. Si la comuna falta o no está entre las de Chile, valen las ubicaciones guardadas en `PROFILE_<NOMBRE>_LOCATIONS`, y el panel las muestra.
+
+Debajo va **Cargos a los que postulas**: hasta 20, en una sola lista. Si `.env` define varios perfiles, la lista junta sus cargos sin repetir y, al guardarla, quedan en uno solo. «Restaurar los de .env» vuelve a los originales.
 
 ## Ajustes
 
-La tuerca de la barra superior abre **Ajustes**, con cuatro pestañas: Claves, Filtros, Fuentes y Avisos y límites. Tus datos, los perfiles de búsqueda, el CV y la carta base están en **Tu perfil**: el círculo con tus iniciales, arriba en el computador y en la barra inferior del teléfono. Prioridad y límites en [configuración](configuracion.md#ajustes-desde-la-interfaz). Por API:
+La tuerca de la barra superior abre **Ajustes**, con cuatro pestañas: Claves, Filtros, Fuentes y Avisos y límites. Tus datos, los cargos que buscas, el CV y la carta base están en **Tu perfil**: el círculo con tus iniciales, arriba en el computador y en la barra inferior del teléfono. Prioridad y límites en [configuración](configuracion.md#ajustes-desde-la-interfaz). Por API:
 
 - `GET /api/ajustes`: `{"campos": {"<VARIABLE>": {"valor", "configurado", "ilegible", "origen"}}, "fuentes": [...], "regiones": [{"nombre", "comunas"}]}`. `valor` es `null` en las claves; `ilegible`, `true` si una clave guardada no se puede descifrar; `origen` es `ajustes`, `env` o `defecto`. `regiones` trae los nombres que acepta `MI_COMUNA`.
 - `POST /api/ajustes` con `{"cambios": {"<VARIABLE>": "valor"|null}}`: guarda y re-filtra la base; `null` vuelve al valor de `.env`. `400` si algún valor no valida (no se guarda nada), `409` si hay una búsqueda corriendo.
@@ -251,18 +253,20 @@ La pestaña **Claves** agrega, cambia y quita las de los proveedores de IA, Apif
 - `GET /api/ia/proveedores`: `{"proveedores": [{"id", "nombre", "catalogo", "puesto", "de_env", "modelo", "modelos", "estado", "detalle", "probada"}]}`, primero los que tienen clave, en su orden de uso. Nunca trae la clave. `estado` es `sin_probar`, `funciona`, `clave`, `cupo`, `modelo`, `conexion` o `error`.
 - `POST /api/ia/proveedores/{id}/probar`: hace una consulta corta y responde la fila. `400` si no tiene clave, `404` si el proveedor no existe. Los resultados se pierden al reiniciar `radar serve`.
 
-### Perfil desde un CV
+### Cargos desde un CV
 
-En **Tu perfil** → **Tu CV**, elige un PDF o DOCX (hasta 5 MB) o pega el texto. **Guardar CV** lo deja en la base, para el asistente de cada oferta y para no volver a cargarlo; proponer un perfil no lo guarda. Otro archivo se agrega al final: para reemplazar el CV, borra antes el texto. RUT, correo y teléfono se borran del texto al guardarlo.
+En **Tu perfil** → **Tu CV**, elige un PDF o DOCX (hasta 5 MB) o pega el texto. **Guardar CV** lo deja en la base, para el asistente de cada oferta y para no volver a cargarlo; proponer cargos no lo guarda. Otro archivo se agrega al final: para reemplazar el CV, borra antes el texto. RUT, correo y teléfono se borran del texto al guardarlo.
 
-- **Proponer perfil en este equipo:** busca cargos TI conocidos. Nada sale del equipo.
-- **Proponer perfil con IA:** aparece si hay Claude, Codex o un [proveedor por API](instalacion.md#con-una-clave). El texto del cuadro se envía, [anonimizado](#qué-recibe-la-ia), al proveedor que nombra el panel.
+- **Proponer cargos en este equipo:** busca cargos TI conocidos. Nada sale del equipo.
+- **Proponer cargos con IA** (el botón la nombra): aparece si hay Claude, Codex o un [proveedor por API](instalacion.md#con-una-clave). El texto del cuadro se envía, [anonimizado](#qué-recibe-la-ia), al proveedor que nombra el panel.
 
-La propuesta queda en el perfil `cv` y en los filtros, sin guardar: revísala y pulsa **Guardar**, o **Descartar cambios**. Los años de experiencia cuentan solo empleos TI con fecha, también cuando los propone la IA. Si tu CV los declara («6 años en soporte TI»), la IA puede usar esa cifra. La propuesta nunca baja tu límite actual. Si no tenías palabras clave, siguen vacías para no esconder ofertas. Si falta tu comuna y el CV nombra una sola, la completa, y con eso fija tu [zona](#zona-de-búsqueda); si nombra varias, te pide elegirla.
+La propuesta agrega cargos a los que ya tienes y completa los filtros, sin guardar: quita los que no quieras y pulsa **Guardar**, o **Descartar cambios**. Los años de experiencia cuentan solo empleos TI con fecha, también cuando los propone la IA. Si tu CV los declara («6 años en soporte TI»), la IA puede usar esa cifra. La propuesta nunca baja tu límite actual. Si no tenías palabras clave, siguen vacías para no esconder ofertas. Si falta tu comuna y el CV nombra una sola, la completa, y con eso fija tu [zona](#zona-de-búsqueda); si nombra varias, te pide elegirla.
 
 ### Qué recibe la IA
 
 Antes de enviar un texto a Claude, Codex o un proveedor por API, radar cambia por marcas tu nombre (`[nombre]`), RUT, correo, teléfono, comuna, enlaces, calle con número y lo que escribas en **Otros datos por ocultar** (uno por línea): `[dato 1]`, `[dato 2]`. El RUT y el teléfono que guardas en **Tu perfil** se reconocen por sus dígitos, estén como estén escritos (`12 345 678-5`, `12.345.678`). En las respuestas vuelve a poner el dato, en tu equipo. Si no puede, porque el CV guardado ya no lo trae, lo dice en «Falta».
+
+Escribe en **Tu nombre** al menos un nombre y un apellido. Si tu CV trae además un segundo nombre o un segundo apellido junto a ellos, radar los reconoce y los oculta en todo el texto (`[nombre 1]`). No los reconoce si nunca aparecen junto a los que escribiste o si también son un oficio, como «Contador»: en ese caso escribe el nombre completo.
 
 Sin **Tu nombre** no envía nada. **Ver qué se envía** muestra el texto exacto: si queda un dato tuyo, por ejemplo el nombre de una jefatura, agrégalo a la lista. Por API, `POST /api/cv/anonimizar` con `{"texto": "..."}` responde `{"texto"}` sin consultar a ninguna IA.
 
