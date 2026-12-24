@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { esperarPanel, reponerOfertas } from './paneles';
+import { agentes, declararNombre, esperarPanel, reponerOfertas } from './paneles';
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -34,6 +34,72 @@ test('al volver la conexión se recupera sin tocar nada', async ({ page }) => {
 	await page.clock.runFor(16_000);
 	await expect(page.getByRole('article').first()).toBeVisible();
 	await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('al volver la conexión aparecen también el agente y las iniciales', async ({ page }) => {
+	await declararNombre(page);
+	await page.clock.install();
+	let cortado = true;
+	await page.route('**/api/**', async (ruta) => {
+		if (cortado) await ruta.abort();
+		else if (ruta.request().url().endsWith('/api/agentes')) {
+			await ruta.fulfill({ json: { ...agentes, claude: true } });
+		} else await ruta.continue();
+	});
+	await page.goto('/');
+	await expect(page.getByRole('alert')).toContainText('No se pudo conectar con radar');
+	const agente = page.getByRole('button', { name: /^Agente/ });
+	const perfil = page.getByRole('button', { name: 'Tu perfil' });
+	await expect(agente).toHaveCount(0);
+	await expect(perfil).not.toHaveText('AP');
+
+	cortado = false;
+	await page.clock.runFor(16_000);
+	await expect(page.getByRole('article').first()).toBeVisible();
+	await expect(agente).toBeVisible();
+	await expect(perfil).toHaveText('AP');
+});
+
+test('si la lista vuelve al cambiar de pestaña, también vuelve el agente', async ({ page }) => {
+	let cortado = true;
+	await page.route(/\/api\/(listings\?|agentes$)/, async (ruta) => {
+		if (cortado) await ruta.fulfill({ status: 502, body: '' });
+		else if (ruta.request().url().endsWith('/api/agentes')) {
+			await ruta.fulfill({ json: { ...agentes, claude: true } });
+		} else await ruta.continue();
+	});
+	await page.goto('/');
+	await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible();
+	cortado = false;
+	await page.getByRole('tab', { name: /^Todas/ }).click();
+	await expect(page.getByRole('article').first()).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Agente/ })).toBeVisible();
+});
+
+test('el detalle abierto durante un corte se puede reintentar', async ({ page }) => {
+	await page.goto('/');
+	await expect(page.getByRole('article').first()).toBeVisible();
+	await page.route('**/api/**', (ruta) => ruta.fulfill({ status: 502, body: '' }));
+	await page.getByRole('button', { name: 'Técnico de prueba uno' }).click();
+	const detalle = page.getByRole('dialog', { name: 'Técnico de prueba uno' });
+	await esperarPanel(detalle);
+	const reintentar = detalle.getByRole('button', { name: 'Reintentar' });
+	const documentos = detalle.getByText('No se pudieron cargar los documentos');
+	await expect(detalle.getByText('No se pudo conectar con radar')).toBeVisible();
+	await expect(documentos).toBeVisible();
+	await expect(detalle.getByText('No se pudo buscar en otras fuentes.')).toBeVisible();
+	await reintentar.click();
+	await expect(reintentar).toBeVisible();
+
+	await page.unroute('**/api/**');
+	await reintentar.click();
+	await expect(reintentar).toHaveCount(0);
+	await expect(detalle.getByRole('alert')).toHaveCount(0);
+	await expect(documentos).toHaveCount(0);
+	await expect(
+		detalle.getByText('No se encontraron publicaciones en otras fuentes.')
+	).toBeVisible();
+	await expect(detalle.locator('#estado-titulo')).toBeFocused();
 });
 
 test('si solo fallan los contadores, la lista no se recarga', async ({ page }) => {

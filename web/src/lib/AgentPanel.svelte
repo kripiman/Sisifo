@@ -12,6 +12,7 @@
 	} from './agentesApi.ts';
 
 	import { clavesGuardadas } from './claves.svelte.ts';
+	import { conexion } from './conexion.svelte.ts';
 	import { capaMientras } from './historial.svelte.ts';
 
 	interface Props {
@@ -127,27 +128,23 @@
 		}
 	}
 
+	async function leerAgentes(signal?: AbortSignal): Promise<void> {
+		const data = await fetchAgentes(signal);
+		if (destroyed) return;
+		const primera = info === null;
+		info = data;
+		const hay = disponibles(data, AGENTES);
+		if (!hay.includes(agente)) agente = hay[0] ?? agente;
+		if (primera && data.trabajo) applyTrabajo(data.trabajo);
+	}
+
 	onMount(() => {
 		const controller = new AbortController();
 		activeController = controller;
 
-		void fetchAgentes(controller.signal)
-			.then((data) => {
-				if (destroyed) return;
-				info = data;
-				agente = disponibles(data, AGENTES)[0] ?? agente;
-				if (data.trabajo) {
-					trabajo = data.trabajo;
-					if (data.trabajo.estado === 'corriendo') {
-						trackCompletion = true;
-						startTimers();
-					}
-				}
-			})
-			.catch((err: unknown) => {
-				if (err instanceof DOMException && err.name === 'AbortError') return;
-				info = null;
-			})
+		// Sin las IA no hay botón; se vuelven a leer al recuperar la conexión.
+		void leerAgentes(controller.signal)
+			.catch(() => undefined)
 			.finally(() => {
 				if (activeController === controller) activeController = null;
 			});
@@ -160,15 +157,8 @@
 	});
 
 	$effect(() => {
-		if (clavesGuardadas.veces === 0) return;
-		void fetchAgentes()
-			.then((data) => {
-				if (destroyed) return;
-				info = data;
-				const hay = disponibles(data, AGENTES);
-				if (!hay.includes(agente)) agente = hay[0] ?? agente;
-			})
-			.catch(() => {});
+		if (clavesGuardadas.veces === 0 && conexion.recuperada === 0) return;
+		void leerAgentes().catch(() => undefined);
 	});
 
 	async function handleBuscar(): Promise<void> {

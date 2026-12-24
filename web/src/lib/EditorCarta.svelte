@@ -6,6 +6,7 @@
 	import type { OfertaCarta } from './cartaApi.ts';
 	import CartaCompleta from './CartaCompleta.svelte';
 	import { clavesGuardadas } from './claves.svelte.ts';
+	import { conexion } from './conexion.svelte.ts';
 	import type { Identidad } from './identidad.svelte.ts';
 	import SelectIa from './SelectIa.svelte';
 	import { SelectorIa } from './selectorIa.svelte.ts';
@@ -41,6 +42,7 @@
 
 	$effect(() => {
 		void clavesGuardadas.veces;
+		void conexion.recuperada;
 		if (!abierto || !visible) return;
 		untrack(() => {
 			fetchAgentes()

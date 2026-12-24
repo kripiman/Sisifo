@@ -12,6 +12,7 @@
 	import { fetchAjustes } from './api.ts';
 	import { preguntasSinGuardar, respuestas } from './borradores.ts';
 	import { clavesGuardadas } from './claves.svelte.ts';
+	import { conexion } from './conexion.svelte.ts';
 	import { conversacionDe } from './conversacion.svelte.ts';
 	import RespuestaOferta from './RespuestaOferta.svelte';
 	import SelectIa from './SelectIa.svelte';
@@ -36,8 +37,8 @@
 
 	$effect(() => {
 		const id = ofertaId;
+		void conexion.recuperada;
 		const control = new AbortController();
-		guardadas = [];
 		error = null;
 		fetchRespuestas(id, control.signal)
 			.then((lista) => {
@@ -55,6 +56,7 @@
 
 	$effect(() => {
 		void clavesGuardadas.veces;
+		void conexion.recuperada;
 		if (!abierto) return;
 		const control = new AbortController();
 		Promise.all([

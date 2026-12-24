@@ -19,7 +19,8 @@
 	}: {
 		oferta: Listing;
 		postulacionesEmpresa: PostulacionEmpresa[];
-		otherSources: OtherSource[];
+		/** `null`: no se pudieron leer. */
+		otherSources: OtherSource[] | null;
 		loading: boolean;
 		onOpenOther: (id: number) => void;
 	} = $props();
@@ -133,6 +134,8 @@
 	<h3>Otras fuentes de esta oferta</h3>
 	{#if loading}
 		<p class="muted">Buscando en otras fuentes…</p>
+	{:else if otherSources === null}
+		<p class="muted">No se pudo buscar en otras fuentes.</p>
 	{:else if otherSources.length === 0}
 		<p class="muted">No se encontraron publicaciones en otras fuentes.</p>
 	{:else}

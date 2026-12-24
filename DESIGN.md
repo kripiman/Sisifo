@@ -230,7 +230,7 @@ Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y
 En pantalla de teléfono (`MOVIL` en `movil.ts`: hasta 639px de ancho, o acostado). BarraInferior: óvalo flotante a 12px de los bordes, superficie con borde fuerte y sombra; cinco botones de 48px con icono de 26px y sin texto, con nombre accesible. Orden: ofertas nuevas, filtrar, buscar ahora, pendientes, tu perfil (iniciales en un círculo). Contadores con el relleno de acción, nunca rojos; punto ámbar en el perfil si falta el nombre. El activo pasa a texto pleno e icono relleno. Se esconde con el teclado abierto. La barra superior pierde Pendientes y Buscar ahora, y la lista reserva `--barra-inferior` al final. Acostado (táctil, 540–950px de ancho, menos de 500 de alto) es una columna de 48px a la izquierda y la barra superior se va al bajar.
 
 ### Botón Atrás
-Cada panel, menú y filtro desplegado agrega una entrada al historial (`capaMientras` en `historial.svelte.ts`): Atrás cierra el de encima. En el teléfono, desde otra pestaña vuelve a Nuevas. En la app Android, sin nada abierto avisa «Atrás otra vez para salir». Cerrar un panel con cambios los conserva y lo dice en un aviso; al intentar salir, ese panel se reabre una vez.
+Cada panel, menú y filtro desplegado agrega una entrada al historial (`capaMientras` en `historial.svelte.ts`): Atrás cierra el de encima. En el teléfono, desde otra pestaña vuelve a Nuevas. En la app Android, sin nada abierto avisa «Atrás otra vez para salir». Cerrar un panel con cambios los conserva y lo dice en un aviso; al intentar salir, ese panel se reabre una vez. En las preguntas de postulación cuenta solo lo que escribió la persona, no una respuesta de la IA sin tocar.
 
 ### Pestañas
 Texto de 13px con contador en píldora (Nuevas, Seguimiento, Cerradas, Todas, Filtradas). La activa pasa a texto pleno y lleva subrayado de 2px; la lista corre horizontal con desvanecido en los bordes.
@@ -263,7 +263,7 @@ VentanaClaves, `<dialog>` nativo sobre telón negro al 48%. Centrada, `min(44rem
 - Quitar pide confirmación en la misma fila, con el foco en Cancelar.
 
 ### Avisos
-AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientras tenga el ratón o el foco encima; el dedo no lo detiene. Con un cajón abierto se muestran dentro de él. ErrorBanner y AlertaFuentes usan los tonos de riesgo, y AlertaFuentes se puede ocultar; si la carga falla, ErrorBanner cambia Cerrar por Reintentar y la lista no se anuncia vacía. ListaVacia: frase y una acción, sin ilustración.
+AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientras tenga el ratón o el foco encima; el dedo no lo detiene. Con un cajón abierto se muestran dentro de él. ErrorBanner y AlertaFuentes usan los tonos de riesgo, y AlertaFuentes se puede ocultar; si la carga falla, ErrorBanner cambia Cerrar por Reintentar y la lista no se anuncia vacía. El detalle que no cargó lleva el mismo Reintentar en su aviso. ListaVacia: frase y una acción, sin ilustración.
 
 ## Motion
 

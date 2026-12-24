@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { Ssgoi } from '@ssgoi/svelte';
@@ -11,6 +11,7 @@
 	import { dondeQuedo, ofertaSinGuardar } from '#lib/borradores.ts';
 	import { cartaDe } from '#lib/carta.svelte.ts';
 	import CajonPendientes from '#lib/CajonPendientes.svelte';
+	import { conexion, vigilarConexion } from '#lib/conexion.svelte.ts';
 	import DetailDrawer from '#lib/DetailDrawer.svelte';
 	import ErrorBanner from '#lib/ErrorBanner.svelte';
 	import { espera, SIN_RESPUESTA } from '#lib/espera.svelte.ts';
@@ -110,12 +111,16 @@
 
 	fijarAvisosCajon(avisos);
 	vigilarHistorial();
+	vigilarConexion(() => t.sinCarga);
 	capaMientras(() => movil.current && t.activeTab !== 'nuevas', t.irAlInicio, NIVEL.pestana);
 	onMount(() => vigilarSalida(alSalir));
 
 	onMount(t.iniciar);
 	// Sin el nombre la barra muestra un ícono genérico; el panel avisa si algo falla.
-	onMount(() => void identidad.cargar().catch(() => undefined));
+	$effect(() => {
+		void conexion.recuperada;
+		untrack(() => void identidad.cargar().catch(() => undefined));
+	});
 </script>
 
 <svelte:window onkeydown={t.handleWindowKeydown} />

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { conexion } from './conexion.svelte.ts';
 	import { abrirExterno } from './externo.ts';
 	import {
 		fetchDocumentos,
@@ -18,6 +19,7 @@
 	let error = $state(false);
 
 	$effect(() => {
+		void conexion.recuperada;
 		const control = new AbortController();
 		docs = [];
 		error = false;

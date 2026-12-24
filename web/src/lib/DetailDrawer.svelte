@@ -12,6 +12,7 @@
 	import AsistenteOferta from './AsistenteOferta.svelte';
 	import Bitacora from './Bitacora.svelte';
 	import { bitacoraSinGuardar, notas } from './borradores.ts';
+	import { conexion } from './conexion.svelte.ts';
 	import DetalleBarraMovil from './DetalleBarraMovil.svelte';
 	import DetalleCabecera from './DetalleCabecera.svelte';
 	import DetalleFooter from './DetalleFooter.svelte';
@@ -51,10 +52,12 @@
 	const isMobile = new MediaQuery('(max-width: 600px)', false);
 
 	let detail = $state<Listing | null>(null);
-	let otherSources = $state<OtherSource[]>([]);
+	let otherSources = $state<OtherSource[] | null>(null);
 	let postulacionesEmpresa = $state<PostulacionEmpresa[]>([]);
 	let loading = $state(false);
 	let errorMsg = $state<string | null>(null);
+	/** No se pudo leer la oferta; `errorMsg` es de un guardado. */
+	let errorCarga = $state<string | null>(null);
 
 	const ESTADOS_BITACORA_ABIERTA: readonly ListingStatus[] = [
 		'postulada',
@@ -101,10 +104,11 @@
 		}
 
 		detail = null;
-		otherSources = [];
+		otherSources = null;
 		postulacionesEmpresa = [];
 		empresaListable = false;
 		errorMsg = null;
+		errorCarga = null;
 		noteFeedback = null;
 		noteError = null;
 		const vista = untrack(() => preview);
@@ -117,14 +121,7 @@
 		const controller = new AbortController();
 		control = controller;
 		loading = true;
-		cargar(id, controller.signal)
-			.catch((err: unknown) => {
-				if (err instanceof DOMException && err.name === 'AbortError') return;
-				errorMsg = err instanceof Error ? err.message : 'No se pudo cargar la oferta';
-			})
-			.finally(() => {
-				loading = false;
-			});
+		void leer(id, controller.signal).finally(() => (loading = false));
 
 		return () => controller.abort();
 	});
@@ -143,18 +140,24 @@
 		savedNote = (res.oferta.notes ?? '').trim();
 	}
 
-	/** Tras deshacer desde el aviso, que no pasa por este panel. */
+	async function leer(id: number, signal: AbortSignal): Promise<void> {
+		try {
+			await cargar(id, signal);
+			if (errorCarga) conexion.recuperada += 1;
+			errorCarga = null;
+		} catch (err: unknown) {
+			if (signal.aborted) return;
+			errorCarga = err instanceof Error ? err.message : 'No se pudo cargar la oferta';
+		}
+	}
+
+	/** Con «Reintentar», y tras deshacer desde el aviso, que no pasa por este panel. */
 	export async function releer(): Promise<void> {
 		if (listingId === null || !control) return;
 		const { signal } = control;
 		guardados += 1;
-		try {
-			await cargar(listingId, signal);
-		} catch (err: unknown) {
-			if (signal.aborted) return;
-			errorMsg = err instanceof Error ? err.message : 'No se pudo cargar la oferta';
-		}
-		await enfocarEstado();
+		await leer(listingId, signal);
+		if (!signal.aborted) await enfocarEstado();
 	}
 
 	/** El control pulsado se deshabilita o desaparece y suelta el foco. */
@@ -164,7 +167,7 @@
 	/** Si el detalle se reabrió durante el guardado, lo recarga: pudo leer los datos de antes. */
 	function sigueAbierto(id: number, desde: number): boolean {
 		if (apertura === desde) return true;
-		if (listingId === id && control) cargar(id, control.signal).catch(() => undefined);
+		if (listingId === id && control) void leer(id, control.signal);
 		return false;
 	}
 
@@ -272,6 +275,14 @@
 		<DetalleCabecera {oferta} conAcciones={!isMobile.current} onCerrar={requestClose} />
 
 		<div class="sheet-body">
+			{#if errorCarga}
+				<div class="drawer-error" role="alert">
+					<span>{errorCarga}</span>
+					<button type="button" class="btn btn-secondary" onclick={() => void releer()}>
+						Reintentar
+					</button>
+				</div>
+			{/if}
 			{#if errorMsg}
 				<div class="drawer-error" role="alert">{errorMsg}</div>
 			{/if}
@@ -361,6 +372,11 @@
 	}
 
 	.drawer-error {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
 		margin-block-start: 1rem;
 		padding: 0.625rem 0.75rem;
 		background: var(--risk-bg);

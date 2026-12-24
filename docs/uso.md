@@ -81,7 +81,7 @@ En el teléfono:
 - Toca cualquier parte de una oferta para abrirla. Deslízala a la izquierda para descartarla o a la derecha para marcarla vista.
 - **Atrás** cierra lo último que abriste, luego vuelve a **Nuevas** y, en la app Android, pide un segundo Atrás para salir. Lo escrito sin guardar se conserva al cerrar un panel; si intentas salir, radar lo reabre una vez.
 - Con el teléfono acostado, la barra de accesos va al costado izquierdo.
-- Sin conexión con el PC aparece **Reintentar**. Radar también prueba solo cada 15 segundos.
+- Sin conexión con el PC aparece **Reintentar**, también en el detalle de una oferta. Radar también prueba solo cada 15 segundos.
 - Si un cambio tarda más de 4 segundos en guardarse, radar avisa que sigue pendiente. No cierres la app: se guarda al volver la conexión.
 
 ## Estados y notas
@@ -151,7 +151,7 @@ Algunos avisos piden responder preguntas al postular. El asistente redacta borra
 4. **Volver aquí**, en un mensaje tuyo, lo quita del chat con todo lo que sigue y deja su texto en el cuadro para corregirlo y enviarlo de nuevo. **Deshacer** lo recupera hasta que la IA responda otra vez. Lo guardado no cambia.
 5. **Copiar** la lleva al portapapeles. **Guardar** la deja en la oferta y sirve de base para preguntas parecidas en otras.
 
-El chat se pierde al recargar la página. Requiere una de estas IA: Claude, Codex o un [proveedor por API](instalacion.md#con-una-clave). Con más de una, eliges cuál; bajo el cuadro se leen todos los que pueden recibir el texto, que va [anonimizado](#qué-recibe-la-ia). Si respondió un proveedor por API, su nombre queda junto a la respuesta. `agy` y Kimi Code solo buscan ofertas, y `CLAUDE_MAX_USD` no se aplica aquí.
+El chat se pierde al recargar la página o salir de la app; si dejaste un mensaje o una respuesta editada sin guardar, radar avisa al cerrar el detalle. Requiere una de estas IA: Claude, Codex o un [proveedor por API](instalacion.md#con-una-clave). Con más de una, eliges cuál; bajo el cuadro se leen todos los que pueden recibir el texto, que va [anonimizado](#qué-recibe-la-ia). Si respondió un proveedor por API, su nombre queda junto a la respuesta. `agy` y Kimi Code solo buscan ofertas, y `CLAUDE_MAX_USD` no se aplica aquí.
 
 - `GET /api/perfil` y `POST /api/perfil` con `{"texto": "..."}`: hasta 30 KB; vacío lo borra.
 - `GET /api/listings/{id}/respuestas`: `[{"id", "oferta_id", "pregunta", "respuesta", "actualizada_at"}]`, con las de sus copias.
