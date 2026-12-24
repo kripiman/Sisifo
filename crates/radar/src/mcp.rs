@@ -232,7 +232,7 @@ impl RadarMcp {
         description = "Resumen estadistico de las ofertas guardadas, ultima ejecucion, tasa de respuesta y pendientes (postulaciones sin respuesta, entrevistas proximas, avisos por cerrar y postulaciones que la fuente dejo de listar) con los 5 primeros de cada lista"
     )]
     async fn resumen(&self) -> Salida {
-        let cfg = self.cfg.clone();
+        let cfg = self.cfg.releer().map_err(texto)?;
         let leido = Db::en_hilo(cfg.db_path.clone(), move |db| {
             let stats = db.stats(&sources::activas(&cfg), cfg.fuente_alerta_corridas)?;
             let p = db.pendientes(cfg.seguimiento_dias, cfg.cierre_aviso_dias)?;

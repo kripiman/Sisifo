@@ -9,8 +9,9 @@ fn es_error(salida: Salida) -> Option<bool> {
     }
 }
 
-/// Base temporal con su `.lock`; se borra en `Drop` aunque el test falle.
+/// Carpeta temporal con la base y sus ajustes; se borra en `Drop` aunque el test falle.
 struct Temporal {
+    dir: std::path::PathBuf,
     db_path: String,
     mcp: RadarMcp,
 }
@@ -21,16 +22,16 @@ impl Temporal {
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let path = std::env::temp_dir().join(format!(
-            "radar-mcp-{label}-{}-{nanos}.db",
-            std::process::id()
-        ));
-        let db_path = path.to_string_lossy().into_owned();
+        let dir =
+            std::env::temp_dir().join(format!("radar-mcp-{label}-{}-{nanos}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let db_path = dir.join("radar.db").to_string_lossy().into_owned();
         let cfg = {
             let db_path = db_path.clone();
             Config::from_lookup(move |k| (k == "DB_PATH").then(|| db_path.clone())).unwrap()
         };
         Temporal {
+            dir,
             db_path,
             mcp: RadarMcp { cfg },
         }
@@ -38,6 +39,11 @@ impl Temporal {
 
     fn db(&self) -> Db {
         Db::open(&self.db_path).unwrap()
+    }
+
+    /// Lo que hace la interfaz al guardar, con el servidor MCP ya abierto.
+    fn guardar_ajustes(&self, json: &str) {
+        std::fs::write(self.dir.join("ajustes.json"), json).unwrap();
     }
 
     /// Inserta una oferta de `fuente` en el grupo `grupo` y devuelve su id.
@@ -69,9 +75,7 @@ impl Temporal {
 
 impl Drop for Temporal {
     fn drop(&mut self) {
-        for sufijo in ["", "-wal", "-shm", ".lock"] {
-            let _ = std::fs::remove_file(format!("{}{sufijo}", self.db_path));
-        }
+        let _ = std::fs::remove_dir_all(&self.dir);
     }
 }
 
@@ -216,6 +220,21 @@ async fn resumen_trae_stats_y_pendientes() {
     }
 }
 
+#[tokio::test]
+async fn resumen_usa_los_ajustes_guardados_despues_de_partir() {
+    let t = Temporal::nueva("resumen-ajustes");
+    let (inicio, fin) = ("2026-12-01T10:00:00Z", "2026-12-01T10:01:00Z");
+    t.db()
+        .insert_run(inicio, fin, "getonboard", 0, 0, None)
+        .unwrap();
+    let r = json(t.mcp.resumen().await);
+    assert_eq!(r["alertas_fuentes"], serde_json::json!([]));
+
+    t.guardar_ajustes(r#"{"FUENTE_ALERTA_CORRIDAS": "1"}"#);
+    let r = json(t.mcp.resumen().await);
+    assert_eq!(r["alertas_fuentes"][0]["fuente"], "getonboard");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn ejecutar_busqueda_sin_fuentes_y_con_bloqueo_ocupado() {
     let t = Temporal::nueva("ejecutar");
@@ -234,27 +253,15 @@ async fn ejecutar_busqueda_sin_fuentes_y_con_bloqueo_ocupado() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn ejecutar_busqueda_usa_los_ajustes_guardados_despues_de_partir() {
-    let dir = std::env::temp_dir().join(format!("radar-mcp-ajustes-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    let mut t = Temporal::nueva("ajustes");
-    t.db_path = dir.join("radar.db").to_string_lossy().into_owned();
-    t.mcp.cfg.db_path = t.db_path.clone();
+    let t = Temporal::nueva("ajustes");
     let id = t.oferta("bne", "camioneta", "g1", false);
-
-    std::fs::write(
-        dir.join("ajustes.json"),
-        r#"{"EXCLUDE_KEYWORDS": "camioneta"}"#,
-    )
-    .unwrap();
+    t.guardar_ajustes(r#"{"EXCLUDE_KEYWORDS": "camioneta"}"#);
     json(
         t.mcp
             .ejecutar_busqueda(params(serde_json::json!({"sources": []})))
             .await,
     );
-    let filtrada = t.db().get_listing(id).unwrap().unwrap().filtered;
-    let _ = std::fs::remove_dir_all(&dir);
-    assert!(filtrada);
+    assert!(t.db().get_listing(id).unwrap().unwrap().filtered);
 }
 
 #[tokio::test(flavor = "multi_thread")]
