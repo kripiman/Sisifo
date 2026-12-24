@@ -599,9 +599,10 @@ select.input option {
 				var(--fade-start) 100% no-repeat no-clip,
 			linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 /
 				var(--fade-end) 100% no-repeat no-clip;
+		/* Sin duración, el CSS compilado queda en `0s` y el degradado parte completo. */
 		animation:
-			reveal-fade-start linear both,
-			hide-fade-end linear both;
+			reveal-fade-start 1ms linear both,
+			hide-fade-end 1ms linear both;
 		animation-timeline: scroll(self inline);
 		animation-range:
 			0 var(--fade-size),

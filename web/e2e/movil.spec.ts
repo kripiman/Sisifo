@@ -224,3 +224,17 @@ test('la franja del sistema sigue el tema que se ve', async ({ page }) => {
 	await expect(page.getByRole('article').first()).toBeVisible();
 	expect(temas.at(-1)).toBe(false);
 });
+
+test('la primera pestaña se lee entera hasta que se desplaza la franja', async ({ page }) => {
+	await page.goto('/');
+	const franja = page.getByRole('tablist', { name: 'Secciones de ofertas' });
+	await expect(page.locator('.tab-count').first()).toBeVisible();
+	const degradado = () =>
+		franja.evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue('--fade-start')));
+	expect(await franja.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(40);
+	await expect.poll(degradado).toBe(0);
+	await franja.evaluate((el) => (el.scrollLeft = 40));
+	await expect.poll(degradado).toBeGreaterThan(0);
+	await franja.evaluate((el) => (el.scrollLeft = 0));
+	await expect.poll(degradado).toBe(0);
+});
