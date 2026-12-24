@@ -729,13 +729,19 @@
 		}
 	}
 
-	@media (max-width: 639px) {
+	/* Anclado al botón se saldría por la izquierda. */
+	@media (max-width: 820px) {
 		.agent-popover {
 			position: fixed;
 			position-anchor: auto;
-			inset: calc(var(--topbar-h, 4rem) + 0.5rem) 1rem auto 1rem;
+			inset: calc(var(--topbar-h, 4rem) + 0.5rem) 1rem auto auto;
+		}
+	}
+
+	@media (max-width: 639px) {
+		.agent-popover {
+			inset-inline-start: 1rem;
 			inline-size: auto;
-			margin: 0;
 		}
 	}
 </style>

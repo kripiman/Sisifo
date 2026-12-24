@@ -145,7 +145,8 @@
 		pendientes={meta.pendientes}
 		running={t.running}
 		movil={movil.current}
-		barraOculta={t.barraOculta}
+		oculta={t.barraOculta}
+		nombre={identidad.nombreGuardado}
 		escritorio={t.escritorio}
 		ontoggleBarra={t.toggleBarra}
 		onperfil={() => (t.perfilAbierto = true)}

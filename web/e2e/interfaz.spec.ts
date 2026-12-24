@@ -1,12 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import {
-	abrirAjustes,
-	abrirOpcion,
-	abrirPerfil,
-	agentes,
-	declararNombre,
-	esperarPanel
-} from './paneles';
+import { abrirAjustes, abrirPerfil, agentes, declararNombre, esperarPanel } from './paneles';
 
 test('abre el detalle de una oferta y lo cierra con Escape', async ({ page }) => {
 	await page.goto('/');
@@ -217,7 +210,9 @@ test('el cambio de tema termina y se recuerda', async ({ page }) => {
 	const fondo = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 	await page.goto('/');
 	const claro = await fondo();
-	await abrirOpcion(page, 'Tema oscuro');
+	const interruptor = page.getByRole('switch', { name: 'Tema oscuro' });
+	await expect(interruptor).not.toBeChecked();
+	await interruptor.press('Space');
 	await expect(page.locator('html.cambiando-tema')).toHaveCount(1);
 	await expect(page.locator('html.cambiando-tema')).toHaveCount(0);
 	const oscuro = await fondo();
@@ -225,6 +220,7 @@ test('el cambio de tema termina y se recuerda', async ({ page }) => {
 
 	await page.reload();
 	expect(await fondo()).toBe(oscuro);
+	await expect(interruptor).toBeChecked();
 });
 
 test('ocultar la barra no corta el aviso del agente', async ({ page }) => {
@@ -245,8 +241,9 @@ test('ocultar la barra no corta el aviso del agente', async ({ page }) => {
 	await page.route('**/api/agentes/trabajo', (r) => r.fulfill({ json: trabajo(estado) }));
 	await page.goto('/');
 	await expect(page.getByRole('button', { name: /^Agente/ })).toBeVisible();
-	await abrirOpcion(page, 'Ocultar barra');
+	await page.getByRole('button', { name: 'Ocultar barra' }).click();
 	await expect(page.getByRole('button', { name: /^Agente/ })).toBeHidden();
+	await expect(page.getByRole('button', { name: 'Mostrar barra' })).toBeFocused();
 
 	const recarga = page.waitForRequest(/\/api\/listings/);
 	estado = 'ok';

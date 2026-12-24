@@ -1,4 +1,5 @@
 import { conOla } from './ola.ts';
+import { tema } from './tema.svelte.ts';
 
 export type ColorScheme = 'light' | 'dark';
 
@@ -38,9 +39,10 @@ export function applyColorScheme(scheme: ColorScheme | null): void {
 	avisarTema();
 }
 
-/** La franja del reloj, en Android, la pinta la app: necesita el tema que se ve. */
 function avisarTema(): void {
-	window.RadarBarra?.fijarTema(esquemaActual() === 'dark');
+	tema.oscuro = esquemaActual() === 'dark';
+	// La franja del reloj, en Android, la pinta la app.
+	window.RadarBarra?.fijarTema(tema.oscuro);
 }
 
 /** Esquema a guardar al alternar desde `rendered`; `null` cuando coincide con el del sistema. */

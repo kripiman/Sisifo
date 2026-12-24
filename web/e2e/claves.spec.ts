@@ -169,7 +169,7 @@ test('Escape cierra la ventana y devuelve el foco', async ({ page }) => {
 
 	await page.keyboard.press('Escape');
 	await expect(dialogo).toBeHidden();
-	await expect(page.getByRole('button', { name: 'Más opciones' }).first()).toBeFocused();
+	await expect(page.getByRole('button', { name: 'Ajustes', exact: true })).toBeFocused();
 });
 
 test('una clave a medio escribir no queda al cambiar de pestaña', async ({ page }) => {

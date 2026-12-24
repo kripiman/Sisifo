@@ -5,7 +5,9 @@
 	import { formatNumber } from './format.ts';
 	import AgentPanel from './AgentPanel.svelte';
 	import AlertaFuentes from './AlertaFuentes.svelte';
-	import MenuTopbar from './MenuTopbar.svelte';
+	import Avatar from './Avatar.svelte';
+	import { abrirExterno } from './externo.ts';
+	import InterruptorTema from './InterruptorTema.svelte';
 	import PanelPendientes from './PanelPendientes.svelte';
 	import StatsBar from './StatsBar.svelte';
 	import VentanaControles from './VentanaControles.svelte';
@@ -16,7 +18,8 @@
 		pendientes,
 		running,
 		movil,
-		barraOculta,
+		oculta,
+		nombre,
 		escritorio,
 		ontoggleBarra,
 		onperfil,
@@ -29,9 +32,10 @@
 		stats: Stats | null;
 		pendientes: Pendientes | null;
 		running: boolean;
-		/** Pendientes y Buscar ahora están en la barra inferior. */
+		/** Pendientes, Buscar ahora y Tu perfil están en la barra inferior. */
 		movil: boolean;
-		barraOculta: boolean;
+		oculta: boolean;
+		nombre: string | null;
 		escritorio: boolean;
 		ontoggleBarra: () => void;
 		onperfil: () => void;
@@ -40,6 +44,13 @@
 		onbusquedaTerminada: () => Promise<unknown>;
 		onabrir: (id: number) => void;
 	} = $props();
+
+	const REPOSITORIO = 'https://github.com/kripiman/radar-empleo-cl';
+
+	/** En el teléfono no hay botón para volver a mostrarla. */
+	const barraOculta = $derived(oculta && !movil);
+	const textoBarra = $derived(barraOculta ? 'Mostrar barra' : 'Ocultar barra');
+	const textoPerfil = $derived(nombre === '' ? 'Tu perfil, falta tu nombre' : 'Tu perfil');
 
 	let ocultas = $state.raw(leerOcultas());
 	const alertasFuentes = $derived(visibles(stats?.alertas_fuentes ?? [], ocultas));
@@ -116,7 +127,7 @@
 						{alertasWitness}
 					</button>
 				{/if}
-				{#if pendientesWitness && !movil}
+				{#if pendientesWitness}
 					<button type="button" class="btn btn-ghost testigo" onclick={ontoggleBarra}>
 						<span class="punto" aria-hidden="true"></span>
 						{pendientesWitness}
@@ -149,7 +160,62 @@
 			<div class="agente" hidden={barraOculta}>
 				<AgentPanel onBusquedaTerminada={onbusquedaTerminada} />
 			</div>
-			<MenuTopbar {barraOculta} {ontoggleBarra} {onperfil} {onajustes} />
+			<InterruptorTema />
+			<div class="iconos">
+				<a
+					class="btn btn-ghost btn-icon"
+					href={REPOSITORIO}
+					target="_blank"
+					rel="noopener noreferrer"
+					aria-label="Código en GitHub"
+					title="Código en GitHub"
+					onclick={(e) => abrirExterno(e, REPOSITORIO)}
+				>
+					<svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+						<path
+							d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"
+						/>
+					</svg>
+				</a>
+				{#if !movil}
+					<button
+						type="button"
+						class="btn btn-ghost btn-icon"
+						aria-label={textoPerfil}
+						aria-haspopup="dialog"
+						title={textoPerfil}
+						onclick={onperfil}
+					>
+						<Avatar {nombre} />
+					</button>
+					<button
+						type="button"
+						class="btn btn-ghost btn-icon"
+						aria-label={textoBarra}
+						title={textoBarra}
+						onclick={ontoggleBarra}
+					>
+						<svg class="trazo" class:abajo={barraOculta} viewBox="0 0 24 24" aria-hidden="true">
+							<path d="m6 14.5 6-6 6 6" />
+						</svg>
+					</button>
+				{/if}
+				<button
+					type="button"
+					class="btn btn-ghost btn-icon"
+					aria-label="Ajustes"
+					aria-haspopup="dialog"
+					title="Ajustes"
+					onclick={onajustes}
+				>
+					<svg class="trazo" viewBox="0 0 24 24" aria-hidden="true">
+						<circle cx="12" cy="12" r="3" />
+						<path
+							d="M10.35 5.10L10.46 2.73L13.54 2.73L13.65 5.10L15.71 5.95L17.46 4.35L19.65 6.54L18.05 8.29L18.90 10.35L21.27 10.46L21.27 13.54L18.90 13.65L18.05 15.71L19.65 17.46L17.46 19.65L15.71 18.05L13.65 18.90L13.54 21.27L10.46 21.27L10.35 18.90L8.29 18.05L6.54 19.65L4.35 17.46L5.95 15.71L5.10 13.65L2.73 13.54L2.73 10.46L5.10 10.35L5.95 8.29L4.35 6.54L6.54 4.35L8.29 5.95z"
+						/>
+					</svg>
+				</button>
+			</div>
 		</div>
 	</div>
 
@@ -209,6 +275,7 @@
 
 	.testigos {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.25rem;
 		min-inline-size: 0;
@@ -252,6 +319,26 @@
 		align-items: center;
 		gap: 0.5rem;
 		flex: none;
+	}
+
+	.iconos {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	.trazo {
+		inline-size: 20px;
+		block-size: 20px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.abajo {
+		rotate: 180deg;
 	}
 
 	/* Sin agentes instalados no debe sumar el espacio de un botón. */
@@ -298,36 +385,43 @@
 		}
 	}
 
+	/* Al lado de los controles, los pendientes quedarían en unos 60 px. */
+	@media (max-width: 820px) {
+		.fila {
+			flex-wrap: wrap;
+			row-gap: 0;
+		}
+
+		.pendientes {
+			order: 1;
+			flex-basis: 100%;
+		}
+	}
+
 	@media (max-width: 639px) {
 		.topbar {
 			--gutter: 0.75rem;
 		}
 
 		.fila {
-			display: grid;
-			grid-template-columns: minmax(0, 1fr) auto;
-			grid-template-rows: minmax(3rem, auto) auto;
-			grid-template-areas:
-				'marca acciones'
-				'testigos testigos';
-			column-gap: 0.5rem;
-			row-gap: 0;
+			gap: 0 0.5rem;
 		}
 
 		.espacio {
 			display: none;
 		}
 
+		/* Antes de bajar los controles a otra línea, el título se parte en dos. */
 		.marca {
-			grid-area: marca;
+			flex: 1 1 5.5rem;
 		}
 
 		.acciones {
-			grid-area: acciones;
-		}
-
-		.testigos {
-			grid-area: testigos;
+			flex: 0 1 auto;
+			flex-wrap: wrap;
+			justify-content: flex-end;
+			gap: 0 0.25rem;
+			margin-inline-start: auto;
 		}
 	}
 

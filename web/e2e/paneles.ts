@@ -28,11 +28,6 @@ export async function reponerOfertas(request: APIRequestContext): Promise<void> 
 	}
 }
 
-export async function abrirOpcion(page: Page, opcion: string): Promise<void> {
-	await page.getByRole('button', { name: 'Más opciones' }).first().click();
-	await page.getByRole('menuitem', { name: opcion }).click();
-}
-
 // Si la hoja aún se mueve, Playwright reintenta el clic con otra alineación de scroll y la cierra.
 export async function esperarPanel(panel: Locator): Promise<void> {
 	await expect(panel.locator('.Drawer-sheet, .hoja')).toBeInViewport({ ratio: 1 });
@@ -40,7 +35,7 @@ export async function esperarPanel(panel: Locator): Promise<void> {
 
 /** Abre en «Claves», o en la pestaña pedida. */
 export async function abrirAjustes(page: Page, pestana?: string): Promise<Locator> {
-	await abrirOpcion(page, 'Ajustes');
+	await page.getByRole('button', { name: 'Ajustes', exact: true }).click();
 	const ventana = page.getByRole('dialog', { name: 'Ajustes' });
 	await esperarPanel(ventana);
 	if (pestana) await ventana.getByRole('tab', { name: pestana }).click();
@@ -48,7 +43,7 @@ export async function abrirAjustes(page: Page, pestana?: string): Promise<Locato
 }
 
 export async function abrirPerfil(page: Page): Promise<Locator> {
-	await abrirOpcion(page, 'Tu perfil');
+	await page.getByRole('button', { name: /^Tu perfil/ }).click();
 	const panel = page.getByRole('dialog', { name: 'Tu perfil' });
 	await esperarPanel(panel);
 	return panel;

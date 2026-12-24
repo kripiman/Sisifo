@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { agentes } from './paneles';
 
 interface Extra {
 	alerta?: { corridas: number; racha: number; ultimo_error: string | null };
@@ -39,6 +40,22 @@ async function simular(page: Page, extra: Extra = {}): Promise<Extra> {
 	return extra;
 }
 
+/** Cuando menos espacio queda en la barra. */
+async function conAgenteYPendientes(page: Page): Promise<void> {
+	await page.route('**/api/agentes', (r) =>
+		r.fulfill({ json: { ...agentes, claude: true, agy: true } })
+	);
+	await page.route('**/api/pendientes', async (ruta) => {
+		const respuesta = await ruta.fetch();
+		const vacios = await respuesta.json();
+		const [oferta] = await (await page.request.get('/api/listings?tab=todas')).json();
+		const varias = Array.from({ length: 12 }, (_, i) => ({ ...oferta, id: 2000 + i }));
+		await ruta.fulfill({
+			json: { ...vacios, entrevistas: varias, por_cerrar: varias, sin_respuesta: varias }
+		});
+	});
+}
+
 test('la fila deja leer el título y «Ya postulaste aquí» en anchos intermedios', async ({
 	page
 }) => {
@@ -64,20 +81,7 @@ test('la fila deja leer el título y «Ya postulaste aquí» en anchos intermedi
 
 test('la barra superior no monta los datos sobre «Buscar ahora»', async ({ page }) => {
 	await simular(page);
-	// Con agentes y pendientes es cuando menos espacio queda.
-	await page.route('**/api/agentes', async (ruta) => {
-		const respuesta = await ruta.fetch();
-		await ruta.fulfill({ json: { ...(await respuesta.json()), claude: true, agy: true } });
-	});
-	await page.route('**/api/pendientes', async (ruta) => {
-		const respuesta = await ruta.fetch();
-		const vacios = await respuesta.json();
-		const [oferta] = await (await page.request.get('/api/listings?tab=todas')).json();
-		const varias = Array.from({ length: 12 }, (_, i) => ({ ...oferta, id: 2000 + i }));
-		await ruta.fulfill({
-			json: { ...vacios, entrevistas: varias, por_cerrar: varias, sin_respuesta: varias }
-		});
-	});
+	await conAgenteYPendientes(page);
 	await page.goto('/');
 	await expect(page.getByRole('button', { name: 'Agente' }).first()).toBeVisible();
 	const buscar = page.getByRole('button', { name: 'Buscar ahora' });
@@ -154,4 +158,68 @@ test('la alerta de una fuente se oculta y vuelve si falla de nuevo', async ({ pa
 	extra.alerta = { corridas: 3, racha: 20, ultimo_error: null };
 	await page.reload();
 	await expect(alerta).toBeVisible();
+});
+
+test('los controles de arriba no se tocan ni se salen, con la barra oculta o no', async ({
+	page
+}) => {
+	await simular(page, { alerta: { corridas: 3, racha: 7, ultimo_error: 'sin respuesta' } });
+	await conAgenteYPendientes(page);
+	await page.goto('/');
+	const barra = page.locator('.topbar');
+	const agente = barra.getByRole('button', { name: 'Agente' });
+	await expect(agente).toBeVisible();
+	const pendientes = barra.locator('.pendientes summary');
+	await expect(pendientes).toBeVisible();
+	for (const width of [1280, 900, 821, 760, 640, 390, 360, 320]) {
+		await page.setViewportSize({ width, height: 800 });
+		if (width >= 640) {
+			const caja = (await pendientes.boundingBox())!;
+			expect(caja.width, `pendientes a ${width} px`).toBeGreaterThan(150);
+		}
+		for (const oculta of width >= 640 ? [false, true] : [false]) {
+			if (oculta) await barra.getByRole('button', { name: 'Ocultar barra' }).click();
+			const caso = `a ${width} px${oculta ? ', oculta' : ''}`;
+			const cajas = await barra
+				.locator('.fila')
+				.locator('h1, button:visible, a:visible, summary:visible')
+				.evaluateAll((els) =>
+					els.map((el) => {
+						const { left, right, top, bottom } = el.getBoundingClientRect();
+						return { left, right, top, bottom, texto: el.textContent?.trim().slice(0, 20) };
+					})
+				);
+			expect(cajas.length).toBeGreaterThanOrEqual(5);
+			const malas = cajas.filter((a) => a.left < 0 || a.right > width);
+			expect(malas, `${caso} se salen`).toEqual([]);
+			const pares = cajas.flatMap((a, i) =>
+				cajas
+					.slice(i + 1)
+					.filter(
+						(b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+					)
+					.map((b) => [a.texto, b.texto])
+			);
+			expect(pares, `${caso} se tocan`).toEqual([]);
+			if (oculta) await barra.getByRole('button', { name: 'Mostrar barra' }).click();
+		}
+		await agente.click();
+		const panel = page.getByRole('region', { name: 'Agentes IA' });
+		await expect(panel).toBeInViewport({ ratio: 1 });
+		await page.keyboard.press('Escape');
+		await expect(panel).toBeHidden();
+	}
+});
+
+test('GitHub, perfil y ajustes están en la barra', async ({ page }) => {
+	await page.goto('/');
+	const barra = page.locator('.topbar');
+	await expect(barra.getByRole('link', { name: 'Código en GitHub' })).toHaveAttribute(
+		'href',
+		'https://github.com/kripiman/radar-empleo-cl'
+	);
+	await expect(barra.getByRole('button', { name: /^Tu perfil/ })).toBeVisible();
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(barra.getByRole('button', { name: /^Tu perfil/ })).toHaveCount(0);
+	await expect(barra.getByRole('button', { name: 'Ajustes', exact: true })).toBeVisible();
 });

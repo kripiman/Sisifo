@@ -221,8 +221,10 @@ test('la franja del sistema sigue el tema que se ve', async ({ page }) => {
 	await page.emulateMedia({ colorScheme: 'dark' });
 	await expect.poll(() => temas.at(-1)).toBe(true);
 
-	await page.getByRole('button', { name: 'Más opciones' }).click();
-	await page.getByRole('menuitem', { name: 'Tema claro' }).click();
+	const interruptor = page.getByRole('switch', { name: 'Tema oscuro' });
+	await expect(interruptor).toBeChecked();
+	await interruptor.click();
+	await expect(interruptor).not.toBeChecked();
 	await expect.poll(() => temas.at(-1)).toBe(false);
 	await page.reload();
 	await expect(page.getByRole('article').first()).toBeVisible();

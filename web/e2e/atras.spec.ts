@@ -37,13 +37,11 @@ test.describe('en el teléfono', () => {
 		await page.goBack();
 		await expect(perfil).toBeHidden();
 
-		for (const nombre of ['Más opciones', 'Más acciones']) {
-			await page.getByRole('button', { name: nombre }).first().click();
-			await expect(page.getByRole('menu')).toBeVisible();
-			await expect.poll(() => capa(page)).toBe(1);
-			await page.goBack();
-			await expect(page.getByRole('menu')).toHaveCount(0);
-		}
+		await page.getByRole('button', { name: 'Más acciones' }).first().click();
+		await expect(page.getByRole('menu')).toBeVisible();
+		await expect.poll(() => capa(page)).toBe(1);
+		await page.goBack();
+		await expect(page.getByRole('menu')).toHaveCount(0);
 		expect(page.url()).toBe(url);
 		await expect.poll(() => capa(page)).toBe(0);
 	});

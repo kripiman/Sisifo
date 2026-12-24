@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { iniciales } from './identidad.svelte.ts';
+	import Avatar from './Avatar.svelte';
 	import { isEditableTarget } from './shortcuts.ts';
 
 	let {
@@ -36,7 +36,6 @@
 
 	// El foco solo no basta: en Android el campo lo conserva al esconder el teclado.
 	const teclado = $derived(escribiendo && altoLibre - alto > MIN_TECLADO);
-	const letras = $derived(iniciales(nombre ?? ''));
 
 	$effect(() => {
 		if (!escribiendo) altoLibre = alto;
@@ -106,19 +105,7 @@
 		aria-haspopup="dialog"
 		onclick={onperfil}
 	>
-		<span class="icono">
-			<span class="avatar" aria-hidden="true">
-				{#if letras}
-					{letras}
-				{:else}
-					<svg viewBox="0 0 24 24">
-						<circle cx="12" cy="9" r="3.4" />
-						<path d="M5.4 19.4a6.8 6.8 0 0 1 13.2 0" />
-					</svg>
-				{/if}
-			</span>
-			{#if nombre === ''}<span class="punto" aria-hidden="true"></span>{/if}
-		</span>
+		<Avatar {nombre} />
 	</button>
 </nav>
 
@@ -217,36 +204,6 @@
 		font-size: 11px;
 		font-weight: 600;
 		line-height: 1;
-	}
-
-	.avatar {
-		display: grid;
-		place-items: center;
-		inline-size: 30px;
-		block-size: 30px;
-		background: var(--surface-subtle);
-		border: 1px solid var(--border-strong);
-		border-radius: 50%;
-		color: var(--text);
-		font-size: 12px;
-		font-weight: 600;
-		line-height: 1;
-	}
-
-	.avatar svg {
-		inline-size: 20px;
-		block-size: 20px;
-	}
-
-	.punto {
-		position: absolute;
-		inset-block-end: -1px;
-		inset-inline-end: -1px;
-		inline-size: 10px;
-		block-size: 10px;
-		background: var(--line-entrevista);
-		border: 2px solid var(--surface);
-		border-radius: 50%;
 	}
 
 	button[aria-busy='true'] {
