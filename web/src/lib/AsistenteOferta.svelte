@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onDestroy, tick, untrack } from 'svelte';
 	import { destino, notaEnvio } from './agentes.ts';
 	import { fetchAgentes } from './agentesApi.ts';
 	import {
@@ -10,6 +10,7 @@
 		type Respuesta
 	} from './asistenteApi.ts';
 	import { fetchAjustes } from './api.ts';
+	import { preguntasSinGuardar, respuestas } from './borradores.ts';
 	import { clavesGuardadas } from './claves.svelte.ts';
 	import { conversacionDe } from './conversacion.svelte.ts';
 	import RespuestaOferta from './RespuestaOferta.svelte';
@@ -18,7 +19,7 @@
 
 	let { ofertaId }: { ofertaId: number } = $props();
 
-	let abierto = $state(false);
+	let abierto = $state(untrack(() => preguntasSinGuardar(ofertaId)));
 	let guardadas = $state<Respuesta[]>([]);
 	const selector = new SelectorIa();
 	let sinPerfil = $state(false);
@@ -26,6 +27,9 @@
 	let cargado = $state(false);
 	let error = $state<string | null>(null);
 	let cuadro = $state<HTMLTextAreaElement | null>(null);
+	/** Cerrado el detalle no hay oferta: leer `ofertaId` falla. */
+	let montado = true;
+	onDestroy(() => (montado = false));
 
 	const conv = $derived(conversacionDe(ofertaId));
 	const agente = $derived(selector.ia);
@@ -36,7 +40,13 @@
 		guardadas = [];
 		error = null;
 		fetchRespuestas(id, control.signal)
-			.then((lista) => (guardadas = lista))
+			.then((lista) => {
+				guardadas = lista;
+				// Las que se borraron en otro equipo ya no tienen dónde mostrar su borrador.
+				for (const [r, { oferta }] of respuestas) {
+					if (oferta === id && !lista.some((g) => g.id === r)) respuestas.delete(r);
+				}
+			})
 			.catch(() => {
 				if (!control.signal.aborted) error = 'No se pudieron cargar las respuestas guardadas';
 			});
@@ -79,22 +89,28 @@
 	async function guardar(pregunta: string, respuesta: string, en = ofertaId): Promise<string> {
 		const abierta = ofertaId;
 		const nueva = await guardarRespuesta(en, pregunta, respuesta);
-		// Se pudo abrir otra oferta durante el guardado.
-		if (abierta === ofertaId) {
+		// La API deja una sola respuesta por pregunta entre las copias.
+		const mismas = guardadas.filter((g) => clave(g.pregunta) === clave(nueva.pregunta));
+		for (const { id } of mismas) respuestas.delete(id);
+		// Se pudo cerrar el detalle o abrir otra oferta durante el guardado.
+		if (montado && abierta === ofertaId) {
 			const i = guardadas.findIndex((g) => g.id === nueva.id);
 			if (i >= 0) guardadas[i] = nueva;
 			else guardadas.push(nueva);
-			// La API deja una sola respuesta por pregunta entre las copias.
-			guardadas = guardadas.filter(
-				(g) => g.id === nueva.id || clave(g.pregunta) !== clave(nueva.pregunta)
-			);
+			guardadas = guardadas.filter((g) => g.id === nueva.id || !mismas.includes(g));
 		}
 		return nueva.respuesta;
 	}
 
 	async function borrar(r: Respuesta): Promise<void> {
 		await borrarRespuesta(r);
+		respuestas.delete(r.id);
 		guardadas = guardadas.filter((g) => g.id !== r.id);
+	}
+
+	function anotar(r: Respuesta, texto: string | null): void {
+		if (texto === null) respuestas.delete(r.id);
+		else respuestas.set(r.id, { oferta: ofertaId, texto });
 	}
 
 	function enviar(): void {
@@ -162,9 +178,10 @@
 					{@const original = r.respuesta}
 					<RespuestaOferta
 						pregunta={r.pregunta}
-						respuesta={original}
+						respuesta={respuestas.get(r.id)?.texto ?? original}
 						guardada={original}
 						onGuardar={(texto) => guardar(r.pregunta, texto, r.oferta_id)}
+						onEditar={(texto) => anotar(r, texto)}
 						onBorrar={() => borrar(r)}
 					/>
 				{/each}
@@ -202,7 +219,12 @@
 									faltan={r.faltan}
 									datos={r.datos}
 									guardada={textoGuardado(r.pregunta)}
-									onGuardar={(texto) => guardar(r.pregunta, texto)}
+									onGuardar={async (texto) => {
+										const guardada = await guardar(r.pregunta, texto);
+										r.editada = false;
+										return guardada;
+									}}
+									onEditar={(texto) => (r.editada = texto !== null)}
 								/>
 							{/each}
 						{/if}

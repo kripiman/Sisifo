@@ -8,8 +8,8 @@
 	import AvisosInferiores from '#lib/AvisosInferiores.svelte';
 	import BarraInferior from '#lib/BarraInferior.svelte';
 	import { NIVEL } from '#lib/capas.ts';
-	import { bitacoraSinGuardar, bitacorasSinGuardar } from '#lib/borradores.ts';
-	import { cartaDe, cartasSinGuardar } from '#lib/carta.svelte.ts';
+	import { dondeQuedo, ofertaSinGuardar } from '#lib/borradores.ts';
+	import { cartaDe } from '#lib/carta.svelte.ts';
 	import CajonPendientes from '#lib/CajonPendientes.svelte';
 	import DetailDrawer from '#lib/DetailDrawer.svelte';
 	import ErrorBanner from '#lib/ErrorBanner.svelte';
@@ -68,14 +68,14 @@
 	/** El borrador se reabre una vez; si la persona insiste, sale sin guardarlo. */
 	let borradorVisto = false;
 
-	function avisarBorrador(hay: boolean, donde: string): void {
-		if (hay) aviso.mostrar(`Quedan cambios sin guardar en ${donde}`);
+	function avisarBorrador(donde: string | null): void {
+		if (donde) aviso.mostrar(`Quedan cambios sin guardar en ${donde}`);
 		else borradorVisto = false;
 	}
 
 	/** Reabre donde quedó algo escrito, que se perdería al salir de la app. */
 	function abrirBorrador(): boolean {
-		const oferta = [...cartasSinGuardar(), ...bitacorasSinGuardar()].find((id) => id !== null);
+		const oferta = ofertaSinGuardar();
 		if (perfilSinGuardar) t.perfilAbierto = true;
 		else if (form.cambiosEnAjustes) t.ajustesAbiertos = true;
 		else if (oferta) t.openDrawerById(oferta);
@@ -105,8 +105,7 @@
 	function cerrarDetalle(): void {
 		const id = t.openListingId;
 		t.closeDrawer();
-		if (cartasSinGuardar().includes(id)) avisarBorrador(true, 'la carta de esta oferta');
-		else avisarBorrador(id !== null && bitacoraSinGuardar(id), 'la bitácora de esta oferta');
+		avisarBorrador(id === null ? null : dondeQuedo(id));
 	}
 
 	fijarAvisosCajon(avisos);
@@ -298,7 +297,7 @@
 	abierto={t.ajustesAbiertos}
 	oncerrar={() => {
 		t.ajustesAbiertos = false;
-		avisarBorrador(form.cambiosEnAjustes, 'Ajustes');
+		avisarBorrador(form.cambiosEnAjustes ? 'Ajustes' : null);
 	}}
 	onperfil={() => (t.perfilAbierto = true)}
 	onclaves={() => (t.clavesAbiertas = true)}
@@ -311,7 +310,7 @@
 	bind:cvSinGuardar
 	oncerrar={() => {
 		t.perfilAbierto = false;
-		avisarBorrador(perfilSinGuardar, 'Tu perfil');
+		avisarBorrador(perfilSinGuardar ? 'Tu perfil' : null);
 	}}
 />
 

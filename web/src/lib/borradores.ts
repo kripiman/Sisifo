@@ -1,4 +1,6 @@
 import type { Listing } from './api.ts';
+import { cartasSinGuardar } from './carta.svelte.ts';
+import { conversacionesSinGuardar } from './conversacion.svelte.ts';
 
 export interface Ficha {
 	cv: string;
@@ -11,10 +13,31 @@ export interface Ficha {
 export const notas = new Map<Listing['id'], string>();
 /** Solo los campos que cambiaron. */
 export const fichas = new Map<Listing['id'], Partial<Ficha>>();
+/** Respuestas guardadas que se cambiaron, por su id: las copias de una oferta las comparten. */
+export const respuestas = new Map<number, { oferta: Listing['id']; texto: string }>();
 
 export const bitacoraSinGuardar = (id: Listing['id']): boolean => notas.has(id) || fichas.has(id);
 
-export const bitacorasSinGuardar = (): Listing['id'][] => [...notas.keys(), ...fichas.keys()];
+export const preguntasSinGuardar = (id: Listing['id']): boolean =>
+	[...respuestas.values()].some((r) => r.oferta === id) || conversacionesSinGuardar().includes(id);
+
+/** Dónde quedó algo escrito en el detalle de una oferta; `null` si no hay nada. */
+export function dondeQuedo(id: Listing['id']): string | null {
+	if (cartasSinGuardar().includes(id)) return 'la carta de esta oferta';
+	if (preguntasSinGuardar(id)) return 'las preguntas de esta oferta';
+	return bitacoraSinGuardar(id) ? 'la bitácora de esta oferta' : null;
+}
+
+/** La primera oferta con algo escrito y sin guardar en su detalle. */
+export function ofertaSinGuardar(): Listing['id'] | undefined {
+	return [
+		...cartasSinGuardar().filter((id) => id !== null),
+		...[...respuestas.values()].map((r) => r.oferta),
+		...conversacionesSinGuardar(),
+		...notas.keys(),
+		...fichas.keys()
+	][0];
+}
 
 /** Quita del borrador lo que ya quedó guardado; lo escrito durante la espera sigue. */
 export function olvidarGuardado(id: Listing['id'], guardada: Ficha): void {

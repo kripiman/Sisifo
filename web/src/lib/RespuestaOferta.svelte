@@ -9,6 +9,8 @@
 		guardada: string | null;
 		/** Devuelve el texto guardado, con los datos personales ocultos. */
 		onGuardar: (respuesta: string) => Promise<string>;
+		/** Con cada cambio de la persona; `null` si volvió al texto guardado. */
+		onEditar: (respuesta: string | null) => void;
 		onBorrar?: () => Promise<void>;
 	}
 
@@ -19,6 +21,7 @@
 		datos = [],
 		guardada,
 		onGuardar,
+		onEditar,
 		onBorrar
 	}: Props = $props();
 
@@ -41,6 +44,11 @@
 		} finally {
 			ocupada = false;
 		}
+	}
+
+	function editar(): void {
+		copiada = false;
+		onEditar(alDia ? null : respuesta);
 	}
 
 	async function guardar(): Promise<void> {
@@ -66,7 +74,7 @@
 		rows="4"
 		aria-describedby="{uid}-largo"
 		readonly={ocupada}
-		oninput={() => (copiada = false)}
+		oninput={editar}
 		bind:value={respuesta}></textarea>
 	{#if faltan.length > 0}
 		<p class="falta">Falta: {faltan.join('; ')}</p>

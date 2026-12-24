@@ -1,5 +1,22 @@
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 
+/** Lo que responde `/api/agentes` sin ninguna IA. */
+export const agentes = {
+	claude: false,
+	agy: false,
+	codex: false,
+	kimi: false,
+	api: [],
+	trabajo: null
+};
+
+export async function declararNombre(page: Page): Promise<void> {
+	const res = await page.request.post('/api/ajustes', {
+		data: { cambios: { MI_NOMBRE: 'Ana Prueba' } }
+	});
+	expect(res.ok()).toBe(true);
+}
+
 /** La base se comparte: una prueba que falla a medias no debe dejar la oferta en otro estado. */
 export async function reponerOfertas(request: APIRequestContext): Promise<void> {
 	const res = await request.get('/api/listings', { params: { text: 'Técnico de prueba' } });

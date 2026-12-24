@@ -21,6 +21,14 @@ export class Conversacion {
 		return this.#previos.length > 0 && !this.ocupada;
 	}
 
+	/** Solo lo que escribió la persona: una respuesta de la IA sin tocar pudo usarse tal cual. */
+	get sinGuardar(): boolean {
+		return (
+			this.borrador.trim() !== '' ||
+			this.turnos.some((t) => t.rol === 'asistente' && t.respuestas.some((r) => r.editada))
+		);
+	}
+
 	async enviar(agente: AgenteTexto): Promise<void> {
 		const texto = ocultarDatos(this.borrador).trim();
 		if (!texto || this.ocupada) return;
@@ -74,6 +82,10 @@ export class Conversacion {
 }
 
 const conversaciones = new Map<number, Conversacion>();
+
+export function conversacionesSinGuardar(): number[] {
+	return [...conversaciones.values()].filter((c) => c.sinGuardar).map((c) => c.ofertaId);
+}
 
 export function conversacionDe(ofertaId: number): Conversacion {
 	let c = conversaciones.get(ofertaId);

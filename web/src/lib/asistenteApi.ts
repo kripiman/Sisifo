@@ -18,6 +18,8 @@ export interface Propuesta {
 	faltan: string[];
 	/** Datos ocultos que radar repuso en la respuesta. */
 	datos: string[];
+	/** La persona la cambió y falta guardarla. */
+	editada?: boolean;
 }
 
 export interface TurnoIa {

@@ -1,14 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { abrirOpcion, abrirPerfil, esperarPanel } from './paneles';
-
-const agentes = {
-	claude: false,
-	agy: false,
-	codex: false,
-	kimi: false,
-	api: [],
-	trabajo: null
-};
+import { abrirOpcion, abrirPerfil, agentes, declararNombre, esperarPanel } from './paneles';
 
 async function abrirAjustes(page: Page): Promise<void> {
 	await abrirOpcion(page, 'Ajustes');
@@ -190,13 +181,6 @@ test('el cambio de tema termina y se recuerda', async ({ page }) => {
 	await page.reload();
 	expect(await fondo()).toBe(oscuro);
 });
-
-async function declararNombre(page: Page): Promise<void> {
-	const res = await page.request.post('/api/ajustes', {
-		data: { cambios: { MI_NOMBRE: 'Ana Prueba' } }
-	});
-	expect(res.ok()).toBe(true);
-}
 
 test('ocultar la barra no corta el aviso del agente', async ({ page }) => {
 	const trabajo = (estado: string) => ({
