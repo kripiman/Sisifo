@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { reponerOfertas } from './paneles';
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -66,4 +67,34 @@ test('si solo fallan los contadores, la lista no se recarga', async ({ page }) =
 	await page.getByRole('button', { name: 'Reintentar' }).click();
 	await expect(page.getByRole('alert')).toHaveCount(0);
 	expect(listas).toBe(1);
+});
+
+test('un cambio que no llega a radar avisa mientras espera', async ({ page, request }) => {
+	await page.clock.install();
+	let soltar = (): void => undefined;
+	const vuelve = new Promise<void>((listo) => (soltar = listo));
+	await page.route('**/estado', async (ruta) => {
+		await vuelve;
+		await ruta.continue();
+	});
+	await page.route('**/api/run', (ruta) => ruta.fulfill({ json: { por_fuente: [], nuevas: 0 } }));
+	await page.goto('/');
+	const aviso = page.getByText('Sin respuesta de radar');
+	const resultado = page.getByText('Búsqueda completada');
+	await page.getByRole('button', { name: 'Buscar ahora' }).click();
+	await expect(resultado).toBeVisible();
+	const pedido = page.waitForRequest('**/estado');
+	await page.getByRole('button', { name: 'Marcar postulada' }).first().click();
+	await pedido;
+	await expect(aviso).toHaveCount(0);
+	await page.clock.runFor(5000);
+	// El resultado de una búsqueda queda fijo y no debe tapar el aviso.
+	await expect(aviso).toBeVisible();
+	await expect(resultado).toHaveCount(0);
+
+	soltar();
+	await expect(page.getByText('Marcada como postulada')).toBeVisible();
+	await expect(aviso).toHaveCount(0);
+	await expect(resultado).toBeVisible();
+	await reponerOfertas(request);
 });

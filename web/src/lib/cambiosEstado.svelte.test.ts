@@ -4,6 +4,7 @@ import { Aviso } from './aviso.svelte.ts';
 import { CambiosEstado } from './cambiosEstado.svelte.ts';
 import { NO_APLICA } from './descarte.ts';
 import { Deshacer } from './deshacer.svelte.ts';
+import { espera } from './espera.svelte.ts';
 import { Listado } from './listado.svelte.ts';
 import type { Meta } from './meta.svelte.ts';
 import type { Estacion, TabId } from './urlState.ts';
@@ -225,5 +226,34 @@ describe('aviso de Deshacer', () => {
 		p.soltar();
 		await pedido;
 		expect(p.deshacer.pendiente).toBeNull();
+	});
+});
+
+describe('radar sin responder', () => {
+	it.each([
+		['cambiar', (c: CambiosEstado) => c.cambiar(oferta(1), 'postulada')],
+		['rescatar', (c: CambiosEstado) => c.rescatar(oferta(1, { filtered: true }))]
+	])('%s avisa mientras espera y guarda al volver', async (_, guardar) => {
+		const p = await pagina('nuevas', [oferta(1)]);
+		p.retener();
+		const fin = guardar(p.cambios);
+		await vi.advanceTimersByTimeAsync(4000);
+		expect(espera.avisar).toBe(true);
+		p.soltar();
+		await fin;
+		expect(espera.avisar).toBe(false);
+		expect(p.pedidos).toHaveLength(1);
+	});
+
+	it('deshacer también avisa', async () => {
+		const p = await pagina('nuevas', [oferta(1)]);
+		p.cambios.reflejarDetalle(oferta(1), 'postulada');
+		p.retener();
+		const fin = p.cambios.deshacerUltimo();
+		await vi.advanceTimersByTimeAsync(4000);
+		expect(espera.avisar).toBe(true);
+		p.soltar();
+		await fin;
+		expect(espera.avisar).toBe(false);
 	});
 });

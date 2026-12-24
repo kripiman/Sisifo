@@ -205,6 +205,9 @@ test.describe('en el teléfono', () => {
 		await pulsar(carta);
 		await pulsar(detalle.getByRole('button', { name: 'Guardar postulación' }));
 		await pulsar(carta);
+		await detalle.getByLabel('Contacto').fill('Ana Ficticia');
+		// Escribir no permite un segundo guardado que se cruce con el primero.
+		await expect(detalle.getByRole('button', { name: 'Guardando…' })).toBeDisabled();
 		soltar();
 		await expect(detalle.getByRole('button', { name: 'Guardar postulación' })).toBeEnabled();
 		await page.goBack();

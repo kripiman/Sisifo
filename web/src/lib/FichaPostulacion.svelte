@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { updatePostulacion, type Listing } from './api.ts';
-	import { fichas, type Ficha } from './borradores.ts';
+	import { fichas, olvidarGuardado, type Ficha } from './borradores.ts';
+	import { espera } from './espera.svelte.ts';
 	import { isoALocalInput } from './format.ts';
 
 	interface Props {
@@ -73,7 +74,8 @@
 	}
 
 	function alEscribir(): void {
-		estado = 'idle';
+		// Dos guardados a la vez pueden llegar en desorden y dejar el más viejo.
+		if (estado !== 'guardando') estado = 'idle';
 		anotar(oferta.id);
 	}
 
@@ -92,7 +94,7 @@
 			entrevista_at: entrevista || null
 		};
 		try {
-			await updatePostulacion(id, datos);
+			await espera.seguir(updatePostulacion(id, datos));
 			if (fichaId === id) {
 				if (cv.trim() === cvLimpio) cv = cvLimpio;
 				if (contacto.trim() === contactoLimpio) contacto = contactoLimpio;
@@ -103,7 +105,15 @@
 				estado = 'guardado';
 				// Lo escrito durante la espera es otro borrador.
 				anotar(id);
-			} else fichas.delete(id);
+			} else {
+				const entrevistaGuardada = datos.entrevista_at ?? '';
+				olvidarGuardado(id, {
+					cv: cvLimpio,
+					carta: datos.carta,
+					contacto: contactoLimpio,
+					entrevista: entrevistaGuardada
+				});
+			}
 			onSaved(id, datos);
 		} catch (err: unknown) {
 			estado = 'error';

@@ -20,6 +20,7 @@
 	import DrawerShell from './DrawerShell.svelte';
 	import { cambiosLocales, guardarEstado, type Descarte } from './descarte.ts';
 	import EditorCarta from './EditorCarta.svelte';
+	import { espera } from './espera.svelte.ts';
 	import EstadoOferta from './EstadoOferta.svelte';
 	import { recuperarFoco } from './foco.ts';
 
@@ -170,7 +171,7 @@
 	/** Guarda la nota de `id`; solo toca el formulario si sigue abierto el mismo detalle. */
 	async function guardarNota(id: number, texto: string): Promise<string> {
 		const desde = apertura;
-		await updateListingNote(id, texto);
+		await espera.seguir(updateListingNote(id, texto));
 		guardados += 1;
 		const nota = texto.trim();
 		if (sigueAbierto(id, desde)) {
@@ -206,7 +207,7 @@
 			// Si el estado falla, la lista igual debe tener la nota que ya se guardó.
 			const previa = { ...objetivo, notes };
 			if (conNota) onStatusUpdated(previa, previa.status);
-			await guardarEstado(id, nextStatus, descarte);
+			await espera.seguir(guardarEstado(id, nextStatus, descarte));
 			guardados += 1;
 			if (sigueAbierto(id, desde)) {
 				status = nextStatus;

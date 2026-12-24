@@ -13,6 +13,7 @@
 	import CajonPendientes from '#lib/CajonPendientes.svelte';
 	import DetailDrawer from '#lib/DetailDrawer.svelte';
 	import ErrorBanner from '#lib/ErrorBanner.svelte';
+	import { espera, SIN_RESPUESTA } from '#lib/espera.svelte.ts';
 	import EstacionFilter from '#lib/EstacionFilter.svelte';
 	import Filters from '#lib/Filters.svelte';
 	import { recuperarFoco } from '#lib/foco.ts';
@@ -40,6 +41,7 @@
 
 	const t = new Tablero();
 	const { listado, meta, deshacer, aviso } = t;
+	const mensaje = $derived(espera.avisar ? SIN_RESPUESTA : aviso.texto);
 	/** Compartido por Ajustes y Tu perfil: la propuesta del CV cambia filtros y perfiles. */
 	const form = new FormularioAjustes(t.handleAjustesGuardados);
 	const identidad = new Identidad();
@@ -94,6 +96,11 @@
 		return false;
 	}
 
+	function cerrarMensaje(): void {
+		if (espera.avisar) espera.avisar = false;
+		else aviso.limpiar();
+	}
+
 	function cerrarDetalle(): void {
 		const id = t.openListingId;
 		t.closeDrawer();
@@ -115,10 +122,10 @@
 
 {#snippet avisos(visibles = true)}
 	<AvisosInferiores
-		runMessage={visibles ? aviso.texto : ''}
+		runMessage={visibles ? mensaje : ''}
 		pendingUndo={visibles ? deshacer.pendiente : null}
 		undoing={deshacer.deshaciendo}
-		oncerrar={aviso.limpiar}
+		oncerrar={cerrarMensaje}
 		ondeshacer={() => void t.handleUndo().then(() => detalle?.releer())}
 		onpausar={() => deshacer.detenerTimer()}
 		onreanudar={() => deshacer.reanudar()}
@@ -261,7 +268,7 @@
 			onperfil={() => (t.perfilAbierto = true)}
 		/>
 	{:else}
-		<SubirArriba {cima} oculto={Boolean(deshacer.pendiente || aviso.texto)} />
+		<SubirArriba {cima} oculto={Boolean(deshacer.pendiente || mensaje)} />
 	{/if}
 </div>
 

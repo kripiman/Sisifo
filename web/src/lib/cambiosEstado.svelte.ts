@@ -15,6 +15,7 @@ import {
 	type Descarte
 } from './descarte.ts';
 import type { Deshacer, PendingUndo } from './deshacer.svelte.ts';
+import { espera } from './espera.svelte.ts';
 import type { Listado } from './listado.svelte.ts';
 import type { Meta } from './meta.svelte.ts';
 import { estadoEnPestana, type Estacion, type TabId } from './urlState.ts';
@@ -113,14 +114,11 @@ export class CambiosEstado {
 		const previa = entry.listing;
 		try {
 			const motivo = previa.status === 'descartada' ? previa.motivo_descarte : null;
-			await updateListingStatus(
-				entry.id,
-				previa.status,
-				motivo ?? undefined,
-				fechaAlDeshacer(previa)
+			await espera.seguir(
+				updateListingStatus(entry.id, previa.status, motivo ?? undefined, fechaAlDeshacer(previa))
 			);
 			// Vuelve también a Filtradas, de donde la sacó el cambio.
-			if (previa.filter_reason === NO_APLICA) await marcarNoAplica(entry.id);
+			if (previa.filter_reason === NO_APLICA) await espera.seguir(marcarNoAplica(entry.id));
 			const { tab, estacion } = this.#c.vista();
 			if (
 				!entry.reloaded &&
@@ -174,7 +172,7 @@ export class CambiosEstado {
 		this.#marcarOcupada(listing.id, true);
 		this.#c.setError(null);
 		try {
-			await guardarEstado(listing.id, siguiente, descarte);
+			await espera.seguir(guardarEstado(listing.id, siguiente, descarte));
 			const recargar = listado.tieneCopias(listing);
 			this.#aplicarLocal(listing.id, cambios);
 			if (recargar) void this.#c.recargar();
@@ -236,7 +234,7 @@ export class CambiosEstado {
 		this.#marcarOcupada(listing.id, true);
 		this.#c.setError(null);
 		try {
-			await rescatarListing(listing.id);
+			await espera.seguir(rescatarListing(listing.id));
 			this.#olvidarDeshacer(listing.id);
 			const recargar = this.#c.listado.tieneCopias(listing);
 			this.#aplicarLocal(
