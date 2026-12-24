@@ -79,7 +79,8 @@
 		inline-size: calc(50% - 1px);
 		background: var(--action-bg);
 		border-radius: var(--radius-pill);
-		transition: translate var(--dur-3) var(--ease-out);
+		/* Se desliza aunque el sistema pida menos movimiento, igual que la ola del tema. */
+		transition: translate 420ms var(--ease-in-out);
 	}
 
 	.interruptor[aria-checked='true'] .perilla {
@@ -88,13 +89,6 @@
 
 	.interruptor:hover .riel {
 		border-color: var(--text-muted);
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		svg,
-		.perilla {
-			transition: none;
-		}
 	}
 
 	/* Los colores forzados borran los fondos: la perilla se dibuja con borde. */

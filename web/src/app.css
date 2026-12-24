@@ -503,9 +503,11 @@ select.input option {
 	color: var(--text);
 }
 
+/* En oscuro, más telón deja gris la línea blanca que rodea la oferta abierta. */
 .Drawer::backdrop {
-	background: #000;
-	opacity: calc(var(--drawer-backdrop) * 0.48);
+	background: rgb(0 0 0 / 0.48);
+	background: light-dark(rgb(0 0 0 / 0.48), rgb(0 0 0 / 0.2));
+	opacity: var(--drawer-backdrop);
 }
 
 .Drawer-scroller {
@@ -644,9 +646,23 @@ select.input option {
 
 	/* La captura nueva es en vivo: sin esto, los colores llegarían a medio fundir. */
 	&,
-	& *,
+	& *:not(.perilla),
 	& *::before,
 	& *::after {
 		transition: none !important;
+	}
+
+	/* Con captura propia, el interruptor se desliza por encima de la ola y no tapado por ella. */
+	& .interruptor {
+		view-transition-name: interruptor-tema;
+	}
+
+	&::view-transition-old(interruptor-tema) {
+		display: none;
+	}
+
+	&::view-transition-group(interruptor-tema),
+	&::view-transition-new(interruptor-tema) {
+		animation: none;
 	}
 }

@@ -3,6 +3,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fade, fly } from 'svelte/transition';
 	import type { Listing, ListingStatus } from './api.ts';
+	import BordeOferta from './BordeOferta.svelte';
 	import type { Descarte } from './descarte.ts';
 	import FilaOferta from './FilaOferta.svelte';
 	import { mostrarEstadoEnFila } from './filaDatos.ts';
@@ -15,6 +16,8 @@
 		busyIds: Record<number, boolean>;
 		abierta: number | null;
 		ultimaAbierta: number | null;
+		/** En el teléfono el detalle tapa la lista. */
+		movil: boolean;
 		hayMas: boolean;
 		cargandoMas: boolean;
 		vuelo: (id: number, index: number) => VueloTarjeta;
@@ -32,6 +35,7 @@
 		busyIds,
 		abierta,
 		ultimaAbierta,
+		movil,
 		hayMas,
 		cargandoMas,
 		vuelo,
@@ -45,6 +49,19 @@
 
 	const reduced = $derived(prefersReducedMotion.current);
 
+	/** La oferta que se acaba de cerrar, hasta que la línea termina su vuelta. */
+	let recienCerrada = $state<number | null>(null);
+	let previa: number | null = null;
+	$effect.pre(() => {
+		recienCerrada = abierta === null ? previa : null;
+		previa = abierta;
+	});
+
+	function movimientoDe(id: number): 'gira' | 'vuelta' | 'fijo' {
+		if (movil) return recienCerrada === id ? 'vuelta' : 'fijo';
+		return abierta === id ? 'gira' : 'fijo';
+	}
+
 	function sutil(v: VueloTarjeta): VueloTarjeta {
 		return { ...v, y: Math.min(v.y, 4), duration: Math.min(v.duration, 160) };
 	}
@@ -54,7 +71,6 @@
 	{#each listings as listing, i (listing.id)}
 		<li
 			class="fila-item"
-			class:abierta={listing.id === abierta}
 			aria-current={listing.id === ultimaAbierta ? 'true' : undefined}
 			animate:flip={{ duration: reduced ? 0 : 200 }}
 			in:fly={sutil(vuelo(listing.id, i))}
@@ -71,6 +87,12 @@
 				onFocusCard={() => onFocusCard(i)}
 				registerFocusTarget={(el) => registerFocusTarget(listing.id, el)}
 			/>
+			{#if listing.id === ultimaAbierta && !(movil && abierta !== null)}
+				<BordeOferta
+					movimiento={movimientoDe(listing.id)}
+					alTerminar={() => (recienCerrada = null)}
+				/>
+			{/if}
 		</li>
 	{/each}
 </ol>
@@ -100,6 +122,7 @@
 	}
 
 	.fila-item {
+		position: relative;
 		min-width: 0;
 	}
 
@@ -118,20 +141,13 @@
 		border-end-end-radius: calc(var(--radius) - 1px);
 	}
 
+	/* Más color baja el texto secundario de 4.5:1. */
 	.fila-item[aria-current] :global(.fila) {
-		background: color-mix(in oklab, var(--accent-soft) 65%, var(--surface));
+		background: color-mix(in oklab, var(--accent) 5%, var(--accent-soft));
 	}
 
-	@media (prefers-reduced-motion: no-preference) {
-		.abierta :global(.fila) {
-			animation: iluminar 900ms var(--ease-out);
-		}
-	}
-
-	@keyframes iluminar {
-		from {
-			background: color-mix(in oklab, var(--accent) 45%, var(--surface));
-		}
+	.fila-item[aria-current] :global(:is(.fila, .row-inner)) {
+		border-radius: var(--radius);
 	}
 
 	/* Con colores forzados no hay fondo. */

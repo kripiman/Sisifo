@@ -236,6 +236,7 @@
 						busyIds={t.busyIds}
 						abierta={t.openListingId}
 						ultimaAbierta={t.ultimaAbierta}
+						movil={movil.current}
 						hayMas={listado.hayMas}
 						cargandoMas={listado.cargandoMas}
 						vuelo={(id, i) => listado.vuelo(id, i, reduced)}
