@@ -3,6 +3,8 @@ import { fetchListings, type FilterState, type Listing } from './api.ts';
 import { buildQuery, type Estacion, type TabId } from './urlState.ts';
 
 const PAGE = 50;
+/** Lo más que entrega la API en un pedido. */
+const MAX_PEDIDO = 500;
 const MAX_LLEGADAS = 8;
 
 export interface VueloTarjeta {
@@ -18,6 +20,8 @@ interface Opciones {
 	alCargar: () => void;
 }
 
+type Pedir = (offset: number, limit: number) => Promise<Listing[]>;
+
 /** Lista visible: carga por páginas, llegada de avisos nuevos y cambios locales. */
 export class Listado {
 	listings = $state<Listing[]>([]);
@@ -32,7 +36,6 @@ export class Listado {
 	#modoLlegada = $state(false);
 	#ordenLlegada = $state.raw<ReadonlyMap<number, number>>(new Map());
 	#estacion: Estacion = '';
-	#offset = 0;
 	#controller: AbortController | null = null;
 	#opciones: Opciones;
 
@@ -77,7 +80,6 @@ export class Listado {
 				this.#ordenLlegada = new Map();
 				this.#inicioLote = 0;
 			}
-			this.#offset = 0;
 			this.listings = nextListings;
 			this.hayMas = more;
 			this.vistaClave = tab;
@@ -91,7 +93,6 @@ export class Listado {
 			if (tab !== this.vistaClave || estacion !== this.#estacion) {
 				this.listings = [];
 				this.hayMas = false;
-				this.#offset = 0;
 				this.vistaClave = tab;
 				this.#estacion = estacion;
 			}
@@ -107,28 +108,26 @@ export class Listado {
 		}
 	}
 
+	/** Se quitaron todas las cargadas, pero en el servidor quedan más. */
+	get agotada(): boolean {
+		return this.hayMas && this.listings.length === 0;
+	}
+
 	async cargarMas(tab: TabId, estacion: Estacion, f: FilterState): Promise<void> {
 		if (this.cargando || this.cargandoMas || !this.hayMas) return;
 		const controller = new AbortController();
 		this.#controller = controller;
 		this.cargandoMas = true;
-		const nextOffset = this.#offset + PAGE;
-		try {
+		const pedir: Pedir = async (offset, limit) => {
 			const data = await fetchListings(
-				{ ...buildQuery(tab, estacion, f), limit: PAGE + 1, offset: nextOffset },
+				{ ...buildQuery(tab, estacion, f), limit, offset },
 				controller.signal
 			);
-			if (this.#controller !== controller) return;
-			const more = data.length > PAGE;
-			const pageItems = more ? data.slice(0, PAGE) : data;
-			const seen = new Set(this.listings.map((item) => item.id));
-			const fresh = pageItems.filter((item) => !seen.has(item.id));
-			this.#modoLlegada = false;
-			this.#ordenLlegada = new Map();
-			this.#inicioLote = this.listings.length;
-			this.listings = [...this.listings, ...fresh];
-			this.#offset = nextOffset;
-			this.hayMas = more;
+			controller.signal.throwIfAborted();
+			return data;
+		};
+		try {
+			if (!(await this.#agregarSiguientes(pedir))) await this.#releer(pedir);
 			this.#opciones.setError(null);
 		} catch (err: unknown) {
 			if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -140,6 +139,42 @@ export class Listado {
 				this.cargandoMas = false;
 			}
 		}
+	}
+
+	/**
+	 * Pide desde la última visible, incluida. `false` si el servidor ya no la tiene en ese lugar:
+	 * la lista cambió por otro lado y agregar lo que llegó se saltaría ofertas.
+	 */
+	async #agregarSiguientes(pedir: Pedir): Promise<boolean> {
+		const ultima = this.listings.at(-1);
+		if (!ultima) return false;
+		const [primera, ...resto] = await pedir(this.listings.length - 1, PAGE + 2);
+		const vistas = new Set(this.listings.map((item) => item.id));
+		if (primera?.id !== ultima.id || resto.some((item) => vistas.has(item.id))) return false;
+		this.#poner([...this.listings, ...resto.slice(0, PAGE)], resto.length > PAGE);
+		return true;
+	}
+
+	async #releer(pedir: Pedir): Promise<void> {
+		let antes: Listing[];
+		let cuantas: number;
+		let data: Listing[];
+		do {
+			antes = this.listings;
+			cuantas = Math.min(antes.length + PAGE, MAX_PEDIDO - 1);
+			data = await pedir(0, cuantas + 1);
+			// Una fila cambiada durante el pedido puede venir como estaba antes.
+		} while (this.listings !== antes);
+		this.#poner(data.slice(0, cuantas), data.length > cuantas);
+		this.#opciones.alCargar();
+	}
+
+	#poner(listings: Listing[], hayMas: boolean): void {
+		this.#modoLlegada = false;
+		this.#ordenLlegada = new Map();
+		this.#inicioLote = this.listings.length;
+		this.listings = listings;
+		this.hayMas = hayMas;
 	}
 
 	abortar(): void {

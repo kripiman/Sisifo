@@ -30,7 +30,10 @@ async function pagina(tab: TabId, lista: Listing[]) {
 	let retener = false;
 	let cortada: string | null = null;
 	vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
-		if (!init?.method) return Response.json(lista);
+		if (!init?.method) {
+			const q = new URL(url, 'http://radar').searchParams;
+			return Response.json(lista.slice(0, Number(q.get('limit'))));
+		}
 		pedidos.push(`${url.replace('/api/listings/', '')} ${init.body ?? ''}`.trim());
 		if (retener) await new Promise<void>((seguir) => retenidos.push(seguir));
 		if (cortada && url.endsWith(cortada)) return new Response('', { status: 502 });
@@ -198,6 +201,47 @@ it('deshacer un cambio no borra el Deshacer del siguiente', async () => {
 	p.soltar();
 	await deshaciendo;
 	expect(p.deshacer.pendiente?.id).toBe(2);
+});
+
+describe('al quitar todas las cargadas', () => {
+	const cambiosQueQuitan: [string, Partial<Listing>, (c: CambiosEstado, l: Listing) => unknown][] =
+		[
+			['cambiar', {}, (c, l) => c.cambiar(l, 'postulada')],
+			['el detalle', {}, (c, l) => c.reflejarDetalle(l, 'postulada')],
+			['rescatar', { filtered: true, filter_reason: 'fuera de zona' }, (c, l) => c.rescatar(l)]
+		];
+	const paginaCon = (total: number, parcial: Partial<Listing>) =>
+		pagina(
+			parcial.filtered ? 'filtradas' : 'nuevas',
+			Array.from({ length: total }, (_, i) => oferta(i + 1, parcial))
+		);
+
+	it.each(cambiosQueQuitan)('con %s trae las que quedan', async (_, parcial, quitar) => {
+		const p = await paginaCon(60, parcial);
+		expect(p.ids()).toHaveLength(50);
+		for (const l of p.listado.listings.slice(1)) await quitar(p.cambios, l);
+		expect(p.recargar).not.toHaveBeenCalled();
+		await quitar(p.cambios, p.listado.listings[0]);
+		expect(p.listado.agotada).toBe(true);
+		expect(p.recargar).toHaveBeenCalledOnce();
+	});
+
+	it.each(cambiosQueQuitan)('con %s no recarga si no quedan', async (_, parcial, quitar) => {
+		const p = await paginaCon(2, parcial);
+		for (const l of p.listado.listings) await quitar(p.cambios, l);
+		expect(p.ids()).toEqual([]);
+		expect(p.listado.agotada).toBe(false);
+		expect(p.recargar).not.toHaveBeenCalled();
+	});
+
+	it('Deshacer recarga en vez de insertarla en la página nueva', async () => {
+		const p = await paginaCon(60, {});
+		for (const l of p.listado.listings) await p.cambios.cambiar(l, 'postulada');
+		p.recargar.mockClear();
+		await p.cambios.deshacerUltimo();
+		expect(p.recargar).toHaveBeenCalledOnce();
+		expect(p.ids()).toEqual([]);
+	});
 });
 
 describe('aviso de Deshacer', () => {

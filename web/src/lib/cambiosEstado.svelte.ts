@@ -71,6 +71,18 @@ export class CambiosEstado {
 		}
 	}
 
+	/** Lleva a la lista un cambio ya guardado. Devuelve si tuvo que recargarla. */
+	#reflejar(
+		oferta: Listing,
+		cambios: Cambios,
+		conCopias = this.#c.listado.tieneCopias(oferta)
+	): boolean {
+		this.#aplicarLocal(oferta.id, cambios);
+		const recargar = conCopias || this.#c.listado.agotada;
+		if (recargar) void this.#c.recargar();
+		return recargar;
+	}
+
 	#marcarOcupada(id: number, ocupada: boolean): void {
 		if (ocupada) {
 			this.busyIds = { ...this.busyIds, [id]: true };
@@ -173,16 +185,14 @@ export class CambiosEstado {
 		this.#c.setError(null);
 		try {
 			await espera.seguir(guardarEstado(listing.id, siguiente, descarte));
-			const recargar = listado.tieneCopias(listing);
-			this.#aplicarLocal(listing.id, cambios);
-			if (recargar) void this.#c.recargar();
+			const recargada = this.#reflejar(listing, cambios);
 			this.#c.meta.refrescar();
 			const ofrecido =
 				quitaFila &&
 				this.#ofrecerDeshacer(
 					listing,
 					{ nextStatus: cambios.status, descarte },
-					{ index: prevIndex, tab, estacion, reloaded: recargar }
+					{ index: prevIndex, tab, estacion, reloaded: recargada }
 				);
 			if (!ofrecido) this.#olvidarDeshacer(listing.id);
 			if (!ofrecido && descarte) {
@@ -214,14 +224,13 @@ export class CambiosEstado {
 			return { notes };
 		}
 		const cambios = { ...cambiosLocales(previa, siguiente, descarte), notes };
-		const recargar = previa.status !== siguiente && listado.tieneCopias(previa);
-		this.#aplicarLocal(id, cambios);
-		if (recargar) void this.#c.recargar();
+		const conCopias = previa.status !== siguiente && listado.tieneCopias(previa);
+		const recargada = this.#reflejar(previa, cambios, conCopias);
 		meta.refrescar();
 		const ofrecido = this.#ofrecerDeshacer(
 			previa,
 			{ nextStatus: cambios.status, descarte },
-			{ ...this.#c.vista(), index, reloaded: recargar || index === -1 }
+			{ ...this.#c.vista(), index, reloaded: recargada || index === -1 }
 		);
 		if (!ofrecido) this.#olvidarDeshacer(id);
 		if (!ofrecido && descarte) aviso.mostrar(textoDescarte(siguiente, descarte) ?? 'Descartada');
@@ -236,9 +245,8 @@ export class CambiosEstado {
 		try {
 			await espera.seguir(rescatarListing(listing.id));
 			this.#olvidarDeshacer(listing.id);
-			const recargar = this.#c.listado.tieneCopias(listing);
-			this.#aplicarLocal(
-				listing.id,
+			this.#reflejar(
+				listing,
 				noAplica
 					? {
 							status: 'nueva',
@@ -249,7 +257,6 @@ export class CambiosEstado {
 						}
 					: { status: listing.status, filtered: false, rescatada: true }
 			);
-			if (recargar) void this.#c.recargar();
 			this.#c.meta.refrescar();
 			const aNuevas = noAplica || listing.status === 'nueva';
 			this.#c.aviso.mostrar(aNuevas ? 'Rescatada a Nuevas' : 'Rescatada');

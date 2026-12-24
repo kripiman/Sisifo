@@ -59,6 +59,7 @@
 	let cvSinGuardar = $state(false);
 
 	const sinDatos = $derived(listado.fallo && listado.listings.length === 0);
+	const trayendoMas = $derived(listado.agotada && !listado.fallo);
 
 	// Fuera del `$derived`: Svelte no sigue el estado que se crea dentro.
 	const cartaBase = cartaDe(null);
@@ -201,7 +202,7 @@
 			{#snippet acciones()}
 				<ListToolbar
 					total={sinDatos ? null : listado.listings.length}
-					cargando={!listado.cargadaUnaVez && listado.cargando}
+					cargando={(!listado.cargadaUnaVez && listado.cargando) || trayendoMas}
 					hasMore={listado.hayMas}
 					sort={t.filters.sort}
 					idSort="list-sort"
@@ -221,7 +222,7 @@
 			aria-busy={listado.cargando}
 		>
 			{#snippet listPanel()}
-				{#if listado.cargadaUnaVez && listado.listings.length === 0 && !sinDatos}
+				{#if listado.cargadaUnaVez && listado.listings.length === 0 && !sinDatos && !trayendoMas}
 					<ListaVacia
 						filtrosActivos={t.activeFilterCount}
 						{vistaClave}
