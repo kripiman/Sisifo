@@ -11,7 +11,7 @@ Portales que `radar` consulta por sí mismo y los que quedan para la búsqueda c
 | ChileTrabajos | `chiletrabajos` | HTML (`reqwest` + `scraper`) | `SOURCES` (`chiletrabajos`) |
 | Computrabajo | `computrabajo` | HTML (`reqwest` + `scraper`) | `SOURCES` (`computrabajo`) |
 | Trabajando.cl | `trabajandocl` | Extracción con `obscura` | `SOURCES` (`trabajandocl`) y `OBSCURA_BIN` |
-| Empleos Públicos | `empleospublicos` | Portada con `obscura`, detalle con `reqwest` + `scraper` | `SOURCES` (`empleospublicos`) y `OBSCURA_BIN` |
+| Empleos Públicos (en pausa) | `empleospublicos` | Portada con `obscura`, detalle con `reqwest` + `scraper` | No activar sin autorización del portal |
 | Laborum | `laborum` | Apify (`jobsapi/laborum-jobs-search-scraper`) | `SOURCES` (`laborum`), `APIFY_TOKEN` y `APIFY_MAX_ITEMS` |
 | BNE | `bne` | API JSON pública (`reqwest`) | `SOURCES` (`bne`) |
 | Egresados UCN | `ucn` | API JSON pública de `egresadosucn.trabajando.cl` (`reqwest`), sin token | `SOURCES` (`ucn`) |
@@ -23,6 +23,7 @@ Portales que `radar` consulta por sí mismo y los que quedan para la búsqueda c
 - `ats` recorre `ATS_PAGES` y elige el proveedor por el host de cada URL. Para Teamtailor hay que usar el subdominio `.teamtailor.com` de la empresa; un dominio propio que corra Teamtailor no se detecta. Ejemplo: `ATS_PAGES="https://tinet.teamtailor.com/jobs,https://accenture.wd103.myworkdayjobs.com/AccentureCareers,https://tatachile.hiringroom.com/jobs"`.
 - En Workday sirve la dirección tal como sale en el navegador, con idioma (`/es/Sitio`, `/es-ES/Sitio`) o sin él. Solo se guardan avisos de Chile. Un portal caído no detiene a los demás; la fuente falla solo si fallan todos.
 - No se soporta Buk: su `robots.txt` prohíbe el acceso automatizado. Tampoco Firstjob: sus términos prohíben la extracción.
+- `empleospublicos` está en pausa y fuera de los valores por defecto. El `robots.txt` del portal solo permite `/pub/` y `/documentos/`, y el listado vigente está en la portada. Sus términos piden autorización escrita para usar los contenidos. Se activa en `SOURCES` solo si el portal la da; si no, corresponde retirar el código y sus muestras de prueba.
 
 ## Búsqueda vía agente IA
 
@@ -37,7 +38,6 @@ Bajo demanda desde el botón "Buscar con agente" en la interfaz web; la cobertur
 | Trabajando.cl | Búsqueda web | — | — | — |
 | ChileTrabajos | Búsqueda web | — | — | — |
 | BNE | Búsqueda web | — | — | — |
-| Empleos Públicos | Búsqueda web | — | — | — |
 
 agy no tiene conector de Indeed (el oficial solo acepta a Claude) e Indeed bloquea la lectura directa con Cloudflare, así que agy lo consulta con el MCP de Apify. Configuración única fuera del repo: `agy mcp add --header "Authorization: Bearer <APIFY_TOKEN>" apify "https://mcp.apify.com?tools=valig/indeed-jobs-scraper"`; el MCP `obscura` debe estar registrado en agy. Por ubicación, agy abre una búsqueda de LinkedIn con las consultas unidas por `OR` y corre el actor de Indeed (costo aproximado: US$0,1 por 1.000 avisos).
 

@@ -12,7 +12,7 @@ Una persona que busca trabajo de mesa de ayuda o soporte TI en Chile. Revisa ofe
 
 ## Product Purpose
 
-Juntar en una sola cola las ofertas de soporte TI de varios portales chilenos (Get on Board, ChileTrabajos, Computrabajo, Trabajando.cl, Empleos Públicos, Laborum, BNE, el portal de egresados UCN y páginas de empresas, propias o en Teamtailor, Workday y HiringRoom) para no depender de las alertas por correo de cada portal, que filtran mal. El éxito es revisar todo lo nuevo en pocos minutos y no perder ofertas que calzan.
+Juntar en una sola cola las ofertas de soporte TI de varios portales chilenos (Get on Board, ChileTrabajos, Computrabajo, Trabajando.cl, Laborum, BNE, el portal de egresados UCN y páginas de empresas, propias o en Teamtailor, Workday y HiringRoom) para no depender de las alertas por correo de cada portal, que filtran mal. El éxito es revisar todo lo nuevo en pocos minutos y no perder ofertas que calzan.
 
 ## Positioning
 

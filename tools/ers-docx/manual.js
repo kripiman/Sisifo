@@ -297,7 +297,7 @@ add(H(2, '4.1. Estrategia de Pruebas'));
 add(H(2, '4.2. Resultados de Ejecución'));
 add(P(`Ejecución del ${fechaCl(fechaIso)} sobre la rama de desarrollo. \`make ci\` terminó sin errores ni advertencias.`));
 add(tabla(['Suite', 'Comando', 'Pruebas', 'Resultado'], [
-  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '484', '484 pasan, 0 fallan'],
+  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '486', '486 pasan, 0 fallan'],
   ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '69', '69 pasan, 0 fallan'],
   ['`radar` (CLI y MCP)', '`cargo test --workspace --exclude radar-app`', '13', '13 pasan, 0 fallan'],
   ['Frontend', '`cd web && npm test`', '227', '227 pasan, 0 fallan'],
@@ -343,7 +343,7 @@ add(H(2, '5.3. Problemas enfrentados y su solución'));
   '**Falsos positivos del filtro por subcadenas y tildes**: coincidencia por palabra completa y sin acentos, y rescate manual de ofertas filtradas.',
   '**La API no tiene autenticación**: escucha solo en `127.0.0.1`, se expone únicamente por `tailscale serve` y valida `Host`, `Origin` y `Content-Type`.',
   '**Riesgo de SSRF al verificar URLs de agentes**: el resolvedor DNS valida y fija IP públicas y las redirecciones a hosts internos se cortan.',
-  '**Buk y Firstjob prohíben la extracción automatizada** (`robots.txt` y términos de uso): no se integran.',
+  '**Buk y Firstjob prohíben la extracción automatizada** (`robots.txt` y términos de uso): no se integran. Empleos Públicos queda en pausa hasta tener la autorización escrita que piden sus términos.',
   '**Archivos que crecían sin control** (`+page.svelte`, `db.rs`, `server/lib.rs`): se dividieron en módulos por tema, con un límite de 400 líneas por archivo.',
 ].forEach((t) => add(vineta(t)));
 

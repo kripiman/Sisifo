@@ -19,7 +19,7 @@ Agregador local de ofertas de soporte TI y mesa de ayuda en Chile. Consulta diez
 
 ## Qué hace
 
-- **Busca** en Get on Board, ChileTrabajos, Computrabajo, Trabajando.cl, Empleos Públicos, Laborum, BNE, el portal de egresados UCN y páginas de empleo de empresas, propias o en Teamtailor, Workday y HiringRoom. LinkedIn e Indeed, mediante agentes IA: Claude, agy, Codex, Kimi Code o un servicio compatible con OpenAI como Ollama o freellmapi (este último tipo, solo LinkedIn).
+- **Busca** en Get on Board, ChileTrabajos, Computrabajo, Trabajando.cl, Laborum, BNE, el portal de egresados UCN y páginas de empleo de empresas, propias o en Teamtailor, Workday y HiringRoom. LinkedIn e Indeed, mediante agentes IA: Claude, agy, Codex, Kimi Code o un servicio compatible con OpenAI como Ollama o freellmapi (este último tipo, solo LinkedIn).
 - **Revisa lo que trae la IA:** compara título y empresa con el aviso y marca «Sin verificar» lo que no puede confirmar. Cada búsqueda con agente registra los tokens y el costo que informa la CLI.
 - **Filtra** por palabras clave, zona, años de experiencia, licencia de conducir excluyente y lista negra de empresas, y ordena por un puntaje de prioridad.
 - **Agrupa** la misma oferta publicada en varios portales y propaga los cambios de estado entre las copias.
@@ -53,7 +53,7 @@ Workspace de Cargo con cuatro crates (`core`, `server`, `radar`, `radar-app`) y 
 
 ## Inicio rápido
 
-Requisitos: Rust 1.92 o superior, Node.js 22.17 o superior y, para las fuentes `career`, `trabajandocl` y `empleospublicos`, [obscura](https://github.com/h4ckf0r0day/obscura) en el `PATH`. La fuente `laborum` necesita un `APIFY_TOKEN`; sin él se omite.
+Requisitos: Rust 1.92 o superior, Node.js 22.17 o superior y, para las fuentes `career` y `trabajandocl`, [obscura](https://github.com/h4ckf0r0day/obscura) en el `PATH`. La fuente `laborum` necesita un `APIFY_TOKEN`; sin él se omite.
 
 ```bash
 git clone https://github.com/kripiman/radar-empleo-cl.git && cd radar-empleo-cl

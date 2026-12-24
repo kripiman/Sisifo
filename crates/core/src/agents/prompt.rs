@@ -114,7 +114,7 @@ pub fn prompt_buscar(
     let (portales, maximo) = match agente {
         Agente::Claude => (
             "Indeed Chile, LinkedIn Jobs, Laborum, Computrabajo, Trabajando.cl, \
-ChileTrabajos, BNE (bne.cl) y Empleos Publicos",
+ChileTrabajos y BNE (bne.cl)",
             40,
         ),
         Agente::Agy => ("LinkedIn Jobs e Indeed Chile", 20),
