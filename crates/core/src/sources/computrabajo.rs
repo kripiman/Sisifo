@@ -32,12 +32,11 @@ pub async fn fetch(
     let queries = q.consultas(DEFAULT_QUERY);
 
     let mut seen = HashSet::new();
-    let mut listings = Vec::new();
-    let mut conocidas = Vec::new();
+    let mut cosecha = Cosecha::default();
     let mut consultas = Consultas::default();
     let mut caidas = DetalleCaido::default();
 
-    'queries: for query in queries {
+    for query in queries {
         let slug = query
             .to_lowercase()
             .split_whitespace()
@@ -50,21 +49,14 @@ pub async fn fetch(
         };
 
         for aviso in parse_listado(&html) {
-            if listings.len() >= MAX_NEW {
-                break 'queries;
-            }
             let url = urls::url_canonica(&aviso.url);
             if !seen.insert(url.clone()) {
                 continue;
             }
-            if known.contains(&url) {
-                conocidas.push(url);
+            if !cosecha.admite(&url, known, MAX_NEW, caidas.bloqueado()) {
                 continue;
             }
 
-            if caidas.bloqueado() {
-                continue;
-            }
             let detalle = fetch_html(http, &url).await;
             let description = match detalle.and_then(|html| parse_detalle(&html)) {
                 Ok(description) => {
@@ -79,7 +71,7 @@ pub async fn fetch(
 
             let raw_json = serde_json::json!({ "query": query }).to_string();
 
-            listings.push(Listing {
+            cosecha.ofertas.push(Listing {
                 source: "computrabajo".to_string(),
                 source_job_id: urls::source_job_id("computrabajo", &url),
                 url,
@@ -94,11 +86,8 @@ pub async fn fetch(
         }
     }
 
-    consultas.cerrar(Cosecha {
-        ofertas: listings,
-        conocidas,
-        error_parcial: caidas.ultimo_error(),
-    })
+    cosecha.error_parcial = caidas.ultimo_error();
+    consultas.cerrar(cosecha)
 }
 
 async fn fetch_html(http: &reqwest::Client, url: &str) -> Result<String> {

@@ -16,17 +16,13 @@ const MAX_NEW: usize = 20;
 pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Result<Cosecha> {
     let queries = q.consultas(DEFAULT_QUERY);
 
-    let mut listings = Vec::new();
-    let mut conocidas = Vec::new();
+    let mut cosecha = Cosecha::default();
     let mut seen_new = HashSet::new();
     let mut ok_queries = 0usize;
     let mut last_err = None;
     let mut caidas = DetalleCaido::default();
 
     for query in queries {
-        if listings.len() >= MAX_NEW {
-            break;
-        }
         let search_url = url_con_segmento("https://www.trabajando.cl/trabajo-empleo", query)?;
         let raw_links =
             match run_obscura(&cfg.obscura_bin, &search_url, "links", LINKS_TIMEOUT_SECS).await {
@@ -42,21 +38,14 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Re
             };
 
         for (raw_url, link_text) in parse_links(&raw_links) {
-            if listings.len() >= MAX_NEW {
-                break;
-            }
             let url = urls::url_canonica(&raw_url);
             if !seen_new.insert(url.clone()) {
                 continue;
             }
-            if known.contains(&url) {
-                conocidas.push(url);
+            if !cosecha.admite(&url, known, MAX_NEW, caidas.bloqueado()) {
                 continue;
             }
 
-            if caidas.bloqueado() {
-                continue;
-            }
             let pagina = run_obscura(&cfg.obscura_bin, &url, "text", PAGE_TIMEOUT_SECS).await;
             let text = match pagina.and_then(exigir_aviso) {
                 Ok(t) => {
@@ -79,7 +68,7 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Re
             })
             .to_string();
 
-            listings.push(Listing {
+            cosecha.ofertas.push(Listing {
                 source: "trabajandocl".into(),
                 source_job_id,
                 url,
@@ -97,13 +86,12 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Re
 
     match last_err {
         Some(err) if ok_queries == 0 => Err(err),
-        err => Ok(Cosecha {
-            ofertas: listings,
-            conocidas,
-            error_parcial: err
+        err => {
+            cosecha.error_parcial = err
                 .map(|e| format!("{e:#}"))
-                .or_else(|| caidas.ultimo_error()),
-        }),
+                .or_else(|| caidas.ultimo_error());
+            Ok(cosecha)
+        }
     }
 }
 
@@ -259,6 +247,52 @@ esac"#,
         assert_eq!(cosecha.conocidas, [conocida]);
         assert!(cosecha.error_parcial.unwrap().contains("sin region"));
         assert_eq!(pedidos, 5);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn con_el_tope_alcanzado_se_cuentan_las_conocidas() {
+        let dir =
+            std::env::temp_dir().join(format!("radar_trabajando_tope_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (bin, pedidos) = (dir.join("obscura-falso"), dir.join("pedidos"));
+        let detalle = dir.join("detalle.txt");
+        std::fs::write(&detalle, DETALLE_FIXTURE).unwrap();
+        let script = format!(
+            r#"case "$*" in
+*redes*"--dump links") printf 'https://www.trabajando.cl/trabajo/200-redes\tRedes\n' ;;
+*"--dump links") i=100; while [ $i -le {ultima} ]; do
+  printf 'https://www.trabajando.cl/trabajo/%s-soporte\tSoporte\n' $i; i=$((i + 1))
+done ;;
+*) echo x >> {pedidos}; cat {detalle} ;;
+esac"#,
+            ultima = 100 + MAX_NEW + 1,
+            pedidos = pedidos.display(),
+            detalle = detalle.display(),
+        );
+        crate::proceso::ejecutable_falso(&bin, &script);
+        let mut cfg = Config::from_lookup(|_| None).unwrap();
+        cfg.obscura_bin = bin.to_string_lossy().into_owned();
+        let q = SearchQuery {
+            queries: vec!["soporte".to_string(), "redes".to_string()],
+            ..SearchQuery::default()
+        };
+
+        let conocidas = [
+            format!(
+                "https://www.trabajando.cl/trabajo/{}-soporte",
+                100 + MAX_NEW + 1
+            ),
+            "https://www.trabajando.cl/trabajo/200-redes".to_string(),
+        ];
+        let cosecha = fetch(&cfg, &q, &HashSet::from(conocidas.clone())).await;
+        let pedidos = std::fs::read_to_string(&pedidos).unwrap().lines().count();
+        let _ = std::fs::remove_dir_all(&dir);
+
+        let cosecha = cosecha.unwrap();
+        assert_eq!(cosecha.ofertas.len(), MAX_NEW);
+        assert_eq!(cosecha.conocidas, conocidas);
+        assert_eq!(pedidos, MAX_NEW);
     }
 
     #[test]

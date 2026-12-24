@@ -30,8 +30,7 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Cosecha> {
         return Ok(Cosecha::default());
     }
 
-    let mut listings = Vec::new();
-    let mut conocidas = Vec::new();
+    let mut cosecha = Cosecha::default();
     let mut seen_new = HashSet::new();
     let mut ok_pages = 0usize;
     let mut last_err = None;
@@ -55,16 +54,17 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Cosecha> {
         let source = format!("career:{host}");
         let company = host.strip_prefix("www.").unwrap_or(&host).to_string();
 
-        let mut fetched_for_page = 0usize;
+        let tope = cosecha.ofertas.len() + MAX_NEW_PER_PAGE;
         for (cand_url, link_text) in parse_links(&raw_links, page_url) {
-            if fetched_for_page >= MAX_NEW_PER_PAGE {
-                break;
-            }
             if !seen_new.insert(cand_url.clone()) {
                 continue;
             }
-            if known.contains(&cand_url) {
-                conocidas.push(cand_url);
+            // Cada pagina es de otra empresa: que una bloquee no dice nada de las demas.
+            if !cosecha.admite(&cand_url, known, tope, false) {
+                // Lo que no cupo aqui puede caber en otra pagina que tambien lo liste.
+                if !known.contains(&cand_url) {
+                    seen_new.remove(&cand_url);
+                }
                 continue;
             }
 
@@ -95,7 +95,7 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Cosecha> {
             })
             .to_string();
 
-            listings.push(Listing {
+            cosecha.ofertas.push(Listing {
                 source: source.clone(),
                 source_job_id: cand_url.clone(),
                 url: cand_url,
@@ -106,19 +106,17 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Cosecha> {
                 raw_json,
                 ..Listing::default()
             });
-            fetched_for_page += 1;
         }
     }
 
     match last_err {
         Some(err) if ok_pages == 0 => Err(err),
-        err => Ok(Cosecha {
-            ofertas: listings,
-            conocidas,
-            error_parcial: err
+        err => {
+            cosecha.error_parcial = err
                 .map(|e| format!("{e:#}"))
-                .or_else(|| caidas.ultimo_error()),
-        }),
+                .or_else(|| caidas.ultimo_error());
+            Ok(cosecha)
+        }
     }
 }
 
@@ -254,6 +252,54 @@ https://www.ucn.cl/docs/concurso-soporte.pdf\tConcurso Técnico Soporte
         let error = cosecha.error_parcial.unwrap();
         assert!(error.starts_with("detalle caido:"), "{error}");
         assert!(error.contains("bloqueado"), "{error}");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn el_tope_es_por_pagina_y_no_deja_conocidas_sin_contar() {
+        let dir = std::env::temp_dir().join(format!("radar_career_tope_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let bin = dir.join("obscura-falso");
+        let script = format!(
+            r#"case "$*" in
+*"--dump links") case "$*" in *//b.cl/*) printf 'https://a.cl/empleo/{sin_cupo}\tSoporte TI\n' ;; esac
+  for h in a b; do case "$*" in *"https://$h.cl/"*)
+  i=1; while [ $i -le {ultima} ]; do
+    printf 'https://%s.cl/empleo/%s\tSoporte TI\n' $h $i; i=$((i + 1))
+  done ;; esac; done ;;
+*) echo 'Soporte TI' ;;
+esac"#,
+            sin_cupo = MAX_NEW_PER_PAGE + 1,
+            ultima = MAX_NEW_PER_PAGE + 2
+        );
+        crate::proceso::ejecutable_falso(&bin, &script);
+
+        let env = |clave: &str| match clave {
+            "CAREER_PAGES" => Some("https://a.cl/,https://b.cl/".to_string()),
+            "OBSCURA_BIN" => Some(bin.display().to_string()),
+            _ => None,
+        };
+        let cfg = Config::from_lookup(env).unwrap();
+        let conocidas =
+            ["a", "b"].map(|h| format!("https://{h}.cl/empleo/{}", MAX_NEW_PER_PAGE + 2));
+        let cosecha = fetch(&cfg, &HashSet::from(conocidas.clone())).await;
+        let _ = std::fs::remove_dir_all(&dir);
+
+        let cosecha = cosecha.unwrap();
+        assert_eq!(cosecha.conocidas, conocidas);
+        let de = |fuente: &str| {
+            cosecha
+                .ofertas
+                .iter()
+                .filter(|o| o.source == fuente)
+                .count()
+        };
+        assert_eq!(
+            [de("career:a.cl"), de("career:b.cl")],
+            [MAX_NEW_PER_PAGE; 2]
+        );
+        let sin_cupo = format!("https://a.cl/empleo/{}", MAX_NEW_PER_PAGE + 1);
+        assert_eq!(cosecha.ofertas[MAX_NEW_PER_PAGE].url, sin_cupo);
     }
 
     #[test]

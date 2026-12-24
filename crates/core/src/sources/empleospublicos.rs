@@ -36,27 +36,19 @@ pub async fn fetch(
 ) -> Result<Cosecha> {
     let raw_links = run_obscura(&cfg.obscura_bin, HOME_URL, "links", LINKS_TIMEOUT_SECS).await?;
 
-    let mut listings = Vec::new();
-    let mut conocidas = Vec::new();
+    let mut cosecha = Cosecha::default();
     let mut seen_new = HashSet::new();
     let mut caidas = DetalleCaido::default();
 
     for (raw_url, link_text) in parse_links(&raw_links) {
-        if listings.len() >= MAX_NEW {
-            break;
-        }
         let url = urls::url_canonica(&raw_url);
         if !seen_new.insert(url.clone()) {
             continue;
         }
-        if known.contains(&url) {
-            conocidas.push(url);
+        if !cosecha.admite(&url, known, MAX_NEW, caidas.bloqueado()) {
             continue;
         }
 
-        if caidas.bloqueado() {
-            continue;
-        }
         let detalle = fetch_detail(http, &url).await;
         let detalle = match detalle.and_then(|html| parse_detalle(&html)) {
             Ok(detalle) => {
@@ -76,7 +68,7 @@ pub async fn fetch(
         })
         .to_string();
 
-        listings.push(Listing {
+        cosecha.ofertas.push(Listing {
             source: "empleospublicos".into(),
             source_job_id,
             url,
@@ -92,11 +84,8 @@ pub async fn fetch(
         });
     }
 
-    Ok(Cosecha {
-        ofertas: listings,
-        conocidas,
-        error_parcial: caidas.ultimo_error(),
-    })
+    cosecha.error_parcial = caidas.ultimo_error();
+    Ok(cosecha)
 }
 
 async fn fetch_detail(http: &reqwest::Client, url: &str) -> Result<String> {
