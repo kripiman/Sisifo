@@ -114,6 +114,9 @@ async fn cmd_run(
 
     for (source, items, new_items, err) in &summary.per_source {
         match err {
+            Some(msg) if *items > 0 => {
+                println!("{source}: {items} ofertas, {new_items} nuevas (error: {msg})");
+            }
             Some(msg) => println!("{source}: error: {msg}"),
             None => println!("{source}: {items} ofertas, {new_items} nuevas"),
         }
@@ -138,7 +141,7 @@ async fn cmd_run(
         && summary
             .per_source
             .iter()
-            .all(|(_, _, _, err)| err.is_some());
+            .all(|(_, items, _, err)| err.is_some() && *items == 0);
     if all_failed {
         Ok(ExitCode::FAILURE)
     } else {

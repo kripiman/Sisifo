@@ -1,15 +1,17 @@
-use anyhow::{Result, bail};
+use std::error::Error;
+
 use reqwest::StatusCode;
 
 /// Un aviso guardado sin detalle no se vuelve a pedir: solo es permanente que el portal lo haya
-/// retirado (404/410) o que el cuerpo no se entienda. Un 401, 403 o 408 puede ser pasajero.
+/// retirado (404/410) o que el cuerpo no se entienda. Un 401, 403 o 408 puede ser pasajero, igual
+/// que un cuerpo cortado, que `reqwest` tambien informa con `is_decode`.
 pub(crate) fn detalle_reintentable(err: &anyhow::Error) -> bool {
     let Some(e) = err.downcast_ref::<reqwest::Error>() else {
         return false;
     };
     match e.status() {
         Some(_) => !aviso_retirado(err),
-        None => !e.is_decode(),
+        None => !matches!(e.source(), Some(causa) if causa.is::<serde_json::Error>()),
     }
 }
 
@@ -38,24 +40,6 @@ pub(crate) struct DetalleCaido {
 }
 
 impl DetalleCaido {
-    /// Registra una caida. `Ok(true)`: seguir con el proximo aviso; `Ok(false)`: dejar de pedir
-    /// detalle y quedarse con lo guardado; error si esta bloqueado y no hay ningun aviso guardado.
-    pub(crate) fn registrar(
-        &mut self,
-        fuente: &str,
-        guardados: usize,
-        err: &anyhow::Error,
-    ) -> Result<bool> {
-        self.recordar(err);
-        if !self.bloqueado() {
-            return Ok(true);
-        }
-        if guardados == 0 {
-            bail!("{fuente}: detalle caido en {} avisos: {err}", self.caidos);
-        }
-        Ok(false)
-    }
-
     /// Avisa de un aviso que se salta por su detalle. El tope lo pone [`Self::bloqueado`].
     pub(crate) fn saltar(&mut self, fuente: &str, url: &str, err: &anyhow::Error) {
         eprintln!("{fuente}: {url}: {err}");
@@ -115,20 +99,45 @@ mod tests {
     fn detalle_caido_sigue_hasta_el_tope() {
         let err = anyhow::anyhow!("HTTP 503");
         let mut caidas = DetalleCaido::default();
-        let mut con_guardados = DetalleCaido::default();
         for _ in 1..MAX_DETALLE_CAIDO {
-            assert!(caidas.registrar("bne", 0, &err).unwrap());
-            assert!(con_guardados.registrar("bne", 3, &err).unwrap());
+            caidas.saltar("bne", "u", &err);
+            assert!(!caidas.bloqueado());
         }
-        assert!(!con_guardados.registrar("bne", 3, &err).unwrap());
+        caidas.saltar("bne", "u", &err);
+        assert!(caidas.bloqueado());
         assert_eq!(
-            con_guardados.ultimo_error().as_deref(),
+            caidas.ultimo_error().as_deref(),
             Some("detalle caido: HTTP 503")
         );
-        assert_eq!(
-            caidas.registrar("bne", 0, &err).unwrap_err().to_string(),
-            "bne: detalle caido en 5 avisos: HTTP 503"
-        );
+    }
+
+    /// Error al leer como JSON el `cuerpo` de una respuesta 200 que anuncia `largo` bytes.
+    async fn error_cuerpo(cuerpo: &'static str, largo: usize) -> anyhow::Error {
+        let servidor = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/", servidor.local_addr().unwrap());
+        let hilo = std::thread::spawn(move || {
+            let (mut conexion, _) = servidor.accept().unwrap();
+            let _ = conexion.read(&mut [0; 1024]).unwrap();
+            write!(
+                conexion,
+                "HTTP/1.1 200 OK\r\nContent-Length: {largo}\r\nConnection: close\r\n\r\n{cuerpo}"
+            )
+            .unwrap();
+        });
+        let cliente = reqwest::Client::builder().no_proxy().build().unwrap();
+        let res = cliente.get(url).send().await.unwrap();
+        let err = res.json::<serde_json::Value>().await.unwrap_err();
+        hilo.join().unwrap();
+        assert!(err.is_decode(), "{err:?}");
+        err.into()
+    }
+
+    #[tokio::test]
+    async fn un_cuerpo_cortado_se_reintenta_y_uno_invalido_no() {
+        let cortado = error_cuerpo(r#"{"a":"#, 500).await;
+        assert!(detalle_reintentable(&cortado), "{cortado:?}");
+        let invalido = error_cuerpo("<html>", 6).await;
+        assert!(!detalle_reintentable(&invalido), "{invalido:?}");
     }
 
     #[tokio::test]
@@ -167,15 +176,6 @@ mod tests {
         }
         caidas.saltar("computrabajo", "u", &err);
         assert!(caidas.bloqueado());
-
-        let mut caidas = DetalleCaido::default();
-        for _ in 0..2 {
-            caidas.leido();
-            for _ in 1..MAX_DETALLE_CAIDO {
-                assert!(caidas.registrar("bne", 0, &err).unwrap());
-            }
-        }
-        assert!(caidas.registrar("bne", 0, &err).is_err());
     }
 
     #[tokio::test]

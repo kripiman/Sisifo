@@ -1,4 +1,4 @@
-import type { Listing, ListingStatus } from './api.ts';
+import type { Listing, ListingStatus, SourceRunResult } from './api.ts';
 
 const intFormatter = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 });
 const relativeFormatter = new Intl.RelativeTimeFormat('es-CL', { numeric: 'auto' });
@@ -259,4 +259,11 @@ export function isoALocalInput(iso: string | null | undefined): string {
 	const d = new Date(ms);
 	const dos = (n: number) => String(n).padStart(2, '0');
 	return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}T${dos(d.getHours())}:${dos(d.getMinutes())}`;
+}
+
+/** Con ofertas, el error es parcial: la fuente respondió, pero no todo. */
+export function resultadoFuente({ fuente, ofertas, nuevas, error }: SourceRunResult): string {
+	if (error && ofertas === 0) return `${fuente}: error (${error})`;
+	const conteo = `${fuente}: ${ofertas} ofertas, ${nuevas} nuevas`;
+	return error ? `${conteo} (error: ${error})` : conteo;
 }

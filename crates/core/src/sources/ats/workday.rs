@@ -81,12 +81,11 @@ pub async fn fetch(
     let queries = q.consultas(DEFAULT_QUERY);
 
     let mut seen = HashSet::new();
-    let mut listings = Vec::new();
-    let mut conocidas = Vec::new();
+    let mut cosecha = Cosecha::default();
     let mut caidas = DetalleCaido::default();
     let mut consultas = Consultas::default();
 
-    'queries: for query in queries {
+    for query in queries {
         for p in 0..MAX_PAGES {
             let res = buscar_avisos(http, &portal, &facets, query, p * PAGE_SIZE).await;
             let Some((avisos, n)) = consultas.anotar("workday", query, res) else {
@@ -98,8 +97,7 @@ pub async fn fetch(
                 if !seen.insert(listing.url.clone()) {
                     continue;
                 }
-                if known.contains(&listing.url) {
-                    conocidas.push(listing.url);
+                if !cosecha.admite(&listing.url, known, MAX_NEW, caidas.bloqueado()) {
                     continue;
                 }
 
@@ -108,23 +106,14 @@ pub async fn fetch(
                     .and_then(|d| aplicar_detalle(&mut listing, &d));
                 if let Err(err) = res {
                     if detalle_reintentable(&err) {
-                        eprintln!(
-                            "workday: {}: detalle caido, se reintenta: {err}",
-                            listing.url
-                        );
-                        if caidas.registrar("workday", listings.len(), &err)? {
-                            continue;
-                        }
-                        break 'queries;
+                        caidas.saltar("workday", &listing.url, &err);
+                        continue;
                     }
                     eprintln!("workday: {}: {err}", listing.url);
                 } else {
                     caidas.leido();
                 }
-                listings.push(listing);
-                if listings.len() >= MAX_NEW {
-                    break 'queries;
-                }
+                cosecha.ofertas.push(listing);
             }
 
             // Workday devuelve `total` 0 desde la segunda pagina: solo sirve la pagina corta.
@@ -134,11 +123,8 @@ pub async fn fetch(
         }
     }
 
-    consultas.cerrar(Cosecha {
-        ofertas: listings,
-        conocidas,
-        error_parcial: caidas.ultimo_error(),
-    })
+    cosecha.error_parcial = caidas.ultimo_error();
+    consultas.cerrar(cosecha)
 }
 
 async fn buscar_avisos(

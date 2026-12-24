@@ -27,12 +27,11 @@ pub async fn fetch(
     let queries = q.consultas(DEFAULT_QUERY);
 
     let mut seen = HashSet::new();
-    let mut listings = Vec::new();
-    let mut conocidas = Vec::new();
+    let mut cosecha = Cosecha::default();
     let mut consultas = Consultas::default();
     let mut caidas = DetalleCaido::default();
 
-    'queries: for query in queries {
+    for query in queries {
         for pagina in 1..=MAX_PAGES {
             let res = buscar(http, query, pagina).await;
             let Some((items, hay_mas)) = consultas.anotar("ucn", query, res) else {
@@ -43,32 +42,27 @@ pub async fn fetch(
                 if !seen.insert(listing.source_job_id.clone()) {
                     continue;
                 }
-                if known.contains(&listing.url) {
-                    conocidas.push(listing.url);
+                // El detalle de las exclusivas responde 404 sin sesion.
+                let con_detalle = !listing.description.starts_with(MARCA_EXCLUSIVA);
+                let bloqueado = con_detalle && caidas.bloqueado();
+                if !cosecha.admite(&listing.url, known, MAX_NEW, bloqueado) {
                     continue;
                 }
 
-                // El detalle de las exclusivas responde 404 sin sesion.
-                if !listing.description.starts_with(MARCA_EXCLUSIVA) {
+                if con_detalle {
                     match fetch_detalle(http, &listing.source_job_id).await {
                         Ok(detalle) => {
                             caidas.leido();
                             aplicar_detalle(&mut listing, &detalle);
                         }
                         Err(err) if detalle_reintentable(&err) => {
-                            eprintln!("ucn: {}: detalle caido, se reintenta: {err}", listing.url);
-                            if caidas.registrar("ucn", listings.len(), &err)? {
-                                continue;
-                            }
-                            break 'queries;
+                            caidas.saltar("ucn", &listing.url, &err);
+                            continue;
                         }
                         Err(err) => eprintln!("ucn: {}: {err}", listing.url),
                     }
                 }
-                listings.push(listing);
-                if listings.len() >= MAX_NEW {
-                    break 'queries;
-                }
+                cosecha.ofertas.push(listing);
             }
 
             if !hay_mas {
@@ -77,11 +71,8 @@ pub async fn fetch(
         }
     }
 
-    consultas.cerrar(Cosecha {
-        ofertas: listings,
-        conocidas,
-        error_parcial: caidas.ultimo_error(),
-    })
+    cosecha.error_parcial = caidas.ultimo_error();
+    consultas.cerrar(cosecha)
 }
 
 async fn buscar(http: &reqwest::Client, query: &str, pagina: u32) -> Result<(Vec<Listing>, bool)> {

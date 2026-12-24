@@ -37,12 +37,11 @@ pub async fn fetch(
     let queries = q.consultas("");
 
     let mut seen = HashSet::new();
-    let mut listings = Vec::new();
-    let mut conocidas = Vec::new();
+    let mut cosecha = Cosecha::default();
     let mut consultas = Consultas::default();
     let mut caidas = DetalleCaido::default();
 
-    'queries: for query in queries {
+    for query in queries {
         for page in 1..=MAX_PAGES {
             let res = buscar(http, &host, page, query).await;
             let Some((items, total)) = consultas.anotar("hiringroom", query, res) else {
@@ -56,8 +55,7 @@ pub async fn fetch(
                     continue;
                 }
                 ids_nuevos += 1;
-                if known.contains(&listing.url) {
-                    conocidas.push(listing.url);
+                if !cosecha.admite(&listing.url, known, MAX_NEW, caidas.bloqueado()) {
                     continue;
                 }
 
@@ -68,24 +66,15 @@ pub async fn fetch(
                         listing.company = detalle.empresa;
                     }
                     Err(err) if detalle_reintentable(&err) => {
-                        eprintln!(
-                            "hiringroom: {}: detalle caido, se reintenta: {err}",
-                            listing.url
-                        );
-                        if caidas.registrar("hiringroom", listings.len(), &err)? {
-                            continue;
-                        }
-                        break 'queries;
+                        caidas.saltar("hiringroom", &listing.url, &err);
+                        continue;
                     }
                     Err(err) => eprintln!("hiringroom: {}: {err}", listing.url),
                 }
                 if listing.company.is_none() {
                     listing.company = normalizar_empresa(Some(etiqueta.clone()));
                 }
-                listings.push(listing);
-                if listings.len() >= MAX_NEW {
-                    break 'queries;
-                }
+                cosecha.ofertas.push(listing);
             }
 
             if ids_nuevos == 0 || page * PAGE_SIZE >= total {
@@ -94,11 +83,8 @@ pub async fn fetch(
         }
     }
 
-    consultas.cerrar(Cosecha {
-        ofertas: listings,
-        conocidas,
-        error_parcial: caidas.ultimo_error(),
-    })
+    cosecha.error_parcial = caidas.ultimo_error();
+    consultas.cerrar(cosecha)
 }
 
 fn host_portal(portal: &str) -> Result<String> {

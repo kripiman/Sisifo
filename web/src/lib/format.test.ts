@@ -8,7 +8,8 @@ import {
 	formatSalaryRefClp,
 	formatSource,
 	isoALocalInput,
-	normalizarEmpresa
+	normalizarEmpresa,
+	resultadoFuente
 } from './format.ts';
 
 vi.hoisted(() => {
@@ -169,4 +170,15 @@ describe('isoALocalInput', () => {
 		expect(isoALocalInput(null)).toBe('');
 		expect(isoALocalInput('x')).toBe('');
 	});
+});
+
+it('un error parcial no esconde lo que trajo la fuente', () => {
+	const bne = { fuente: 'bne', ofertas: 74, nuevas: 34, error: null };
+	expect(resultadoFuente(bne)).toBe('bne: 74 ofertas, 34 nuevas');
+	expect(resultadoFuente({ ...bne, error: 'HTTP 403' })).toBe(
+		'bne: 74 ofertas, 34 nuevas (error: HTTP 403)'
+	);
+	expect(resultadoFuente({ ...bne, ofertas: 0, nuevas: 0, error: 'HTTP 403' })).toBe(
+		'bne: error (HTTP 403)'
+	);
 });

@@ -63,9 +63,7 @@ fn clasificar(listings: impl IntoIterator<Item = Listing>, known: &HashSet<Strin
         if !seen.insert(listing.url.clone()) {
             continue;
         }
-        if known.contains(&listing.url) {
-            cosecha.conocidas.push(listing.url);
-        } else if cosecha.ofertas.len() < MAX_NEW {
+        if cosecha.admite(&listing.url, known, MAX_NEW, false) {
             cosecha.ofertas.push(listing);
         }
     }

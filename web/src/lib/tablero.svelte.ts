@@ -12,6 +12,7 @@ import { CambiosEstado } from './cambiosEstado.svelte.ts';
 import type { Descarte } from './descarte.ts';
 import { Deshacer } from './deshacer.svelte.ts';
 import { FocoTarjetas } from './focoTarjetas.ts';
+import { resultadoFuente } from './format.ts';
 import { capas } from './historial.svelte.ts';
 import { Listado } from './listado.svelte.ts';
 import { Meta } from './meta.svelte.ts';
@@ -290,11 +291,7 @@ export class Tablero {
 		this.aviso.limpiar();
 		try {
 			const result = await triggerRun();
-			const parts = result.por_fuente.map((item) =>
-				item.error
-					? `${item.fuente}: error (${item.error})`
-					: `${item.fuente}: ${item.ofertas} ofertas, ${item.nuevas} nuevas`
-			);
+			const parts = result.por_fuente.map(resultadoFuente);
 			this.aviso.fijar(
 				parts.length > 0 ? parts.join('; ') : `Búsqueda completada, ${result.nuevas} nuevas`
 			);

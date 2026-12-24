@@ -41,6 +41,24 @@ pub struct Cosecha {
     pub error_parcial: Option<String>,
 }
 
+impl Cosecha {
+    /// `true` si hay que leer el aviso. Los ya guardados se anotan siempre: ni el tope ni un portal
+    /// bloqueado deben dejarlos sin contar.
+    pub(crate) fn admite(
+        &mut self,
+        url: &str,
+        known: &HashSet<String>,
+        tope: usize,
+        bloqueado: bool,
+    ) -> bool {
+        if known.contains(url) {
+            self.conocidas.push(url.to_string());
+            return false;
+        }
+        !bloqueado && self.ofertas.len() < tope
+    }
+}
+
 impl From<Vec<Listing>> for Cosecha {
     fn from(ofertas: Vec<Listing>) -> Self {
         Self {
@@ -262,6 +280,18 @@ fn salto_de_linea(buf: &mut String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ni_el_tope_ni_el_bloqueo_dejan_conocidas_sin_anotar() {
+        let known = HashSet::from(["conocida".to_string()]);
+        let mut cosecha = Cosecha::from(vec![Listing::default()]);
+        assert!(cosecha.admite("nueva", &known, 2, false));
+        for (tope, bloqueado) in [(1, false), (2, true)] {
+            assert!(!cosecha.admite("nueva", &known, tope, bloqueado));
+            assert!(!cosecha.admite("conocida", &known, tope, bloqueado));
+        }
+        assert_eq!(cosecha.conocidas, ["conocida", "conocida"]);
+    }
 
     #[test]
     fn fuentes_coincide_con_el_match_de_fetch() {

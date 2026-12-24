@@ -12,6 +12,7 @@ use crate::sources::{self, Cosecha, SearchQuery};
 
 #[derive(Debug)]
 pub struct RunSummary {
+    /// Fuente, ofertas, nuevas y error; con ofertas, el error es parcial.
     pub per_source: Vec<(String, usize, usize, Option<String>)>,
     pub new_unfiltered: Vec<Listing>,
 }
@@ -124,6 +125,7 @@ pub async fn run(cfg: &Config, db: &Db, origin: &str, q: &SearchQuery) -> Result
         let known = db.known_urls(prefix)?;
         match sources::fetch(source, cfg, q, &http, &known).await {
             Ok(cosecha) => {
+                let error_parcial = cosecha.error_parcial.clone();
                 let guardado = db.en_transaccion(|db| {
                     db.tocar_vistas(prefix, &cosecha.conocidas)?;
                     ingest(cfg, db, origin, source, &ubicaciones, &started_at, cosecha)
@@ -131,7 +133,7 @@ pub async fn run(cfg: &Config, db: &Db, origin: &str, q: &SearchQuery) -> Result
                 match guardado {
                     Ok((total, new_count, new_unf)) => {
                         new_unfiltered.extend(new_unf);
-                        per_source.push((source.clone(), total, new_count, None));
+                        per_source.push((source.clone(), total, new_count, error_parcial));
                     }
                     Err(err) => {
                         let finished_at = Utc::now().to_rfc3339();
@@ -657,6 +659,38 @@ mod tests {
             ingest(&cfg, &db, "timer", "bne", &[], "t", Vec::new()).unwrap();
         }
         assert_eq!(db.alertas_fuentes(&fuentes, 3).unwrap().len(), 1);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn el_error_parcial_llega_al_resumen_con_lo_reunido() {
+        let dir = std::env::temp_dir().join(format!("radar_parcial_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let bin = dir.join("obscura-falso");
+        crate::proceso::ejecutable_falso(
+            &bin,
+            "case \"$*\" in\n\
+             *'--dump links') printf 'https://a.cl/empleo/1\\tSoporte\\nhttps://a.cl/empleo/2\\tMesa\\nhttps://a.cl/empleo/3\\tRedes\\nhttps://a.cl/empleo/4\\tNOC\\n';;\n\
+             */empleo/1*) echo 'Soporte';;\n\
+             *) echo bloqueado >&2; exit 1;;\n\
+             esac",
+        );
+        let mut cfg = config(&["soporte"]);
+        cfg.sources = vec!["career".to_string()];
+        cfg.career_pages = vec!["https://a.cl/".to_string()];
+        cfg.obscura_bin = bin.display().to_string();
+        let db = Db::open(":memory:").unwrap();
+        let resumen = run(&cfg, &db, "timer", &SearchQuery::default()).await;
+        let _ = std::fs::remove_dir_all(&dir);
+
+        let (_, ofertas, nuevas, error) = &resumen.unwrap().per_source[0];
+        assert_eq!((*ofertas, *nuevas), (1, 1));
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|e| e.starts_with("detalle caido:")),
+            "{error:?}"
+        );
     }
 
     #[tokio::test]

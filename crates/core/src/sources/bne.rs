@@ -27,12 +27,11 @@ pub async fn fetch(
     let queries = q.consultas(DEFAULT_QUERY);
 
     let mut seen = HashSet::new();
-    let mut listings = Vec::new();
-    let mut conocidas = Vec::new();
+    let mut cosecha = Cosecha::default();
     let mut caidas = DetalleCaido::default();
     let mut consultas = Consultas::default();
 
-    'queries: for query in queries {
+    for query in queries {
         for p in 0..MAX_PAGES {
             let res = buscar(http, query, p).await;
             let Some((items, last)) = consultas.anotar("bne", query, res) else {
@@ -42,8 +41,7 @@ pub async fn fetch(
                 if !seen.insert(listing.url.clone()) {
                     continue;
                 }
-                if known.contains(&listing.url) {
-                    conocidas.push(listing.url);
+                if !cosecha.admite(&listing.url, known, MAX_NEW, caidas.bloqueado()) {
                     continue;
                 }
 
@@ -53,18 +51,12 @@ pub async fn fetch(
                         aplicar_detalle(&mut listing, &detalle);
                     }
                     Err(err) if detalle_reintentable(&err) => {
-                        eprintln!("bne: {}: detalle caido, se reintenta: {err}", listing.url);
-                        if caidas.registrar("bne", listings.len(), &err)? {
-                            continue;
-                        }
-                        break 'queries;
+                        caidas.saltar("bne", &listing.url, &err);
+                        continue;
                     }
                     Err(err) => eprintln!("bne: {}: {err}", listing.url),
                 }
-                listings.push(listing);
-                if listings.len() >= MAX_NEW {
-                    break 'queries;
-                }
+                cosecha.ofertas.push(listing);
             }
 
             if last {
@@ -73,11 +65,8 @@ pub async fn fetch(
         }
     }
 
-    consultas.cerrar(Cosecha {
-        ofertas: listings,
-        conocidas,
-        error_parcial: caidas.ultimo_error(),
-    })
+    cosecha.error_parcial = caidas.ultimo_error();
+    consultas.cerrar(cosecha)
 }
 
 async fn buscar(http: &reqwest::Client, query: &str, pagina: u32) -> Result<(Vec<Listing>, bool)> {
