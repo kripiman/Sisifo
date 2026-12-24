@@ -215,6 +215,29 @@ test.describe('en el teléfono', () => {
 		await expect(cambios).toBeVisible();
 	});
 
+	test('volver al valor anterior durante un guardado también es un cambio', async ({ page }) => {
+		let soltar = (): void => undefined;
+		await page.route(/\/api\/listings\/\d+\/postulacion$/, async (ruta) => {
+			await new Promise<void>((listo) => (soltar = listo));
+			await ruta.fulfill({ status: 204 });
+		});
+		await page.goto('/');
+		const detalle = page.getByRole('dialog', { name: 'Técnico de prueba uno' });
+		const carta = detalle.getByLabel('Envié carta de presentación');
+		await page.getByRole('button', { name: 'Técnico de prueba uno' }).click();
+		await esperarPanel(detalle);
+		await detalle.getByText('Bitácora y notas').click();
+		await pulsar(carta);
+		await pulsar(detalle.getByRole('button', { name: 'Guardar postulación' }));
+		await pulsar(carta);
+		await page.goBack();
+		await expect(detalle).toBeHidden();
+		await expect(
+			page.getByText('Quedan cambios sin guardar en la bitácora de esta oferta')
+		).toBeVisible();
+		soltar();
+	});
+
 	test('un estado que no se guardó se avisa aunque el detalle esté cerrado', async ({ page }) => {
 		let soltar = (): void => undefined;
 		await page.route(/\/api\/listings\/\d+\/estado$/, async (ruta) => {

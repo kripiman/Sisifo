@@ -75,8 +75,13 @@
 
 	function alEscribir(): void {
 		// Dos guardados a la vez pueden llegar en desorden y dejar el más viejo.
-		if (estado !== 'guardando') estado = 'idle';
-		anotar(oferta.id);
+		if (estado !== 'guardando') {
+			estado = 'idle';
+			anotar(oferta.id);
+		} else {
+			// Aún no se sabe contra qué comparar: volver al valor anterior también es un cambio.
+			fichas.set(oferta.id, { cv, carta, contacto, entrevista });
+		}
 	}
 
 	async function guardar(event: SubmitEvent): Promise<void> {
@@ -119,6 +124,7 @@
 			estado = 'error';
 			const texto = err instanceof Error ? err.message : 'No se pudo guardar la postulación';
 			mensaje = fichaId === id ? texto : `${title}: ${texto}`;
+			if (fichaId === id) anotar(id);
 		}
 	}
 </script>

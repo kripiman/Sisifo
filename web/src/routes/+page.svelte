@@ -41,7 +41,8 @@
 
 	const t = new Tablero();
 	const { listado, meta, deshacer, aviso } = t;
-	const mensaje = $derived(espera.avisar ? SIN_RESPUESTA : aviso.texto);
+	const enEspera = $derived(espera.avisar && !aviso.breve);
+	const mensaje = $derived(enEspera ? SIN_RESPUESTA : aviso.texto);
 	/** Compartido por Ajustes y Tu perfil: la propuesta del CV cambia filtros y perfiles. */
 	const form = new FormularioAjustes(t.handleAjustesGuardados);
 	const identidad = new Identidad();
@@ -97,7 +98,7 @@
 	}
 
 	function cerrarMensaje(): void {
-		if (espera.avisar) espera.avisar = false;
+		if (enEspera) espera.avisar = false;
 		else aviso.limpiar();
 	}
 

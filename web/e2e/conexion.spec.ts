@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { reponerOfertas } from './paneles';
+import { esperarPanel, reponerOfertas } from './paneles';
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -92,9 +92,20 @@ test('un cambio que no llega a radar avisa mientras espera', async ({ page, requ
 	await expect(aviso).toBeVisible();
 	await expect(resultado).toHaveCount(0);
 
+	// Un aviso breve sí se ve, y después vuelve el de espera.
+	const detalle = page.getByRole('dialog');
+	await page.getByRole('article').last().getByRole('button').first().click();
+	await esperarPanel(detalle);
+	await detalle.getByText('Bitácora y notas').click();
+	await detalle.getByLabel('Nota personal').fill('Llamar');
+	await page.keyboard.press('Escape');
+	await expect(detalle).toBeHidden();
+	await expect(page.getByText('Quedan cambios sin guardar en la bitácora')).toBeVisible();
+	await page.clock.runFor(5000);
+	await expect(aviso).toBeVisible();
+
 	soltar();
 	await expect(page.getByText('Marcada como postulada')).toBeVisible();
 	await expect(aviso).toHaveCount(0);
-	await expect(resultado).toBeVisible();
 	await reponerOfertas(request);
 });
