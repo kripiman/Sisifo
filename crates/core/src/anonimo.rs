@@ -9,13 +9,15 @@ use crate::filter::normalize;
 mod direccion;
 mod formato;
 mod marcas;
+mod nombre;
 mod numeros;
 #[cfg(test)]
 pub(crate) mod tests;
 
 pub use marcas::Anonimo;
-use marcas::{DATO, NOMBRE, NOMBRE_COMPLETO, Tramo};
+use marcas::{DATO, Tramo};
 pub(crate) use marcas::{sin_marcas, sin_restaurar};
+use nombre::Nombre;
 use numeros::Numero;
 
 /// Palabras de un nombre que no identifican por si solas.
@@ -26,11 +28,8 @@ const MIN_PARTE: usize = 3;
 
 /// Lo que la persona declaro para ocultar.
 pub struct Identidad {
-    nombre: String,
-    /// Todas las palabras del nombre.
-    palabras: Vec<String>,
-    /// Las que se ocultan aunque aparezcan solas.
-    partes: Vec<String>,
+    declarado: String,
+    nombre: Nombre,
     otros: Vec<Vec<String>>,
     /// RUT y telefono.
     numeros: Vec<Numero>,
@@ -46,7 +45,7 @@ pub(crate) fn problema_nombre(nombre: &str) -> Option<&'static str> {
     {
         return Some("solo admite letras");
     }
-    (partes_de(&palabras_de(nombre)).len() < 2).then_some("escribe nombre y apellido")
+    (Nombre::de(nombre).partes() < 2).then_some("escribe nombre y apellido")
 }
 
 /// Un dato de una o dos letras ocultaria medio texto.
@@ -110,17 +109,6 @@ fn palabras_de(texto: &str) -> Vec<String> {
     palabras(texto).into_iter().map(|p| p.plegada).collect()
 }
 
-fn partes_de(palabras: &[String]) -> Vec<String> {
-    let mut partes: Vec<String> = palabras
-        .iter()
-        .filter(|p| p.chars().count() >= MIN_PARTE && !PARTICULAS.contains(&p.as_str()))
-        .cloned()
-        .collect();
-    partes.sort();
-    partes.dedup();
-    partes
-}
-
 impl Identidad {
     /// Falla si no hay nombre: sin el, un CV saldria con la identidad a la vista.
     pub fn de(cfg: &Config) -> Result<Self> {
@@ -132,11 +120,9 @@ impl Identidad {
         if let Some(problema) = problema_nombre(nombre) {
             bail!("tu nombre no sirve para ocultarlo: {problema}");
         }
-        let palabras = palabras_de(nombre);
         Ok(Self {
-            nombre: nombre.clone(),
-            partes: partes_de(&palabras),
-            palabras,
+            declarado: nombre.clone(),
+            nombre: Nombre::de(nombre),
             otros: cfg
                 .ocultar_datos
                 .iter()
@@ -159,9 +145,11 @@ impl Identidad {
                 )
             })
             .collect();
-        let mut a = Anonimo::nuevo(texto, &self.nombre);
+        // Antes de poner marcas: un dato oculto en medio del nombre lo partiria.
+        let completo = self.nombre.completar(&texto);
+        let mut a = Anonimo::nuevo(texto, &self.declarado);
         a.ocultar(self.datos(a.as_str()));
-        a.ocultar(self.nombres(a.as_str()));
+        a.ocultar(completo.tramos(a.as_str()));
         a
     }
 
@@ -237,80 +225,6 @@ impl Identidad {
         }
         tramos
     }
-
-    fn es_parte(&self, palabra: &str) -> bool {
-        // «prueba90», como en un usuario.
-        let palabra = palabra.trim_end_matches(|c: char| c.is_ascii_digit());
-        // «anaprueba» o «aprueba» en un usuario o un dominio.
-        let con_inicial = |parte: &String| {
-            palabra
-                .strip_suffix(parte.as_str())
-                .is_some_and(|resto| self.es_inicial(resto))
-        };
-        self.partes_en(palabra) >= 2
-            || self.partes.iter().any(|p| p == palabra)
-            || self.partes.iter().any(con_inicial)
-    }
-
-    fn partes_en(&self, texto: &str) -> usize {
-        self.partes.iter().filter(|p| texto.contains(*p)).count()
-    }
-
-    fn es_inicial(&self, letra: &str) -> bool {
-        letra.chars().count() == 1 && self.palabras.iter().any(|p| p.starts_with(letra))
-    }
-
-    /// Une las partes seguidas en un solo tramo, con sus particulas e iniciales.
-    fn nombres(&self, texto: &str) -> Vec<Tramo> {
-        let palabras = unir_letras_sueltas(texto, palabras(texto));
-        let sigue = |i: usize| {
-            let entre = &texto[palabras[i - 1].fin..palabras[i].inicio];
-            entre.chars().count() <= 3
-                && entre
-                    .chars()
-                    .all(|c| matches!(c, ' ' | '.' | ',' | '_' | '-' | '\u{a0}'))
-        };
-        let enlaza = |p: &str| {
-            PARTICULAS.contains(&p)
-                || p.chars().count() == 1
-                || self.palabras.iter().any(|n| n == p)
-        };
-        // Un apellido de dos letras cuenta solo junto a otra parte.
-        let es_corta = |p: &str| {
-            !PARTICULAS.contains(&p) && self.palabras.iter().any(|n| n == p && n.len() > 1)
-        };
-        let mut tramos = Vec::new();
-        let mut i = 0;
-        while i < palabras.len() {
-            if !self.es_parte(&palabras[i].plegada) {
-                i += 1;
-                continue;
-            }
-            let mut primera = i;
-            while primera > 0 && sigue(primera) && es_corta(&palabras[primera - 1].plegada) {
-                primera -= 1;
-            }
-            let mut ultima = i;
-            let mut j = i + 1;
-            while j < palabras.len() && sigue(j) {
-                if self.es_parte(&palabras[j].plegada) || es_corta(&palabras[j].plegada) {
-                    ultima = j;
-                } else if !enlaza(&palabras[j].plegada) {
-                    break;
-                }
-                j += 1;
-            }
-            let (inicio, fin) = (palabras[primera].inicio, palabras[ultima].fin);
-            let clase = if self.partes_en(&normalize(&texto[inicio..fin])) >= 2 {
-                NOMBRE_COMPLETO
-            } else {
-                NOMBRE
-            };
-            tramos.push(Tramo { inicio, fin, clase });
-            i = ultima + 1;
-        }
-        tramos
-    }
 }
 
 struct Palabra {
@@ -345,34 +259,59 @@ fn palabras(texto: &str) -> Vec<Palabra> {
     out
 }
 
-/// «A N A  P R U E B A», como llegan algunos titulos de un PDF, queda como una palabra.
+/// «A N A  P R U E B A», como llegan algunos titulos de un PDF, queda en dos palabras: las separa
+/// el espacio mas ancho.
 fn unir_letras_sueltas(texto: &str, palabras: Vec<Palabra>) -> Vec<Palabra> {
+    agrupar_letras(texto, palabras, |letras| {
+        let ancho = |i: usize| {
+            let entre = &texto[letras[i - 1].fin..letras[i].inicio];
+            entre.chars().count()
+        };
+        let menor = (1..letras.len()).map(ancho).min().unwrap_or(0);
+        (1..letras.len()).filter(|i| ancho(*i) > menor).collect()
+    })
+}
+
+/// Lo mismo en una sola palabra.
+fn letras_corridas(texto: &str, palabras: Vec<Palabra>) -> Vec<Palabra> {
+    agrupar_letras(texto, palabras, |_| Vec::new())
+}
+
+/// Une las letras sueltas seguidas, desde tres; `cortes` dice donde empieza cada palabra nueva.
+fn agrupar_letras(
+    texto: &str,
+    palabras: Vec<Palabra>,
+    cortes: impl Fn(&[Palabra]) -> Vec<usize>,
+) -> Vec<Palabra> {
+    let soltar = |sueltas: &mut Vec<Palabra>, out: &mut Vec<Palabra>| {
+        if sueltas.len() < MIN_PARTE {
+            out.append(sueltas);
+            return;
+        }
+        let mut desde = 0;
+        for hasta in cortes(sueltas).into_iter().chain([sueltas.len()]) {
+            let letras = &sueltas[desde..hasta];
+            out.push(Palabra {
+                inicio: letras[0].inicio,
+                fin: letras[letras.len() - 1].fin,
+                plegada: letras.iter().map(|p| p.plegada.as_str()).collect(),
+            });
+            desde = hasta;
+        }
+        sueltas.clear();
+    };
     let mut out: Vec<Palabra> = Vec::new();
     let mut sueltas: Vec<Palabra> = Vec::new();
-    let soltar = |sueltas: &mut Vec<Palabra>, out: &mut Vec<Palabra>| {
-        if sueltas.len() >= MIN_PARTE {
-            out.push(Palabra {
-                inicio: sueltas[0].inicio,
-                fin: sueltas[sueltas.len() - 1].fin,
-                plegada: sueltas.iter().map(|p| p.plegada.as_str()).collect(),
-            });
-            sueltas.clear();
-        }
-        out.append(sueltas);
-    };
     for p in palabras {
-        let seguida = sueltas.last().is_none_or(|previa| {
-            texto[previa.fin..p.inicio]
-                .chars()
-                .all(|c| c.is_whitespace() && c != '\n')
-        });
-        if !seguida {
+        let entre = sueltas.last().map(|previa| &texto[previa.fin..p.inicio]);
+        let seguida = entre.is_none_or(|e| e.chars().all(|c| c.is_whitespace() && c != '\n'));
+        let suelta = p.plegada.chars().count() == 1 && p.plegada.chars().all(char::is_alphabetic);
+        if !(seguida && suelta) {
             soltar(&mut sueltas, &mut out);
         }
-        if p.plegada.chars().count() == 1 && p.plegada.chars().all(char::is_alphabetic) {
+        if suelta {
             sueltas.push(p);
         } else {
-            soltar(&mut sueltas, &mut out);
             out.push(p);
         }
     }

@@ -28,7 +28,11 @@
 		aria-describedby="perfil-nombre-ayuda"
 		bind:value={datos.nombre}
 	/>
-	<p class="ayuda" id="perfil-nombre-ayuda">Sin él, radar no le envía nada a la IA.</p>
+	<p class="ayuda" id="perfil-nombre-ayuda">
+		Al menos un nombre y un apellido: sin él, radar no le envía nada a la IA. También oculta el
+		segundo nombre y apellido que tu CV traiga junto a este; compruébalo en «Tu CV» → «Ver qué se
+		envía».
+	</p>
 </div>
 <div class="pareja">
 	<div class="campo">

@@ -11,6 +11,7 @@ pub use puntaje::{puntaje, sueldo_ref_clp};
 use requisitos::detect_requirements_norm;
 pub(crate) use requisitos::take_last_chars;
 pub use requisitos::{detect_requirements, detect_shift};
+pub(crate) use rubro::palabra_del_rubro;
 pub use rubro::titulo_del_rubro;
 
 pub fn normalize(s: &str) -> String {
@@ -164,6 +165,15 @@ pub fn group_key(l: &Listing) -> String {
 
 pub(crate) fn contains_word(haystack: &str, needle: &str) -> bool {
     find_word(haystack, needle).is_some()
+}
+
+/// Si `frase` aparece en `palabras` y abarca la de la posicion `i`.
+pub(crate) fn cubre(frase: &str, palabras: &[&str], i: usize) -> bool {
+    let largo = frase.split(' ').count();
+    (i.saturating_sub(largo - 1)..=i).any(|desde| {
+        let tramo = palabras[desde..].iter().copied().take(largo);
+        tramo.eq(frase.split(' '))
+    })
 }
 
 /// Donde empieza `needle` como palabra completa.

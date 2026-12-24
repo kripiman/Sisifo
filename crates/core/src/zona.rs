@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-use crate::filter::{contains_word, find_word, normalize};
+use crate::filter::{contains_word, cubre, find_word, normalize};
 use crate::model::Listing;
 
 mod regiones;
@@ -82,6 +82,11 @@ fn regiones_nombradas(ciudad: &str) -> Vec<&'static [usize]> {
         }
     }
     nombradas
+}
+
+/// Si la palabra `i`, ya normalizada, esta en el nombre de una comuna o region.
+pub(crate) fn es_lugar(palabras: &[&str], i: usize) -> bool {
+    NOMBRES.iter().any(|(n, _)| cubre(n, palabras, i))
 }
 
 fn normalizados(lugares: &[String]) -> Vec<String> {

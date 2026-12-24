@@ -1,4 +1,4 @@
-use super::{contains_word, normalize};
+use super::{contains_word, cubre, normalize};
 
 /// Palabras de un titulo de TI, en la forma que deja `normalize`.
 const TITULOS_TI: &[&str] = &[
@@ -88,6 +88,11 @@ const TITULOS_TI: &[&str] = &[
     "cybersecurity",
     "soc",
 ];
+
+/// Si la palabra `i`, ya normalizada, esta en un titulo de TI: «desk» lo esta en «help desk».
+pub(crate) fn palabra_del_rubro(palabras: &[&str], i: usize) -> bool {
+    TITULOS_TI.iter().any(|t| cubre(t, palabras, i))
+}
 
 /// Si el titulo es de TI o trae una de las palabras clave que calzaron (ya normalizadas). La
 /// descripcion no sirve: casi cualquier aviso menciona «soporte» o «monitoreo».

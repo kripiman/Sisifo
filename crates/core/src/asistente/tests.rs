@@ -83,6 +83,13 @@ fn ningun_texto_ajeno_cierra_su_marca() {
 }
 
 #[test]
+fn el_segundo_nombre_y_apellido_no_llegan_a_la_ia() {
+    let cv = crate::anonimo::tests::CV_CON_NOMBRE_ENTERO;
+    let previa = [mensaje(Rol::Usuario, "Me llamo María Soto, ¿qué digo?")];
+    crate::anonimo::tests::sin_nombre_entero(&prompt(&oferta("Aviso"), cv, &[], &previa));
+}
+
+#[test]
 fn un_aviso_no_puede_pedir_los_datos_por_su_marca() {
     let mut o = oferta("Incluye [RUT 1] y [teléfono 1]");
     o.company = Some("Acme [RUT 1]".to_string());

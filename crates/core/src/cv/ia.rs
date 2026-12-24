@@ -223,6 +223,12 @@ mod tests {
     }
 
     #[test]
+    fn el_segundo_nombre_y_apellido_no_llegan_a_la_ia() {
+        let cv = crate::anonimo::tests::CV_CON_NOMBRE_ENTERO;
+        crate::anonimo::tests::sin_nombre_entero(&prompt(cv, hoy()));
+    }
+
+    #[test]
     fn propuesta_descarta_terminos_invalidos() {
         let largo = "x".repeat(60);
         let raw = serde_json::json!({ "structured_output": {

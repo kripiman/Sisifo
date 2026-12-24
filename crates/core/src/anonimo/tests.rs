@@ -13,6 +13,24 @@ pub(crate) fn identidad(otros: &[&str]) -> Identidad {
     Identidad::de(&cfg).unwrap()
 }
 
+pub(crate) const CV_CON_NOMBRE_ENTERO: &str = "Ana María Prueba Soto\nTécnica de soporte en Calama.\n\
+Referencias: jefatura de María, colega de la señora Soto";
+
+/// `prompt` como sale para quien declaro solo «Ana Prueba». Falla si queda parte del nombre.
+pub(crate) fn sin_nombre_entero(prompt: &str) {
+    let mut cfg = Config::from_lookup(|_| None).unwrap();
+    cfg.mi_nombre = Some("Ana Prueba".to_string());
+    let enviado = Identidad::de(&cfg).unwrap().ocultar(prompt);
+    let enviado = normalize(enviado.as_str());
+    assert!(enviado.contains("[nombre]") && enviado.contains("calama"));
+    for parte in ["ana", "maria", "prueba", "soto"] {
+        assert!(
+            !crate::filter::contains_word(&enviado, parte),
+            "{parte}: {enviado}"
+        );
+    }
+}
+
 /// Sin los numeros de las marcas, que tienen su propia prueba.
 fn ocultar(texto: &str) -> String {
     sin_numeros(anonimo(texto).as_str())
