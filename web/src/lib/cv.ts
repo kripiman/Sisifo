@@ -1,4 +1,4 @@
-import type { Borrador } from './ajustes.ts';
+import { errorCargos, type Borrador } from './ajustes.ts';
 import type { PropuestaCv } from './api.ts';
 import { agregarCargos } from './cargos.ts';
 import { elementos } from './format.ts';
@@ -65,6 +65,8 @@ export function aplicarPropuesta(
 			cargos = lista.join('\n');
 			restaurarCargos = false;
 			cambios.push(`Cargos agregados: ${nuevos.join(', ')}.${aviso}`);
+			const sobran = errorCargos(cargos);
+			if (sobran) cambios.push(sobran);
 		} else {
 			cambios.push('Los cargos de tu CV ya estaban en la lista.');
 		}

@@ -51,6 +51,8 @@ test('en el PC la línea gira mientras la oferta está abierta y para al cerrar'
 	await expect(detalle).toBeHidden();
 	await expect(borde).toBeVisible();
 	expect(await animaciones(borde)).toEqual([]);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(borde).toHaveClass(/fijo/);
 });
 
 test('en el teléfono la línea da una vuelta al volver y queda', async ({ page }) => {

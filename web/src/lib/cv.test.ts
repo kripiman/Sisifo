@@ -66,6 +66,15 @@ describe('aplicarPropuesta', () => {
 		expect(cambios).toContain('Cargos agregados: NOC. Ya no se restauran los de .env.');
 	});
 
+	it('avisa si con los del CV se pasa del tope', () => {
+		const cargos = Array.from({ length: 19 }, (_, i) => `cargo ${i}`).join('\n');
+		const { cambios } = aplicarPropuesta(
+			borradorBase({ cargos }),
+			propuestaBase({ cargos: ['NOC', 'Redes'] })
+		);
+		expect(cambios).toContain('Son 21 cargos: deja 20 o menos para guardar.');
+	});
+
 	it('dice si los cargos del CV ya estaban', () => {
 		const { borrador, cambios } = aplicarPropuesta(
 			borradorBase({ restaurarCargos: true }),

@@ -266,7 +266,7 @@ La propuesta agrega cargos a los que ya tienes y completa los filtros, sin guard
 
 Antes de enviar un texto a Claude, Codex o un proveedor por API, radar cambia por marcas tu nombre (`[nombre]`), RUT, correo, teléfono, comuna, enlaces, calle con número y lo que escribas en **Otros datos por ocultar** (uno por línea): `[dato 1]`, `[dato 2]`. El RUT y el teléfono que guardas en **Tu perfil** se reconocen por sus dígitos, estén como estén escritos (`12 345 678-5`, `12.345.678`). En las respuestas vuelve a poner el dato, en tu equipo. Si no puede, porque el CV guardado ya no lo trae, lo dice en «Falta».
 
-Escribe en **Tu nombre** al menos un nombre y un apellido. Si tu CV trae además un segundo nombre o un segundo apellido junto a ellos, radar los reconoce y los oculta en todo el texto (`[nombre 1]`). No los reconoce si nunca aparecen junto a los que escribiste o si también son un oficio, como «Contador»: en ese caso escribe el nombre completo.
+Escribe en **Tu nombre** al menos un nombre y un apellido. Si tu CV trae además un segundo nombre o un segundo apellido junto a ellos, radar los reconoce y los oculta en todo el texto (`[nombre 1]`). No los reconoce si nunca aparecen junto a los que escribiste, si también son un oficio, como «Contador», o si son una comuna y van solos en la línea siguiente: en esos casos escribe el nombre completo.
 
 Sin **Tu nombre** no envía nada. **Ver qué se envía** muestra el texto exacto: si queda un dato tuyo, por ejemplo el nombre de una jefatura, agrégalo a la lista. Por API, `POST /api/cv/anonimizar` con `{"texto": "..."}` responde `{"texto"}` sin consultar a ninguna IA.
 

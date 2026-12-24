@@ -26,7 +26,7 @@ chofer guardia secretaria secretario recepcionista telefonista electricista meca
 soldador soldadora contador contadora auditor auditora enfermera enfermero profesor profesora \
 docente abogado abogada arquitecto arquitecta psicologo psicologa periodista disenador \
 disenadora gerente director directora universidad instituto liceo colegio escuela empresa run \
-movil whatsapp region licencia disponibilidad junior senior lider tester chile";
+movil whatsapp region licencia disponibilidad analisis turno junior senior lider tester chile";
 /// Palabras que puede haber entre una en minusculas y la parte declarada que la precede.
 const MAX_ATRAS: usize = 3;
 
@@ -128,7 +128,6 @@ impl<'a> Lector<'a> {
 
     fn clase(&self, i: usize, declaradas: &[String]) -> Clase {
         let plegada = self.plegadas[i];
-        let declarada = |j: usize| declaradas.iter().any(|p| p == self.plegadas[j]);
         if esta_en(NEUTRAS, plegada) {
             return Clase::Neutra;
         }
@@ -143,7 +142,7 @@ impl<'a> Lector<'a> {
         if PARTICULAS.contains(&plegada) || plegada.chars().count() == 1 {
             return Clase::Enlace;
         }
-        if declarada(i) {
+        if declaradas.iter().any(|p| p == plegada) {
             return Clase::Parte;
         }
         let nueva = if con_mayuscula(self.escrita(i)) {
@@ -153,19 +152,22 @@ impl<'a> Lector<'a> {
         } else {
             return Clase::Ajena;
         };
-        // «Ana Guardia Prueba»: entre dos partes, un cargo tambien es un nombre.
-        let entre_partes = i > 0
+        let ajena = esta_en(AJENAS, plegada) || palabra_del_rubro(&self.plegadas, i);
+        if ajena && !self.entre_partes(i, declaradas) {
+            return Clase::Ajena;
+        }
+        nueva
+    }
+
+    /// «Ana Guardia Prueba»: entre dos partes, un cargo tambien es un nombre.
+    fn entre_partes(&self, i: usize, declaradas: &[String]) -> bool {
+        i > 0
             && self.uniones[i] == Union::Junta
             && self.clases[i - 1] == Clase::Parte
             && i + 1 < self.palabras.len()
             && self.union(i + 1) == Union::Junta
-            && declarada(i + 1)
-            && self.con_mayuscula_inicial(i + 1);
-        let ajena = esta_en(AJENAS, plegada) || palabra_del_rubro(&self.plegadas, i);
-        if ajena && !entre_partes {
-            return Clase::Ajena;
-        }
-        nueva
+            && declaradas.iter().any(|p| p == self.plegadas[i + 1])
+            && self.con_mayuscula_inicial(i + 1)
     }
 
     /// «Segundo apellido», «nombre completo»; no «Ana Segundo Prueba».
@@ -212,28 +214,28 @@ impl<'a> Lector<'a> {
                 }
                 abierto = false;
                 contiguo = false;
-                con_etiqueta = match clase {
-                    Clase::Neutra => con_etiqueta,
-                    _ => *clase == Clase::Etiqueta,
-                };
+                con_etiqueta =
+                    *clase == Clase::Etiqueta || (*clase == Clase::Neutra && con_etiqueta);
                 continue;
             }
-            if !abierto || union == Union::Corte {
-                let previa = i.checked_sub(1).map(|j| self.clases[j]);
-                grupos.push(Grupo {
-                    piezas: Vec::new(),
-                    libre_antes: union != Union::Junta || previa != Some(Clase::Ajena),
+            // «a nombre de Falabella».
+            con_etiqueta &= union != Union::Junta || *clase != Clase::Enlace;
+            match grupos
+                .last_mut()
+                .filter(|_| abierto && union != Union::Corte)
+            {
+                Some(g) => g.piezas.push(i),
+                None => grupos.push(Grupo {
+                    piezas: vec![i],
+                    libre_antes: union != Union::Junta || self.clases[i - 1] != Clase::Ajena,
                     libre_despues: true,
                     con_etiqueta,
                     contiguo,
-                });
+                }),
             }
             abierto = true;
             contiguo = true;
             con_etiqueta = false;
-            if let Some(g) = grupos.last_mut() {
-                g.piezas.push(i);
-            }
         }
         grupos
     }

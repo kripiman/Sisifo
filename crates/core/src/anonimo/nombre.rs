@@ -47,7 +47,10 @@ impl Nombre {
     pub(super) fn completar(&self, texto: &str) -> Self {
         let mut out = self.clone();
         let palabras = unir_letras_sueltas(texto, palabras(texto));
-        for Hallada { palabra, lugar } in companeras(texto, &palabras, &self.palabras) {
+        let mut halladas = companeras(texto, &palabras, &self.palabras);
+        // Si una vez fue apellido y otra pudo ser ciudad, es apellido.
+        halladas.sort_by_key(|h| h.lugar);
+        for Hallada { palabra, lugar } in halladas {
             // Ya se oculta entera, como el usuario «anaprueba».
             if out.palabras.contains(&palabra) || out.es_parte(&palabra) {
                 continue;
@@ -73,7 +76,7 @@ impl Nombre {
                 .strip_suffix(parte.as_str())
                 .is_some_and(|resto| self.es_inicial(resto))
         };
-        self.partes_en(palabra) >= 2 || self.todas().any(|p| p == palabra || con_inicial(p))
+        self.todas().any(|p| p == palabra || con_inicial(p)) || self.partes_en(palabra) >= 2
     }
 
     /// Sin contar dos veces las mismas letras: «Mariana» no es «María» y «Ana».

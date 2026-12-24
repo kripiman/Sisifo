@@ -145,11 +145,17 @@ impl Identidad {
                 )
             })
             .collect();
-        // Antes de poner marcas: un dato oculto en medio del nombre lo partiria.
-        let completo = self.nombre.completar(&texto);
+        // Todo sobre el texto original: con las marcas puestas, quien se llama Rut romperia
+        // `[RUT 1]`.
+        let mut tramos = self.datos(&texto);
+        // Tapados, para que «Ana Prueba, ana.prueba@correo.cl» no quede en una sola marca.
+        let mut sin_formato = texto.clone();
+        for t in tramos.iter().filter(|t| t.clase != marcas::DATO) {
+            sin_formato.replace_range(t.inicio..t.fin, &"|".repeat(t.fin - t.inicio));
+        }
+        tramos.extend(self.nombre.completar(&texto).tramos(&sin_formato));
         let mut a = Anonimo::nuevo(texto, &self.declarado);
-        a.ocultar(self.datos(a.as_str()));
-        a.ocultar(completo.tramos(a.as_str()));
+        a.ocultar(tramos);
         a
     }
 

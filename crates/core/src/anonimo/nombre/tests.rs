@@ -226,10 +226,7 @@ fn un_dato_oculto_en_medio_no_parte_el_nombre() {
     let a = Identidad::de(&cfg)
         .unwrap()
         .ocultar("Ana María Prueba Soto\nSra. Soto");
-    assert_eq!(
-        a.as_str(),
-        "[nombre 1] [dato 1] [nombre 2]\nSra. [nombre 3]"
-    );
+    assert_eq!(a.as_str(), "[nombre]\nSra. [nombre 1]");
 }
 
 #[test]
@@ -304,6 +301,33 @@ fn un_familiar_con_los_mismos_apellidos_conserva_su_nombre() {
 fn un_usuario_con_el_nombre_pegado_se_oculta_en_minusculas() {
     let texto = "Nombre: Anaprueba\nAna Prueba, usuario anaprueba";
     assert!(!ocultar(texto).contains("anaprueba"));
+}
+
+#[test]
+fn un_apellido_que_tambien_es_comuna_se_oculta_en_todo_el_texto() {
+    let ver = |nombre: &str, texto: &str| identidad(nombre).ocultar(texto).as_str().to_string();
+    let suelto = "[nombre]\nSra. [nombre 1]";
+    let en_orden = "Ana María Prueba Castro\nSra. Castro";
+    assert_eq!(ver("Ana Prueba", en_orden), suelto);
+    let apellidos_primero = "Prueba Castro, Ana María\nSra. Castro";
+    assert_eq!(ver("Ana María", apellidos_primero), suelto);
+    let con_ciudad = "ANA MARÍA PRUEBA CASTRO CALAMA\nVivo en Calama";
+    assert_eq!(ver("Ana Prueba", con_ciudad), "[nombre]\nVivo en Calama");
+    let fecha = "Viña del Mar, Ana Prueba";
+    assert_eq!(ver("Ana Prueba", fecha), "Viña del Mar, [nombre]");
+}
+
+#[test]
+fn a_nombre_de_una_empresa_no_es_una_etiqueta() {
+    let texto = "Boletas a nombre de Falabella. Trabajé en Falabella";
+    assert_eq!(ocultar(texto), texto);
+}
+
+#[test]
+fn llamarse_rut_no_rompe_la_marca_del_rut() {
+    let a = identidad("Rut Prueba").ocultar("Rut Prueba, RUT 12.345.678-5");
+    assert_eq!(a.as_str(), "[nombre] [RUT 1]");
+    assert!(a.restaurar("Mi RUT es [RUT 1]").ends_with("12.345.678-5"));
 }
 
 #[test]

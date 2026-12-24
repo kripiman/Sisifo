@@ -17,11 +17,11 @@ Workspace Cargo (edition 2024), 4 crates:
 ## Comandos
 
 - Frontend: `cd web && npm ci && npm run build`. Compilar antes que `radar`; el binario embebe `web/build`.
-- Chequeo frontend: `cd web && npm run check && npm test` (Vitest, 269 tests).
+- Chequeo frontend: `cd web && npm run check && npm test` (Vitest, 270 tests).
 - Todo junto: `make ci` (rustfmt, clippy `-D warnings`, Prettier, ESLint, svelte-check y tests). `make fmt` formatea; `make hooks` activa `.githooks/pre-commit`.
 - Lints de Rust en `[workspace.lints]` del `Cargo.toml` raíz; cada crate los hereda con `[lints] workspace = true`.
 - Binario: `cargo install --path crates/radar`.
-- Tests: `cargo test --workspace --exclude radar-app` (512 en `radar-core`, 71 en `radar-server`, 14 en `radar`).
+- Tests: `cargo test --workspace --exclude radar-app` (515 en `radar-core`, 71 en `radar-server`, 14 en `radar`).
 - App de escritorio: `cd crates/radar-app && cargo tauri build --no-bundle`. Requiere `webkit2gtk-4.1` y `tauri-cli` 2.
 - Docker: `make docker` construye la imagen y `make docker-prueba` la revisa. `make e2e` corre Playwright (`web/e2e/`) contra ella con una base temporal. `compose.yaml` tiene los servicios `radar` y `corrida`.
 - CI/CD: `.github/workflows/ci.yml` (PR y llamado por el otro) y `publicar.yml` (push a `main` y tags `v*`), `seguridad.yml` (gitleaks, `cargo audit`, `npm audit`; lo llaman `ci.yml` y `semanal.yml`) y `latest.yml` (al publicar una Release; a mano, rollback).

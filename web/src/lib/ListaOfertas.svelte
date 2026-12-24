@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fade, fly } from 'svelte/transition';
@@ -53,8 +54,11 @@
 	let recienCerrada = $state<number | null>(null);
 	let previa: number | null = null;
 	$effect.pre(() => {
-		recienCerrada = abierta === null ? previa : null;
+		const cerrada = abierta === null ? previa : null;
 		previa = abierta;
+		// Sin fila que animar quedaría pendiente, y saldría al deshacer o al girar el teléfono.
+		const seVe = untrack(() => movil && listings.some((l) => l.id === cerrada));
+		recienCerrada = seVe ? cerrada : null;
 	});
 
 	function movimientoDe(id: number): 'gira' | 'vuelta' | 'fijo' {

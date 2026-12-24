@@ -136,13 +136,17 @@ impl Lector<'_> {
             }
         }
         let partes = self.son(&g.piezas, Clase::Parte).len() + entre.len();
-        let mut lados = self.antes(g, primera, ultima);
-        lados.extend(self.despues(g, ultima, partes));
+        let antes = self.antes(g, primera, ultima);
+        let despues = self.despues(g, ultima, partes);
+        // «Ana María Prueba Castro»: la cuarta palabra es un apellido aunque exista esa comuna.
+        let entero = antes.len() + partes + despues.len() >= NOMBRE_ENTERO;
+        let caben = NOMBRE_ENTERO.saturating_sub(antes.len() + partes);
 
         let entre = entre.into_iter().map(|i| self.hallada(i, false));
-        entre
-            .chain(lados.into_iter().map(|i| self.hallada(i, true)))
-            .collect()
+        let antes = antes.into_iter().map(|i| self.hallada(i, !entero));
+        let despues = despues.into_iter().enumerate();
+        let despues = despues.map(|(k, i)| self.hallada(i, !entero || k >= caben));
+        entre.chain(antes).chain(despues).collect()
     }
 
     fn antes(&self, g: &Grupo, primera: usize, ultima: usize) -> Vec<usize> {
@@ -154,8 +158,8 @@ impl Lector<'_> {
         // «Prueba Soto, Ana María», no «Calama, Ana Prueba».
         if g.libre_antes && ultima + 1 == g.piezas.len() {
             let apellidos = self.son(&g.piezas[..coma.unwrap_or(0)], Clase::Nueva);
-            if apellidos.len() <= MAX_A_UN_LADO {
-                nuevas.extend(apellidos.iter().filter(|i| self.es_apellido(**i)));
+            if apellidos.len() <= MAX_A_UN_LADO && apellidos.iter().any(|i| self.es_apellido(*i)) {
+                nuevas.extend(apellidos);
             }
         }
         nuevas
