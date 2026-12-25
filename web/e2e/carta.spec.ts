@@ -30,7 +30,7 @@ test('los datos se guardan en Tu perfil y el RUT no vuelve a mostrarse', async (
 	await panel.getByLabel('Teléfono').fill('+56 9 1234 5678');
 	await panel.getByLabel('RUT', { exact: true }).fill('12.345.678-5');
 	await guardar.click();
-	await expect(panel.getByRole('button', { name: 'Descartar cambios' })).toBeHidden();
+	await expect(panel.getByText('Ajustes guardados')).toBeVisible();
 
 	await page.reload();
 	await abrirPerfil(page);

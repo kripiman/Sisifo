@@ -26,7 +26,7 @@ chofer guardia secretaria secretario recepcionista telefonista electricista meca
 soldador soldadora contador contadora auditor auditora enfermera enfermero profesor profesora \
 docente abogado abogada arquitecto arquitecta psicologo psicologa periodista disenador \
 disenadora gerente director directora universidad instituto liceo colegio escuela empresa run \
-movil whatsapp region licencia disponibilidad analisis turno junior senior lider tester chile";
+movil whatsapp region licencia disponibilidad analisis turno sucursal sede tienda oficina planta junior senior lider tester chile";
 /// Palabras que puede haber entre una en minusculas y la parte declarada que la precede.
 const MAX_ATRAS: usize = 3;
 
@@ -179,6 +179,13 @@ impl<'a> Lector<'a> {
         esta_en(DE_ETIQUETA, self.plegadas[i]) && (vecina(i.checked_sub(1)) || vecina(Some(i + 1)))
     }
 
+    /// «a nombre de Falabella», «Nombre del proyecto»; no «Segundo apellido De la Fuente».
+    fn es_a_nombre_de(&self, i: usize) -> bool {
+        self.uniones[i] == Union::Junta
+            && self.clases[i] == Clase::Enlace
+            && esta_en("nombre nombres completo completos", self.plegadas[i - 1])
+    }
+
     /// Empieza con mayuscula: «Ana E. Prueba», no «Ana e hijos».
     pub(super) fn con_mayuscula_inicial(&self, i: usize) -> bool {
         self.escrita(i).starts_with(char::is_uppercase)
@@ -218,8 +225,7 @@ impl<'a> Lector<'a> {
                     *clase == Clase::Etiqueta || (*clase == Clase::Neutra && con_etiqueta);
                 continue;
             }
-            // «a nombre de Falabella».
-            con_etiqueta &= union != Union::Junta || *clase != Clase::Enlace;
+            con_etiqueta &= !self.es_a_nombre_de(i);
             match grupos
                 .last_mut()
                 .filter(|_| abierto && union != Union::Corte)

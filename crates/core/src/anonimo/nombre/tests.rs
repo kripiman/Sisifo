@@ -2,6 +2,10 @@ use crate::anonimo::Identidad;
 use crate::config::Config;
 use crate::filter::{contains_word, normalize};
 
+mod datos;
+mod lugares;
+mod matriz;
+
 /// Declara solo un nombre y un apellido, como «Ana Prueba».
 fn identidad(nombre: &str) -> Identidad {
     let mut cfg = Config::from_lookup(|_| None).unwrap();
@@ -219,17 +223,6 @@ fn quien_se_llama_parecido_no_recibe_tu_nombre() {
 }
 
 #[test]
-fn un_dato_oculto_en_medio_no_parte_el_nombre() {
-    let mut cfg = Config::from_lookup(|_| None).unwrap();
-    cfg.mi_nombre = Some("Ana Prueba".to_string());
-    cfg.ocultar_datos = vec!["María".to_string()];
-    let a = Identidad::de(&cfg)
-        .unwrap()
-        .ocultar("Ana María Prueba Soto\nSra. Soto");
-    assert_eq!(a.as_str(), "[nombre]\nSra. [nombre 1]");
-}
-
-#[test]
 fn otras_formas_del_nombre_partido() {
     for (entrada, esperado) in [
         (
@@ -304,30 +297,19 @@ fn un_usuario_con_el_nombre_pegado_se_oculta_en_minusculas() {
 }
 
 #[test]
-fn un_apellido_que_tambien_es_comuna_se_oculta_en_todo_el_texto() {
-    let ver = |nombre: &str, texto: &str| identidad(nombre).ocultar(texto).as_str().to_string();
-    let suelto = "[nombre]\nSra. [nombre 1]";
-    let en_orden = "Ana María Prueba Castro\nSra. Castro";
-    assert_eq!(ver("Ana Prueba", en_orden), suelto);
-    let apellidos_primero = "Prueba Castro, Ana María\nSra. Castro";
-    assert_eq!(ver("Ana María", apellidos_primero), suelto);
-    let con_ciudad = "ANA MARÍA PRUEBA CASTRO CALAMA\nVivo en Calama";
-    assert_eq!(ver("Ana Prueba", con_ciudad), "[nombre]\nVivo en Calama");
-    let fecha = "Viña del Mar, Ana Prueba";
-    assert_eq!(ver("Ana Prueba", fecha), "Viña del Mar, [nombre]");
-}
-
-#[test]
 fn a_nombre_de_una_empresa_no_es_una_etiqueta() {
-    let texto = "Boletas a nombre de Falabella. Trabajé en Falabella";
-    assert_eq!(ocultar(texto), texto);
-}
-
-#[test]
-fn llamarse_rut_no_rompe_la_marca_del_rut() {
-    let a = identidad("Rut Prueba").ocultar("Rut Prueba, RUT 12.345.678-5");
-    assert_eq!(a.as_str(), "[nombre] [RUT 1]");
-    assert!(a.restaurar("Mi RUT es [RUT 1]").ends_with("12.345.678-5"));
+    for texto in [
+        "Boletas a nombre de Falabella. Trabajé en Falabella",
+        "NOMBRE DEL PROYECTO: RADAR\nProyecto web",
+        "NOMBRE COMPLETO DEL TRABAJADOR:\nTrabajador responsable",
+        "Nombre De Fantasía Falabella\nTrabajé en Falabella",
+    ] {
+        assert_eq!(ocultar(texto), texto);
+    }
+    assert_eq!(
+        ocultar("Segundo apellido De la Fuente\nSra. Fuente"),
+        "Segundo apellido De la [nombre 1]\nSra. [nombre 1]"
+    );
 }
 
 #[test]

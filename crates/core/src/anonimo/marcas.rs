@@ -20,6 +20,7 @@ pub(super) const CLASES: [&str; 7] = [
 ];
 
 /// Lo que hay que ocultar, en bytes.
+#[derive(Clone)]
 pub(super) struct Tramo {
     pub inicio: usize,
     pub fin: usize,

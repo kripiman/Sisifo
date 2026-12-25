@@ -1,6 +1,8 @@
 //! El nombre de la persona dentro de un texto, tambien el segundo nombre y el segundo apellido que
 //! no declaro.
 
+use std::ops::Range;
+
 use super::marcas::{NOMBRE, NOMBRE_COMPLETO, Tramo};
 use super::{
     MIN_PARTE, PARTICULAS, Palabra, letras_corridas, palabras, palabras_de, unir_letras_sueltas,
@@ -63,6 +65,10 @@ impl Nombre {
         out
     }
 
+    fn trae_declarada(&self, texto: &str) -> bool {
+        palabras_de(texto).iter().any(|p| self.partes.contains(p))
+    }
+
     fn todas(&self) -> impl Iterator<Item = &String> {
         self.partes.iter().chain(&self.aprendidas)
     }
@@ -118,6 +124,56 @@ impl Nombre {
             i += 1;
         }
         tramos
+    }
+
+    /// Los de [`Self::tramos`] sin los `datos` que quedan a un lado del nombre, que llevan su propia
+    /// marca: `[nombre]` no repondria la comuna de «Ana Prueba Calama». `datos`, en orden y sin
+    /// solapes.
+    pub(super) fn tramos_sin(&self, texto: &str, datos: &[Tramo]) -> Vec<Tramo> {
+        let mut out = Vec::new();
+        for t in self.tramos(texto) {
+            let nucleo = self.nucleo(texto, &t);
+            let mut desde = t.inicio;
+            let primero = datos.partition_point(|d| d.fin <= t.inicio);
+            for d in datos[primero..].iter().take_while(|d| d.inicio < t.fin) {
+                let en_medio = nucleo.start <= d.inicio && d.fin <= nucleo.end;
+                if en_medio || self.trae_declarada(&texto[d.inicio..d.fin]) {
+                    continue;
+                }
+                out.extend(self.recorte(texto, desde..d.inicio));
+                desde = d.fin;
+            }
+            if desde == t.inicio {
+                out.push(t);
+            } else {
+                out.extend(self.recorte(texto, desde..t.fin));
+            }
+        }
+        out
+    }
+
+    /// De la primera a la ultima parte declarada del tramo.
+    fn nucleo(&self, texto: &str, t: &Tramo) -> Range<usize> {
+        let dentro = palabras(&texto[t.inicio..t.fin]);
+        let declarada = |p: &&Palabra| self.partes.contains(&p.plegada);
+        match (
+            dentro.iter().find(declarada),
+            dentro.iter().rfind(declarada),
+        ) {
+            (Some(primera), Some(ultima)) => t.inicio + primera.inicio..t.inicio + ultima.fin,
+            _ => t.inicio..t.inicio,
+        }
+    }
+
+    /// Las palabras del rango, si las hay, sin los signos de los lados.
+    fn recorte(&self, texto: &str, rango: Range<usize>) -> Option<Tramo> {
+        let dentro = palabras(texto.get(rango.clone())?);
+        let plegadas: Vec<&str> = dentro.iter().map(|p| p.plegada.as_str()).collect();
+        Some(Tramo {
+            inicio: rango.start + dentro.first()?.inicio,
+            fin: rango.start + dentro.last()?.fin,
+            clase: self.clase(&plegadas.join(" ")),
+        })
     }
 
     /// «A N A M A R Í A»: con las palabras pegadas o mal separadas se oculta entero, salvo que sea

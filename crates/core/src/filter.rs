@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::ops::Range;
 
 use crate::model::{Listing, Requirements};
 use crate::zona::Zona;
@@ -167,13 +168,14 @@ pub(crate) fn contains_word(haystack: &str, needle: &str) -> bool {
     find_word(haystack, needle).is_some()
 }
 
-/// Si `frase` aparece en `palabras` y abarca la de la posicion `i`.
-pub(crate) fn cubre(frase: &str, palabras: &[&str], i: usize) -> bool {
+/// Las posiciones de `palabras` en que aparece `frase`, si abarca la `i`.
+pub(crate) fn cubre(frase: &str, palabras: &[&str], i: usize) -> Option<Range<usize>> {
     let largo = frase.split(' ').count();
-    (i.saturating_sub(largo - 1)..=i).any(|desde| {
-        let tramo = palabras[desde..].iter().copied().take(largo);
+    let desde = (i.saturating_sub(largo - 1)..=i).find(|desde| {
+        let tramo = palabras[*desde..].iter().copied().take(largo);
         tramo.eq(frase.split(' '))
-    })
+    })?;
+    Some(desde..desde + largo)
 }
 
 /// Donde empieza `needle` como palabra completa.

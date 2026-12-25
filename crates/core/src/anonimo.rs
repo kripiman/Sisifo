@@ -149,11 +149,13 @@ impl Identidad {
         // `[RUT 1]`.
         let mut tramos = self.datos(&texto);
         // Tapados, para que «Ana Prueba, ana.prueba@correo.cl» no quede en una sola marca.
-        let mut sin_formato = texto.clone();
-        for t in tramos.iter().filter(|t| t.clase != marcas::DATO) {
-            sin_formato.replace_range(t.inicio..t.fin, &"|".repeat(t.fin - t.inicio));
+        let mut visible = texto.clone();
+        for t in tramos.iter().filter(|t| t.clase != DATO) {
+            visible.replace_range(t.inicio..t.fin, &"|".repeat(t.fin - t.inicio));
         }
-        tramos.extend(self.nombre.completar(&texto).tramos(&sin_formato));
+        let declarados = marcas::unir(tramos.iter().filter(|t| t.clase == DATO).cloned().collect());
+        let nombre = self.nombre.completar(&texto);
+        tramos.extend(nombre.tramos_sin(&visible, &declarados));
         let mut a = Anonimo::nuevo(texto, &self.declarado);
         a.ocultar(tramos);
         a

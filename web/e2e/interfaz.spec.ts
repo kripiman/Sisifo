@@ -74,7 +74,7 @@ test('los ajustes guardados siguen al recargar', async ({ page }) => {
 	const campo = page.getByRole('textbox', { name: 'Máximo de años de experiencia' });
 	await campo.fill('4');
 	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-	await expect(page.getByRole('button', { name: 'Descartar cambios' })).toBeHidden();
+	await expect(page.getByRole('status').getByText('Ajustes guardados')).toBeVisible();
 
 	await page.reload();
 	await abrirAjustes(page, 'Filtros');
@@ -145,7 +145,7 @@ test('un CV guardado una vez sirve para proponer los cargos al volver', async ({
 	await expect(cargos).toHaveText(['mesa de ayuda']);
 	await expect(page.getByLabel('Comuna o ciudad')).toHaveValue('Antofagasta');
 	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
-	await expect(page.getByRole('button', { name: 'Descartar cambios' })).toBeHidden();
+	await expect(page.getByRole('status').getByText('Ajustes guardados')).toBeVisible();
 
 	await page.reload();
 	await abrirCv(page);

@@ -3,7 +3,7 @@
 
 use super::lector::{Clase, Grupo, Lector, Union, esta_en};
 use crate::anonimo::{PARTICULAS, Palabra};
-use crate::zona::es_lugar;
+use crate::zona::lugar_en;
 
 /// Entre dos partes declaradas hay menos duda que a los lados.
 const MAX_ENTRE: usize = 3;
@@ -79,6 +79,18 @@ impl Lector<'_> {
         if !completo(&unido) {
             return (grupos[i].clone(), i + 1);
         }
+        // «ANA MARÍA» y «PRUEBA SOTO», con los dos nombres declarados.
+        let siguen = grupos[fin..].iter().take(MAX_SALTOS);
+        let mut con_el = unido.clone();
+        let mut hasta = fin;
+        for g in siguen.take_while(|g| g.contiguo && !g.con_etiqueta) {
+            con_el.sumar(g);
+            hasta += 1;
+            if self.declaradas(&con_el, declaradas) > self.declaradas(&unido, declaradas) {
+                unido = con_el.clone();
+                fin = hasta;
+            }
+        }
         // «Ana María Prueba» y, en la linea que sigue, solo «Soto».
         let palabras = unido
             .piezas
@@ -96,14 +108,22 @@ impl Lector<'_> {
     }
 
     fn es_apellido(&self, i: usize) -> bool {
-        self.clases[i] == Clase::Nueva && !es_lugar(&self.lugares, i)
+        self.clases[i] == Clase::Nueva && lugar_en(&self.lugares, i).is_none()
     }
 
     fn hallada(&self, i: usize, lugar: bool) -> Hallada {
         Hallada {
             palabra: self.plegadas[i].to_string(),
-            lugar: lugar && es_lugar(&self.lugares, i),
+            lugar: lugar && lugar_en(&self.lugares, i).is_some(),
         }
+    }
+
+    /// Una comuna de varias palabras cuenta como una: «Puerto Montt», «San Miguel».
+    fn unidades<'a>(&self, piezas: &'a [usize]) -> Vec<&'a [usize]> {
+        let juntas = |a: &usize, b: &usize| {
+            lugar_en(&self.lugares, *a).is_some_and(|lugar| lugar.contains(b))
+        };
+        piezas.chunk_by(juntas).collect()
     }
 
     fn tras_etiqueta(&self, g: &Grupo) -> Vec<Hallada> {
@@ -138,15 +158,25 @@ impl Lector<'_> {
         let partes = self.son(&g.piezas, Clase::Parte).len() + entre.len();
         let antes = self.antes(g, primera, ultima);
         let despues = self.despues(g, ultima, partes);
-        // «Ana María Prueba Castro»: la cuarta palabra es un apellido aunque exista esa comuna.
-        let entero = antes.len() + partes + despues.len() >= NOMBRE_ENTERO;
-        let caben = NOMBRE_ENTERO.saturating_sub(antes.len() + partes);
+        let siguen = self.unidades(&despues);
+        // «Ana María Prueba Castro»: con cuatro o mas, Castro es un apellido aunque exista esa
+        // comuna.
+        let previas = self.unidades(&antes).len() + partes;
+        let entero = previas + siguen.len() >= NOMBRE_ENTERO;
+        // La segunda es la ciudad si la primera ya completa el nombre o tambien es una comuna:
+        // «Ana Prueba Castro Calama».
+        let seguida = siguen
+            .first()
+            .is_some_and(|u| lugar_en(&self.lugares, u[0]).is_some());
+        let ciudad = |k: usize| k > 0 && (seguida || previas + k >= NOMBRE_ENTERO);
 
         let entre = entre.into_iter().map(|i| self.hallada(i, false));
-        let antes = antes.into_iter().map(|i| self.hallada(i, !entero));
-        let despues = despues.into_iter().enumerate();
-        let despues = despues.map(|(k, i)| self.hallada(i, !entero || k >= caben));
-        entre.chain(antes).chain(despues).collect()
+        let antes = antes.iter().map(|i| self.hallada(*i, !entero));
+        let siguen = siguen.iter().enumerate().flat_map(|(k, unidad)| {
+            let lugar = !entero || ciudad(k);
+            unidad.iter().map(move |i| self.hallada(*i, lugar))
+        });
+        entre.chain(antes).chain(siguen).collect()
     }
 
     fn antes(&self, g: &Grupo, primera: usize, ultima: usize) -> Vec<usize> {
@@ -166,7 +196,7 @@ impl Lector<'_> {
     }
 
     fn despues(&self, g: &Grupo, ultima: usize, partes: usize) -> Vec<usize> {
-        let mut nuevas: Vec<usize> = g.piezas[ultima + 1..]
+        let nuevas: Vec<usize> = g.piezas[ultima + 1..]
             .iter()
             .copied()
             .take_while(|i| self.uniones[*i] != Union::Coma)
@@ -176,12 +206,14 @@ impl Lector<'_> {
         if nuevas.iter().any(|i| self.clases[*i] == Clase::Minuscula) {
             let sigue = nuevas.last().and_then(|i| self.plegadas.get(i + 1));
             let termina = g.libre_despues || sigue.is_some_and(|p| esta_en("y e o con para", p));
-            if nuevas.len() > 1 || !termina {
+            if self.unidades(&nuevas).len() > 1 || !termina {
                 return Vec::new();
             }
         }
-        if nuevas.len() > MAX_A_UN_LADO {
-            nuevas.truncate(NOMBRE_ENTERO.saturating_sub(partes).max(1));
+        let unidades = self.unidades(&nuevas);
+        if unidades.len() > MAX_A_UN_LADO {
+            let caben = NOMBRE_ENTERO.saturating_sub(partes).max(1);
+            return unidades[..caben.min(unidades.len())].concat();
         }
         nuevas
     }

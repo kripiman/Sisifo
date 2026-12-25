@@ -91,7 +91,7 @@ const TITULOS_TI: &[&str] = &[
 
 /// Si la palabra `i`, ya normalizada, esta en un titulo de TI: «desk» lo esta en «help desk».
 pub(crate) fn palabra_del_rubro(palabras: &[&str], i: usize) -> bool {
-    TITULOS_TI.iter().any(|t| cubre(t, palabras, i))
+    TITULOS_TI.iter().any(|t| cubre(t, palabras, i).is_some())
 }
 
 /// Si el titulo es de TI o trae una de las palabras clave que calzaron (ya normalizadas). La

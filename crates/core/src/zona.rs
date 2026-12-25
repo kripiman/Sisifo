@@ -1,6 +1,7 @@
 //! Filtro de zona: la region de la comuna declarada o, sin ella, los lugares de los perfiles.
 
 use std::collections::HashMap;
+use std::ops::Range;
 use std::sync::LazyLock;
 
 use crate::filter::{contains_word, cubre, find_word, normalize};
@@ -84,9 +85,13 @@ fn regiones_nombradas(ciudad: &str) -> Vec<&'static [usize]> {
     nombradas
 }
 
-/// Si la palabra `i`, ya normalizada, esta en el nombre de una comuna o region.
-pub(crate) fn es_lugar(palabras: &[&str], i: usize) -> bool {
-    NOMBRES.iter().any(|(n, _)| cubre(n, palabras, i))
+/// Las palabras, ya normalizadas, del nombre de comuna o region que abarca la `i`. El mas largo:
+/// «San Pedro de Atacama», no «San Pedro».
+pub(crate) fn lugar_en(palabras: &[&str], i: usize) -> Option<Range<usize>> {
+    NOMBRES
+        .iter()
+        .filter_map(|(n, _)| cubre(n, palabras, i))
+        .max_by_key(ExactSizeIterator::len)
 }
 
 fn normalizados(lugares: &[String]) -> Vec<String> {
