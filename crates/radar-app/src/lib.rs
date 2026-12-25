@@ -48,24 +48,24 @@ mod desktop {
     pub(super) fn setup(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         let dir = match config_dir() {
             Ok(dir) => dir,
-            Err(msg) => {
-                open_error_window(app, &msg)?;
+            Err(variables) => {
+                open_error_window(app, "sin-carpeta", &[variables])?;
                 return Ok(());
             }
         };
         if let Err(err) = std::fs::create_dir_all(&dir) {
-            open_error_window(app, &format!("No se pudo crear {}: {err}", dir.display()))?;
+            open_error_window(app, "crear", &[&dir.to_string_lossy(), &err.to_string()])?;
             return Ok(());
         }
         if let Err(err) = std::env::set_current_dir(&dir) {
-            open_error_window(app, &format!("No se pudo abrir {}: {err}", dir.display()))?;
+            open_error_window(app, "abrir", &[&dir.to_string_lossy(), &err.to_string()])?;
             return Ok(());
         }
 
         let cfg = match Config::from_env() {
             Ok(cfg) => cfg,
             Err(err) => {
-                open_error_window(app, &err.to_string())?;
+                open_error_window(app, "configuracion", &[&err.to_string()])?;
                 return Ok(());
             }
         };
@@ -73,10 +73,7 @@ mod desktop {
         match TcpListener::bind(&cfg.http_bind) {
             Ok(std_listener) => {
                 if let Err(err) = std_listener.set_nonblocking(true) {
-                    open_error_window(
-                        app,
-                        &format!("No se pudo configurar el socket local: {err}"),
-                    )?;
+                    open_error_window(app, "socket", &[&err.to_string()])?;
                     return Ok(());
                 }
                 let server_cfg = cfg.clone();
@@ -94,27 +91,18 @@ mod desktop {
             }
             Err(err) if err.kind() == ErrorKind::AddrInUse => {}
             Err(err) => {
-                open_error_window(
-                    app,
-                    &format!("No se pudo escuchar en {}: {err}", cfg.http_bind),
-                )?;
+                open_error_window(app, "escuchar", &[&cfg.http_bind, &err.to_string()])?;
                 return Ok(());
             }
         }
 
         if !wait_for_server(&cfg.http_bind) {
-            open_error_window(
-                app,
-                &format!("El servidor local no respondió en {}.", cfg.http_bind),
-            )?;
+            open_error_window(app, "sin-respuesta", &[&cfg.http_bind])?;
             return Ok(());
         }
         // Con el puerto ocupado, la ventana recibe permisos de Tauri: solo si quien escucha es radar.
         if !es_radar(&cfg.http_bind) {
-            open_error_window(
-                app,
-                &format!("El puerto {} lo usa otro programa.", cfg.http_bind),
-            )?;
+            open_error_window(app, "puerto-ocupado", &[&cfg.http_bind])?;
             return Ok(());
         }
 
@@ -131,16 +119,17 @@ mod desktop {
         Ok(())
     }
 
-    fn config_dir() -> Result<PathBuf, String> {
+    /// Si falla, las variables de entorno que faltan.
+    fn config_dir() -> Result<PathBuf, &'static str> {
         config_dir_desde(|clave| std::env::var_os(clave).filter(|v| !v.is_empty()))
     }
 
-    fn config_dir_desde(var: impl Fn(&str) -> Option<OsString>) -> Result<PathBuf, String> {
+    fn config_dir_desde(var: impl Fn(&str) -> Option<OsString>) -> Result<PathBuf, &'static str> {
         // En Windows no se mira HOME: Git Bash lo define y la carpeta cambiaria segun quien abra la app.
         if cfg!(windows) {
             return var("APPDATA")
                 .map(|dir| PathBuf::from(dir).join("radar-empleo"))
-                .ok_or_else(|| "No se encontró APPDATA".to_string());
+                .ok_or("APPDATA");
         }
         if let Some(xdg) = var("XDG_CONFIG_HOME") {
             return Ok(PathBuf::from(xdg).join("radar-empleo"));
@@ -148,12 +137,16 @@ mod desktop {
         if let Some(home) = var("HOME") {
             return Ok(PathBuf::from(home).join(".config").join("radar-empleo"));
         }
-        Err("No se encontró XDG_CONFIG_HOME ni HOME".to_string())
+        Err("XDG_CONFIG_HOME, HOME")
     }
 
-    fn open_error_window(app: &tauri::App, message: &str) -> tauri::Result<()> {
+    /// `codigo` es una de las `fallas` de `shell/textos.js`, que arma la frase en el idioma del equipo.
+    fn open_error_window(app: &tauri::App, codigo: &str, datos: &[&str]) -> tauri::Result<()> {
         let mut query_url = Url::parse("http://localhost/index.html").expect("valid base url");
-        query_url.query_pairs_mut().append_pair("error", message);
+        query_url
+            .query_pairs_mut()
+            .append_pair("error", codigo)
+            .extend_pairs(datos.iter().map(|dato| ("dato", dato)));
         let path = format!("index.html?{}", query_url.query().unwrap_or_default());
         WebviewWindowBuilder::new(app, "main", WebviewUrl::App(path.into()))
             .title("radar-empleo")
@@ -234,6 +227,24 @@ mod desktop {
                 assert_eq!(todas, Path::new("XDG_CONFIG_HOME").join("radar-empleo"));
                 let home = con(&["APPDATA", "HOME"]).unwrap();
                 assert_eq!(home, Path::new("HOME/.config/radar-empleo"));
+            }
+        }
+
+        #[test]
+        fn cada_falla_tiene_su_frase_en_todos_los_idiomas() {
+            let textos = include_str!("../shell/textos.js");
+            let fuente = include_str!("lib.rs");
+            let idiomas = textos.matches("fallas: {").count();
+            let codigos: Vec<_> = fuente
+                .split("open_error_window(app, \"")
+                .skip(1)
+                .filter_map(|resto| resto.split_once("\", &[").map(|(codigo, _)| codigo))
+                .collect();
+            assert_eq!((idiomas, codigos.len()), (2, 8));
+            for codigo in codigos {
+                let frases = textos.matches(&format!("\t{codigo}: (")).count()
+                    + textos.matches(&format!("\t'{codigo}': (")).count();
+                assert_eq!(frases, idiomas, "{codigo}");
             }
         }
 
