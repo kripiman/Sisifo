@@ -79,6 +79,20 @@ impl Config {
         Ok(query)
     }
 
+    /// Palabras de las que una oferta debe tener al menos una: las del filtro y los cargos que se
+    /// buscan. Sin palabras en el filtro se aceptan todas, y los cargos no lo cambian.
+    pub fn palabras(&self) -> Vec<String> {
+        let mut palabras = self.include_keywords.clone();
+        if !palabras.is_empty() {
+            for cargo in SearchQuery::from_profiles(&self.profiles).queries {
+                if !palabras.contains(&cargo) {
+                    palabras.push(cargo);
+                }
+            }
+        }
+        palabras
+    }
+
     /// El filtro de zona no depende de `--profile`: sin comuna usa las ubicaciones de todos.
     pub fn zona(&self) -> Zona {
         let lugares = SearchQuery::from_profiles(&self.profiles).locations;
@@ -437,6 +451,28 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(err.contains("TRABAJO_FUERA"), "{err}");
+    }
+
+    #[test]
+    fn los_cargos_cuentan_como_palabras_solo_si_hay_palabras() {
+        let cargos = [
+            ("PROFILES", "a,b"),
+            ("PROFILE_A_QUERIES", "mesa de ayuda,informático"),
+            ("PROFILE_B_QUERIES", "informático,noc"),
+        ];
+        let palabras =
+            |extra: &[(&str, &str)]| desde(&[&cargos[..], extra].concat()).unwrap().palabras();
+        assert_eq!(
+            palabras(&[("INCLUDE_KEYWORDS", "soporte,noc")]),
+            ["soporte", "noc", "mesa de ayuda", "informático"]
+        );
+        assert!(palabras(&[]).is_empty());
+        assert_eq!(
+            desde(&[("INCLUDE_KEYWORDS", "soporte")])
+                .unwrap()
+                .palabras(),
+            ["soporte"]
+        );
     }
 
     #[test]

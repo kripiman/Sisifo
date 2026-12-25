@@ -107,6 +107,28 @@ async fn cambiar_palabras_refiltra_y_vale_sin_reiniciar() {
 }
 
 #[tokio::test]
+async fn guardar_un_cargo_muestra_las_ofertas_que_lo_nombran() {
+    let (api, dir) = api("cargo_como_palabra");
+    let informatico = api.oferta("1", "Acme", "INFORMATICO/A");
+    let otro = api.oferta("2", "Beta", "Ejecutivo comercial");
+    let motivo = async |id: i64| {
+        let (_, det) = api.pedir("GET", &format!("/api/listings/{id}"), None).await;
+        det["oferta"]["filter_reason"].clone()
+    };
+    guardar(&api, r#"{"cambios":{"INCLUDE_KEYWORDS":"noc"}}"#).await;
+    assert_eq!(motivo(informatico).await, "sin palabras clave");
+
+    guardar(
+        &api,
+        r#"{"cambios":{"PROFILES":"a","PROFILE_A_QUERIES":"informático"}}"#,
+    )
+    .await;
+    assert_eq!(motivo(informatico).await, serde_json::Value::Null);
+    assert_eq!(motivo(otro).await, "sin palabras clave");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[tokio::test]
 async fn con_una_corrida_en_curso_da_409() {
     let (api, dir) = api("ocupado");
     let corrida = bloqueo::tomar(api.db_path.to_str().unwrap()).unwrap();

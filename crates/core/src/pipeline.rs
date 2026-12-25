@@ -45,6 +45,7 @@ pub fn ingest(
         }
         valida
     });
+    let palabras = cfg.palabras();
     db.en_transaccion(|db| {
         let mut nuevas = 0usize;
         let mut new_unfiltered = Vec::new();
@@ -53,7 +54,7 @@ pub fn ingest(
             listing.company = filter::normalizar_empresa(listing.company.take());
             filter::apply(
                 listing,
-                &cfg.include_keywords,
+                &palabras,
                 &cfg.exclude_keywords,
                 cfg.max_years_experience,
                 zona,
@@ -169,6 +170,7 @@ pub async fn run(cfg: &Config, db: &Db, origin: &str, q: &SearchQuery) -> Result
 /// Aplica el filtro vigente y recalcula sueldo de referencia y puntaje en toda la base.
 /// Devuelve cuantas filas cambiaron.
 pub fn refiltrar(cfg: &Config, db: &Db, zona: &Zona) -> Result<usize> {
+    let palabras = cfg.palabras();
     // Lee las listas y escribe en la misma transaccion: un cambio de lista concurrente no se pierde.
     db.en_transaccion(|db| {
         let mut cambiadas = Vec::new();
@@ -177,7 +179,7 @@ pub fn refiltrar(cfg: &Config, db: &Db, zona: &Zona) -> Result<usize> {
             let mut l = original.clone();
             filter::apply(
                 &mut l,
-                &cfg.include_keywords,
+                &palabras,
                 &cfg.exclude_keywords,
                 cfg.max_years_experience,
                 zona,
