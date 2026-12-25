@@ -34,6 +34,7 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - «Tu perfil»: nombre, correo, teléfono, comuna, RUT, cargos a los que postulas en una sola casilla, CV y carta base en una ventana. Los cargos y las palabras del filtro van en óvalos con ×.
 - Zona según tu comuna: todo lo de tu región y lo remoto del resto de Chile; `TRABAJO_FUERA` agrega lo presencial de las demás regiones. A LinkedIn y a los agentes sale la región, nunca la comuna.
 - Carta de presentación base y por oferta: la IA redacta el cuerpo con datos anonimizados y radar pone los reales. Se copia o se descarga en Word.
+- Radar en inglés, elegible en Ajustes → Idioma: interfaz, notificaciones, carta y comentarios de la IA. Sin elegir, usa el idioma del navegador o teléfono. La carta y cada respuesta siguen el idioma del aviso y de la pregunta, y el filtro lee los requisitos de los avisos en inglés. Cómo sumar otro idioma: `docs/arquitectura.md`.
 - Consumo de tokens y costo por búsqueda con agentes, modelo y tope de gasto de Claude configurables, `IA_API_ESFUERZO` para el servicio por API y menos herramientas cargadas por búsqueda.
 - Herramientas de desarrollo: `make ci`, rustfmt, clippy con `[workspace.lints]`, Prettier, ESLint, Vitest, pre-commit y workflow de CI.
 - Documentación: arquitectura, ERS, fuentes, configuración, uso, instalación, `CONTRIBUTING.md` y `SECURITY.md`.

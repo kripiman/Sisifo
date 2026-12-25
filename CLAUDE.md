@@ -6,22 +6,22 @@ Agregador de ofertas de soporte TI en Chile. Rust + SvelteKit. Una sola base SQL
 
 Workspace Cargo (edition 2024), 4 crates:
 
-- `crates/core` (`radar-core`): config, modelo (`Status`), SQLite (`db.rs` con submódulos por tema en `db/`), filtro (`filter.rs`, más `filter/requisitos.rs`, `filter/puntaje.rs` y `filter/rubro.rs`), pipeline, notificaciones, fuentes en `sources/` (`bne.rs`, `getonboard.rs`, `career.rs`, `chiletrabajos.rs`, `computrabajo.rs`, `trabajando.rs`, `empleospublicos.rs`, `laborum.rs`, `ucn.rs`, `ats/` con `teamtailor.rs`, `workday.rs` y `hiringroom.rs`, helper `obscura.rs`, `html_a_texto` en `sources/mod.rs`). También `bloqueo.rs` (lock de corrida), `zona.rs` (región de `MI_COMUNA`; comunas en `zona/regiones.rs`), `exportar.rs` (CSV), `documentos.rs` (PDF y DOCX por oferta), `asistente.rs` (respuestas a preguntas de postulación), `carta.rs` (carta de presentación, Word en `carta/docx.rs`), `contacto.rs`, `postulacion.rs`, `ia_api.rs`, `proveedores.rs`, `anonimo.rs`, `agents/` (`comando.rs`, `api.rs`, `navegar.rs`, `formato.rs`, `fecha.rs`), `red.rs`, `urls.rs`.
+- `crates/core` (`radar-core`): config, modelo (`Status`), SQLite (`db.rs` con submódulos por tema en `db/`), filtro (`filter.rs`, más `filter/requisitos.rs`, `filter/puntaje.rs` y `filter/rubro.rs`), pipeline, notificaciones, fuentes en `sources/` (`bne.rs`, `getonboard.rs`, `career.rs`, `chiletrabajos.rs`, `computrabajo.rs`, `trabajando.rs`, `empleospublicos.rs`, `laborum.rs`, `ucn.rs`, `ats/` con `teamtailor.rs`, `workday.rs` y `hiringroom.rs`, helper `obscura.rs`, `html_a_texto` en `sources/mod.rs`). También `bloqueo.rs` (lock de corrida), `zona.rs` (región de `MI_COMUNA`; comunas en `zona/regiones.rs`), `exportar.rs` (CSV), `documentos.rs` (PDF y DOCX por oferta), `asistente.rs` (respuestas a preguntas de postulación), `carta.rs` (carta de presentación, Word en `carta/docx.rs`), `contacto.rs`, `idioma.rs` (español e inglés), `postulacion.rs`, `ia_api.rs`, `proveedores.rs`, `anonimo.rs`, `agents/` (`comando.rs`, `api.rs`, `navegar.rs`, `formato.rs`, `fecha.rs`), `red.rs`, `urls.rs`.
 - `crates/server` (`radar-server`): API HTTP axum 0.8; rutas en `lib.rs`, handlers por tema (`ofertas.rs`, `documentos.rs`, `carta.rs`, `empresas.rs`, `resumen.rs`, `corrida.rs`, `agentes.rs`, `proveedores.rs`, `ajustes.rs`, `seguridad.rs`); sirve el frontend embebido con rust-embed.
 - `crates/radar`: binario `radar`. Subcomandos: `run [--profile] [--notify] [--origin manual|timer]`, `serve`, `mcp`, `notify-test`, `refiltrar`, `respaldar`, `exportar <ruta>`, `recordar`, `canonicalizar`. `mcp.rs` expone las herramientas MCP por stdio (rmcp).
 - `crates/radar-app`: Tauri 2. Escritorio Linux y Windows (`tauri.windows.conf.json`) y cliente Android (abre `radar serve` por Tailscale; no busca por sí mismo).
-- `web/`: SPA SvelteKit (Svelte 5, adapter-static). `web/build` se embebe en el binario `radar` al compilar.
+- `web/`: SPA SvelteKit (Svelte 5, adapter-static). Sus textos van en `web/src/lib/i18n/` (`es/`, `en/`), nunca en los componentes; los errores de Rust se traducen en `i18n/en/servidor.ts`, con el literal español como clave. Cómo sumar un idioma: `docs/arquitectura.md#idiomas`. `web/build` se embebe en el binario `radar` al compilar.
 - `contrib/`: unidades systemd (`radar-serve.service`, `radar.service`, `radar.timer`), `.desktop`, `windows/tareas.ps1` (Programador de tareas) y `career-ops/` (puente con career-ops y CV anónimo; `docs/career-ops.md`).
 - `tests/fixtures/`: datos de prueba.
 
 ## Comandos
 
 - Frontend: `cd web && npm ci && npm run build`. Compilar antes que `radar`; el binario embebe `web/build`.
-- Chequeo frontend: `cd web && npm run check && npm test` (Vitest, 270 tests).
+- Chequeo frontend: `cd web && npm run check && npm test` (Vitest, 296 tests).
 - Todo junto: `make ci` (rustfmt, clippy `-D warnings`, Prettier, ESLint, svelte-check y tests). `make fmt` formatea; `make hooks` activa `.githooks/pre-commit`.
 - Lints de Rust en `[workspace.lints]` del `Cargo.toml` raíz; cada crate los hereda con `[lints] workspace = true`.
 - Binario: `cargo install --path crates/radar`.
-- Tests: `cargo test --workspace --exclude radar-app` (525 en `radar-core`, 72 en `radar-server`, 14 en `radar`).
+- Tests: `cargo test --workspace --exclude radar-app` (542 en `radar-core`, 72 en `radar-server`, 14 en `radar`).
 - App de escritorio: `cd crates/radar-app && cargo tauri build --no-bundle`. Requiere `webkit2gtk-4.1` y `tauri-cli` 2.
 - Docker: `make docker` construye la imagen y `make docker-prueba` la revisa. `make e2e` corre Playwright (`web/e2e/`) contra ella con una base temporal. `compose.yaml` tiene los servicios `radar` y `corrida`.
 - CI/CD: `.github/workflows/ci.yml` (PR y llamado por el otro) y `publicar.yml` (push a `main` y tags `v*`), `seguridad.yml` (gitleaks, `cargo audit`, `npm audit`; lo llaman `ci.yml` y `semanal.yml`) y `latest.yml` (al publicar una Release; a mano, rollback).
@@ -38,6 +38,7 @@ Todo en `.env` (copiar de `.env.example`). El CLI `radar` lee el `.env` del dire
 - Agentes IA: `CLAUDE_BIN` (`claude`), `AGY_BIN` (`agy`), `CODEX_BIN` (`codex`), `KIMI_BIN` (`kimi`) y un servicio propio compatible con OpenAI (`IA_API_URL`, `IA_API_MODEL`, `IA_API_KEY`, `IA_API_ESFUERZO`), todos solo en `.env`; `agy` y `kimi` solo buscan.
 - Proveedores de IA por API (`crates/core/src/proveedores.rs`): `IA_KEY_<ID>`, `IA_MODEL_<ID>` e `IA_ORDEN` se editan en Ajustes, pestaña «Claves». Su dirección es fija y nunca editable: la API no tiene autenticación y desviaría el CV.
 - Los textos con datos personales pasan siempre por `agents::preguntar`, sin herramientas y anonimizados: solo acepta un `Anonimo`, que crea `anonimo::Identidad` con `MI_NOMBRE`, `OCULTAR_DATOS` y el contacto (`MI_CORREO`, `MI_TELEFONO`, `MI_COMUNA`, `MI_RUT`). Sin nombre no se envía nada; el segundo nombre y apellido no declarados los busca `anonimo/nombre/aprender.rs`. En la carta la IA escribe solo el cuerpo; los datos reales los pone `carta::componer`.
+- `IDIOMA` (`es`, `en` o vacío, el del navegador): interfaz y notificaciones. La carta sigue el idioma del aviso.
 - La lista completa de variables está en `.env.example` y la tabla de `docs/configuracion.md`.
 - Variable nueva: agregarla a `config.rs`, a `CAMPOS` de `ajustes.rs` si es editable desde la interfaz (y al panel), `.env.example` y la tabla de `docs/configuracion.md`.
 

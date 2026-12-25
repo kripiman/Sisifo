@@ -157,7 +157,7 @@ El chat se pierde al recargar la página o salir de la app; si dejaste un mensaj
 - `GET /api/listings/{id}/respuestas`: `[{"id", "oferta_id", "pregunta", "respuesta", "actualizada_at"}]`, con las de sus copias.
 - `POST /api/listings/{id}/respuestas` con `{"pregunta", "respuesta"}` (hasta 2 y 8 KB): si la oferta o una copia ya tiene esa pregunta, la reemplaza.
 - `DELETE /api/listings/{id}/respuestas/{respuesta_id}`: `204`.
-- `POST /api/listings/{id}/asistente` con `{"agente": "claude"|"codex"|"api", "mensajes": [{"rol": "usuario"|"asistente", "texto"}]}`: devuelve `{"texto", "respuestas": [{"pregunta", "respuesta", "faltan", "datos"}], "ia"}`; `datos` son los tuyos que radar repuso en la respuesta; `ia` nombra al proveedor por API que respondió, o es `null`. Hasta 20 mensajes, de 4 KB los del usuario y 16 KB los del asistente. `400` si falta `MI_NOMBRE`, `409` si hay otra consulta en curso, `502` si la IA falla.
+- `POST /api/listings/{id}/asistente` con `{"agente": "claude"|"codex"|"api", "mensajes": [{"rol": "usuario"|"asistente", "texto"}], "idioma": "es"|"en"}`: devuelve `{"texto", "respuestas": [{"pregunta", "respuesta", "faltan", "datos"}], "ia"}`; `datos` son los tuyos que radar repuso en la respuesta; `ia` nombra al proveedor por API que respondió, o es `null`. `idioma` es opcional: el de los comentarios; sin él vale `IDIOMA`. Hasta 20 mensajes, de 4 KB los del usuario y 16 KB los del asistente. `400` si falta `MI_NOMBRE`, `409` si hay otra consulta en curso, `502` si la IA falla.
 
 Las rutas con `{id}` responden `404` si la oferta no existe, y todas `400` si el cuerpo no valida.
 
@@ -253,11 +253,23 @@ Si hay palabras, una oferta queda visible cuando su título o descripción nombr
 
 ## Ajustes
 
-La tuerca de la barra superior abre **Ajustes**, con cuatro pestañas: Claves, Filtros, Fuentes y Avisos y límites. Tus datos, los cargos que buscas, el CV y la carta base están en **Tu perfil**: el círculo con tus iniciales, arriba en el computador y en la barra inferior del teléfono. Prioridad y límites en [configuración](configuracion.md#ajustes-desde-la-interfaz). Por API:
+La tuerca de la barra superior abre **Ajustes**, con cinco pestañas: Claves, Filtros, Fuentes, Avisos y límites e Idioma. Tus datos, los cargos que buscas, el CV y la carta base están en **Tu perfil**: el círculo con tus iniciales, arriba en el computador y en la barra inferior del teléfono. Prioridad y límites en [configuración](configuracion.md#ajustes-desde-la-interfaz). Por API:
 
 - `GET /api/ajustes`: `{"campos": {"<VARIABLE>": {"valor", "configurado", "ilegible", "origen"}}, "fuentes": [...], "regiones": [{"nombre", "comunas"}]}`. `valor` es `null` en las claves; `ilegible`, `true` si una clave guardada no se puede descifrar; `origen` es `ajustes`, `env` o `defecto`. `regiones` trae los nombres que acepta `MI_COMUNA`.
 - `POST /api/ajustes` con `{"cambios": {"<VARIABLE>": "valor"|null}}`: guarda y re-filtra la base; `null` vuelve al valor de `.env`. `400` si algún valor no valida (no se guarda nada), `409` si hay una búsqueda corriendo.
 - `POST /api/ajustes/probar-telegram`: envía un mensaje de prueba con las claves guardadas. `204`; `400` si faltan claves; `502` si Telegram lo rechaza.
+
+### Idioma
+
+La pestaña **Idioma (Language)** cambia radar a español o inglés, sin recargar la página. **Automático** usa el idioma del navegador o del teléfono, y español si radar no lo tiene.
+
+- **Interfaz:** cambia entera, también las fechas, los números y los mensajes de error. En inglés los montos dicen `CLP 1,200,000`.
+- **Notificaciones:** salen en el idioma elegido. En **Automático** van en español, porque las envía el servidor y no conoce tu navegador.
+- **Carta:** va en el idioma del aviso, sea cual sea el de la interfaz: fecha, asunto, saludo, despedida y nombre del Word incluidos. La carta base sigue el idioma del texto que ya escribiste o, si está vacía, el de tu CV.
+- **Preguntas de postulación:** cada respuesta va en el idioma de su pregunta y los comentarios de la IA, en el de la interfaz.
+- **App:** la pantalla de conexión usa el idioma del equipo, porque aparece antes de llegar a radar.
+
+Quedan en español la terminal, los registros, el CSV, el servidor MCP y este manual. Las ofertas se ven como las publicó cada portal, y tus palabras no se traducen: «soporte ti» no encuentra «IT support» si no lo agregas.
 
 ### Claves
 
@@ -283,7 +295,7 @@ Escribe en **Tu nombre** al menos un nombre y un apellido. Si tu CV trae además
 
 Sin **Tu nombre** no envía nada. **Ver qué se envía** muestra el texto exacto: si queda un dato tuyo, por ejemplo el nombre de una jefatura, agrégalo a la lista. Por API, `POST /api/cv/anonimizar` con `{"texto": "..."}` responde `{"texto"}` sin consultar a ninguna IA.
 
-El CV no necesita un formato especial. Se lee mejor con una columna, títulos comunes («Experiencia», «Educación»), fechas como «mar 2023 – actual» y sin tablas ni gráficos. Un PDF escaneado no tiene texto: usa un DOCX o pega el texto.
+El CV no necesita un formato especial. Se lee mejor con una columna, títulos comunes («Experiencia», «Educación» o «Work Experience», «Education»), fechas como «mar 2023 – actual» y sin tablas ni gráficos. Un PDF escaneado no tiene texto: usa un DOCX o pega el texto.
 
 Por API: `POST /api/cv/analizar` con `{"texto": "...", "modo": "local"|"claude"|"codex"|"api"}` devuelve `cargos`, `palabras_clave`, `ubicaciones`, `anios_experiencia` (o `null`), `licencia` e `ia`, sin guardar nada. `400` si el texto falta o pasa de 100 KB o, con una IA, si falta `MI_NOMBRE`; `409` si ya hay un análisis con IA, `502` si la IA falla.
 

@@ -5,7 +5,7 @@ const ITERACIONES = {
   '1.1': [7, 27, 28], '1.2': [29, 30, 31], '1.3': [32, 33, 34], '1.4': [35], '1.5': [36, 37],
   '1.6': [38, 39, 40], '1.7': [41, 42], '1.8': [43], '1.9': [44], '1.18': [45],
   '1.19': [46], '1.20': [47], '1.21': [48], '1.24': [49], '1.26': [50, 51],
-  '1.27': [52, 53],
+  '1.27': [52, 53], '1.39': [54],
 };
 
 // Versiones del ERS que no agregaron requisitos funcionales.
@@ -86,6 +86,7 @@ const NOMBRES = {
   'RF-51': ['Anonimización de lo que recibe la IA', 'Sistema'],
   'RF-52': ['Uso en el teléfono y Tu perfil', 'Usuario'],
   'RF-53': ['Carta de presentación', 'Usuario'],
+  'RF-54': ['Idioma de la interfaz', 'Usuario'],
 };
 
 const CASOS = [
