@@ -151,7 +151,7 @@ async fn cmd_run(
 
 async fn cmd_notify_test(cfg: &Config) -> Result<ExitCode> {
     let fake = Listing {
-        title: "Prueba de radar-empleo".to_string(),
+        title: notify::texto_prueba(cfg.idioma).to_string(),
         company: Some("radar".to_string()),
         url: "https://github.com".to_string(),
         ..Listing::default()
@@ -213,9 +213,12 @@ fn cmd_exportar(cfg: &Config, ruta: &str) -> Result<ExitCode> {
 async fn cmd_recordar(cfg: &Config) -> Result<ExitCode> {
     let db = Db::open(&cfg.db_path)?;
     let pendientes = db.pendientes(cfg.seguimiento_dias, cfg.cierre_aviso_dias)?;
-    let Some(texto) =
-        notify::recordatorio_texto(&pendientes, cfg.seguimiento_dias, cfg.cierre_aviso_dias)
-    else {
+    let Some(texto) = notify::recordatorio_texto(
+        &pendientes,
+        cfg.seguimiento_dias,
+        cfg.cierre_aviso_dias,
+        cfg.idioma,
+    ) else {
         println!("sin recordatorios");
         return Ok(ExitCode::SUCCESS);
     };

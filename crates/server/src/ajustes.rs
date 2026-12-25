@@ -95,7 +95,8 @@ pub(crate) async fn post_ajustes(
 pub(crate) async fn post_probar_telegram(
     State(state): State<AppState>,
 ) -> Result<StatusCode, ApiError> {
-    match notify::enviar_telegram(&state.cfg(), "Prueba de radar-empleo").await {
+    let cfg = state.cfg();
+    match notify::enviar_telegram(&cfg, notify::texto_prueba(cfg.idioma)).await {
         Ok(true) => Ok(StatusCode::NO_CONTENT),
         Ok(false) => Err(ApiError::bad_request(
             "falta TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID",

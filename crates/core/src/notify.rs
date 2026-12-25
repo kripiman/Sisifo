@@ -3,7 +3,12 @@ use std::time::Duration;
 
 use crate::config::Config;
 use crate::db::{AlertaFuente, Pendiente, Pendientes};
+use crate::idioma::Idioma;
 use crate::model::Listing;
+
+mod textos;
+use textos::Textos;
+pub use textos::texto_prueba;
 
 const DESKTOP_MAX_LINES: usize = 5;
 const TELEGRAM_MAX_LINES: usize = 15;
@@ -11,16 +16,21 @@ const TELEGRAM_MAX_CHARS: usize = 4000;
 const ALERTA_MAX_ERROR_CHARS: usize = 300;
 const RECORDATORIO_SUFIJO_CHARS: usize = 20;
 
+fn textos_de(cfg: &Config) -> &'static Textos {
+    textos::de(cfg.idioma.unwrap_or_default())
+}
+
 pub async fn notify(cfg: &Config, new: &[Listing]) -> Vec<String> {
     if new.is_empty() {
         return Vec::new();
     }
 
-    let grupos = agrupar(new);
+    let t = textos_de(cfg);
+    let grupos = agrupar(new, t);
     let mut errors = Vec::new();
 
     if cfg.desktop_notify {
-        let (summary, body) = desktop_text(&grupos);
+        let (summary, body) = desktop_text(&grupos, t);
         let res = tokio::task::spawn_blocking(move || {
             notify_rust::Notification::new()
                 .summary(&summary)
@@ -39,7 +49,7 @@ pub async fn notify(cfg: &Config, new: &[Listing]) -> Vec<String> {
     }
 
     if let (Some(token), Some(chat_id)) = (&cfg.telegram_bot_token, &cfg.telegram_chat_id)
-        && let Err(err) = send_telegram(token, chat_id, &telegram_text(&grupos)).await
+        && let Err(err) = send_telegram(token, chat_id, &telegram_text(&grupos, t)).await
     {
         errors.push(err);
     }
@@ -51,7 +61,7 @@ pub async fn notify(cfg: &Config, new: &[Listing]) -> Vec<String> {
 /// para marcarlas con `Db::marcar_alertas_avisadas`. Sin Telegram configurado no hace nada.
 pub async fn avisar_fuentes(cfg: &Config, alertas: &[AlertaFuente]) -> anyhow::Result<Vec<String>> {
     let nuevas = alertas_nuevas(alertas);
-    if nuevas.is_empty() || !enviar_telegram(cfg, &alertas_texto(&nuevas)).await? {
+    if nuevas.is_empty() || !enviar_telegram(cfg, &alertas_texto(&nuevas, textos_de(cfg))).await? {
         return Ok(Vec::new());
     }
     Ok(nuevas.iter().map(|a| a.fuente.clone()).collect())
@@ -83,7 +93,9 @@ pub fn recordatorio_texto(
     p: &Pendientes,
     seguimiento_dias: i64,
     cierre_aviso_dias: i64,
+    idioma: Option<Idioma>,
 ) -> Option<String> {
+    let t = textos::de(idioma.unwrap_or_default());
     let sin_respuesta: Vec<&Pendiente> = p
         .sin_respuesta
         .iter()
@@ -96,18 +108,18 @@ pub fn recordatorio_texto(
         .collect();
     let secciones: [Seccion; 3] = [
         (
-            "Entrevistas",
+            t.entrevistas,
             p.entrevistas.iter().collect(),
-            dias_entrevista,
+            t.dias_entrevista,
         ),
-        ("Por cerrar", por_cerrar, dias_cierre),
-        ("Sin respuesta", sin_respuesta, dias_sin_respuesta),
+        (t.por_cerrar, por_cerrar, t.dias_cierre),
+        (t.sin_respuesta, sin_respuesta, t.dias_sin_respuesta),
     ];
     if secciones.iter().all(|(_, items, _)| items.is_empty()) {
         return None;
     }
 
-    let mut lineas = vec!["<b>Recordatorios de radar</b>".to_string()];
+    let mut lineas = vec![format!("<b>{}</b>", t.recordatorios)];
     for (titulo, items, dias) in &secciones {
         if items.is_empty() {
             continue;
@@ -140,7 +152,7 @@ pub fn recordatorio_texto(
                 out.truncate(inicio);
             }
             let omitidas = lineas[i..].iter().filter(|l| l.starts_with('•')).count();
-            let _ = write!(out, "\n…y {omitidas} más");
+            let _ = write!(out, "\n{}", (t.y_mas)(omitidas));
             break;
         }
         if linea.is_empty() {
@@ -157,40 +169,20 @@ pub fn recordatorio_texto(
     Some(out)
 }
 
-fn dias_entrevista(d: i64) -> String {
-    match d {
-        0 => "hoy".to_string(),
-        1 => "mañana".to_string(),
-        d => format!("en {d} días"),
-    }
-}
-
-fn dias_cierre(d: i64) -> String {
-    match d {
-        0 => "cierra hoy".to_string(),
-        1 => "cierra mañana".to_string(),
-        d => format!("cierra en {d} días"),
-    }
-}
-
-fn dias_sin_respuesta(d: i64) -> String {
-    format!("{d} días sin respuesta")
-}
-
 /// Una racha se avisa una vez. No se compara con el umbral: puede cruzarlo una corrida sin `--notify`.
 fn alertas_nuevas(alertas: &[AlertaFuente]) -> Vec<&AlertaFuente> {
     alertas.iter().filter(|a| !a.avisada).collect()
 }
 
 /// Alertas separadas por linea en blanco, cortadas en una alerta completa antes de `TELEGRAM_MAX_CHARS`.
-fn alertas_texto(alertas: &[&AlertaFuente]) -> String {
+fn alertas_texto(alertas: &[&AlertaFuente], t: &Textos) -> String {
     let mut out = String::new();
     for (i, a) in alertas.iter().enumerate() {
-        let bloque = alerta_texto(a);
+        let bloque = alerta_texto(a, t);
         let sep = if i == 0 { "" } else { "\n\n" };
         let largo = out.chars().count() + sep.len() + bloque.chars().count();
         if largo + RECORDATORIO_SUFIJO_CHARS > TELEGRAM_MAX_CHARS {
-            let _ = write!(out, "\n\n…y {} más", alertas.len() - i);
+            let _ = write!(out, "\n\n{}", (t.y_mas)(alertas.len() - i));
             break;
         }
         out.push_str(sep);
@@ -199,21 +191,17 @@ fn alertas_texto(alertas: &[&AlertaFuente]) -> String {
     out
 }
 
-fn alerta_texto(a: &AlertaFuente) -> String {
-    let mut out = format!(
-        "Fuente {} sin ofertas o con errores en las últimas {} corridas",
-        escape_html(&a.fuente),
-        a.corridas
-    );
+fn alerta_texto(a: &AlertaFuente, t: &Textos) -> String {
+    let mut out = (t.fuente_en_alerta)(&escape_html(&a.fuente), a.corridas);
     if let Some(err) = &a.ultimo_error {
         let err: String = err.chars().take(ALERTA_MAX_ERROR_CHARS).collect();
-        let _ = write!(out, "\nÚltimo error: {}", escape_html(&err));
+        let _ = write!(out, "\n{}: {}", t.ultimo_error, escape_html(&err));
     }
     out
 }
 
 /// Un aviso por grupo de duplicados; el titulo nombra las otras fuentes del grupo.
-fn agrupar(new: &[Listing]) -> Vec<Listing> {
+fn agrupar(new: &[Listing], t: &Textos) -> Vec<Listing> {
     let mut grupos: Vec<(Listing, Vec<String>)> = Vec::new();
     for l in new {
         let existente = grupos
@@ -232,22 +220,22 @@ fn agrupar(new: &[Listing]) -> Vec<Listing> {
         .into_iter()
         .map(|(mut l, otras)| {
             if !otras.is_empty() {
-                l.title = format!("{} (también en {})", l.title, otras.join(", "));
+                l.title = format!("{} ({})", l.title, (t.tambien_en)(&otras.join(", ")));
             }
             l
         })
         .collect()
 }
 
-fn desktop_text(grupos: &[Listing]) -> (String, String) {
-    let summary = format!("radar-empleo: {} ofertas nuevas", grupos.len());
+fn desktop_text(grupos: &[Listing], t: &Textos) -> (String, String) {
+    let summary = format!("radar-empleo: {}", (t.ofertas_nuevas)(grupos.len()));
     let mut lines: Vec<String> = grupos
         .iter()
         .take(DESKTOP_MAX_LINES)
         .map(format_desktop_line)
         .collect();
     if grupos.len() > DESKTOP_MAX_LINES {
-        lines.push(format!("…y {} más", grupos.len() - DESKTOP_MAX_LINES));
+        lines.push((t.y_mas)(grupos.len() - DESKTOP_MAX_LINES));
     }
     (summary, lines.join("\n"))
 }
@@ -299,8 +287,8 @@ pub fn escape_html(s: &str) -> String {
     out
 }
 
-pub fn telegram_text(new: &[Listing]) -> String {
-    let mut out = format!("<b>{} ofertas nuevas</b>", new.len());
+fn telegram_text(new: &[Listing], t: &Textos) -> String {
+    let mut out = format!("<b>{}</b>", (t.ofertas_nuevas)(new.len()));
     let mut out_chars = out.chars().count();
     let mut shown = 0usize;
 
@@ -309,7 +297,7 @@ pub fn telegram_text(new: &[Listing]) -> String {
         let line_chars = 1 + line.chars().count();
         let remaining_after = new.len() - (idx + 1);
         let suffix_chars = if remaining_after > 0 {
-            1 + format!("…y {remaining_after} más").chars().count()
+            1 + (t.y_mas)(remaining_after).chars().count()
         } else {
             0
         };
@@ -324,7 +312,7 @@ pub fn telegram_text(new: &[Listing]) -> String {
 
     let remaining = new.len().saturating_sub(shown);
     if remaining > 0 {
-        let suffix = format!("\n…y {remaining} más");
+        let suffix = format!("\n{}", (t.y_mas)(remaining));
         if out_chars + suffix.chars().count() <= TELEGRAM_MAX_CHARS {
             out.push_str(&suffix);
         }
@@ -412,6 +400,9 @@ fn format_salary_short(l: &Listing) -> Option<String> {
 mod tests {
     use super::*;
 
+    const ES: &Textos = &textos::ES;
+    const EN: &Textos = &textos::EN;
+
     fn sample(title: &str) -> Listing {
         Listing {
             title: title.to_string(),
@@ -436,7 +427,7 @@ mod tests {
 
     #[test]
     fn telegram_text_formats_and_escapes() {
-        let text = telegram_text(&[sample("Soporte <N1>")]);
+        let text = telegram_text(&[sample("Soporte <N1>")], ES);
         assert_eq!(
             text,
             "<b>1 ofertas nuevas</b>\n• <a href=\"https://example.com/job?a=1&amp;b=2\">Soporte &lt;N1&gt;</a> — Acme &amp; Co · Antofagasta · USD 1100-1300"
@@ -453,19 +444,22 @@ mod tests {
 
     #[test]
     fn agrupar_deja_un_aviso_por_grupo() {
-        let grupos = agrupar(&[
-            con_grupo("Soporte", "getonboard", "acme|soporte|antofagasta"),
-            con_grupo("Otra", "bne", "acme|otra|antofagasta"),
-            con_grupo("Soporte", "laborum", "acme|soporte|antofagasta"),
-            con_grupo("Soporte", "bne", "acme|soporte|antofagasta"),
-            con_grupo("Soporte", "laborum", "acme|soporte|antofagasta"),
-            con_grupo("Soporte", "getonboard", "acme|soporte|antofagasta"),
-        ]);
+        let grupos = agrupar(
+            &[
+                con_grupo("Soporte", "getonboard", "acme|soporte|antofagasta"),
+                con_grupo("Otra", "bne", "acme|otra|antofagasta"),
+                con_grupo("Soporte", "laborum", "acme|soporte|antofagasta"),
+                con_grupo("Soporte", "bne", "acme|soporte|antofagasta"),
+                con_grupo("Soporte", "laborum", "acme|soporte|antofagasta"),
+                con_grupo("Soporte", "getonboard", "acme|soporte|antofagasta"),
+            ],
+            ES,
+        );
         let titulos: Vec<&str> = grupos.iter().map(|l| l.title.as_str()).collect();
         assert_eq!(titulos, vec!["Soporte (también en laborum, bne)", "Otra"]);
         assert_eq!(grupos[0].source, "getonboard");
 
-        let sin_key = agrupar(&[sample("A"), sample("B")]);
+        let sin_key = agrupar(&[sample("A"), sample("B")], ES);
         assert_eq!(sin_key.len(), 2);
     }
 
@@ -475,7 +469,7 @@ mod tests {
             .map(|i| con_grupo(&format!("Oferta {i}"), "bne", &format!("g{i}")))
             .collect();
         new.push(con_grupo("Oferta 0", "laborum", "g0"));
-        let (summary, body) = desktop_text(&agrupar(&new));
+        let (summary, body) = desktop_text(&agrupar(&new, ES), ES);
         assert_eq!(summary, "radar-empleo: 7 ofertas nuevas");
         let lines: Vec<&str> = body.lines().collect();
         assert_eq!(lines.len(), DESKTOP_MAX_LINES + 1);
@@ -485,7 +479,7 @@ mod tests {
         );
         assert_eq!(lines[DESKTOP_MAX_LINES], "…y 2 más");
 
-        let (_, corto) = desktop_text(&agrupar(&new[..2]));
+        let (_, corto) = desktop_text(&agrupar(&new[..2], ES), ES);
         assert_eq!(corto.lines().count(), 2);
     }
 
@@ -516,11 +510,11 @@ mod tests {
     #[test]
     fn alerta_texto_incluye_error_escapado() {
         assert_eq!(
-            alerta_texto(&alerta("bne", 3, None)),
+            alerta_texto(&alerta("bne", 3, None), ES),
             "Fuente bne sin ofertas o con errores en las últimas 3 corridas"
         );
         assert_eq!(
-            alerta_texto(&alerta("bne", 3, Some("HTTP <500>"))),
+            alerta_texto(&alerta("bne", 3, Some("HTTP <500>")), ES),
             "Fuente bne sin ofertas o con errores en las últimas 3 corridas\nÚltimo error: HTTP &lt;500&gt;"
         );
     }
@@ -531,7 +525,7 @@ mod tests {
             .map(|i| con_grupo(&format!("Oferta {i}"), "bne", &format!("g{i}")))
             .collect();
         new.push(con_grupo("Oferta 0", "laborum", "g0"));
-        let text = telegram_text(&agrupar(&new));
+        let text = telegram_text(&agrupar(&new, ES), ES);
         assert!(text.starts_with("<b>17 ofertas nuevas</b>"));
         assert!(text.ends_with("\n…y 2 más"));
     }
@@ -539,13 +533,13 @@ mod tests {
     #[test]
     fn telegram_text_caps_lines_and_4000_chars() {
         let many: Vec<Listing> = (0..18).map(|i| sample(&format!("Oferta {i}"))).collect();
-        let text_many = telegram_text(&many);
+        let text_many = telegram_text(&many, ES);
         assert!(text_many.ends_with("\n…y 3 más"));
         assert!(text_many.chars().count() <= TELEGRAM_MAX_CHARS);
 
         let long_title = "X".repeat(500);
         let long_list: Vec<Listing> = (0..15).map(|_| sample(&long_title)).collect();
-        let text_long = telegram_text(&long_list);
+        let text_long = telegram_text(&long_list, ES);
         assert!(text_long.chars().count() <= TELEGRAM_MAX_CHARS);
         assert!(text_long.contains("…y "));
     }
@@ -585,7 +579,7 @@ mod tests {
             sin_ver: vec![pendiente(6, "No va", None, 20)],
         };
         assert_eq!(
-            recordatorio_texto(&p, 10, 3).unwrap(),
+            recordatorio_texto(&p, 10, 3, None).unwrap(),
             "<b>Recordatorios de radar</b>\n\n<b>Entrevistas</b>\n• Mesa (hoy)\n• NOC (en 2 días)\n\n<b>Por cerrar</b>\n• Help desk — Beta (cierra en 3 días)\n\n<b>Sin respuesta</b>\n• Soporte &lt;N1&gt; — Acme &amp; Co (11 días sin respuesta)"
         );
     }
@@ -597,8 +591,11 @@ mod tests {
             sin_ver: vec![pendiente(2, "B", None, 20)],
             ..Pendientes::default()
         };
-        assert_eq!(recordatorio_texto(&p, 10, 3), None);
-        assert_eq!(recordatorio_texto(&Pendientes::default(), 10, 3), None);
+        assert_eq!(recordatorio_texto(&p, 10, 3, None), None);
+        assert_eq!(
+            recordatorio_texto(&Pendientes::default(), 10, 3, None),
+            None
+        );
     }
 
     #[test]
@@ -609,14 +606,14 @@ mod tests {
                 .collect(),
             ..Pendientes::default()
         };
-        let texto = recordatorio_texto(&p, 10, 3).unwrap();
+        let texto = recordatorio_texto(&p, 10, 3, None).unwrap();
         assert!(texto.contains("• C0 (cierra hoy)") && texto.contains("• C3 (cierra en 3 días)"));
         assert!(!texto.contains("C1") && !texto.contains("C2"));
         let p = Pendientes {
             por_cerrar: vec![pendiente(1, "C1", None, 1)],
             ..Pendientes::default()
         };
-        assert_eq!(recordatorio_texto(&p, 10, 3), None);
+        assert_eq!(recordatorio_texto(&p, 10, 3, None), None);
     }
 
     #[test]
@@ -627,7 +624,7 @@ mod tests {
                 .collect(),
             ..Pendientes::default()
         };
-        let texto = recordatorio_texto(&p, 10, 3).unwrap();
+        let texto = recordatorio_texto(&p, 10, 3, None).unwrap();
         assert!(texto.chars().count() <= TELEGRAM_MAX_CHARS);
         assert!(texto.ends_with(" más"));
         let mostradas = texto.lines().filter(|l| l.starts_with('•')).count();
@@ -642,7 +639,7 @@ mod tests {
             ..Pendientes::default()
         };
         assert_eq!(
-            recordatorio_texto(&p, 10, 3).unwrap(),
+            recordatorio_texto(&p, 10, 3, None).unwrap(),
             "<b>Recordatorios de radar</b>\n\n<b>Entrevistas</b>\n• Mesa (hoy)\n…y 1 más"
         );
     }
@@ -654,14 +651,47 @@ mod tests {
             .map(|i| alerta(&format!("f{i}"), 3, Some(&error)))
             .collect();
         let refs: Vec<&AlertaFuente> = alertas.iter().collect();
-        let texto = alertas_texto(&refs);
+        let texto = alertas_texto(&refs, ES);
         assert!(texto.chars().count() <= TELEGRAM_MAX_CHARS);
         let mostradas = texto.matches("Fuente f").count();
         assert!(mostradas > 0 && mostradas < 20);
         assert!(texto.ends_with(&format!("\n\n…y {} más", 20 - mostradas)));
         assert_eq!(
-            alertas_texto(&refs[..2]),
-            format!("{}\n\n{}", alerta_texto(refs[0]), alerta_texto(refs[1]))
+            alertas_texto(&refs[..2], ES),
+            format!(
+                "{}\n\n{}",
+                alerta_texto(refs[0], ES),
+                alerta_texto(refs[1], ES)
+            )
+        );
+    }
+
+    #[test]
+    fn en_ingles_van_todos_los_textos() {
+        let mut new: Vec<Listing> = (0..7)
+            .map(|i| con_grupo(&format!("Job {i}"), "bne", &format!("g{i}")))
+            .collect();
+        new.push(con_grupo("Job 0", "laborum", "g0"));
+        let (summary, body) = desktop_text(&agrupar(&new, EN), EN);
+        assert_eq!(summary, "radar-empleo: 7 new listings");
+        assert!(body.starts_with("Job 0 (also on laborum) — Acme"));
+        assert!(body.ends_with("\n…and 2 more"));
+        assert!(telegram_text(&new[..1], EN).starts_with("<b>1 new listing</b>"));
+
+        assert_eq!(
+            alerta_texto(&alerta("bne", 1, Some("HTTP 500")), EN),
+            "Source bne had no listings or failed in the last 1 search\nLast error: HTTP 500"
+        );
+
+        let p = Pendientes {
+            entrevistas: vec![pendiente(1, "Mesa", None, 1)],
+            por_cerrar: vec![pendiente(2, "NOC", None, 3)],
+            sin_respuesta: vec![pendiente(3, "Redes", None, 11)],
+            ..Pendientes::default()
+        };
+        assert_eq!(
+            recordatorio_texto(&p, 10, 3, Some(Idioma::En)).unwrap(),
+            "<b>Radar reminders</b>\n\n<b>Interviews</b>\n• Mesa (tomorrow)\n\n<b>Closing soon</b>\n• NOC (closes in 3 days)\n\n<b>No reply</b>\n• Redes (11 days without a reply)"
         );
     }
 }
