@@ -45,6 +45,10 @@ export const ajustes = {
 			'Pega una dirección web por línea. Sirven las de teamtailor.com, myworkdayjobs.com y hiringroom.com. Las usa la fuente «Portales de postulación».'
 		),
 		APIFY_MAX_ITEMS: campo('Avisos por consulta en Laborum', 'Más avisos cuestan más en Apify.'),
+		BUSCAR_AL_ABRIR: campo(
+			'Buscar automáticamente al abrir radar',
+			'Una vez al día. Apagado, busca cuando pulsas «Buscar ahora».'
+		),
 		DESKTOP_NOTIFY: campo('Notificaciones de escritorio'),
 		SEGUIMIENTO_DIAS: campo('Días sin respuesta para recordar una postulación'),
 		CIERRE_AVISO_DIAS: campo('Días antes del cierre para avisar'),

@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 use anyhow::Result;
-use chrono::{Local, Utc};
+use chrono::{DateTime, Local, TimeDelta, Utc};
 
 use crate::config::Config;
 use crate::db::{Db, NO_APLICA};
@@ -173,6 +173,25 @@ pub async fn run(cfg: &Config, db: &Db, origin: &str, q: &SearchQuery) -> Result
     })
 }
 
+/// Menos de un dia, para que abrir radar cada manana alcance.
+const HORAS_ENTRE_BUSQUEDAS: i64 = 20;
+/// Si ningun portal respondio: sin esto, cada recarga de la pagina buscaria otra vez.
+const HORAS_TRAS_FALLAR: i64 = 1;
+
+/// Si la interfaz debe buscar sola: hay cargos y fuentes, y ningun portal ha respondido hace poco.
+pub fn toca_buscar(cfg: &Config, db: &Db, ahora: DateTime<Utc>) -> Result<bool> {
+    let hay_cargos = cfg.query_de_perfil(None)?.exigir_cargos().is_ok();
+    if !cfg.buscar_al_abrir || !hay_cargos || sources::activas(cfg).is_empty() {
+        return Ok(false);
+    }
+    let (ultima, con_respuesta) = db.ultimas_busquedas()?;
+    let paso = |fin: Option<String>, horas: i64| {
+        fin.and_then(|t| DateTime::parse_from_rfc3339(&t).ok())
+            .is_none_or(|t| ahora - t.to_utc() > TimeDelta::hours(horas))
+    };
+    Ok(paso(con_respuesta, HORAS_ENTRE_BUSQUEDAS) && paso(ultima, HORAS_TRAS_FALLAR))
+}
+
 /// Aplica el filtro vigente y recalcula sueldo de referencia y puntaje en toda la base.
 /// Devuelve cuantas filas cambiaron.
 pub fn refiltrar(cfg: &Config, db: &Db, zona: &Zona) -> Result<usize> {
@@ -250,6 +269,7 @@ mod tests {
             contacto: Default::default(),
             trabajo_fuera: false,
             desktop_notify: false,
+            buscar_al_abrir: true,
             idioma: None,
             apify_max_items: 0,
             career_pages: Vec::new(),
@@ -385,6 +405,48 @@ mod tests {
             .find(|l| l.source == "laborum")
             .unwrap();
         assert_eq!(copia.status, Status::Postulada);
+    }
+
+    #[test]
+    fn toca_buscar_una_vez_al_dia_y_solo_con_cargos() {
+        let db = Db::open(":memory:").unwrap();
+        let ahora = Utc::now();
+        let hace = |horas: i64| (ahora - TimeDelta::hours(horas)).to_rfc3339();
+        let mut cfg = config(&[]);
+        assert!(!toca_buscar(&cfg, &db, ahora).unwrap(), "sin cargos");
+        cfg.profiles = vec![Profile {
+            name: "busqueda".to_string(),
+            queries: vec!["chofer".to_string()],
+            locations: Vec::new(),
+        }];
+        assert!(!toca_buscar(&cfg, &db, ahora).unwrap(), "sin fuentes");
+        cfg.sources = vec!["bne".to_string()];
+        assert!(toca_buscar(&cfg, &db, ahora).unwrap(), "nunca ha buscado");
+        // Ni una fuente caida ni una busqueda con IA cuentan como haber buscado.
+        db.insert_run("t", &hace(2), "bne", 0, 0, Some("sin conexion"))
+            .unwrap();
+        db.insert_run("t", &hace(1), "agente", 3, 3, None).unwrap();
+        db.insert_run("t", &hace(21), "bne", 5, 5, None).unwrap();
+        assert!(toca_buscar(&cfg, &db, ahora).unwrap(), "hace 21 horas");
+        let recien = ahora - TimeDelta::minutes(90);
+        assert!(!toca_buscar(&cfg, &db, recien).unwrap(), "acaba de fallar");
+        db.insert_run(
+            "t",
+            &hace(19),
+            "computrabajo",
+            4,
+            0,
+            Some("fallo una consulta"),
+        )
+        .unwrap();
+        assert!(!toca_buscar(&cfg, &db, ahora).unwrap(), "hace 19 horas");
+        let luego = ahora + TimeDelta::hours(48);
+        assert!(toca_buscar(&cfg, &db, luego).unwrap());
+        cfg.sources = vec!["laborum".to_string()];
+        assert!(!toca_buscar(&cfg, &db, luego).unwrap(), "falta su clave");
+        cfg.sources = vec!["bne".to_string()];
+        cfg.buscar_al_abrir = false;
+        assert!(!toca_buscar(&cfg, &db, ahora + TimeDelta::hours(48)).unwrap());
     }
 
     #[test]

@@ -36,6 +36,7 @@ export const SECCIONES: Seccion[] = [
 		id: 'fuentes',
 		campos: [
 			{ clave: 'SOURCES', tipo: 'fuentes' },
+			{ clave: 'BUSCAR_AL_ABRIR', tipo: 'si-no' },
 			{ clave: 'CAREER_PAGES', tipo: 'lista', avanzado: true },
 			{ clave: 'ATS_PAGES', tipo: 'lista', avanzado: true },
 			{ clave: 'APIFY_MAX_ITEMS', tipo: 'entero', avanzado: true }

@@ -11,6 +11,8 @@ export const servidor: Record<string, string> = {
 	'json invalido: {e}': 'invalid JSON: {e}',
 	'parametro invalido': 'invalid parameter',
 	'ruta no encontrada': 'path not found',
+	'ya hay una busqueda corriendo':
+		'Radar is busy with a search or another change. Try again when it finishes',
 	'host no permitido': 'host not allowed',
 	'origen no permitido': 'origin not allowed',
 	'content-type debe ser application/json': 'content-type must be application/json',

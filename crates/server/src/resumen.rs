@@ -4,14 +4,27 @@ pub(crate) async fn get_salud() -> Json<serde_json::Value> {
     Json(serde_json::json!({ "app": "radar-empleo" }))
 }
 
-pub(crate) async fn get_stats(State(state): State<AppState>) -> Result<Json<Stats>, ApiError> {
+#[derive(Serialize)]
+pub(crate) struct StatsResponse {
+    #[serde(flatten)]
+    stats: Stats,
+    /// La interfaz debe lanzar una busqueda sin que se la pidan.
+    toca_buscar: bool,
+}
+
+pub(crate) async fn get_stats(
+    State(state): State<AppState>,
+) -> Result<Json<StatsResponse>, ApiError> {
     let cfg = state.cfg();
     let stats = Db::en_hilo(cfg.db_path.clone(), move |db| {
-        db.stats(
-            &sources::activas(&cfg),
-            cfg.fuente_alerta_corridas,
-            cfg.busca_ti(),
-        )
+        Ok(StatsResponse {
+            stats: db.stats(
+                &sources::activas(&cfg),
+                cfg.fuente_alerta_corridas,
+                cfg.busca_ti(),
+            )?,
+            toca_buscar: pipeline::toca_buscar(&cfg, db, Utc::now())?,
+        })
     })
     .await?;
     Ok(Json(stats))

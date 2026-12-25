@@ -16,9 +16,11 @@ export class Meta {
 	});
 	#generacion = 0;
 	#setError: (mensaje: string) => void;
+	#alCargar: (stats: Stats) => void;
 
-	constructor(setError: (mensaje: string) => void) {
+	constructor(setError: (mensaje: string) => void, alCargar: (stats: Stats) => void = () => {}) {
 		this.#setError = setError;
+		this.#alCargar = alCargar;
 	}
 
 	cargar = async (): Promise<void> => {
@@ -45,6 +47,7 @@ export class Meta {
 			this.stats = stats;
 			this.pendientes = pendientes;
 			this.#sinDatos = false;
+			this.#alCargar(stats);
 		} catch (err: unknown) {
 			if (generacion !== this.#generacion) return;
 			this.#sinDatos = true;

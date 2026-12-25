@@ -42,6 +42,7 @@ fn test_config() -> Config {
         trabajo_fuera: false,
         desktop_notify: false,
         idioma: None,
+        buscar_al_abrir: true,
         apify_max_items: 50,
         career_pages: Vec::new(),
         ats_pages: Vec::new(),

@@ -44,6 +44,8 @@ pub struct Config {
     /// Acepta trabajar fuera de su region.
     pub trabajo_fuera: bool,
     pub desktop_notify: bool,
+    /// La interfaz busca sola al abrirla: ver `pipeline::toca_buscar`.
+    pub buscar_al_abrir: bool,
     /// `None`: la interfaz usa el del equipo y las notificaciones van en español.
     pub idioma: Option<Idioma>,
     pub apify_max_items: u32,
@@ -251,6 +253,7 @@ impl Config {
             contacto: Contacto::desde(get)?,
             trabajo_fuera: env_bool(get, "TRABAJO_FUERA", false)?,
             desktop_notify: env_bool(get, "DESKTOP_NOTIFY", true)?,
+            buscar_al_abrir: env_bool(get, "BUSCAR_AL_ABRIR", true)?,
             idioma: env_opt(get, "IDIOMA")
                 .map(|v| idioma::leer(&v))
                 .transpose()?,

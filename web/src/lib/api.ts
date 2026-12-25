@@ -124,6 +124,8 @@ export interface AlertaFuente {
 }
 
 export interface Stats {
+	/** Hay que lanzar una búsqueda sin que la pidan. */
+	toca_buscar: boolean;
 	total: number;
 	nuevas: number;
 	filtradas: number;
@@ -251,7 +253,7 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
 				if (!cortado) message = text;
 			}
 		}
-		throw new Error(message);
+		throw new Error(message, { cause: res.status });
 	}
 	if (!text) return undefined as T;
 	return JSON.parse(text) as T;

@@ -52,6 +52,18 @@ pub struct AlertaFuente {
 }
 
 impl Db {
+    /// Fin de la ultima busqueda en portales, y de la ultima en que respondio alguno, aunque fallara
+    /// una parte. Las de IA no cuentan.
+    pub(crate) fn ultimas_busquedas(&self) -> Result<(Option<String>, Option<String>)> {
+        Ok(self.conn.query_row(
+            "SELECT MAX(finished_at),
+                    MAX(CASE WHEN error IS NULL OR items > 0 THEN finished_at END)
+             FROM runs WHERE source <> 'agente'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?)
+    }
+
     /// `busca_ti`: ver `Config::busca_ti`.
     pub fn stats(&self, fuentes: &[String], alerta_corridas: u32, busca_ti: bool) -> Result<Stats> {
         let (total, nuevas, filtradas, postuladas, vistas, entrevistas, ofertas, cerradas): (

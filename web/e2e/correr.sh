@@ -24,6 +24,7 @@ node e2e/sembrar.mjs "$datos/radar.db"
 # Lo que nombran las ofertas de sembrar.mjs: sin esto, guardar ajustes las filtra. Con un cargo, la
 # portada muestra la lista y no las primeras preguntas.
 id=$(docker run -d --rm --user "$usuario" -v "$datos:/data" \
+	-e BUSCAR_AL_ABRIR=false \
 	-e INCLUDE_KEYWORDS="soporte,Técnico de prueba" \
 	-e PROFILES=busqueda -e PROFILE_BUSQUEDA_QUERIES="Técnico de prueba" \
 	-e HTTP_BIND="0.0.0.0:$puerto" -p "127.0.0.1:$puerto:$puerto" "$imagen")

@@ -175,3 +175,36 @@ test('un cambio que no llega a radar avisa mientras espera', async ({ page, requ
 	await expect(aviso).toHaveCount(0);
 	await reponerOfertas(request);
 });
+
+test('busca al abrir cuando toca: espera si radar está ocupado y no repite', async ({ page }) => {
+	await page.clock.install();
+	let contadores = 0;
+	let busquedas = 0;
+	await page.route('**/api/stats', async (ruta) => {
+		contadores += 1;
+		const res = await ruta.fetch();
+		await ruta.fulfill({ response: res, json: { ...(await res.json()), toca_buscar: true } });
+	});
+	await page.route('**/api/run', (ruta) => {
+		busquedas += 1;
+		return busquedas === 1
+			? ruta.fulfill({ status: 409, json: { error: 'ya hay una busqueda corriendo' } })
+			: ruta.fulfill({ json: { por_fuente: [], nuevas: 0 } });
+	});
+	await page.goto('/');
+	await expect.poll(() => busquedas).toBe(1);
+	const buscar = page.getByRole('button', { name: 'Buscar ahora' });
+	await expect(buscar).toBeEnabled();
+	await expect(page.getByRole('alert')).toHaveCount(0);
+
+	await page.clock.fastForward('06:00');
+	await expect(page.getByText('Búsqueda completada')).toBeVisible();
+	expect(busquedas).toBe(2);
+
+	// Abierta por más de una hora vuelve a preguntar, pero ya buscó hoy.
+	await expect(buscar).toBeEnabled();
+	const antes = contadores;
+	await page.clock.fastForward('01:01:00');
+	await expect.poll(() => contadores).toBeGreaterThan(antes);
+	expect(busquedas).toBe(2);
+});

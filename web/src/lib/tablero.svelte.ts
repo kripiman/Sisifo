@@ -8,6 +8,7 @@ import {
 	type SortOption
 } from './api.ts';
 import { Aviso } from './aviso.svelte.ts';
+import { BusquedaSola } from './busquedaSola.ts';
 import { CambiosEstado } from './cambiosEstado.svelte.ts';
 import type { Descarte } from './descarte.ts';
 import { Deshacer } from './deshacer.svelte.ts';
@@ -68,11 +69,22 @@ export class Tablero {
 
 	readonly aviso = new Aviso();
 	readonly deshacer = new Deshacer();
-	readonly meta = new Meta((mensaje) => (this.errorMessage = mensaje));
+	readonly #sola = new BusquedaSola();
+	readonly meta = new Meta(
+		(mensaje) => (this.errorMessage = mensaje),
+		(stats) => {
+			if (!this.running && this.#sola.toca(stats)) void this.handleRunNow(true);
+		}
+	);
 	readonly listado = new Listado({
 		inicial: this.activeTab,
 		setError: (mensaje) => (this.errorMessage = mensaje),
-		alCargar: () => {
+		alCargar: (previas, llegaron) => {
+			// Las nuevas corren las filas: sin seguir a la enfocada, las teclas actuarían sobre otra.
+			if (llegaron) {
+				const enfocada = previas[this.focusedIndex];
+				this.focusedIndex = enfocada ? this.listado.indice(enfocada.id) : -1;
+			}
 			if (this.focusedIndex >= this.listado.listings.length) {
 				this.focusedIndex = this.listado.listings.length - 1;
 			}
@@ -126,7 +138,10 @@ export class Tablero {
 	};
 
 	#recuperar = (): void => {
-		if (this.sinCarga && !this.listado.cargando && document.visibilityState === 'visible') {
+		if (document.visibilityState !== 'visible') return;
+		if (!this.sinCarga) {
+			if (this.#sola.vencido()) this.meta.refrescar();
+		} else if (!this.listado.cargando) {
 			void this.reintentar();
 		}
 	};
@@ -292,11 +307,15 @@ export class Tablero {
 		if (this.openPreview?.id === previa.id) this.openPreview = { ...this.openPreview, ...cambios };
 	};
 
-	handleRunNow = async (): Promise<void> => {
+	/** `sola`: nadie la pidió. */
+	handleRunNow = async (sola = false): Promise<void> => {
 		if (this.running) return;
 		this.running = true;
-		this.errorMessage = null;
-		this.aviso.limpiar();
+		this.#sola.registrar();
+		if (!sola) {
+			this.errorMessage = null;
+			this.aviso.limpiar();
+		}
 		try {
 			const result = await triggerRun();
 			const parts = result.por_fuente.map(resultadoFuente);
@@ -305,14 +324,20 @@ export class Tablero {
 					? parts.join('; ')
 					: textos().barra.pagina.busquedaCompletada(result.nuevas)
 			);
-			const prevIds = new Set(this.listado.listings.map((item) => item.id));
 			await Promise.all([
-				this.loadListings(this.activeTab, this.activeEstacion, this.filters, {
-					highlightNewFrom: prevIds
-				}),
+				// Quien ya cargó más páginas no vuelve a la primera por una búsqueda que no pidió.
+				(!sola || this.listado.enPrimeraPagina) &&
+					this.loadListings(this.activeTab, this.activeEstacion, this.filters, {
+						highlightNewFrom: new Set(this.listado.listings.map((item) => item.id))
+					}),
 				this.meta.cargar()
 			]);
 		} catch (err: unknown) {
+			// Hay otra en curso, o alguien está guardando ajustes.
+			if (sola && err instanceof Error && err.cause === 409) {
+				this.#sola.posponer();
+				return;
+			}
 			this.errorMessage = err instanceof Error ? err.message : textos().barra.pagina.errorBusqueda;
 		} finally {
 			this.running = false;

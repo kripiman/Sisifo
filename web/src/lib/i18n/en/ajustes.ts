@@ -43,6 +43,10 @@ export const ajustes: Textos['ajustes'] = {
 			'Paste one web address per line. Links from teamtailor.com, myworkdayjobs.com, and hiringroom.com work. Used by the “Application portals” source.'
 		),
 		APIFY_MAX_ITEMS: campo('Listings per Laborum query', 'More listings cost more on Apify.'),
+		BUSCAR_AL_ABRIR: campo(
+			'Search automatically when radar opens',
+			'Once a day. When off, it searches when you press “Search now”.'
+		),
 		DESKTOP_NOTIFY: campo('Desktop notifications'),
 		SEGUIMIENTO_DIAS: campo('Days without a reply before a reminder'),
 		CIERRE_AVISO_DIAS: campo('Days before closing to alert you'),

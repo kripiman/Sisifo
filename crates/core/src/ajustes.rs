@@ -65,6 +65,7 @@ pub const CAMPOS: &[Campo] = &[
     campo_de("TRABAJO_FUERA", "false", Tipo::SiNo),
     campo_de("MI_RUT", "", Tipo::Secreto),
     campo_de("DESKTOP_NOTIFY", "true", Tipo::SiNo),
+    campo_de("BUSCAR_AL_ABRIR", "true", Tipo::SiNo),
     campo_de("IDIOMA", "", Tipo::Texto),
     campo_de("PROFILES", "", Tipo::Texto),
     campo_de("INCLUDE_KEYWORDS", "", Tipo::Texto),
