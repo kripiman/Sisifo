@@ -18,7 +18,7 @@ Si usas `.env`, edítalo antes de ejecutar `radar`. Los valores que contengan es
 | `PROFILES` | Lista de nombres de perfiles separados por coma. |
 | `PROFILE_<NOMBRE>_QUERIES` | Términos de búsqueda del perfil `<NOMBRE>`, separados por coma. |
 | `PROFILE_<NOMBRE>_LOCATIONS` | Ciudades, regiones o `remoto` del perfil `<NOMBRE>`. Valen solo si `MI_COMUNA` falta o no se reconoce: entonces el filtro de zona usa la unión de las de todos los perfiles. |
-| `INCLUDE_KEYWORDS` | Palabras clave requeridas; si está definida, la oferta debe incluir al menos una. |
+| `INCLUDE_KEYWORDS` | Palabras clave requeridas; si está definida, la oferta debe incluir al menos una, o uno de los cargos de `PROFILE_<NOMBRE>_QUERIES` de cualquier perfil. |
 | `EXCLUDE_KEYWORDS` | Palabras o frases que descartan la oferta si aparecen en título o descripción. |
 | `EXCLUDE_DRIVER_LICENSE` | Descarta ofertas con licencia de conducir excluyente (`true` por defecto); si es deseable o solo mencionada queda visible. |
 | `MAX_YEARS_EXPERIENCE` | Máximo de años de experiencia aceptados (opcional). |
@@ -94,4 +94,4 @@ El filtro evalúa las reglas en este orden y guarda el primer motivo que aplica:
 - `licencia de conducir excluyente`: se detectó licencia clase B como requisito excluyente y `EXCLUDE_DRIVER_LICENSE=true`.
 - `experiencia: <N> años`: los años mínimos de experiencia detectados superan `MAX_YEARS_EXPERIENCE`. No cuentan la edad, la antigüedad de la empresa o de la licencia ni la vigencia de cursos.
 - `fuera de zona: <ubicacion>`: la oferta no es remota y la ciudad o región que informa no es de tu región. Sin comuna, no coincide con ninguna ubicación de los perfiles ni aplica `remoto`.
-- `sin palabras clave`: `INCLUDE_KEYWORDS` tiene valores y ninguno aparece como palabra completa en título o descripción.
+- `sin palabras clave`: `INCLUDE_KEYWORDS` tiene valores y ni ellos ni los cargos de los perfiles aparecen como palabra completa en título o descripción.

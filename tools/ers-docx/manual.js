@@ -297,11 +297,11 @@ add(H(2, '4.1. Estrategia de Pruebas'));
 add(H(2, '4.2. Resultados de Ejecución'));
 add(P(`Ejecución del ${fechaCl(fechaIso)} sobre la rama de desarrollo. \`make ci\` terminó sin errores ni advertencias.`));
 add(tabla(['Suite', 'Comando', 'Pruebas', 'Resultado'], [
-  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '520', '520 pasan, 0 fallan'],
-  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '71', '71 pasan, 0 fallan'],
+  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '525', '525 pasan, 0 fallan'],
+  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '72', '72 pasan, 0 fallan'],
   ['`radar` (CLI y MCP)', '`cargo test --workspace --exclude radar-app`', '14', '14 pasan, 0 fallan'],
   ['Frontend', '`cd web && npm test`', '270', '270 pasan, 0 fallan'],
-  ['Extremo a extremo', '`make e2e`', '80', '80 pasan, 0 fallan'],
+  ['Extremo a extremo', '`make e2e`', '89', '89 pasan, 0 fallan'],
   ['Formato y lints', '`make ci`', '—', 'Sin errores'],
   ['Imagen Docker', '`make docker-prueba`', '—', 'Imagen OK'],
 ], [1900, 3860, 1000, 2600], { alinear: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.CENTER, AlignmentType.LEFT] }), vacio());

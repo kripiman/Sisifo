@@ -23,7 +23,7 @@ Cada `radar run` termina reaplicando el filtro a toda la base, con la zona vigen
 radar refiltrar
 ```
 
-Imprime cuántas ofertas cambiaron. El veredicto del filtro (`filtered` y `filter_reason`) solo se actualiza en ofertas en estado `nueva`; las que ya marcaste conservan el suyo. El sueldo de referencia y el puntaje se recalculan en todas las ofertas, también las ya marcadas; así un cambio de `USD_CLP` o `SALARY_MIN_CLP` se aplica con este mismo comando.
+Imprime cuántas ofertas cambiaron. El veredicto del filtro (`filtered` y `filter_reason`) solo se actualiza en ofertas en estado `nueva`; las que ya marcaste conservan el suyo. El sueldo de referencia, el puntaje y la modalidad que falte se recalculan en todas las ofertas, también las ya marcadas; así un cambio de `USD_CLP` o `SALARY_MIN_CLP` se aplica con este mismo comando.
 
 Al actualizar a esta versión la base migra sola (`user_version = 11`), pero las ofertas existentes quedan con puntaje `0` y sin sueldo de referencia hasta que corras `radar refiltrar` una vez (el timer lo hace al final de cada corrida).
 
@@ -31,7 +31,7 @@ Al actualizar a esta versión la base migra sola (`user_version = 11`), pero las
 
 El orden `prioridad` (parámetro `sort=prioridad`) pone primero las ofertas con más puntaje, restando un punto por día desde su publicación (o desde que se detectó), con un máximo de 30. El puntaje de cada oferta suma:
 
-- 10 por cada palabra clave de `INCLUDE_KEYWORDS` encontrada.
+- 10 por cada palabra clave de `INCLUDE_KEYWORDS` o cargo de los perfiles que se encuentre, sin contar dos veces la misma.
 - 15 si es de tu región (o, sin comuna, si coincide con una ubicación de los perfiles); si no pero es remota, 10.
 - 5 si informa sueldo, y 10 más si su sueldo de referencia alcanza `SALARY_MIN_CLP`.
 - 20 si la empresa está en la lista blanca.
@@ -237,6 +237,19 @@ En **Tu perfil**, tu comuna fija la zona:
 A LinkedIn y a los agentes llega el nombre de tu región, nunca la comuna. Si la comuna falta o no está entre las de Chile, valen las ubicaciones guardadas en `PROFILE_<NOMBRE>_LOCATIONS`, y el panel las muestra.
 
 Debajo va **Cargos a los que postulas**: hasta 20, en una sola lista. Si `.env` define varios perfiles, la lista junta sus cargos sin repetir y, al guardarla, quedan en uno solo. «Restaurar los de .env» vuelve a los originales.
+
+Un aviso sin modalidad toma la que diga su ciudad o región: «Remoto» o «Remote, Chile» es remoto.
+
+### Cargos y palabras
+
+Son dos listas con funciones distintas:
+
+| Lista | Dónde | Qué hace |
+|---|---|---|
+| Cargos a los que postulas | Tu perfil | Es lo que se pide a los portales. También cuentan como palabras que buscas |
+| Palabras que busco | Ajustes, Filtros | Deja visibles más ofertas de las que llegaron. No se piden a los portales |
+
+Si hay palabras, una oferta queda visible cuando su título o descripción nombra al menos una, o uno de tus cargos. Sin ninguna palabra no se filtra por palabras, aunque haya cargos.
 
 ## Ajustes
 

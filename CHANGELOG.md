@@ -31,7 +31,7 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Claves guardadas desde la interfaz cifradas con AES-256-GCM, con la llave en `.clave-cifrado` o `CLAVE_CIFRADO`; las que estaban en texto plano se cifran al iniciar.
 - Anonimización de todo texto que recibe una IA (CV, respuestas guardadas y chat): nombre, también el segundo nombre y el segundo apellido que no declaraste, RUT, correo, teléfono, dirección, enlaces y los datos que declares. Sin tu nombre declarado no se envía nada, y «Ver qué se envía» muestra el texto exacto.
 - Barra inferior en el teléfono y en la app Android: ofertas nuevas, filtros, buscar ahora, pendientes y perfil.
-- «Tu perfil»: nombre, correo, teléfono, comuna, RUT, cargos a los que postulas en una sola casilla, CV y carta base en una ventana.
+- «Tu perfil»: nombre, correo, teléfono, comuna, RUT, cargos a los que postulas en una sola casilla, CV y carta base en una ventana. Los cargos y las palabras del filtro van en óvalos con ×.
 - Zona según tu comuna: todo lo de tu región y lo remoto del resto de Chile; `TRABAJO_FUERA` agrega lo presencial de las demás regiones. A LinkedIn y a los agentes sale la región, nunca la comuna.
 - Carta de presentación base y por oferta: la IA redacta el cuerpo con datos anonimizados y radar pone los reales. Se copia o se descarga en Word.
 - Consumo de tokens y costo por búsqueda con agentes, modelo y tope de gasto de Claude configurables, `IA_API_ESFUERZO` para el servicio por API y menos herramientas cargadas por búsqueda.
@@ -59,6 +59,8 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 
 ### Corregido
 
+- Zona y modalidad: se lee «Remoto» de las tarjetas de Computrabajo, vale la modalidad escrita como ciudad, la comuna que viene solo en la región y «RM».
+- Los cargos que buscas cuentan como palabras del filtro: una oferta que nombra uno ya no se oculta con «sin palabras clave».
 - Ingesta atómica y migraciones seguras ante aperturas concurrentes; un solo bloqueo de corrida por base.
 - Requisitos de estados, filtro, grupos y avisos detectados en revisiones cruzadas y auditorías.
 - Arranque de la app de escritorio, lanzador de Android y enlaces externos.

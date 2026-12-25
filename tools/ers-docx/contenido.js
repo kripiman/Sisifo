@@ -31,6 +31,7 @@ const CAMBIOS_SIN_RF = {
   '1.35': '«Cargar más» sin saltos, empresas con «ç» o «ã» y resumen del MCP al día (RF-16, RF-20).',
   '1.36': 'Zona según la comuna, Ajustes con pestañas, barra superior con tema, GitHub y perfil, oferta abierta iluminada y cargos en óvalos (RF-01, RF-11, RF-16, RF-31, RF-35, RF-45, RF-46, RF-50, RF-52).',
   '1.37': 'Segundo nombre y segundo apellido ocultos para la IA, una sola casilla de cargos y borde animado en la oferta abierta (RF-16, RF-45, RF-46, RF-51, RF-52, RNF-11).',
+  '1.38': 'Los cargos cuentan como palabras del filtro, modalidad y comuna mejor reconocidas y palabras del filtro en óvalos (RF-04, RF-11, RF-35, RF-45).',
 };
 
 const NOMBRES = {

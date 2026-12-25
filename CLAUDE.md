@@ -21,7 +21,7 @@ Workspace Cargo (edition 2024), 4 crates:
 - Todo junto: `make ci` (rustfmt, clippy `-D warnings`, Prettier, ESLint, svelte-check y tests). `make fmt` formatea; `make hooks` activa `.githooks/pre-commit`.
 - Lints de Rust en `[workspace.lints]` del `Cargo.toml` raíz; cada crate los hereda con `[lints] workspace = true`.
 - Binario: `cargo install --path crates/radar`.
-- Tests: `cargo test --workspace --exclude radar-app` (520 en `radar-core`, 71 en `radar-server`, 14 en `radar`).
+- Tests: `cargo test --workspace --exclude radar-app` (525 en `radar-core`, 72 en `radar-server`, 14 en `radar`).
 - App de escritorio: `cd crates/radar-app && cargo tauri build --no-bundle`. Requiere `webkit2gtk-4.1` y `tauri-cli` 2.
 - Docker: `make docker` construye la imagen y `make docker-prueba` la revisa. `make e2e` corre Playwright (`web/e2e/`) contra ella con una base temporal. `compose.yaml` tiene los servicios `radar` y `corrida`.
 - CI/CD: `.github/workflows/ci.yml` (PR y llamado por el otro) y `publicar.yml` (push a `main` y tags `v*`), `seguridad.yml` (gitleaks, `cargo audit`, `npm audit`; lo llaman `ci.yml` y `semanal.yml`) y `latest.yml` (al publicar una Release; a mano, rollback).
@@ -45,7 +45,7 @@ Todo en `.env` (copiar de `.env.example`). El CLI `radar` lee el `.env` del dire
 
 Orden de descarte; guarda el primer motivo que aplica: `empresa en lista negra`, `excluye: <palabra>`, licencia de conducir excluyente, experiencia sobre `MAX_YEARS_EXPERIENCE`, fuera de zona, sin palabras clave.
 
-- Palabras clave: coincidencia por palabra completa y sin acentos, no por subcadena.
+- Palabras clave: coincidencia por palabra completa y sin acentos, no por subcadena. Los cargos de los perfiles también cuentan (`Config::palabras`), salvo con `INCLUDE_KEYWORDS` vacía, que acepta todo.
 - Licencia: se descarta solo si es excluyente. Deseable o solo mencionada queda visible.
 - Zona (`zona.rs`): con `MI_COMUNA` reconocida se acepta su región y lo remoto; `TRABAJO_FUERA=true` agrega lo presencial del resto. Sin ella valen las `PROFILE_*_LOCATIONS`, donde `remoto` acepta toda oferta remota. Oferta sin ciudad ni región no se descarta por zona. A LinkedIn y a los agentes sale la región, nunca la comuna.
 - Los duplicados entre fuentes se conservan y se agrupan (`group_key`).

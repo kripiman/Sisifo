@@ -266,8 +266,8 @@ Ventana, `<dialog>` nativo para lo que se configura: Ajustes y Tu perfil. Centra
 ### Ajustes
 Pestañas Claves, Filtros, Fuentes y Avisos y límites (PestanasAjustes), con flechas y activación manual. Las tres últimas comparten borrador y pie. En Claves el pie sale solo si otra pestaña tiene cambios sin guardar.
 
-### Cargos
-CampoCargos, un solo campo en la sección Búsqueda de Tu perfil: los cargos en óvalos dentro del campo, cada uno con su ×. Coma o Enter agregan; el espacio queda dentro del cargo. Con el campo vacío, Retroceso quita el último; ← entra a los óvalos, y ahí Supr o Retroceso quitan el enfocado. Al pegar, separan las comas y los saltos de línea.
+### Óvalos
+CampoLista, para los cargos (sección Búsqueda de Tu perfil) y las palabras del filtro (Ajustes, Filtros): cada elemento en un óvalo dentro del campo, con su ×. Coma o Enter agregan; el espacio queda dentro del óvalo. Con el campo vacío, Retroceso quita el último; ← entra a los óvalos, y ahí Supr o Retroceso quitan el enfocado. Al pegar, separan las comas y los saltos de línea. Desactivado, el texto pasa a `--text-muted`. Las direcciones web de Fuentes siguen en un cuadro de texto, una por línea.
 
 ### Claves
 PanelClaves, primera pestaña de Ajustes.
