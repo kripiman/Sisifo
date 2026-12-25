@@ -203,10 +203,17 @@ fn el_lugar_completa_la_modalidad_que_falta() {
 #[test]
 fn la_modalidad_informada_no_cambia() {
     let zona = casa("Calama", false);
-    let mut hibrida = aviso(Some("Santiago / Remoto"), None, "hibrido");
-    filtrar(&mut hibrida, &zona);
-    assert_eq!(hibrida.modality.as_deref(), Some("hibrido"));
-    assert!(hibrida.filtered);
+    for (ciudad, fuera_de_zona) in [
+        ("Remoto", false),
+        ("Santiago (remoto)", false),
+        ("Santiago (híbrido, 2 días remoto)", true),
+        ("Santiago", true),
+    ] {
+        let mut l = aviso(Some(ciudad), None, "hibrido");
+        filtrar(&mut l, &zona);
+        assert_eq!(l.modality.as_deref(), Some("hibrido"));
+        assert_eq!(l.filtered, fuera_de_zona, "{ciudad}");
+    }
 
     let mut sin_dato = aviso(Some("Calama"), None, "");
     sin_dato.modality = None;

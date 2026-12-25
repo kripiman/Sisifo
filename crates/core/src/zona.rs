@@ -140,10 +140,10 @@ fn calza_region(l: &Listing, casa: usize) -> bool {
 
 /// Hay avisos que no informan la modalidad y escriben "Remoto" como ciudad.
 fn es_remoto(l: &Listing) -> bool {
-    match presente(l.modality.as_deref()) {
-        Some(informada) => normalize(informada) == "remoto",
-        None => modalidad(&lugar(l)) == Some("remoto"),
-    }
+    l.modality
+        .as_deref()
+        .is_some_and(|m| normalize(m) == "remoto")
+        || modalidad(&lugar(l)) == Some("remoto")
 }
 
 fn presente(campo: Option<&str>) -> Option<&str> {
