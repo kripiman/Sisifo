@@ -9,7 +9,7 @@ use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
     Consultas, Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, SearchQuery,
-    detalle_reintentable, elemento_a_texto, truncate_chars,
+    elemento_a_texto, truncate_chars,
 };
 
 const SUFIJO_HOST: &str = ".hiringroom.com";
@@ -65,11 +65,11 @@ pub async fn fetch(
                         listing.description = detalle.descripcion;
                         listing.company = detalle.empresa;
                     }
-                    Err(err) if detalle_reintentable(&err) => {
+                    // Sin el detalle no hay descripcion: el listado no la trae.
+                    Err(err) => {
                         caidas.saltar("hiringroom", &listing.url, &err);
                         continue;
                     }
-                    Err(err) => eprintln!("hiringroom: {}: {err}", listing.url),
                 }
                 if listing.company.is_none() {
                     listing.company = normalizar_empresa(Some(etiqueta.clone()));
