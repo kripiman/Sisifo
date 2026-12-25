@@ -425,7 +425,7 @@ Implementada en `crates/server/src/` (rutas en `lib.rs`, handlers por tema). Tod
 | `POST` | `/api/empresas` | Crea o cambia de lista una empresa (`nombre`, `lista`: `negra` o `blanca`). `204`; `400` si el nombre es vacío o `Confidencial` o la lista no existe. Re-filtra si no hay corrida en curso. |
 | `DELETE` | `/api/empresas/{nombre_norm}` | Quita la empresa. `204`; `404` si no existe. Re-filtra si no hay corrida en curso. |
 | `GET` | `/api/ajustes` | Entrega `campos` (por variable: `valor`, `null` en los secretos; `configurado`, `origen`) y `fuentes`, los nombres válidos de `SOURCES`. |
-| `GET` | `/api/copia` | Descarga la copia de los datos (`application/zip`, `no-store`). |
+| `GET` | `/api/copia` | Descarga la copia de los datos (`application/zip`, `no-store`). `409` si pasan de 256 MB. |
 | `POST` | `/api/copia` | Reemplaza los datos por los de una copia (cuerpo `application/zip` de hasta 256 MB). Toma el bloqueo de corrida. Responde `204`, `400` si la copia no sirve o `409`. |
 | `POST` | `/api/ajustes` | Aplica `cambios` (`null` restaura el valor de `.env`): con el bloqueo de corridas tomado valida, re-filtra, guarda `ajustes.json` y reemplaza la `Config` en memoria. Responde igual que el `GET`; `400` si algo no valida, `409` si hay una corrida. |
 | `POST` | `/api/ajustes/probar-telegram` | Envía un mensaje de prueba. `204`; `400` sin claves; `502` si falla el envío. |

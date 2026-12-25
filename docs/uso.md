@@ -299,7 +299,7 @@ La pestaña **Copia de datos** sirve para cambiar de equipo o guardar todo en un
 
 Por API:
 
-- `GET /api/copia`: el `.zip`. `500` si pasa de 256 MB.
+- `GET /api/copia`: el `.zip`. `409` si pasa de 256 MB.
 - `POST /api/copia` con el archivo como cuerpo y `Content-Type: application/zip`: `204`; `400` si la copia no sirve; `409` si hay una búsqueda corriendo, si otro programa usa la base o si `documentos/` es un enlace.
 
 ### Cargos desde un CV

@@ -2,7 +2,7 @@ export const copia = {
 	pestana: 'Copia de datos',
 	guardarTitulo: 'Guardar una copia',
 	guardarAyuda:
-		'Un archivo con tus ofertas, postulaciones, notas, cartas, CV guardado, documentos y ajustes, para llevarlos a otro equipo. Trae datos personales: guárdalo en un lugar seguro. No incluye tus claves ni el RUT de «Tu perfil».',
+		'Un archivo con tus ofertas, postulaciones, notas, cartas, CV guardado, documentos y ajustes, para llevarlos a otro equipo. Trae datos personales: guárdalo en un lugar seguro. No incluye tus claves ni el RUT de «Tu perfil». Caben hasta 256 MB.',
 	guardar: 'Guardar copia',
 	recuperarTitulo: 'Recuperar una copia',
 	recuperarAyuda:

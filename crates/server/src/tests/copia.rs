@@ -134,3 +134,20 @@ async fn dice_que_impide_recuperar_y_no_cambia_nada() {
     assert!(documentos.is_symlink());
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[tokio::test]
+async fn si_los_datos_no_caben_dice_por_que() {
+    let (api, dir) = api("copia_grande");
+    let id = api.oferta("a", "Acme", "Chofer");
+    let docs = dir.join("documentos").join(id.to_string());
+    std::fs::create_dir_all(&docs).unwrap();
+    // Archivos dispersos: no ocupan disco.
+    for i in 0..13 {
+        let doc = std::fs::File::create(docs.join(format!("{i}.pdf"))).unwrap();
+        doc.set_len(20 * 1024 * 1024).unwrap();
+    }
+    let (st, body) = api.pedir("GET", "/api/copia", None).await;
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(st, StatusCode::CONFLICT, "{body}");
+    assert!(body["error"].as_str().unwrap().contains("256 MB"), "{body}");
+}

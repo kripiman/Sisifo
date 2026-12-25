@@ -4,7 +4,7 @@ export const copia: Textos['copia'] = {
 	pestana: 'Data copy',
 	guardarTitulo: 'Save a copy',
 	guardarAyuda:
-		'One file with your listings, applications, notes, letters, saved CV, documents and settings, to take to another computer. It holds personal data: keep it somewhere safe. It does not include your keys or the RUT from “Your profile”.',
+		'One file with your listings, applications, notes, letters, saved CV, documents and settings, to take to another computer. It holds personal data: keep it somewhere safe. It does not include your keys or the RUT from “Your profile”. It holds up to 256 MB.',
 	guardar: 'Save copy',
 	recuperarTitulo: 'Restore a copy',
 	recuperarAyuda:

@@ -10,11 +10,19 @@ pub(crate) const RUTA: &str = "/api/copia";
 /// memoria varias veces el tamano de la copia.
 static TURNO: Mutex<()> = Mutex::new(());
 
+/// Lo que la persona puede resolver se le explica; el resto es un error interno.
+fn impedida(e: anyhow::Error) -> ApiError {
+    match e.downcast_ref::<Impedimento>() {
+        Some(motivo) => ApiError::conflict(motivo.to_string()),
+        None => ApiError::from(e),
+    }
+}
+
 pub(crate) async fn get_copia(State(state): State<AppState>) -> Result<Response, ApiError> {
     let db_path = state.cfg().db_path.clone();
     let datos = tokio::task::spawn_blocking(move || {
         let _turno = TURNO.lock().unwrap_or_else(PoisonError::into_inner);
-        copia::crear(&db_path)
+        copia::crear(&db_path).map_err(impedida)
     })
     .await
     .map_err(anyhow::Error::from)??;
@@ -62,10 +70,7 @@ pub(crate) async fn post_copia(
         if hecho.is_err() {
             state.cambiar_cfg(actual);
         }
-        hecho.map_err(|e| match e.downcast_ref::<Impedimento>() {
-            Some(motivo) => ApiError::conflict(motivo.to_string()),
-            None => ApiError::from(e),
-        })?;
+        hecho.map_err(impedida)?;
         Ok(StatusCode::NO_CONTENT)
     })
     .await

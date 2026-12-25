@@ -68,6 +68,8 @@ export const servidor: Record<string, string> = {
 	'los ajustes de la copia no se pueden leer': 'the settings in the copy cannot be read',
 	'otro programa está usando la base; prueba de nuevo en un momento':
 		'another program is using the database; try again in a moment',
+	'los datos pasan de 256 MB y no caben en una copia':
+		'your data exceeds 256 MB and does not fit in a copy',
 	'la carpeta de documentos es un enlace: pon la carpeta real en su lugar':
 		'the documents folder is a link: put the real folder in its place',
 	'el archivo no es una base de datos': 'the file is not a database',

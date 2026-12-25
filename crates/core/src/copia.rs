@@ -17,7 +17,7 @@ use crate::{documentos, pipeline, urls};
 /// Tope del `.zip`, y por separado de lo que trae dentro.
 pub const MAX_BYTES: usize = 256 * 1024 * 1024;
 const BASE: &str = "radar.db";
-const GRANDE: &str = "la copia pasa de 256 MB";
+const GRANDE: Impedimento = Impedimento("los datos pasan de 256 MB y no caben en una copia");
 const AJUSTES: &str = "ajustes.json";
 const MAX_AJUSTES: u64 = 1024 * 1024;
 const DOCUMENTOS: &str = "documentos/";
