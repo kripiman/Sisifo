@@ -4,11 +4,18 @@
 	import { enfocar } from './foco.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
 
+	let { visible }: { visible: boolean } = $props();
+
 	let archivo = $state<File | null>(null);
 	let modo = $state<'elegir' | 'confirmar' | 'recuperando'>('elegir');
 	let error = $state<string | null>(null);
 
 	const { copia: t, comun } = $derived(textos());
+
+	// Al volver, un clic no debe bastar para reemplazar los datos.
+	$effect(() => {
+		if (!visible && modo === 'confirmar') modo = 'elegir';
+	});
 
 	function elegir(event: Event & { currentTarget: HTMLInputElement }): void {
 		archivo = event.currentTarget.files?.[0] ?? null;

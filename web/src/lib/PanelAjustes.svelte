@@ -82,11 +82,19 @@
 		<PestanasAjustes pestanas={titulos} activa={pestana} onelegir={elegir} />
 	{/snippet}
 
-	{#if !seccion}
-		<div class="seccion" role="tabpanel" aria-labelledby="ajustes-tab-{pestana}">
-			{#if pestana === COPIA}
-				<CopiaDatos />
-			{:else if abierto}
+	<!-- Siempre montada: recuperar puede fallar mientras se mira otra pestaña. -->
+	<div
+		class="seccion"
+		role="tabpanel"
+		aria-labelledby="ajustes-tab-{COPIA}"
+		hidden={pestana !== COPIA}
+	>
+		<CopiaDatos visible={abierto && pestana === COPIA} />
+	</div>
+
+	{#if pestana === CLAVES}
+		<div class="seccion" role="tabpanel" aria-labelledby="ajustes-tab-{CLAVES}">
+			{#if abierto}
 				<PanelClaves {claves} />
 			{/if}
 		</div>
@@ -171,6 +179,10 @@
 		gap: 1.25rem;
 		min-inline-size: 0;
 		padding: 1.25rem 1.35rem 1.5rem;
+	}
+
+	.seccion[hidden] {
+		display: none;
 	}
 
 	fieldset {
