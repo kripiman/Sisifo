@@ -52,13 +52,15 @@ pub(crate) async fn list_listings(
     State(state): State<AppState>,
     query: Result<Query<ListingQuery>, QueryRejection>,
 ) -> Result<Json<Vec<Listing>>, ApiError> {
-    let Query(q) = query.map_err(|e| ApiError::bad_request(e.to_string()))?;
+    let Query(mut q) = query.map_err(|e| ApiError::bad_request(e.to_string()))?;
     if q.min_salary_clp.is_some_and(|m| m < 0) {
         return Err(ApiError::bad_request("min_salary_clp invalido: minimo 0"));
     }
     q.lista_estados()
         .map_err(|e| ApiError::bad_request(e.to_string()))?;
-    let listings = Db::en_hilo(state.cfg().db_path.clone(), move |db| db.search(&q)).await?;
+    let cfg = state.cfg();
+    q.busca_ti = cfg.busca_ti();
+    let listings = Db::en_hilo(cfg.db_path.clone(), move |db| db.search(&q)).await?;
     Ok(Json(listings))
 }
 

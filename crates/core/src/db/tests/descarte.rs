@@ -112,7 +112,7 @@ fn cerradas_no_cuenta_las_que_no_aplican() {
     db.descartar(id_de(&db, "x"), None).unwrap();
     db.no_aplica(id_de(&db, "y")).unwrap();
 
-    let st = db.stats(&[], 3).unwrap();
+    let st = db.stats(&[], 3, false).unwrap();
     assert_eq!((st.cerradas, st.filtradas), (1, 1));
 }
 

@@ -69,7 +69,7 @@ export const listado = {
 		ultimaBusqueda: (cuando: string) => `Última búsqueda: ${cuando}`,
 		sinFiltradas: 'Sin ofertas descartadas por filtro',
 		otrosRubrosNota:
-			'Aquí quedan las descartadas con un cargo que no es de TI y las que marcas «No aplica».',
+			'Aquí quedan las descartadas que no nombran uno de tus cargos en el título y las que marcas «No aplica».',
 		tuRubroNota: 'Las ofertas de tu rubro que descarta el filtro aparecen aquí con su motivo.',
 		sinCerradas: 'No hay ofertas cerradas',
 		cerradasNota: 'Aquí quedan las descartadas, rechazadas y cerradas.',

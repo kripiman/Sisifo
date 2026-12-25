@@ -289,7 +289,7 @@ async fn ejecutar_busqueda_rechaza_fuentes_desconocidas_sin_correr() {
             .unwrap_err()
             .starts_with("fuente desconocida: linkedin (validas: getonboard,"),
     );
-    let stats = t.db().stats(&[], 3).unwrap();
+    let stats = t.db().stats(&[], 3, false).unwrap();
     assert_eq!(stats.ultima_ejecucion, None, "no deja filas en runs");
 
     let sin_token = t

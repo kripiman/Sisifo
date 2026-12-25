@@ -6,7 +6,7 @@ Agregador de ofertas de soporte TI en Chile. Rust + SvelteKit. Una sola base SQL
 
 Workspace Cargo (edition 2024), 4 crates:
 
-- `crates/core` (`radar-core`): config, modelo (`Status`), SQLite (`db.rs` con submódulos por tema en `db/`), filtro (`filter.rs`, más `filter/requisitos.rs`, `filter/puntaje.rs` y `filter/rubro.rs`), pipeline, notificaciones, fuentes en `sources/` (`bne.rs`, `getonboard.rs`, `career.rs`, `chiletrabajos.rs`, `computrabajo.rs`, `trabajando.rs`, `empleospublicos.rs`, `laborum.rs`, `ucn.rs`, `ats/` con `teamtailor.rs`, `workday.rs` y `hiringroom.rs`, helper `obscura.rs`, `html_a_texto` en `sources/mod.rs`). También `bloqueo.rs` (lock de corrida), `zona.rs` (región de `MI_COMUNA`; comunas en `zona/regiones.rs`), `exportar.rs` (CSV), `documentos.rs` (PDF y DOCX por oferta), `asistente.rs` (respuestas a preguntas de postulación), `carta.rs` (carta de presentación, Word en `carta/docx.rs`), `contacto.rs`, `idioma.rs` (español e inglés), `postulacion.rs`, `ia_api.rs`, `proveedores.rs`, `anonimo.rs`, `agents/` (`comando.rs`, `api.rs`, `navegar.rs`, `formato.rs`, `fecha.rs`), `red.rs`, `urls.rs`.
+- `crates/core` (`radar-core`): config, modelo (`Status`), SQLite (`db.rs` con submódulos por tema en `db/`), filtro (`filter.rs`, más `filter/palabras.rs`, `filter/requisitos.rs`, `filter/puntaje.rs` y `filter/rubro.rs`), pipeline, notificaciones, fuentes en `sources/` (`bne.rs`, `getonboard.rs`, `career.rs`, `chiletrabajos.rs`, `computrabajo.rs`, `trabajando.rs`, `empleospublicos.rs`, `laborum.rs`, `ucn.rs`, `ats/` con `teamtailor.rs`, `workday.rs` y `hiringroom.rs`, helper `obscura.rs`, `html_a_texto` en `sources/mod.rs`). También `bloqueo.rs` (lock de corrida), `zona.rs` (región de `MI_COMUNA`; comunas en `zona/regiones.rs`), `exportar.rs` (CSV), `documentos.rs` (PDF y DOCX por oferta), `asistente.rs` (respuestas a preguntas de postulación), `carta.rs` (carta de presentación, Word en `carta/docx.rs`), `contacto.rs`, `idioma.rs` (español e inglés), `postulacion.rs`, `ia_api.rs`, `proveedores.rs`, `anonimo.rs`, `agents/` (`comando.rs`, `api.rs`, `navegar.rs`, `formato.rs`, `fecha.rs`), `red.rs`, `urls.rs`.
 - `crates/server` (`radar-server`): API HTTP axum 0.8; rutas en `lib.rs`, handlers por tema (`ofertas.rs`, `documentos.rs`, `carta.rs`, `empresas.rs`, `resumen.rs`, `corrida.rs`, `agentes.rs`, `proveedores.rs`, `ajustes.rs`, `seguridad.rs`); sirve el frontend embebido con rust-embed.
 - `crates/radar`: binario `radar`. Subcomandos: `run [--profile] [--notify] [--origin manual|timer]`, `serve`, `mcp`, `notify-test`, `refiltrar`, `respaldar`, `exportar <ruta>`, `recordar`, `canonicalizar`. `mcp.rs` expone las herramientas MCP por stdio (rmcp).
 - `crates/radar-app`: Tauri 2. Escritorio Linux y Windows (`tauri.windows.conf.json`) y cliente Android (abre `radar serve` por Tailscale; no busca por sí mismo).
@@ -21,7 +21,7 @@ Workspace Cargo (edition 2024), 4 crates:
 - Todo junto: `make ci` (rustfmt, clippy `-D warnings`, Prettier, ESLint, svelte-check y tests). `make fmt` formatea; `make hooks` activa `.githooks/pre-commit`.
 - Lints de Rust en `[workspace.lints]` del `Cargo.toml` raíz; cada crate los hereda con `[lints] workspace = true`.
 - Binario: `cargo install --path crates/radar`.
-- Tests: `cargo test --workspace --exclude radar-app` (547 en `radar-core`, 73 en `radar-server`, 15 en `radar`).
+- Tests: `cargo test --workspace --exclude radar-app` (555 en `radar-core`, 74 en `radar-server`, 15 en `radar`).
 - App de escritorio: `cd crates/radar-app && cargo tauri build --no-bundle`. Requiere `webkit2gtk-4.1` y `tauri-cli` 2.
 - Docker: `make docker` construye la imagen y `make docker-prueba` la revisa. `make e2e` corre Playwright (`web/e2e/`) contra ella con una base temporal. `compose.yaml` tiene los servicios `radar` y `corrida`.
 - CI/CD: `.github/workflows/ci.yml` (PR y llamado por el otro) y `publicar.yml` (push a `main` y tags `v*`), `seguridad.yml` (gitleaks, `cargo audit`, `npm audit`; lo llaman `ci.yml` y `semanal.yml`) y `latest.yml` (al publicar una Release; a mano, rollback).
@@ -46,7 +46,7 @@ Todo en `.env` (copiar de `.env.example`). El CLI `radar` lee el `.env` del dire
 
 Orden de descarte; guarda el primer motivo que aplica: `empresa en lista negra`, `excluye: <palabra>`, licencia de conducir excluyente, experiencia sobre el tope, fuera de zona, sin palabras clave.
 
-- Palabras clave: coincidencia por palabra completa y sin acentos, no por subcadena. Los cargos de los perfiles siempre cuentan (`Config::palabras`); sin cargos ni palabras se acepta todo.
+- Palabras clave: coincidencia por palabra completa y sin acentos, no por subcadena; valen en otro número y género (`filter/palabras.rs`; en la descripción, una palabra sola no cambia de género). `EXCLUDE_KEYWORDS` se compara exacta. Los cargos de los perfiles siempre cuentan (`Config::palabras`); sin cargos ni palabras se acepta todo.
 - Sin rubro de fábrica: sin cargos ninguna búsqueda parte (`SearchQuery::exigir_cargos`).
 - Experiencia (`Config::tope_anios`): `MAX_YEARS_EXPERIENCE` manda; si no está, `MIS_ANIOS` más uno.
 - Licencia: se descarta solo si es excluyente. Deseable o solo mencionada queda visible.

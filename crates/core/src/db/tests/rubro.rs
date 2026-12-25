@@ -11,9 +11,14 @@ fn filtrada(db: &Db, job: &str, titulo: &str, calzadas: &[&str]) -> i64 {
 }
 
 fn filtradas(db: &Db, rubro: Option<bool>) -> Vec<i64> {
+    filtradas_de(db, rubro, true)
+}
+
+fn filtradas_de(db: &Db, rubro: Option<bool>, busca_ti: bool) -> Vec<i64> {
     let q = ListingQuery {
         filtered: Some(true),
         rubro,
+        busca_ti,
         ..ListingQuery::default()
     };
     let mut ids: Vec<i64> = db
@@ -47,8 +52,16 @@ fn separa_las_filtradas_por_rubro_y_el_conteo_coincide() {
     assert_eq!(filtradas(&db, Some(false)), [geo, no_aplica]);
     assert_eq!(filtradas(&db, None), [redes, geo, propia, no_aplica]);
 
-    let stats = db.stats(&[], 3).unwrap();
+    let stats = db.stats(&[], 3, true).unwrap();
     assert_eq!((stats.filtradas, stats.filtradas_rubro), (4, 2));
+
+    // A quien no busca en TI, solo lo que calza con sus cargos.
+    assert_eq!(filtradas_de(&db, Some(true), false), [propia]);
+    assert_eq!(
+        filtradas_de(&db, Some(false), false),
+        [redes, geo, no_aplica]
+    );
+    assert_eq!(db.stats(&[], 3, false).unwrap().filtradas_rubro, 1);
 }
 
 #[test]
@@ -59,5 +72,5 @@ fn palabras_calzadas_ilegibles_no_impiden_listar() {
     fijar(&db, id, "matched_keywords", "no es json");
 
     assert_eq!(filtradas(&db, Some(true)), [id]);
-    assert_eq!(db.stats(&[], 3).unwrap().filtradas_rubro, 1);
+    assert_eq!(db.stats(&[], 3, true).unwrap().filtradas_rubro, 1);
 }

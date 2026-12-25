@@ -1,4 +1,4 @@
-use super::{contains_word, cubre, normalize};
+use super::{Texto, contains_word, cubre, normalize};
 
 /// Palabras de un titulo de TI, en la forma que deja `normalize`.
 const TITULOS_TI: &[&str] = &[
@@ -94,8 +94,14 @@ pub(crate) fn palabra_del_rubro(palabras: &[&str], i: usize) -> bool {
     TITULOS_TI.iter().any(|t| cubre(t, palabras, i).is_some())
 }
 
-/// Si un titulo o un cargo es de TI.
-pub fn es_de_ti(titulo: &str) -> bool {
+/// Si un cargo que la persona busca es de TI, en cualquier genero o numero.
+pub fn es_de_ti(cargo: &str) -> bool {
+    let cargo = sin_redes_sociales(cargo).replace('-', " ");
+    let cargo = Texto::nuevo(&cargo);
+    TITULOS_TI.iter().any(|p| cargo.nombra(p))
+}
+
+fn titulo_de_ti(titulo: &str) -> bool {
     let titulo = sin_redes_sociales(titulo).replace('-', " ");
     TITULOS_TI.iter().any(|p| contains_word(&titulo, p))
 }
@@ -104,11 +110,12 @@ fn sin_redes_sociales(titulo: &str) -> String {
     normalize(titulo).replace("redes sociales", "")
 }
 
-/// Si el titulo es de TI o trae una de las palabras clave que calzaron (ya normalizadas). La
-/// descripcion no sirve: casi cualquier aviso menciona «soporte» o «monitoreo».
-pub fn titulo_del_rubro(titulo: &str, calzadas: &[String]) -> bool {
+/// Si el titulo nombra una de las palabras clave que calzaron (ya normalizadas) o, para quien busca
+/// en TI, si es de TI. La descripcion no sirve: casi cualquier aviso menciona «soporte».
+pub fn titulo_del_rubro(titulo: &str, calzadas: &[String], busca_ti: bool) -> bool {
     let propio = sin_redes_sociales(titulo);
-    es_de_ti(titulo) || calzadas.iter().any(|p| contains_word(&propio, p))
+    let propio = Texto::nuevo(&propio);
+    busca_ti && titulo_de_ti(titulo) || calzadas.iter().any(|p| propio.nombra(p))
 }
 
 #[cfg(test)]
@@ -117,7 +124,7 @@ mod tests {
 
     fn del_rubro(titulo: &str, calzadas: &[&str]) -> bool {
         let calzadas: Vec<String> = calzadas.iter().map(|c| normalize(c)).collect();
-        titulo_del_rubro(titulo, &calzadas)
+        titulo_del_rubro(titulo, &calzadas, true)
     }
 
     #[test]
@@ -162,8 +169,21 @@ mod tests {
     }
 
     #[test]
+    fn a_quien_no_busca_en_ti_le_vale_solo_lo_suyo() {
+        let suyas = ["enfermera".to_string()];
+        assert!(titulo_del_rubro("Enfermero(a) de Turno", &suyas, false));
+        assert!(!titulo_del_rubro("Analista de Redes", &suyas, false));
+        assert!(titulo_del_rubro("Analista de Redes", &suyas, true));
+    }
+
+    #[test]
     fn distingue_un_cargo_de_ti() {
-        for cargo in ["soporte ti", "Help-Desk", "analista de datos"] {
+        for cargo in [
+            "soporte ti",
+            "Help-Desk",
+            "analista de datos",
+            "programadores",
+        ] {
             assert!(es_de_ti(cargo), "{cargo}");
         }
         for cargo in ["enfermera", "asistente contable", "redes sociales"] {

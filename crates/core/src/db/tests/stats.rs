@@ -12,7 +12,7 @@ fn stats_and_sources() {
     let path = TempDb::new("stats");
     let db = Db::open(&path).unwrap();
 
-    let empty = db.stats(&[], 3).unwrap();
+    let empty = db.stats(&[], 3, false).unwrap();
     assert_eq!(empty.total, 0);
     assert_eq!(empty.nuevas, 0);
     assert_eq!(empty.filtradas, 0);
@@ -54,7 +54,7 @@ fn stats_and_sources() {
     db.insert_run(&now, "2026-01-02T12:00:00Z", "bne", 5, 2, None)
         .unwrap();
 
-    let st = db.stats(&[], 3).unwrap();
+    let st = db.stats(&[], 3, false).unwrap();
     assert_eq!(st.total, 4);
     assert_eq!(st.nuevas, 1);
     assert_eq!(st.filtradas, 1);
@@ -198,7 +198,7 @@ fn alertas_ignora_fuentes_fuera_de_la_lista_y_sin_corridas() {
     insert_corridas(&db, "bne", &[(1, None), (0, None), (0, None), (0, None)]);
     let fuentes = vec!["getonboard".to_string()];
     assert!(db.alertas_fuentes(&fuentes, 3).unwrap().is_empty());
-    let st = db.stats(&["bne".to_string()], 3).unwrap();
+    let st = db.stats(&["bne".to_string()], 3, false).unwrap();
     assert_eq!(st.alertas_fuentes.len(), 1);
     assert_eq!(st.alertas_fuentes[0].fuente, "bne");
 }
@@ -206,7 +206,7 @@ fn alertas_ignora_fuentes_fuera_de_la_lista_y_sin_corridas() {
 #[test]
 fn stats_cuenta_filas_en_ofertas_y_cerradas_y_grupos_en_tasa() {
     let db = Db::open(":memory:").unwrap();
-    assert_eq!(db.stats(&[], 3).unwrap().tasa_respuesta, None);
+    assert_eq!(db.stats(&[], 3, false).unwrap().tasa_respuesta, None);
 
     let grupos: [(&str, &[&str], &[&str]); 6] = [
         ("g1", &["a", "b"], &["postulada", "entrevista"]),
@@ -229,7 +229,7 @@ fn stats_cuenta_filas_en_ofertas_y_cerradas_y_grupos_en_tasa() {
         }
     }
 
-    let st = db.stats(&[], 3).unwrap();
+    let st = db.stats(&[], 3, false).unwrap();
     assert_eq!(st.total, 9);
     assert_eq!(st.ofertas, 2);
     assert_eq!(st.cerradas, 4);
@@ -244,14 +244,14 @@ fn tasa_respuesta_conserva_grupo_respondido_aunque_se_descarte() {
     for estado in ["postulada", "entrevista", "oferta", "descartada"] {
         db.set_status(a, estado.parse().unwrap()).unwrap();
     }
-    assert_eq!(db.stats(&[], 3).unwrap().tasa_respuesta, Some(1.0));
+    assert_eq!(db.stats(&[], 3, false).unwrap().tasa_respuesta, Some(1.0));
 
     let b = oferta_pendiente(&db, "b", "nueva", None);
     db.set_status(b, Status::Postulada).unwrap();
-    assert_eq!(db.stats(&[], 3).unwrap().tasa_respuesta, Some(0.5));
+    assert_eq!(db.stats(&[], 3, false).unwrap().tasa_respuesta, Some(0.5));
 
     let c = oferta_pendiente(&db, "c", "nueva", None);
     db.set_status(c, Status::Entrevista).unwrap();
     db.set_status(c, Status::Nueva).unwrap();
-    assert_eq!(db.stats(&[], 3).unwrap().tasa_respuesta, Some(0.5));
+    assert_eq!(db.stats(&[], 3, false).unwrap().tasa_respuesta, Some(0.5));
 }

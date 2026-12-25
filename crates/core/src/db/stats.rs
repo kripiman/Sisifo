@@ -41,7 +41,8 @@ pub struct AlertaFuente {
 }
 
 impl Db {
-    pub fn stats(&self, fuentes: &[String], alerta_corridas: u32) -> Result<Stats> {
+    /// `busca_ti`: ver `Config::busca_ti`.
+    pub fn stats(&self, fuentes: &[String], alerta_corridas: u32, busca_ti: bool) -> Result<Stats> {
         let (total, nuevas, filtradas, postuladas, vistas, entrevistas, ofertas, cerradas): (
             i64,
             i64,
@@ -80,7 +81,7 @@ impl Db {
 
         let filtradas_rubro: i64 = self.conn.query_row(
             &format!("SELECT COUNT(*) FROM listings WHERE filtered != 0 AND {COND_RUBRO}"),
-            params![NO_APLICA, true],
+            params![NO_APLICA, busca_ti, true],
             |r| r.get(0),
         )?;
 

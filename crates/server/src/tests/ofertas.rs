@@ -36,6 +36,17 @@ async fn rubro_separa_la_lista_y_rechaza_otros_valores() {
 }
 
 #[tokio::test]
+async fn el_rubro_sale_de_los_cargos_y_no_de_la_peticion() {
+    let api = Api::con("rubro-salud", |cfg| {
+        cfg.include_keywords = vec!["enfermera".to_string()];
+    });
+    api.oferta("a", "Acme", "Analista de Redes");
+    let uri = "/api/listings?rubro=true&busca_ti=true";
+    let (_, body) = api.pedir("GET", uri, None).await;
+    assert_eq!(body, serde_json::json!([]));
+}
+
+#[tokio::test]
 async fn estado_rechaza_campo_desconocido() {
     let (st, body) = post_json("/api/listings/1/estado", r#"{"estado":"vista","nota":"x"}"#).await;
     assert_eq!(st, StatusCode::BAD_REQUEST);
@@ -475,7 +486,7 @@ async fn deshacer_una_postulacion_por_error_borra_la_fecha() {
         assert_eq!(st, StatusCode::OK, "{cuerpo}");
     }
     assert_eq!(api.db().get_listing(id).unwrap().unwrap().applied_at, None);
-    assert_eq!(api.db().stats(&[], 3).unwrap().postulaciones, 0);
+    assert_eq!(api.db().stats(&[], 3, false).unwrap().postulaciones, 0);
 
     let (st, _) = api
         .pedir(

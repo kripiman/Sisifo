@@ -9,7 +9,7 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Fuentes nativas: Get on Board (API v0), páginas de empleo de empresas y Trabajando.cl con `obscura`, ChileTrabajos y Computrabajo por HTML, Laborum vía Apify, BNE (API pública), portal de egresados UCN y portales ATS (Teamtailor, Workday y HiringRoom). Empleos Públicos está en pausa: falta la autorización del portal.
 - Búsqueda con agentes IA (`claude` o `agy`) para LinkedIn, Indeed y otros portales, incremental y con ID estable por portal; `radar canonicalizar` para fusionar ofertas antiguas.
 - Sin rubro de fábrica: radar busca los cargos que escribes en «Tu perfil», en Get on Board, ChileTrabajos, Computrabajo y BNE. Sin cargos no busca. Los cargos filtran siempre, y tus años de experiencia y tu licencia se preguntan en «Tu perfil».
-- Filtro por palabras clave completas y sin tildes, zona, años de experiencia, licencia de conducir excluyente y lista negra de empresas; las descartadas quedan visibles con su motivo y se pueden rescatar.
+- Filtro por cargos y palabras clave completas, sin tildes y en cualquier género o número («enfermera» encuentra «Enfermero/a»), zona, años de experiencia, licencia de conducir excluyente y lista negra de empresas; las descartadas quedan visibles con su motivo y se pueden rescatar.
 - Orden por prioridad con puntaje y sueldo de referencia en CLP (conversión desde USD).
 - Agrupación de duplicados entre fuentes, con propagación de estados que nunca baja uno más avanzado.
 - Seguimiento de postulaciones: estados de `nueva` a `aceptada`, historial, ficha (CV, carta, contacto, entrevista), pendientes (sin respuesta, entrevistas, por cerrar, sin ver), recordatorios por Telegram y tasa de respuesta.
@@ -21,7 +21,7 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Soporte de Windows 10 y 11: instalador de la app, `radar.exe`, tareas programadas con `contrib/windows/tareas.ps1` y job de CI.
 - Interfaz web sobria con tema claro y oscuro: lista de filas densas con acción siguiente y menú por oferta, filtros en una fila, detalle con pasos de estado, oferta abierta con borde animado, deslizar para descartar o marcar vista en pantallas táctiles y movimiento reducido respetado, salvo en paneles, tema y oferta abierta.
 - Dos formas de descartar: con motivo (fuera de zona, requiere licencia, pide más experiencia), que queda en `Cerradas`, y «No aplica» (tecla `n`), que manda las ofertas fuera del rubro a `Filtradas`.
-- `Filtradas` en dos partes: las de tu rubro según el título y `Otros rubros`, que reúne lo ajeno que devuelven los portales.
+- `Filtradas` en dos partes: las de tu rubro según tus cargos y el título, y `Otros rubros`, que reúne lo ajeno que devuelven los portales.
 - Cargos y filtros de búsqueda a partir de un CV en PDF, DOCX o texto pegado, con análisis local o con Claude y revisión antes de guardar. El CV se carga una vez y, si lo guardas, también responde preguntas de postulación.
 - Puente con career-ops en `contrib/career-ops/`: pasa ofertas, anonimiza el CV antes de que Claude lo lea y repone los datos reales en PDF y DOCX.
 - Documentos por oferta: los PDF y DOCX de `documentos/<id>/` se abren desde el detalle en la web, la app de escritorio y Android.

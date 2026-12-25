@@ -4,6 +4,8 @@ import { DatabaseSync } from 'node:sqlite';
 const OFERTAS = ['Técnico de prueba uno', 'Técnico de prueba dos'];
 // En `vista`: guardar ajustes vuelve a filtrar las `nueva` y las sacaría de Filtradas.
 const FILTRADAS = ['Soporte de prueba filtrado', 'Geomensor de prueba filtrado'];
+// Lo que calzó pone a la primera en «De tu rubro» aunque la base no tenga cargos.
+const CALZADAS = { 'Soporte de prueba filtrado': ['soporte'] };
 // «ç» y «ã»: el servidor las conserva en la clave de la empresa.
 const EMPRESAS = { 'Técnico de prueba dos': 'Conceição Serviços' };
 
@@ -13,7 +15,7 @@ const insertar = db.prepare(`
 		salary_kind, description, requirements, matched_keywords, filtered, filter_reason, status, origin,
 		group_key, first_seen, last_seen, raw_json)
 	VALUES ('getonboard', ?, ?, 1, ?, ?, 'Antofagasta', 'presencial',
-		'desconocido', 'Aviso ficticio para las pruebas.', '{}', '[]', ?, ?, ?, 'manual',
+		'desconocido', 'Aviso ficticio para las pruebas.', '{}', ?, ?, ?, ?, 'manual',
 		?, ?, ?, '{}')
 `);
 const ahora = new Date().toISOString();
@@ -22,6 +24,17 @@ for (const [i, titulo] of [...OFERTAS, ...FILTRADAS].entries()) {
 	const veredicto =
 		i < OFERTAS.length ? [0, null, 'nueva'] : [1, 'fuera de zona: Santiago', 'vista'];
 	const empresa = EMPRESAS[titulo] ?? 'Empresa Ficticia';
-	insertar.run(id, `https://example.com/${id}`, titulo, empresa, ...veredicto, id, ahora, ahora);
+	const calzadas = JSON.stringify(CALZADAS[titulo] ?? []);
+	insertar.run(
+		id,
+		`https://example.com/${id}`,
+		titulo,
+		empresa,
+		calzadas,
+		...veredicto,
+		id,
+		ahora,
+		ahora
+	);
 }
 db.close();

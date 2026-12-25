@@ -3,6 +3,7 @@ use anyhow::{Result, anyhow, bail};
 use crate::ajustes;
 use crate::anonimo;
 use crate::contacto::Contacto;
+use crate::filter;
 use crate::ia_api::IaApi;
 use crate::idioma::{self, Idioma};
 use crate::proveedores;
@@ -98,6 +99,11 @@ impl Config {
             }
         }
         palabras
+    }
+
+    /// Si la persona busca trabajo en TI, radar reconoce los titulos de ese rubro.
+    pub fn busca_ti(&self) -> bool {
+        self.palabras().iter().any(|p| filter::es_de_ti(p))
     }
 
     /// Los años que puede pedir una oferta sin descartarse. `None`: cualquiera.

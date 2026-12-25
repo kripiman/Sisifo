@@ -674,7 +674,7 @@ mod tests {
             let err = run(&config(&[]), &db, "timer", &q).await.unwrap_err();
             assert!(err.to_string().contains("al menos un cargo"), "{err}");
         }
-        assert!(db.stats(&[], 3).unwrap().ultima_ejecucion.is_none());
+        assert!(db.stats(&[], 3, false).unwrap().ultima_ejecucion.is_none());
     }
 
     #[tokio::test]

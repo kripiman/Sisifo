@@ -1,9 +1,9 @@
 use super::*;
 
-/// Filas del rubro (o las demas, segun el segundo parametro). El primero es `NO_APLICA`: lo que se
-/// marco a mano fuera del rubro no vuelve por su titulo.
+/// Filas del rubro (o las demas, segun el tercer parametro). El primero es `NO_APLICA`: lo que se
+/// marco a mano fuera del rubro no vuelve por su titulo. El segundo, si la persona busca en TI.
 pub(super) const COND_RUBRO: &str =
-    "(filter_reason IS NOT ? AND del_rubro(title, matched_keywords)) = ?";
+    "(filter_reason IS NOT ? AND del_rubro(title, matched_keywords, ?)) = ?";
 
 #[derive(Debug, Default, Clone, Deserialize)]
 pub struct ListingQuery {
@@ -15,6 +15,9 @@ pub struct ListingQuery {
     pub filtered: Option<bool>,
     /// `true`: solo las del rubro segun el titulo; `false`: solo las demas y las «No aplica».
     pub rubro: Option<bool>,
+    /// `Config::busca_ti`: lo pone el servidor, no la peticion.
+    #[serde(skip)]
+    pub busca_ti: bool,
     pub location: Option<String>,
     pub modality: Option<String>,
     pub with_salary: Option<bool>,
@@ -110,6 +113,7 @@ impl Db {
         if let Some(rubro) = q.rubro {
             conds.push(COND_RUBRO);
             values.push(Value::Text(NO_APLICA.to_string()));
+            values.push(Value::Integer(i64::from(q.busca_ti)));
             values.push(Value::Integer(i64::from(rubro)));
         }
         if let Some(location) = q.location.as_deref() {

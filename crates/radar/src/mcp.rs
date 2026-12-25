@@ -39,6 +39,7 @@ impl RadarMcp {
             estados: params.estados,
             filtered: params.filtered,
             rubro: None,
+            busca_ti: false,
             location: params.location,
             modality: params.modality,
             with_salary: params.with_salary,
@@ -234,7 +235,11 @@ impl RadarMcp {
     async fn resumen(&self) -> Salida {
         let cfg = self.cfg.releer().map_err(texto)?;
         let leido = Db::en_hilo(cfg.db_path.clone(), move |db| {
-            let stats = db.stats(&sources::activas(&cfg), cfg.fuente_alerta_corridas)?;
+            let stats = db.stats(
+                &sources::activas(&cfg),
+                cfg.fuente_alerta_corridas,
+                cfg.busca_ti(),
+            )?;
             let p = db.pendientes(cfg.seguimiento_dias, cfg.cierre_aviso_dias)?;
             Ok((stats, p))
         })

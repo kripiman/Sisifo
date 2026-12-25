@@ -69,7 +69,7 @@ export const listado: Textos['listado'] = {
 		ultimaBusqueda: (cuando) => `Last search: ${cuando}`,
 		sinFiltradas: 'No filtered-out listings',
 		otrosRubrosNota:
-			'Listings filtered out for a non-IT role and those you mark “Not relevant” appear here.',
+			'Filtered-out listings whose title names none of your roles appear here, along with those you mark “Not relevant”.',
 		tuRubroNota: 'Listings in your field that are filtered out appear here with their reason.',
 		sinCerradas: 'No closed listings',
 		cerradasNota: 'Dismissed, rejected, and closed listings appear here.',

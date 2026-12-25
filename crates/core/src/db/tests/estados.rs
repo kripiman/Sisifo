@@ -350,7 +350,7 @@ fn set_status_fija_applied_at_al_saltar_a_estados_de_postulacion() {
     assert_eq!(applied_at(), Some(fecha));
     db.set_status(e, Status::Nueva).unwrap();
     assert_eq!(applied_at(), None);
-    assert_eq!(db.stats(&[], 3).unwrap().tasa_respuesta, Some(1.0));
+    assert_eq!(db.stats(&[], 3, false).unwrap().tasa_respuesta, Some(1.0));
 }
 
 #[test]

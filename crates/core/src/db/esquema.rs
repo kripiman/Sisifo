@@ -190,16 +190,20 @@ pub(super) const MIGRACIONES: &[&str] = &[
 ];
 
 /// Funciones de `filter` en SQL. `norm(x)`: `normalize`, para buscar sin distinguir tildes ni
-/// mayusculas. `del_rubro(title, matched_keywords)`: `titulo_del_rubro`.
+/// mayusculas. `del_rubro(title, matched_keywords, busca_ti)`: `titulo_del_rubro`.
 pub(super) fn registrar_funciones(conn: &Connection) -> Result<()> {
     let opciones = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
     conn.create_scalar_function("norm", 1, opciones, |ctx| {
         Ok(ctx.get::<Option<String>>(0)?.map(|t| filter::normalize(&t)))
     })?;
-    conn.create_scalar_function("del_rubro", 2, opciones, |ctx| {
+    conn.create_scalar_function("del_rubro", 3, opciones, |ctx| {
         let calzadas: Vec<String> =
             json_o_defecto(&ctx.get::<String>(1)?, None, "matched_keywords");
-        Ok(filter::titulo_del_rubro(&ctx.get::<String>(0)?, &calzadas))
+        Ok(filter::titulo_del_rubro(
+            &ctx.get::<String>(0)?,
+            &calzadas,
+            ctx.get(2)?,
+        ))
     })?;
     Ok(())
 }

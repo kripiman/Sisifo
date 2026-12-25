@@ -46,7 +46,7 @@ fn migracion_v2_quita_columnas_y_conserva_filas() {
     assert_eq!(filas.len(), 1);
     assert_eq!(filas[0].status, Status::Postulada);
     assert_eq!(
-        db.stats(&[], 3).unwrap().ultima_ejecucion.as_deref(),
+        db.stats(&[], 3, false).unwrap().ultima_ejecucion.as_deref(),
         Some("2026-01-01")
     );
 }
