@@ -8,7 +8,7 @@ use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
     Consultas, Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, MAX_TITLE_CHARS,
-    SearchQuery, detalle_reintentable, html_a_texto, str_field, truncate_chars,
+    SearchQuery, html_a_texto, str_field, truncate_chars,
 };
 
 const SUFIJO_HOST: &str = ".myworkdayjobs.com";
@@ -104,15 +104,12 @@ pub async fn fetch(
                 let res = fetch_detalle(http, &portal, &aviso.external_path)
                     .await
                     .and_then(|d| aplicar_detalle(&mut listing, &d));
+                // Sin el detalle no hay descripcion ni ciudad: el listado no las trae.
                 if let Err(err) = res {
-                    if detalle_reintentable(&err) {
-                        caidas.saltar("workday", &listing.url, &err);
-                        continue;
-                    }
-                    eprintln!("workday: {}: {err}", listing.url);
-                } else {
-                    caidas.leido();
+                    caidas.saltar("workday", &listing.url, &err);
+                    continue;
                 }
+                caidas.leido();
                 cosecha.ofertas.push(listing);
             }
 
