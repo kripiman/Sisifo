@@ -6,6 +6,7 @@
 	import { Claves, clavesGuardadas } from './claves.svelte.ts';
 	import CopiaDatos from './CopiaDatos.svelte';
 	import Desplegable from './Desplegable.svelte';
+	import DondeFunciona from './DondeFunciona.svelte';
 	import { enfocar } from './foco.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
@@ -13,6 +14,7 @@
 	import PanelClaves from './PanelClaves.svelte';
 	import PestanasAjustes from './PestanasAjustes.svelte';
 	import PieAjustes from './PieAjustes.svelte';
+	import { enTelefono } from './telefono.ts';
 	import Ventana from './Ventana.svelte';
 
 	let {
@@ -35,7 +37,11 @@
 
 	const { ajustes: t, comun, copia } = $derived(textos());
 	const seccion = $derived(SECCIONES.find((s) => s.id === pestana));
-	const normales = $derived(seccion ? seccion.campos.filter((d) => !d.avanzado) : []);
+	const normales = $derived(
+		seccion
+			? seccion.campos.filter((d) => !d.avanzado && !(d.clave === 'DESKTOP_NOTIFY' && enTelefono()))
+			: []
+	);
 	const avanzados = $derived(seccion ? seccion.campos.filter((d) => d.avanzado) : []);
 	const hayAvanzadosCambiados = $derived(
 		avanzados.some((d) => Object.hasOwn(form.cambios, d.clave))
@@ -92,6 +98,7 @@
 		hidden={pestana !== COPIA}
 	>
 		<CopiaDatos visible={abierto && pestana === COPIA} />
+		<DondeFunciona />
 	</div>
 
 	{#if pestana === CLAVES}

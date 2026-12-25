@@ -1,9 +1,10 @@
 <script lang="ts">
 	import type { Carta } from './carta.svelte.ts';
 	import { urlWord } from './cartaApi.ts';
-	import { abrirExterno } from './externo.ts';
+	import { descargar, type Descarga } from './externo.ts';
 	import { locale, textos } from './i18n/idioma.svelte.ts';
 	import { textoServidor } from './i18n/servidor.ts';
+	import ResultadoDescarga from './ResultadoDescarga.svelte';
 
 	let { carta, completa }: { carta: Carta; completa: string } = $props();
 
@@ -13,6 +14,7 @@
 	const lista = $derived(new Intl.ListFormat(locale()));
 	let copiada = $state(false);
 	let error = $state(false);
+	let descarga = $state<Descarga | null>(null);
 
 	const faltan = $derived(carta.faltantes.filter((d) => d !== 'nombre'));
 	const word = $derived(urlWord(carta.oferta, carta.conRut, location.origin));
@@ -21,6 +23,7 @@
 		void completa;
 		copiada = false;
 		error = false;
+		descarga = null;
 	});
 
 	async function copiar(): Promise<void> {
@@ -61,7 +64,12 @@
 		>
 			{copiada ? postular.copiada : comun.copiar}
 		</button>
-		<a class="btn btn-secondary" href={word} download onclick={(e) => abrirExterno(e, word)}>
+		<a
+			class="btn btn-secondary"
+			href={word}
+			download
+			onclick={async (e) => (descarga = await descargar(e, word))}
+		>
 			<svg viewBox="0 0 30 24" aria-hidden="true">
 				<path d="M4 2.8h8.5L17 7.3v13.9H4zM12.5 2.8v4.5H17" />
 				<path d="m6.8 11.4 1.5 6 2.2-5 2.2 5 1.5-6" />
@@ -71,6 +79,7 @@
 		</a>
 		<span class="sr-only" role="status">{copiada ? t.copiadaAviso : ''}</span>
 	</div>
+	<ResultadoDescarga {descarga} />
 	{#if error}
 		<p class="fallo" role="alert">
 			{t.sinCopiar}

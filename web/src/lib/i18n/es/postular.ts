@@ -25,6 +25,8 @@ export const postular = {
 			`El aviso, tu CV, respuestas guardadas parecidas y este chat se envían a ${destino}. ${nota} Antes se ocultan tu nombre, RUT, correo, teléfono, dirección, enlaces y lo que agregaste en «Tu perfil». Revisa cada respuesta antes de enviarla.`,
 		sinIa:
 			'Para redactar respuestas, agrega la clave de un proveedor en Ajustes, «Claves», o instala Claude o Codex en el equipo que corre radar.',
+		sinIaTelefono:
+			'Para redactar respuestas, agrega la clave de un proveedor en Ajustes, «Claves».',
 		sinCargar: 'No se pudieron cargar las respuestas guardadas',
 		sinPreparar: 'No se pudo preparar el asistente',
 		mensajeLargo: 'El mensaje pasa de 4 KB: envía las preguntas por partes.',
@@ -58,6 +60,8 @@ export const postular = {
 			`El aviso, tu CV y tu carta base se envían a ${destino} sin tu nombre, RUT, correo, teléfono, comuna, dirección ni enlaces. ${nota}`,
 		sinIa:
 			'Para que una IA la redacte, agrega la clave de un proveedor en Ajustes, «Claves», o instala Claude o Codex en el equipo que corre radar.',
+		sinIaTelefono:
+			'Para que una IA la redacte, agrega la clave de un proveedor en Ajustes, «Claves».',
 		textoEtiqueta: 'Texto de la carta',
 		revisar: (ia: string | null) =>
 			ia ? `Redactada por ${ia}. Revísala antes de guardarla.` : 'Revísala antes de guardarla.',

@@ -203,7 +203,7 @@ add(tabla(['ID', 'Caso de uso', 'Actores', 'Requisitos'], [
   ['CU-09', 'Consultar pendientes', 'Usuario, Temporizador', 'RF-38, RF-40'],
   ['CU-10', 'Exportar ofertas a CSV', 'Usuario', 'RF-34'],
   ['CU-11', 'Respaldar la base', 'Usuario, Temporizador', 'RF-33'],
-  ['CU-12', 'Conectar desde Android', 'Usuario', 'RF-22'],
+  ['CU-12', 'Usar radar en Android', 'Usuario', 'RF-22, RF-61'],
   ['CU-13', 'Recolectar avisos de las fuentes', 'Portales de empleo', 'RF-02 a RF-09, RF-41, RF-42, RF-58'],
   ['CU-14', 'Filtrar y agrupar ofertas', 'Sistema', 'RF-11 a RF-14, RF-31, RF-39'],
   ['CU-15', 'Notificar ofertas nuevas', 'Telegram', 'RF-18'],
@@ -233,17 +233,17 @@ add(tabla(['Paquete', 'Responsabilidad', 'Depende de'], [
   ['`radar-core`', 'Dominio (modelo y filtro como funciones puras), fuentes, pipeline de ingesta, agentes IA, notificaciones, configuración y acceso a SQLite. No conoce HTTP ni la CLI.', '—'],
   ['`radar-server`', 'API HTTP axum 0.8: valida la entrada, traduce errores a códigos HTTP y sirve la SPA embebida con rust-embed.', '`radar-core`, `web/build`'],
   ['`radar`', 'Binario con los subcomandos de la CLI y el servidor MCP por `stdio`.', '`radar-core`, `radar-server`'],
-  ['`radar-app`', 'Aplicación Tauri 2: en escritorio levanta o reutiliza el servidor; en Android solo abre el servidor del PC.', '`radar-core`, `radar-server`'],
+  ['`radar-app`', 'Aplicación Tauri 2: en escritorio levanta o reutiliza el servidor; en Android usa las mismas rutas sin red, o abre el servidor del PC.', '`radar-core`, `radar-server`'],
   ['`web`', 'SPA SvelteKit (Svelte 5, adapter-static). Solo habla con la API por `api.ts`.', 'API HTTP'],
 ], [1700, 5500, 2160]), vacio());
 
 add(H(2, '3.2. Diagrama de Despliegue'));
-add(P('Todo corre en el PC Linux del usuario. El teléfono no guarda datos: abre la interfaz servida por el PC a través de la tailnet.'));
+add(P('La figura muestra el uso con un PC: todo corre ahí y el teléfono abre su interfaz a través de la tailnet. En Android la app también funciona sola (RF-61): base, ajustes y motor quedan en su carpeta privada, sin puertos ni tailnet.'));
 add(imagen(imgDir, 'despliegue', 'Figura 4. Diagrama de despliegue'));
 add(tabla(['Nodo o artefacto', 'Descripción'], [
   ['`radar-serve.service`', 'Mantiene `radar serve` activo en `127.0.0.1:8787` y lo reinicia ante fallos (`Restart=on-failure`).'],
   ['`radar.timer` y `radar.service`', 'Corrida diaria a las 08:00 con retardo aleatorio de hasta 10 minutos: respaldo, `radar run --notify --origin timer` y recordatorio.'],
-  ['`radar.db`', 'Base SQLite con respaldos rotativos en `respaldos/`. Solo la abren procesos del PC.'],
+  ['`radar.db`', 'Base SQLite con respaldos rotativos en `respaldos/`. Solo la abren procesos del mismo equipo.'],
   ['`ajustes.json`', 'Ajustes y claves guardados desde la interfaz, junto a la base y con permisos `0600`. Las claves van cifradas. Pesan más que `.env`.'],
   ['`.clave-cifrado`', 'Llave que abre las claves de `ajustes.json`, junto a la base. La crea el sistema si no hay `CLAVE_CIFRADO` en `.env`.'],
   ['`tailscale serve`', 'Publica el puerto local por HTTPS dentro de la tailnet. Es la única vía de acceso remoto.'],
@@ -274,7 +274,7 @@ add(tabla(['Herramienta', 'Versión', 'Uso'], [
   ['Docker y Compose', '—', 'Imagen con `radar` y `obscura`, y corrida diaria en contenedor'],
   ['GitHub Actions', '—', 'Integración continua y publicación de versiones'],
   ['systemd (servicios de usuario)', '—', 'Corrida diaria y servidor persistente'],
-  ['Tailscale', '—', 'Acceso HTTPS privado desde Android'],
+  ['Tailscale', '—', 'Acceso HTTPS privado al PC desde Android'],
   ['Apify', '—', 'Actores de Laborum e Indeed'],
   ['Telegram Bot API', '—', 'Avisos de ofertas nuevas, alertas y recordatorios'],
   ['CLIs `claude` y `agy`', '—', 'Agentes IA para la búsqueda bajo demanda'],

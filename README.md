@@ -27,7 +27,7 @@ Junta en una sola lista las ofertas de trabajo de varios portales chilenos. Escr
 - **Agrupa** la misma oferta publicada en varios portales y propaga los cambios de estado entre las copias.
 - **Sigue tus postulaciones** de `nueva` a `aceptada`, con ficha (CV enviado, carta, contacto, entrevista), los PDF y Word de cada postulación, recordatorios por Telegram y tasa de respuesta.
 - **Prepara tu perfil y tu CV:** propone cargos, comuna y años de experiencia desde un PDF o DOCX, con análisis local o con IA. Con [career-ops](docs/career-ops.md) genera CV y carta por oferta a partir de una copia anonimizada.
-- **Se usa** desde una interfaz web local, desde la app de escritorio o Android (por Tailscale) y como servidor MCP para asistentes IA.
+- **Se usa** desde una interfaz web local, desde la app de escritorio o la de Android, que también funciona sin computador, y como servidor MCP para asistentes IA.
 
 ## Arquitectura
 

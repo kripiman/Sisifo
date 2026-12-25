@@ -63,6 +63,8 @@ export const comun = {
 		mencionada: 'Licencia B'
 	},
 	experiencia: (anios: number) => (anios === 1 ? '1 año exp.' : `${anios} años exp.`),
+	archivoGuardado: 'Archivo guardado',
+	archivoSinGuardar: 'No se guardó el archivo',
 	resultadoFuente: {
 		error: (fuente: string, error: string) => `${fuente}: error (${error})`,
 		conteo: (fuente: string, ofertas: number, nuevas: number) =>

@@ -55,6 +55,8 @@ export const servidor: Record<string, string> = {
 
 	// Copia de datos
 	'la copia no llegó completa o es muy grande': 'the copy did not arrive complete or is too large',
+	'no se pudo guardar el archivo': 'the file could not be saved',
+	'no se pudo abrir el archivo': 'the file could not be opened',
 	'el archivo no es una copia de radar': 'the file is not a radar copy',
 	'la copia está dañada': 'the copy is damaged',
 	'la copia trae archivos que no son de radar': 'the copy contains files that are not from radar',

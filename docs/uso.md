@@ -156,7 +156,7 @@ Cada oferta lleva `postulaste_empresa`: es `true` si otra oferta de la misma emp
 
 ### Documentos
 
-El detalle de cada oferta muestra los PDF y DOCX guardados en `documentos/<id>/`, junto a la base, y los de sus copias en otras fuentes. En la app de escritorio y en Android se abren con el navegador del sistema. Los genera [el puente con career-ops](career-ops.md); también puedes copiarlos a mano. El nombre admite letras sin tilde, números, `.`, `_` y `-`, y cada archivo hasta 20 MB. `radar respaldar` no los incluye.
+El detalle de cada oferta muestra los PDF y DOCX guardados en `documentos/<id>/`, junto a la base, y los de sus copias en otras fuentes. En la app de escritorio y en Android se abren con el navegador del sistema; con radar funcionando en el teléfono, se guardan donde elijas. Los genera [el puente con career-ops](career-ops.md); también puedes copiarlos a mano. El nombre admite letras sin tilde, números, `.`, `_` y `-`, y cada archivo hasta 20 MB. `radar respaldar` no los incluye.
 
 - `GET /api/listings/{id}/documentos`: `[{"oferta_id", "nombre", "bytes"}]`. `404` si la oferta no existe.
 - `GET /api/listings/{id}/documentos/{nombre}`: el archivo. `404` si no existe o el nombre no es válido.
@@ -307,7 +307,8 @@ La pestaña **Claves** agrega, cambia y quita las de los proveedores de IA y, en
 La pestaña **Copia de datos** sirve para cambiar de equipo o guardar todo en un lugar seguro.
 
 - **Guardar copia** descarga `radar-copia-AAAAMMDD.zip` con las ofertas, postulaciones, notas, cartas, CV guardado, documentos y ajustes. Trae datos personales y no va cifrado. No incluye claves ni el RUT de «Tu perfil», que se escriben de nuevo en el otro equipo, ni lo que hayas puesto en `.env`.
-- **Recuperar** cambia todo lo de este radar por lo de la copia y vuelve a aplicar tus filtros. Lo anterior queda en `respaldos/antes-de-recuperar-<fecha>/`, junto a la base, y las claves de este equipo se conservan. Si el archivo está dañado, no es de radar o lo guardó una versión más nueva, no cambia nada. Antes, cierra radar en tus otras ventanas y teléfonos: seguirían mostrando las ofertas viejas.
+- **Recuperar** cambia todo lo de este radar por lo de la copia y vuelve a aplicar tus filtros. Lo anterior queda en `respaldos/antes-de-recuperar-<fecha>/`, junto a la base, y las claves de este equipo se conservan. En un teléfono nadie puede abrir esa carpeta: guarda antes una copia. Si el archivo está dañado, no es de radar o lo guardó una versión más nueva, no cambia nada. Antes, cierra radar en tus otras ventanas y teléfonos: seguirían mostrando las ofertas viejas.
+- **Dónde funciona radar** aparece en la app de Android: cambia entre usarlo [solo en el teléfono](instalacion.md#android) y ver el de tu computador. Son datos separados; para pasarlos, guarda una copia en uno y recupérala en el otro.
 
 Por API:
 

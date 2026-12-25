@@ -1,5 +1,6 @@
 import { textos } from './i18n/idioma.svelte.ts';
 import { textoServidor } from './i18n/servidor.ts';
+import { enTelefono, pedirPorApp } from './telefono.ts';
 
 export type ListingStatus =
 	| 'nueva'
@@ -233,7 +234,7 @@ const DE_INTERMEDIARIO: readonly number[] = [502, 503, 504];
 export async function request<T>(url: string, init?: RequestInit): Promise<T> {
 	let res: Response;
 	try {
-		res = await fetch(url, init);
+		res = await (enTelefono() ? pedirPorApp(url, init) : fetch(url, init));
 	} catch (err: unknown) {
 		if (err instanceof TypeError) {
 			throw new Error(textos().comun.sinConexion, { cause: err });

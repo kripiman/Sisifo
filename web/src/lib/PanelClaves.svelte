@@ -7,6 +7,7 @@
 	import { recuperarFoco } from './foco.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
 	import OtrasClaves from './OtrasClaves.svelte';
+	import { enTelefono } from './telefono.ts';
 
 	/** Se desmonta al salir de la pestaña: una clave escrita y no guardada no queda en memoria. */
 	let { claves }: { claves: Claves } = $props();
@@ -65,7 +66,7 @@
 		{/if}
 
 		<Desplegable
-			titulo={t.otrasClaves}
+			titulo={enTelefono() ? t.otrasClavesTelefono : t.otrasClaves}
 			abierto={OTRAS_CLAVES.some((c) => claves.campo(c.variable)?.ilegible)}
 		>
 			<div><OtrasClaves {claves} /></div>

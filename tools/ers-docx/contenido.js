@@ -5,7 +5,7 @@ const ITERACIONES = {
   '1.1': [7, 27, 28], '1.2': [29, 30, 31], '1.3': [32, 33, 34], '1.4': [35], '1.5': [36, 37],
   '1.6': [38, 39, 40], '1.7': [41, 42], '1.8': [43], '1.9': [44], '1.18': [45],
   '1.19': [46], '1.20': [47], '1.21': [48], '1.24': [49], '1.26': [50, 51],
-  '1.27': [52, 53], '1.39': [54], '1.40': [55, 56, 57], '1.41': [58], '1.42': [59], '1.43': [60],
+  '1.27': [52, 53], '1.39': [54], '1.40': [55, 56, 57], '1.41': [58], '1.42': [59], '1.43': [60], '1.44': [61],
 };
 
 // Versiones del ERS que no agregaron requisitos funcionales.
@@ -55,7 +55,7 @@ const NOMBRES = {
   'RF-19': ['Corrida diaria programada', 'Temporizador'],
   'RF-20': ['Servidor MCP', 'Asistente IA'],
   'RF-21': ['Aplicación de escritorio Linux', 'Usuario'],
-  'RF-22': ['Cliente Android', 'Usuario'],
+  'RF-22': ['Conexión de Android con el PC', 'Usuario'],
   'RF-23': ['Búsqueda con agentes IA', 'Usuario'],
   'RF-25': ['Control de trabajos de agentes', 'Usuario'],
   'RF-26': ['Configuración por variables de entorno', 'Usuario'],
@@ -93,6 +93,7 @@ const NOMBRES = {
   'RF-58': ['Fuente Firstjob', 'Usuario, Temporizador'],
   'RF-59': ['Más portales con un complemento', 'Usuario'],
   'RF-60': ['Búsqueda con radar cerrado', 'Usuario, Sistema'],
+  'RF-61': ['Radar en el teléfono', 'Usuario'],
 };
 
 const CASOS = [
@@ -179,15 +180,15 @@ const CASOS = [
     exc: '**EXC 3a.** Ya hay un trabajo de agente corriendo: `409 Conflict`.<br>**EXC 5b.** La CLI no está instalada, no tiene sesión o se queda sin cuota: el trabajo termina con error y el log muestra la causa.',
   },
   {
-    id: 'CU-12', nombre: 'Conectar desde Android', actores: 'Usuario.',
-    desc: 'Usar el sistema desde el teléfono, conectándose al servidor del PC por la tailnet.',
-    resumen: 'El usuario indica la dirección de `tailscale serve`. La app comprueba que responde `radar` y abre la interfaz web servida por el PC.',
-    refs: 'RF-22, RNF-04 y RNF-16 del presente documento.',
+    id: 'CU-12', nombre: 'Usar radar en Android', actores: 'Usuario.',
+    desc: 'Usar el sistema solo en el teléfono, o ver el del PC por la tailnet.',
+    resumen: 'El usuario elige dónde usar radar. En el teléfono, la app abre su propia interfaz; con un PC, pide la dirección de `tailscale serve`, comprueba que responde `radar` y la abre.',
+    refs: 'RF-22, RF-61, RNF-04 y RNF-16 del presente documento.',
     curso: [
-      { a: '1. El usuario abre la app en el teléfono.', s: ['2. La app pide la dirección del servidor.'] },
-      { a: '3. El usuario ingresa `https://<pc>.<tailnet>.ts.net`.', s: ['4. La app valida que el host termine en `.ts.net` y guarda la dirección en `localStorage`.', '5. Consulta `GET /api/salud` con un tope de 6 s.', '6. Si responde `radar-empleo`, abre la interfaz web del servidor.'] },
+      { a: '1. El usuario abre la app en el teléfono.', s: ['2. La app pregunta dónde usar radar.'] },
+      { a: '3. El usuario elige «Conectar con mi computador» e ingresa `https://<pc>.<tailnet>.ts.net`.', s: ['4. La app valida que el host termine en `.ts.net` y guarda la dirección en `localStorage`.', '5. Consulta `GET /api/salud` con un tope de 6 s.', '6. Si responde `radar-empleo`, abre la interfaz web del servidor.'] },
     ],
-    alt: '**ALT 1a.** En inicios posteriores la app se reconecta sola a la dirección guardada.<br>**ALT 6a.** El usuario pulsa «Cambiar servidor» para ingresar otra dirección.',
+    alt: '**ALT 1a.** En inicios posteriores la app abre sola lo que se eligió.<br>**ALT 3a.** El usuario elige «En este teléfono»: la app abre la interfaz con los datos del teléfono, sin red ni dirección.<br>**ALT 6a.** El usuario pulsa «Cambiar servidor» para ingresar otra dirección.',
     exc: '**EXC 4a.** La dirección no es `*.ts.net`: «Usa la dirección de tailscale serve (*.ts.net)».<br>**EXC 5a.** El servidor responde `421`: la app explica cómo agregar el host a `ALLOWED_HOSTS`.<br>**EXC 5b.** Sin respuesta: la app muestra «Sin conexión con el servidor».',
   },
   {

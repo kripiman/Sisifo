@@ -57,6 +57,7 @@ export const claves: Textos['claves'] = {
 		sinClaves: 'No keys yet. One is enough to start.',
 		agregarProveedor: 'Add a provider',
 		otrasClaves: 'Advanced options: Apify and Telegram',
+		otrasClavesTelefono: 'Advanced options: Apify',
 		notaSeguridad:
 			'Keys are stored encrypted on the computer running radar and are never shown again. Anyone who can open this page can change them.',
 		cargando: 'Loading keys…',

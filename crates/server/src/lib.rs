@@ -36,6 +36,7 @@ mod cv;
 mod documentos;
 mod empresas;
 mod error;
+mod motor;
 mod ofertas;
 mod proveedores;
 mod resumen;
@@ -68,6 +69,8 @@ use ofertas::{
 use proveedores::{Pruebas, get_proveedores, post_probar_proveedor};
 use resumen::{get_exportar_csv, get_pendientes, get_salud, get_sources, get_stats};
 use seguridad::{HostsPermitidos, cabeceras_seguridad, cors_salud, validar_origen};
+
+pub use motor::Motor;
 
 type Entorno = fn(&str) -> Option<String>;
 
@@ -132,13 +135,17 @@ pub async fn run(cfg: Config) -> anyhow::Result<()> {
 }
 
 pub async fn serve(listener: tokio::net::TcpListener, cfg: Config) -> anyhow::Result<()> {
+    cifrar_pendientes(&cfg);
+    axum::serve(listener, router(Arc::new(cfg))).await?;
+    Ok(())
+}
+
+fn cifrar_pendientes(cfg: &Config) {
     match radar_core::ajustes::cifrar_pendientes(&cfg.db_path) {
         Ok(0) => {}
         Ok(n) => eprintln!("ajustes: {n} claves cifradas"),
         Err(e) => eprintln!("ajustes: no se cifraron las claves; se intentará al reiniciar: {e:#}"),
     }
-    axum::serve(listener, router(Arc::new(cfg))).await?;
-    Ok(())
 }
 
 pub fn router(cfg: Arc<Config>) -> Router {

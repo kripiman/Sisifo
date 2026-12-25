@@ -7,9 +7,9 @@ Agregador de ofertas de trabajo en Chile, de cualquier rubro. Rust + SvelteKit. 
 Workspace Cargo (edition 2024), 4 crates:
 
 - `crates/core` (`radar-core`): config, modelo (`Status`), SQLite (`db.rs` con submódulos por tema en `db/`), filtro (`filter.rs`, más `filter/palabras.rs`, `filter/requisitos.rs`, `filter/puntaje.rs` y `filter/rubro.rs`), pipeline, notificaciones, fuentes en `sources/` (`bne.rs`, `getonboard.rs`, `career.rs`, `chiletrabajos.rs`, `computrabajo.rs`, `trabajando.rs` (Trabajando.cl y UCN), `firstjob.rs`, `empleospublicos.rs`, `laborum.rs`, `ats/` con `teamtailor.rs`, `workday.rs` y `hiringroom.rs`, helper `obscura.rs`, `html_a_texto` en `sources/mod.rs`). También `bloqueo.rs` (lock de corrida), `zona.rs` (región de `MI_COMUNA`; comunas en `zona/regiones.rs`), `exportar.rs` (CSV), `complemento.rs` (`obscura` opcional: lo descarga con versión y SHA-256 fijos), `diaria.rs` (búsqueda diaria sin ventana), `copia.rs` (copia de los datos en `.zip`; revisa la base en `db/copia.rs`), `documentos.rs` (PDF y DOCX por oferta), `asistente.rs` (respuestas a preguntas de postulación), `carta.rs` (carta de presentación, Word en `carta/docx.rs`), `contacto.rs`, `idioma.rs` (español e inglés), `postulacion.rs`, `ia_api.rs`, `proveedores.rs`, `anonimo.rs`, `agents/` (`comando.rs`, `api.rs`, `navegar.rs`, `formato.rs`, `fecha.rs`), `red.rs`, `urls.rs`.
-- `crates/server` (`radar-server`): API HTTP axum 0.8; rutas en `lib.rs`, handlers por tema (`ofertas.rs`, `documentos.rs`, `carta.rs`, `complemento.rs`, `copia.rs`, `empresas.rs`, `resumen.rs`, `corrida.rs`, `agentes.rs`, `proveedores.rs`, `ajustes.rs`, `seguridad.rs`); sirve el frontend embebido con rust-embed.
+- `crates/server` (`radar-server`): API HTTP axum 0.8; rutas en `lib.rs`, handlers por tema (`ofertas.rs`, `documentos.rs`, `carta.rs`, `complemento.rs`, `copia.rs`, `empresas.rs`, `resumen.rs`, `corrida.rs`, `agentes.rs`, `proveedores.rs`, `ajustes.rs`, `seguridad.rs`); sirve el frontend embebido con rust-embed. `motor.rs`: las mismas rutas sin red, para Android.
 - `crates/radar`: binario `radar`. Subcomandos: `run [--profile] [--notify] [--origin manual|timer]`, `serve`, `mcp`, `notify-test`, `refiltrar`, `respaldar`, `exportar <ruta>`, `recordar`, `canonicalizar`. `mcp.rs` expone las herramientas MCP por stdio (rmcp).
-- `crates/radar-app`: Tauri 2. Escritorio Linux y Windows (`tauri.windows.conf.json`) y cliente Android (abre `radar serve` por Tailscale; no busca por sí mismo). `radar-app --fondo` busca una vez al día sin ventana (`fondo.rs`); lo registra la casilla de Ajustes → Fuentes.
+- `crates/radar-app`: Tauri 2. Escritorio Linux y Windows (`tauri.windows.conf.json`) y Android: el motor corre en el teléfono sin abrir puertos (`telefono.rs`; `/api` va por el comando `api`, que Tauri niega a páginas remotas), o abre `radar serve` por Tailscale. `radar-app --fondo` busca una vez al día sin ventana (`fondo.rs`); lo registra la casilla de Ajustes → Fuentes.
 - `web/`: SPA SvelteKit (Svelte 5, adapter-static). Sus textos van en `web/src/lib/i18n/` (`es/`, `en/`), nunca en los componentes; los errores de Rust se traducen en `i18n/en/servidor.ts`, con el literal español como clave. Cómo sumar un idioma: `docs/arquitectura.md#idiomas`. `web/build` se embebe en el binario `radar` al compilar.
 - `contrib/`: unidades systemd (`radar-serve.service`, `radar.service`, `radar.timer`), `.desktop`, `windows/tareas.ps1` (Programador de tareas), `instaladores/` (paquete de Arch y prueba de los paquetes de Linux) y `career-ops/` (puente con career-ops y CV anónimo; `docs/career-ops.md`).
 - `tests/fixtures/`: datos de prueba.
@@ -17,11 +17,11 @@ Workspace Cargo (edition 2024), 4 crates:
 ## Comandos
 
 - Frontend: `cd web && npm ci && npm run build`. Compilar antes que `radar`; el binario embebe `web/build`.
-- Chequeo frontend: `cd web && npm run check && npm test` (Vitest, 324 tests).
+- Chequeo frontend: `cd web && npm run check && npm test` (Vitest, 330 tests).
 - Todo junto: `make ci` (rustfmt, clippy `-D warnings`, Prettier, ESLint, svelte-check y tests). `make fmt` formatea; `make hooks` activa `.githooks/pre-commit`.
 - Lints de Rust en `[workspace.lints]` del `Cargo.toml` raíz; cada crate los hereda con `[lints] workspace = true`.
 - Binario: `cargo install --path crates/radar`.
-- Tests: `cargo test --workspace --exclude radar-app` (599 en `radar-core`, 84 en `radar-server`, 15 en `radar`).
+- Tests: `cargo test --workspace --exclude radar-app` (599 en `radar-core`, 86 en `radar-server`, 15 en `radar`).
 - App de escritorio: `cd crates/radar-app && cargo tauri build --no-bundle`. Requiere `webkit2gtk-4.1` y `tauri-cli` 2.
 - Docker: `make docker` construye la imagen y `make docker-prueba` la revisa. `make e2e` corre Playwright (`web/e2e/`) contra ella con una base temporal. `compose.yaml` tiene los servicios `radar` y `corrida`.
 - CI/CD: `.github/workflows/ci.yml` (PR y llamado por el otro) y `publicar.yml` (push a `main` y tags `v*`), `seguridad.yml` (gitleaks, `cargo audit`, `npm audit`; lo llaman `ci.yml` y `semanal.yml`) y `latest.yml` (al publicar una Release; a mano, rollback).

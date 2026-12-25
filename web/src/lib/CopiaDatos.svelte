@@ -1,14 +1,20 @@
 <script lang="ts">
 	import { recuperarCopia, urlCopia } from './copiaApi.ts';
-	import { abrirExterno } from './externo.ts';
+	import { descargar, type Descarga } from './externo.ts';
 	import { enfocar } from './foco.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
+	import ResultadoDescarga from './ResultadoDescarga.svelte';
+	import { enTelefono, recuperarArchivo } from './telefono.ts';
 
 	let { visible }: { visible: boolean } = $props();
 
+	/** Ahí el archivo se elige al confirmar y no pasa por la página. */
+	const telefono = enTelefono();
 	let archivo = $state<File | null>(null);
 	let modo = $state<'elegir' | 'confirmar' | 'recuperando'>('elegir');
 	let error = $state<string | null>(null);
+	let descarga = $state<Descarga | null>(null);
+	let sinElegir = $state(false);
 
 	const { copia: t, comun } = $derived(textos());
 
@@ -35,10 +41,14 @@
 	}
 
 	async function recuperar(): Promise<void> {
-		if (!archivo || modo === 'recuperando') return;
+		if (modo === 'recuperando') return;
 		modo = 'recuperando';
 		try {
-			await recuperarCopia(archivo);
+			if (archivo) await recuperarCopia(archivo);
+			else if (!(await recuperarArchivo())) {
+				sinElegir = true;
+				return cancelar();
+			}
 			location.reload();
 		} catch (err: unknown) {
 			error = err instanceof Error ? err.message : t.sinRecuperar;
@@ -55,27 +65,32 @@
 			class="btn btn-secondary"
 			href={urlCopia()}
 			download
-			onclick={(e) => abrirExterno(e, urlCopia())}
+			onclick={async (e) => (descarga = await descargar(e, urlCopia()))}
 		>
 			{t.guardar}
 		</a>
 	</div>
+	<ResultadoDescarga {descarga} />
 </section>
 
 <section aria-labelledby="copia-recuperar-titulo">
 	<h3 id="copia-recuperar-titulo">{t.recuperarTitulo}</h3>
-	<p class="ayuda" id="copia-ayuda">{t.recuperarAyuda}</p>
-	<label for="copia-archivo">{t.archivo}</label>
-	<input
-		id="copia-archivo"
-		type="file"
-		accept=".zip,application/zip"
-		disabled={modo === 'recuperando'}
-		aria-describedby="copia-ayuda"
-		onchange={elegir}
-	/>
+	<p class="ayuda" id="copia-ayuda">{telefono ? t.recuperarAyudaTelefono : t.recuperarAyuda}</p>
+	{#if !telefono}
+		<label for="copia-archivo">{t.archivo}</label>
+		<input
+			id="copia-archivo"
+			type="file"
+			accept=".zip,application/zip"
+			disabled={modo === 'recuperando'}
+			aria-describedby="copia-ayuda"
+			onchange={elegir}
+		/>
+	{/if}
 	{#if error}
 		<p class="fallo" role="alert">{error}</p>
+	{:else if sinElegir}
+		<p class="ayuda" role="status">{t.sinElegir}</p>
 	{/if}
 	{#if modo === 'elegir'}
 		<div>
@@ -83,7 +98,7 @@
 				id="copia-recuperar"
 				type="button"
 				class="btn btn-secondary"
-				disabled={!archivo}
+				disabled={!archivo && !telefono}
 				onclick={confirmar}
 			>
 				{t.recuperar}
@@ -99,7 +114,7 @@
 				aria-busy={modo === 'recuperando'}
 				onclick={() => void recuperar()}
 			>
-				{modo === 'recuperando' ? t.recuperando : t.siRecuperar}
+				{modo === 'recuperando' ? t.recuperando : telefono ? t.siElegir : t.siRecuperar}
 			</button>
 			<button
 				id="copia-cancelar"

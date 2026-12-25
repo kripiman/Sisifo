@@ -27,6 +27,7 @@ export const postular: Textos['postular'] = {
 			`The posting, your CV, similar saved answers, and this chat are sent to ${destino}. ${nota} Your name, RUT, email, phone, address, links, and anything you added in “Your profile” are hidden first. Review each answer before sending it.`,
 		sinIa:
 			'To draft answers, add a provider key in Settings, “Keys”, or install Claude or Codex on the computer running radar.',
+		sinIaTelefono: 'To draft answers, add a provider key in Settings, “Keys”.',
 		sinCargar: 'Could not load the saved answers',
 		sinPreparar: 'Could not set up the assistant',
 		mensajeLargo: 'The message is over 4 KB: send the questions in smaller parts.',
@@ -60,6 +61,7 @@ export const postular: Textos['postular'] = {
 			`The posting, your CV, and your base letter are sent to ${destino} without your name, RUT, email, phone, comuna, address, or links. ${nota}`,
 		sinIa:
 			'To have an AI draft it, add a provider key in Settings, “Keys”, or install Claude or Codex on the computer running radar.',
+		sinIaTelefono: 'To have an AI draft it, add a provider key in Settings, “Keys”.',
 		textoEtiqueta: 'Letter text',
 		revisar: (ia) =>
 			ia ? `Drafted by ${ia}. Review it before saving.` : 'Review it before saving.',

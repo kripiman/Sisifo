@@ -8,6 +8,7 @@
 	import { clavesGuardadas } from './claves.svelte.ts';
 	import { conexion } from './conexion.svelte.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
+	import { enTelefono } from './telefono.ts';
 	import { textoServidor } from './i18n/servidor.ts';
 	import type { Identidad } from './identidad.svelte.ts';
 	import SelectIa from './SelectIa.svelte';
@@ -112,7 +113,7 @@
 				</p>
 			{:else}
 				<p class="ayuda">
-					{t.sinIa}
+					{enTelefono() ? t.sinIaTelefono : t.sinIa}
 				</p>
 			{/if}
 

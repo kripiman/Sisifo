@@ -23,7 +23,8 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - CLI `radar` con `run`, `serve`, `mcp`, `refiltrar`, `respaldar`, `exportar`, `recordar`, `canonicalizar` y `notify-test`; unidades de systemd para la corrida diaria.
 - API HTTP (axum) con la SPA SvelteKit embebida: pestañas por tramo, filtros en la URL, atajos de teclado, deshacer y panel de agentes.
 - Servidor MCP por stdio (`buscar_ofertas`, `ver_oferta`, `ejecutar_busqueda`, `marcar_estado`, `registrar_postulacion`, `resumen`).
-- App de escritorio para Linux y Windows y cliente Android con Tauri 2 (este último abre `radar serve` por Tailscale).
+- App de escritorio para Linux y Windows con Tauri 2.
+- App de Android que funciona sola: busca y guarda todo en el teléfono, sin computador ni puertos abiertos. También puede abrir `radar serve` por Tailscale. Sus datos no suben al respaldo de Google.
 - Soporte de Windows 10 y 11: instalador de la app, `radar.exe`, tareas programadas con `contrib/windows/tareas.ps1` y job de CI.
 - Interfaz web sobria con tema claro y oscuro: lista de filas densas con acción siguiente y menú por oferta, filtros en una fila, detalle con pasos de estado, oferta abierta con borde animado, deslizar para descartar o marcar vista en pantallas táctiles y movimiento reducido respetado, salvo en paneles, tema y oferta abierta.
 - Dos formas de descartar: con motivo (fuera de zona, requiere licencia, pide más experiencia), que queda en `Cerradas`, y «No aplica» (tecla `n`), que manda las ofertas fuera del rubro a `Filtradas`.

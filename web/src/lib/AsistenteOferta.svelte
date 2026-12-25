@@ -15,6 +15,7 @@
 	import { conexion } from './conexion.svelte.ts';
 	import { conversacionDe } from './conversacion.svelte.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
+	import { enTelefono } from './telefono.ts';
 	import RespuestaOferta from './RespuestaOferta.svelte';
 	import SelectIa from './SelectIa.svelte';
 	import { SelectorIa } from './selectorIa.svelte.ts';
@@ -294,7 +295,7 @@
 			</p>
 		{:else if cargado}
 			<p class="ayuda">
-				{t.sinIa}
+				{enTelefono() ? t.sinIaTelefono : t.sinIa}
 			</p>
 		{/if}
 	</div>

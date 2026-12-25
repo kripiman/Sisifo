@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { conexion } from './conexion.svelte.ts';
-	import { abrirExterno } from './externo.ts';
+	import { descargar, type Descarga } from './externo.ts';
 	import {
 		fetchDocumentos,
 		pesoLegible,
@@ -9,6 +9,7 @@
 		type Documento
 	} from './documentos.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
+	import ResultadoDescarga from './ResultadoDescarga.svelte';
 
 	interface Props {
 		ofertaId: number;
@@ -20,6 +21,7 @@
 
 	let docs = $state<Documento[]>([]);
 	let error = $state(false);
+	let descarga = $state<Descarga | null>(null);
 
 	$effect(() => {
 		void conexion.recuperada;
@@ -49,7 +51,7 @@
 							target="_blank"
 							rel="noopener"
 							title={doc.nombre}
-							onclick={(e) => abrirExterno(e, url)}
+							onclick={async (e) => (descarga = await descargar(e, url))}
 						>
 							{tipoDocumento(doc.nombre)}
 							<span class="peso">{pesoLegible(doc.bytes)}</span>
@@ -57,6 +59,7 @@
 					</li>
 				{/each}
 			</ul>
+			<ResultadoDescarga {descarga} />
 		{/if}
 	</section>
 {/if}

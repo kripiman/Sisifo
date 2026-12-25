@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Una persona que busca trabajo en Chile, de cualquier rubro y sin manejo técnico: instala la app, responde qué trabajo busca y la usa sin ver una terminal ni un archivo de configuración. Revisa ofertas a diario, en igual medida en el escritorio (app Tauri en Linux o Windows) y en el teléfono (APK Android que abre el servidor por Tailscale), a menudo de noche. Su trabajo en la app: leer la cola de ofertas nuevas, decidir rápido cuáles postular o descartar y llevar el seguimiento de las postuladas.
+Una persona que busca trabajo en Chile, de cualquier rubro y sin manejo técnico: instala la app, responde qué trabajo busca y la usa sin ver una terminal ni un archivo de configuración. Revisa ofertas a diario, en igual medida en el escritorio (app Tauri en Linux o Windows) y en el teléfono (app de Android, que funciona sola o abre el radar del PC por Tailscale), a menudo de noche. Su trabajo en la app: leer la cola de ofertas nuevas, decidir rápido cuáles postular o descartar y llevar el seguimiento de las postuladas.
 
 ## Product Purpose
 
@@ -21,7 +21,7 @@ El filtro es propio y explica sus decisiones: oculta lo que no nombra tus cargos
 ## Operating Context
 
 - Escritorio: sesiones con teclado (j/k mover, Enter detalle, p postulada, d descartada, n no aplica, v vista, u deshacer, / buscar).
-- Android: revisión táctil por la misma SPA servida por `radar serve`.
+- Android: la misma SPA, táctil, con el motor en el teléfono o servida por `radar serve`.
 - Estados de una oferta: nueva, vista, postulada, entrevista, oferta, aceptada, descartada, rechazada y cerrada. Pestañas: Nuevas, Seguimiento (vista a aceptada, con filtro por estado), Cerradas y Todas; aparte, Filtradas (descartadas por el filtro o marcadas «No aplica», con rescate).
 - Dos formas de descartar: con motivo (fuera de zona, licencia, experiencia), que queda en Cerradas, y «No aplica» para lo que es de otro rubro, que va a Filtradas, en Otros rubros.
 - Búsqueda al abrir (una vez al día), manual ("Buscar ahora") y periódica por timer systemd o el Programador de tareas.

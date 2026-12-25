@@ -8,6 +8,7 @@
 	import Avatar from './Avatar.svelte';
 	import { abrirExterno } from './externo.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
+	import { enTelefono } from './telefono.ts';
 	import InterruptorTema from './InterruptorTema.svelte';
 	import PanelPendientes from './PanelPendientes.svelte';
 	import StatsBar from './StatsBar.svelte';
@@ -153,10 +154,13 @@
 					{running ? t.buscando : barra.buscarAhora}
 				</button>
 			{/if}
-			<!-- Oculto pero montado: si se destruye, deja de avisar cuando termina la búsqueda. -->
-			<div class="agente" hidden={barraOculta}>
-				<AgentPanel onBusquedaTerminada={onbusquedaTerminada} />
-			</div>
+			<!-- Busca con programas o con `obscura`, que en Android no existen. -->
+			{#if !enTelefono()}
+				<!-- Oculto pero montado: si se destruye, deja de avisar cuando termina la búsqueda. -->
+				<div class="agente" hidden={barraOculta}>
+					<AgentPanel onBusquedaTerminada={onbusquedaTerminada} />
+				</div>
+			{/if}
 			<InterruptorTema />
 			<div class="iconos">
 				<a

@@ -4,14 +4,17 @@
 	import type { Claves } from './claves.svelte.ts';
 	import { abrirExterno } from './externo.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
+	import { enTelefono } from './telefono.ts';
 
 	let { claves }: { claves: Claves } = $props();
 
 	const t = $derived(textos().claves);
+	const telefono = enTelefono();
+	const visibles = OTRAS_CLAVES.filter((c) => !telefono || !c.variable.startsWith('TELEGRAM_'));
 </script>
 
 <ul>
-	{#each OTRAS_CLAVES as c (c.variable)}
+	{#each visibles as c (c.variable)}
 		{@const ajuste = claves.campo(c.variable)}
 		{@const configurada = ajuste?.configurado ?? false}
 		{@const texto = t.otras[c.variable]}
@@ -52,23 +55,25 @@
 	{/each}
 </ul>
 
-<div class="prueba">
-	<button
-		type="button"
-		class="btn btn-secondary"
-		disabled={!claves.telegramListo || claves.probandoTelegram}
-		aria-busy={claves.probandoTelegram}
-		onclick={() => void claves.probarTelegram()}
-	>
-		{claves.probandoTelegram ? t.telegram.enviando : t.telegram.probar}
-	</button>
-	{#if !claves.telegramListo}
-		<span class="ayuda">{t.telegram.requisito}</span>
-	{/if}
-	<span class="ayuda" class:fallo={claves.telegram?.ok === false} role="status">
-		{claves.telegram?.texto ?? ''}
-	</span>
-</div>
+{#if !telefono}
+	<div class="prueba">
+		<button
+			type="button"
+			class="btn btn-secondary"
+			disabled={!claves.telegramListo || claves.probandoTelegram}
+			aria-busy={claves.probandoTelegram}
+			onclick={() => void claves.probarTelegram()}
+		>
+			{claves.probandoTelegram ? t.telegram.enviando : t.telegram.probar}
+		</button>
+		{#if !claves.telegramListo}
+			<span class="ayuda">{t.telegram.requisito}</span>
+		{/if}
+		<span class="ayuda" class:fallo={claves.telegram?.ok === false} role="status">
+			{claves.telegram?.texto ?? ''}
+		</span>
+	</div>
+{/if}
 
 <style>
 	ul {

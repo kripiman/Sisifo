@@ -202,6 +202,9 @@ jobs:
             echo "::error::faltan ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD o ANDROID_KEY_ALIAS (ver docs/instalacion.md)"
             exit 1
           fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -215,6 +218,8 @@ jobs:
           targets: aarch64-linux-android
       - name: Instalar tauri-cli
         run: *tauri
+      - name: Compilar la interfaz, que va dentro del APK
+        run: cd web && npm ci && npm run build
       - name: Compilar el APK
         run: |
           export NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"

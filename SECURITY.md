@@ -1,6 +1,6 @@
 # Seguridad
 
-`radar` es una herramienta personal: corre en tu PC y guarda todo en una base SQLite local. Este documento describe qué protege y qué no.
+`radar` es una herramienta personal: corre en tu PC o en tu teléfono y guarda todo en una base SQLite local. Este documento describe qué protege y qué no.
 
 ## Modelo de amenaza
 
@@ -26,6 +26,13 @@
 - **Documentos:** solo se sirven PDF y DOCX de `documentos/<id>/`, junto a la base, por nombre exacto. Se rechazan otras extensiones, rutas y enlaces simbólicos, y la respuesta pide no guardarse en caché. Llevan tus datos reales: `cv.mjs restaurar` los crea con permisos `0600`, y los que copies a mano quedan con los tuyos.
 - **Asistente de postulación:** el CV de Ajustes y las respuestas guardadas quedan sin cifrar en la base y en sus respaldos; borrarlos no los quita de los respaldos anteriores hasta que roten. Cada consulta envía al [proveedor que elijas](#a-dónde-va-tu-cv) el aviso, ese CV, las respuestas parecidas y el chat. La IA corre sin herramientas ni MCP, y las CLI reciben el texto por stdin: una instrucción escondida en un aviso solo puede ensuciar la respuesta. radar no guarda ni registra el chat.
 - **Puente con career-ops:** `contrib/career-ops/claude.sh` abre Claude sin acceso a tu carpeta personal ni a `radar serve`, con un CV anonimizado. Solo oculta lo que declares en el mapa. Límites en [docs/career-ops.md](docs/career-ops.md#aislamiento).
+
+## La app de Android
+
+- **Sin puertos:** con «En este teléfono», ninguna otra app puede consultar radar. La página sale de la app y `/api` va por un comando propio (`crates/radar-app/src/telefono.rs`).
+- **Páginas ajenas:** la misma ventana puede mostrar el radar de un computador (`*.ts.net`). Tauri niega los comandos del teléfono a esas páginas, y los archivos de la app no incluyen datos.
+- **Archivos:** guardar y recuperar abren el selector de Android; la app no pide permiso para leer tus archivos.
+- **Respaldo de Google:** desactivado. El CV y las postulaciones quedan en la carpeta privada de la app, y se borran si la desinstalas: guarda antes una copia de datos.
 
 La app de escritorio y la de Android cargan la interfaz con una CSP restrictiva (`crates/radar-app/tauri.conf.json`).
 

@@ -84,7 +84,7 @@ def casos_de_uso():
         ("CU-09", ["Consultar pendientes"]),
         ("CU-10", ["Exportar ofertas a CSV"]),
         ("CU-11", ["Respaldar la base"]),
-        ("CU-12", ["Conectar desde Android"]),
+        ("CU-12", ["Usar radar", "en Android"]),
         ("CU-19", ["Cambiar ajustes"]),
         ("CU-20", ["Pasar los datos", "a otro equipo"]),
     ]
@@ -373,7 +373,7 @@ def despliegue():
     art(2, 3, "Cliente MCP", ["por ejemplo, Claude Code"], "«aplicación»")
 
     nodo(s, 1180, 60, 380, 230, "Teléfono Android", "«dispositivo»")
-    artefacto(s, 1210, 140, 320, 110, "radar-app (APK)", ["WebView Android aarch64", "sin base local"])
+    artefacto(s, 1210, 140, 320, 110, "radar-app (APK)", ["WebView Android aarch64", "o base propia (RF-61)"])
     nodo(s, 1180, 400, 380, 560, "Servicios externos", "«nube»")
     ext = [("Portales de empleo", "Get on Board, BNE, UCN, ATS…"), ("Apify", "Laborum · Indeed (vía agy)"),
            ("Telegram Bot API", "avisos y recordatorios"), ("LinkedIn Jobs", "listado público (vía IA)"),

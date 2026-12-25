@@ -60,6 +60,8 @@ export const claves = {
 		sinClaves: 'Aún no hay claves. Con una basta para empezar.',
 		agregarProveedor: 'Agregar un proveedor',
 		otrasClaves: 'Opciones avanzadas: Apify y Telegram',
+		/** Los avisos por Telegram salen de la búsqueda programada, que en Android no existe. */
+		otrasClavesTelefono: 'Opciones avanzadas: Apify',
 		notaSeguridad:
 			'Las claves quedan cifradas en el equipo que corre radar y no se vuelven a mostrar. Quien pueda abrir esta interfaz puede cambiarlas.',
 		cargando: 'Cargando claves…',

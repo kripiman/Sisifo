@@ -111,7 +111,7 @@ En Docker, `localhost` es el propio contenedor. Usa `http://host.docker.internal
 
 ## App de escritorio y Android
 
-El crate `crates/radar-app` empaqueta la interfaz en Tauri 2 para escritorio (Linux y [Windows](#windows)) y como cliente Android.
+El crate `crates/radar-app` empaqueta la interfaz en Tauri 2 para escritorio (Linux y [Windows](#windows)) y Android.
 
 ### Escritorio Linux
 
@@ -133,9 +133,36 @@ install -Dm644 contrib/radar-empleo.desktop ~/.local/share/applications/radar-em
 
 Al abrirse, `radar-app` lee `~/.config/radar-empleo/.env`, inicia el servidor web dentro de la aplicación o reutiliza un `radar serve` que ya esté corriendo.
 
-### Android (cliente del PC)
+### Android
 
-La aplicación móvil no ejecuta búsquedas: abre `radar serve` corriendo en el PC a través de Tailscale.
+Al abrir la app por primera vez eliges dónde usar radar. Se cambia después en **Ajustes → Copia de datos → Dónde funciona radar**.
+
+- **En este teléfono:** busca y guarda todo ahí, sin computador. No hay que configurar nada más. Requiere Android 7 o posterior de 64 bits.
+- **Conectar con mi computador:** muestra el radar del PC a través de Tailscale. Los datos son los del PC.
+
+En el teléfono no existen las páginas de empresas con `obscura`, la búsqueda con IA en LinkedIn e Indeed, los programas de IA (`claude`, `codex`), los avisos y la búsqueda con la app cerrada. La carta y las preguntas funcionan con [una clave](#con-una-clave). Radar busca al abrirlo, una vez al día; si sales de la app a mitad de una búsqueda, Android puede cortarla y radar la repite al volver, pasada una hora.
+
+Los datos quedan en la carpeta privada de la app, no suben al respaldo de Google y se borran al desinstalarla. Para llevarlos a otro equipo usa la [copia de datos](uso.md#copia-de-datos).
+
+#### Compilar el APK
+
+1. Compila el frontend, que va dentro del APK (`cd web && npm ci && npm run build`), y el APK desde `crates/radar-app` con `ANDROID_HOME`, `NDK_HOME` y `JAVA_HOME` configurados:
+
+```bash
+cd crates/radar-app
+cargo tauri android init # solo la primera vez
+cargo tauri android build --apk --target aarch64
+```
+
+2. Firma el APK con `zipalign` y `apksigner` usando un keystore propio guardado fuera del repositorio:
+
+```bash
+keytool -genkeypair -v -keystore ~/radar-empleo.keystore -alias radar -keyalg RSA -keysize 2048 -validity 10000
+zipalign -p 4 <apk-sin-firmar.apk> radar-empleo-aligned.apk
+apksigner sign --ks ~/radar-empleo.keystore --ks-key-alias radar --out radar-empleo.apk radar-empleo-aligned.apk
+```
+
+#### Conectar con el PC
 
 1. Deja `radar serve` corriendo de forma permanente con `contrib/systemd/radar-serve.service`:
 
@@ -153,23 +180,7 @@ sudo tailscale serve --bg 8787
 
 Agrega el host `<pc>.<tailnet>.ts.net` en `ALLOWED_HOSTS` dentro de `~/.config/radar-empleo/.env` y reinicia `radar-serve.service`; si falta, la API responde `421`.
 
-3. Compila el APK desde `crates/radar-app` con `ANDROID_HOME`, `NDK_HOME` y `JAVA_HOME` configurados:
-
-```bash
-cd crates/radar-app
-cargo tauri android init # solo la primera vez
-cargo tauri android build --apk --target aarch64
-```
-
-4. Firma el APK con `zipalign` y `apksigner` usando un keystore propio guardado fuera del repositorio:
-
-```bash
-keytool -genkeypair -v -keystore ~/radar-empleo.keystore -alias radar -keyalg RSA -keysize 2048 -validity 10000
-zipalign -p 4 <apk-sin-firmar.apk> radar-empleo-aligned.apk
-apksigner sign --ks ~/radar-empleo.keystore --ks-key-alias radar --out radar-empleo.apk radar-empleo-aligned.apk
-```
-
-5. Instala el APK en el teléfono con Tailscale iniciado en la misma tailnet. Al abrirla por primera vez pide la dirección `https://<pc>.<tailnet>.ts.net` que entrega `tailscale serve`; si lo publicaste en otro puerto, agrégalo (`https://<pc>.<tailnet>.ts.net:8443`). En los inicios siguientes reconecta y muestra el botón "Cambiar servidor" al arrancar.
+3. Con Tailscale iniciado en el teléfono, en la misma tailnet, elige **Conectar con mi computador** y escribe la dirección `https://<pc>.<tailnet>.ts.net` que entrega `tailscale serve`; si lo publicaste en otro puerto, agrégalo (`https://<pc>.<tailnet>.ts.net:8443`). En los inicios siguientes reconecta y muestra el botón "Cambiar servidor" al arrancar.
 
 Nota de seguridad: la API no tiene autenticación; cualquiera en tu tailnet puede abrirla y descargar los CV de `documentos/`, así que restringe el acceso con ACLs de Tailscale si compartes la red.
 

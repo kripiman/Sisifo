@@ -13,7 +13,9 @@ const leer = (patron: string): string =>
 		// Una cadena de Rust sigue en la línea de abajo si termina en `\`.
 		.replace(/\\\n\s*/g, '');
 
-const CRATES = ['core', 'server'].map((c) => leer(`../crates/${c}/src/**/*.rs`)).join('\n');
+const CRATES = ['core', 'server', 'radar-app']
+	.map((c) => leer(`../crates/${c}/src/**/*.rs`))
+	.join('\n');
 const tablaEs = IDIOMAS.es.servidor;
 const tablasOtros = IDS.filter((id) => id !== 'es').map((id) => IDIOMAS[id].servidor);
 const todas = [tablaEs, ...tablasOtros];

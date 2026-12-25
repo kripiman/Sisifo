@@ -473,6 +473,14 @@
 				margin-block-start: 1.25rem;
 			}
 
+			.opcion {
+				display: flex;
+				flex-direction: column;
+				align-items: flex-start;
+				gap: 0.5rem;
+				margin-block-start: 1.25rem;
+			}
+
 			button {
 				display: inline-flex;
 				align-items: center;
@@ -565,13 +573,12 @@
 					tabindex="-1"
 				></div>
 				<p id="error-hint-linux" class="muted" data-t="ayudaEscritorio" hidden></p>
-				<p id="error-hint-android" class="muted" data-t="ayudaTelefono" hidden></p>
 				<div id="error-actions-android" class="actions" hidden>
 					<button
 						id="error-change-server"
 						type="button"
 						class="btn-secondary"
-						data-t="cambiarServidor"
+						data-t="enComputador"
 					></button>
 				</div>
 			</section>
@@ -619,6 +626,30 @@
 				</div>
 			</section>
 
+			<section id="view-inicio" class="station-view" hidden>
+				<h1 data-t="donde"></h1>
+				<div class="opcion">
+					<button
+						id="usar-telefono"
+						type="button"
+						class="btn-primary"
+						aria-describedby="usar-telefono-ayuda"
+						data-t="aqui"
+					></button>
+					<p id="usar-telefono-ayuda" class="muted" data-t="aquiAyuda"></p>
+				</div>
+				<div class="opcion">
+					<button
+						id="usar-computador"
+						type="button"
+						class="btn-secondary"
+						aria-describedby="usar-computador-ayuda"
+						data-t="enComputador"
+					></button>
+					<p id="usar-computador-ayuda" class="muted" data-t="enComputadorAyuda"></p>
+				</div>
+			</section>
+
 			<section id="view-setup" class="station-view" hidden>
 				<h1 data-t="conectarServidor"></h1>
 				<form id="setup-form" novalidate>
@@ -641,6 +672,12 @@
 					<p id="server-msg" class="form-error" role="alert" aria-atomic="true"></p>
 					<div class="actions">
 						<button type="submit" class="btn-primary" data-t="conectar"></button>
+						<button
+							id="mejor-telefono"
+							type="button"
+							class="btn-secondary"
+							data-t="mejorAqui"
+						></button>
 					</div>
 				</form>
 			</section>
@@ -650,6 +687,10 @@
 		<script>
 			(() => {
 				const STORAGE_KEY = 'radarServer';
+				// `telefono`: el motor corre aquí (`src/telefono.rs`). La dirección del PC se conserva.
+				const DONDE_KEY = 'radarDonde';
+				const TELEFONO = 'telefono';
+				const RADAR_LOCAL = 'http://radar.localhost/';
 				const CHECK_TIMEOUT_MS = 6000;
 				const params = new URLSearchParams(window.location.search);
 				const isAndroid = /Android/i.test(navigator.userAgent);
@@ -657,7 +698,6 @@
 				const viewError = document.getElementById('view-error');
 				const errorMessage = document.getElementById('error-message');
 				const errorHintLinux = document.getElementById('error-hint-linux');
-				const errorHintAndroid = document.getElementById('error-hint-android');
 				const errorActionsAndroid = document.getElementById('error-actions-android');
 				const errorChangeServerBtn = document.getElementById('error-change-server');
 
@@ -670,6 +710,7 @@
 				const retryServerBtn = document.getElementById('retry-server');
 				const offlineChangeServerBtn = document.getElementById('offline-change-server');
 
+				const viewInicio = document.getElementById('view-inicio');
 				const viewSetup = document.getElementById('view-setup');
 				const setupForm = document.getElementById('setup-form');
 				const serverInput = document.getElementById('server-url');
@@ -684,14 +725,14 @@
 				sistemaOscuro.addEventListener('change', avisarTema);
 				avisarTema();
 
-				let currentServer = readSaved();
+				let currentServer = readSaved(STORAGE_KEY);
 				let activeCheck = 0;
 				let activeController = null;
 				let fallbackTimer = 0;
 
-				function readSaved() {
+				function readSaved(clave) {
 					try {
-						return (window.localStorage.getItem(STORAGE_KEY) || '')
+						return (window.localStorage.getItem(clave) || '')
 							.trim()
 							.replace(/\/+$/, '');
 					} catch {
@@ -712,14 +753,29 @@
 					viewError.hidden = true;
 					viewConnecting.hidden = true;
 					viewOffline.hidden = true;
+					viewInicio.hidden = true;
 					viewSetup.hidden = true;
+				}
+
+				function showInicio() {
+					hideAllViews();
+					viewInicio.hidden = false;
+				}
+
+				function usarTelefono() {
+					cancelCheck();
+					try {
+						window.localStorage.setItem(DONDE_KEY, TELEFONO);
+					} catch {
+						// La próxima vez vuelve a preguntar.
+					}
+					window.location.replace(RADAR_LOCAL);
 				}
 
 				function showError(message) {
 					cancelCheck();
 					hideAllViews();
 					errorHintLinux.hidden = isAndroid;
-					errorHintAndroid.hidden = !isAndroid;
 					errorActionsAndroid.hidden = !isAndroid;
 					viewError.hidden = false;
 					errorMessage.textContent = message;
@@ -818,6 +874,11 @@
 				changeServerBtn.addEventListener('click', () => showSetup(currentServer));
 				offlineChangeServerBtn.addEventListener('click', () => showSetup(currentServer));
 				errorChangeServerBtn.addEventListener('click', () => showSetup(currentServer));
+				document.getElementById('usar-telefono').addEventListener('click', usarTelefono);
+				document.getElementById('mejor-telefono').addEventListener('click', usarTelefono);
+				document
+					.getElementById('usar-computador')
+					.addEventListener('click', () => showSetup(currentServer));
 				retryServerBtn.addEventListener('click', () => {
 					if (currentServer) {
 						connectTo(currentServer);
@@ -857,6 +918,7 @@
 					}
 					try {
 						window.localStorage.setItem(STORAGE_KEY, normalized);
+						window.localStorage.removeItem(DONDE_KEY);
 					} catch {
 						setFormError(t.sinGuardar);
 						return;
@@ -869,11 +931,14 @@
 					return;
 				}
 
-				const forceSetup = params.has('setup');
-				if (currentServer && !forceSetup) {
-					connectTo(currentServer);
+				// Desde Ajustes, `?setup` vuelve a preguntar.
+				const enTelefono = readSaved(DONDE_KEY) === TELEFONO;
+				if (params.has('setup') || (!enTelefono && !currentServer)) {
+					showInicio();
+				} else if (enTelefono) {
+					usarTelefono();
 				} else {
-					showSetup(currentServer);
+					connectTo(currentServer);
 				}
 			})();
 		</script>

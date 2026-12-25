@@ -18,6 +18,7 @@ mod copia;
 mod cv;
 mod documentos;
 mod empresas;
+mod motor;
 mod ofertas;
 mod proveedores;
 mod resumen;

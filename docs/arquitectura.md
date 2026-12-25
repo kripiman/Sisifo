@@ -39,7 +39,7 @@ flowchart LR
     subgraph Clientes
         WEB["Navegador web (http://127.0.0.1:8787)"]
         DESK["App Tauri escritorio Linux y Windows (radar-app)"]
-        AND["APK Android vía tailscale serve (HTTPS)"]
+        AND["App Android: motor propio, sin red, o tailscale serve (HTTPS)"]
     end
 
     GOB --> FETCH
@@ -130,8 +130,10 @@ Biblioteca de dominio compartida por el CLI, el servidor HTTP y la versión de e
 - `src/fondo.rs`: proceso sin ventana ni servidor. Espera dos minutos y cada media hora, si hay internet, llama a `diaria::corrida`. `fondo.lock` impide dos a la vez, y termina solo si ya no está registrado. Lo lanza el inicio de sesión: `tauri-plugin-autostart` escribe `~/.config/autostart/radar-empleo.desktop` o la clave `Run` del usuario en Windows, y al abrir la ventana se renueva la ruta, que cambia con cada AppImage, o se borra si el escritorio lo dejó apagado. La casilla aparece solo si la ventana levantó su propio servidor (`window.__RADAR_INICIO__`). El permiso está en `capabilities/inicio.json`, solo para `127.0.0.1` y `localhost`: una página de `*.ts.net` no puede registrar programas.
 - `src/lib.rs`: separa la inicialización entre escritorio y móvil:
   - Escritorio (`#[cfg(desktop)]`): resuelve `$XDG_CONFIG_HOME/radar-empleo` o `~/.config/radar-empleo`, cambia el directorio de trabajo allí, lee `.env`, levanta `radar_server::serve` sobre `HTTP_BIND` (si el puerto devuelve `AddrInUse`, reutiliza la instancia existente), espera hasta 3 s a que acepte conexiones TCP, comprueba con `GET /api/salud` que quien escucha es radar (si no, muestra la ventana de error) y abre una ventana WebView sin bordes (`decorations(false)`) apuntando a `http://<HTTP_BIND>`; inyecta `window.__RADAR_ESCRITORIO__ = true` para que la SPA muestre sus controles de ventana. Los permisos de ventana están en `capabilities/default.json`. Si falla la configuración o el socket, abre una ventana con `shell/index.html?error=<código>&dato=...`; la frase la arma `shell/textos.js`.
-  - Móvil (`#[cfg(mobile)]`): abre `shell/index.html` empaquetado como cliente remoto; no compila ni incluye `radar-core` ni `radar-server`.
-- `shell/index.html`: enlaza `shell/tokens.css`, que `build.rs` copia de `web/src/tokens.css` en cada build. Pantalla de error para escritorio y pantalla de configuración/reconexión para Android. Guarda la URL `https://` del servidor (solo `*.ts.net`) en `localStorage` (`radarServer`) y sondea `GET /api/salud` con CORS y un tope de 6 s antes de abrirla: si responde `radar-empleo` navega al servidor; un `421` explica cómo agregar el host a `ALLOWED_HOSTS`; sin respuesta muestra la vista sin conexión. Todas las vistas ofrecen el botón "Cambiar servidor". Sus textos están en `shell/textos.js`, en el idioma del equipo.
+  - Móvil (`#[cfg(mobile)]`): abre `shell/index.html`, donde se elige entre el motor del teléfono y el servidor de un PC. Registra el protocolo `radar` y los comandos de `telefono.rs`.
+- `src/telefono.rs`: el motor en Android, sin puertos. Trabaja en la carpeta privada de la app y usa `radar_server::Motor`, que llama a las mismas rutas en memoria. El protocolo `radar` (`http://radar.localhost`) entrega los archivos de la página y nunca `/api`; el comando `api` lleva las peticiones, porque en Android un protocolo propio no recibe el cuerpo de los POST y corta a los 30 segundos. Cada petición lleva un `id`, y `cancelar` la suelta cuando la página aborta su `fetch`. Tauri niega los comandos a toda página que no sea de la app: una de `*.ts.net` en la misma ventana no llega al motor (`solo_las_paginas_de_la_app_llegan_al_motor`).
+- `src/telefono/archivos.rs`: `guardar` y `recuperar` abren el selector de Android (`tauri-plugin-dialog` y `tauri-plugin-fs`, usados solo desde Rust) y pasan el archivo directo entre el motor y el disco.
+- `shell/index.html`: enlaza `shell/tokens.css`, que `build.rs` copia de `web/src/tokens.css` en cada build. Pantalla de error para escritorio; en Android, elección entre el teléfono y un PC, configuración y reconexión. Con el teléfono guarda `radarDonde` y abre `http://radar.localhost`; `?setup`, que enlaza Ajustes → Copia de datos, vuelve a preguntar. Con un PC guarda la URL `https://` del servidor (solo `*.ts.net`) en `localStorage` (`radarServer`) y sondea `GET /api/salud` con CORS y un tope de 6 s antes de abrirla: si responde `radar-empleo` navega al servidor; un `421` explica cómo agregar el host a `ALLOWED_HOSTS`; sin respuesta muestra la vista sin conexión. Todas las vistas ofrecen el botón "Cambiar servidor". Sus textos están en `shell/textos.js`, en el idioma del equipo.
 
 ### `web/` (SPA SvelteKit)
 
@@ -150,6 +152,7 @@ Aplicación estática construida con Svelte 5, TypeScript y `@sveltejs/adapter-s
 - `src/lib/api.ts`: funciones tipadas sobre `fetch` para los endpoints `/api/*`; los de agentes, CV y asistente están en `agentesApi.ts`, `cvApi.ts` y `asistenteApi.ts`.
 - `src/lib/urlState.ts`: pestañas y filtro de estado de Seguimiento, lectura y escritura de filtros en la URL (`readFiltersFromUrl`, `paramsDeUrl`), `buildQuery`, `estadoEnPestana`, `contarFiltrosActivos` y los conteos por pestaña y estado. Funciones puras.
 - `src/lib/theme.ts`: esquema de color (sistema, guardado en `localStorage`, alternado y sincronización entre pestañas). `tema.svelte.ts` guarda el que se ve, para `InterruptorTema.svelte`. En la app Android informa el tema a `MainActivity.kt` (`window.RadarBarra`), que pinta la franja del sistema.
+- `src/lib/telefono.ts`: reconoce la página de la app de Android por su nombre (`radar.localhost`) y pasa a sus comandos las peticiones de `request()` y los archivos. `externo.ts` decide entre abrir y guardar.
 - `src/lib/movil.ts`: la consulta de medios que decide la vista de teléfono, de pie o acostado.
 - `src/lib/shortcuts.ts`: `accionTecla` decide qué hace cada tecla a partir de un contexto plano; la página ejecuta el efecto.
 - `src/lib/Topbar.svelte`, `TabsBar.svelte`, `EstacionFilter.svelte`, `ListToolbar.svelte`, `ErrorBanner.svelte`, `ListaVacia.svelte`, `ListaOfertas.svelte` y `AvisosInferiores.svelte`: piezas de `+page.svelte` con su CSS; reciben datos por props y avisan por callbacks.
@@ -469,7 +472,7 @@ Implementada en `crates/server/src/` (rutas en `lib.rs`, handlers por tema). Tod
 - **Acceso remoto por Tailscale**: `sudo tailscale serve --bg 8787` publica el puerto local por HTTPS únicamente dentro de la tailnet bajo `https://<pc>.<tailnet>.ts.net`.
 - **App de escritorio (Tauri 2)**: compilada desde `crates/radar-app` con `cargo tauri build --no-bundle` (requiere `webkit2gtk-4.1`), instalada en `~/.local/bin/radar-app` junto al lanzador `contrib/radar-empleo.desktop`. En Windows usa WebView2 y se distribuye con un instalador NSIS (`tauri.windows.conf.json`).
 - **Puente con career-ops** (`contrib/career-ops/`, solo Linux): scripts de Node y Bash fuera del binario. `pasar.mjs` lee ofertas de la API y las entrega a career-ops, `claude.sh` abre Claude aislado con `bwrap` y `pasta`, y `cv.mjs` anonimiza el CV y repone los datos reales en el PDF y DOCX de `documentos/<id>/`. Uso y límites en [career-ops.md](career-ops.md).
-- **APK Android**: compilada con `cargo tauri android build --apk --target aarch64`, alineada con `zipalign` y firmada con `apksigner` usando un keystore fuera del repositorio. Al abrirse pide `https://<pc>.<tailnet>.ts.net` y se conecta al servidor del PC por Tailscale.
+- **APK Android**: compilada con `cargo tauri android build --apk --target aarch64`, alineada con `zipalign` y firmada con `apksigner` usando un keystore fuera del repositorio. Embebe `web/build`: hay que compilar antes el frontend. Funciona sola en el teléfono o abre `https://<pc>.<tailnet>.ts.net` por Tailscale.
 
 ## Seguridad
 

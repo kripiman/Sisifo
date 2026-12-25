@@ -1,5 +1,7 @@
 #[cfg(desktop)]
 pub mod fondo;
+#[cfg(any(mobile, test))]
+mod telefono;
 
 use tauri::window::Color;
 
@@ -15,29 +17,30 @@ pub fn run() {
             .args([fondo::OPCION])
             .build(),
     );
+    #[cfg(mobile)]
+    let app = app
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
+        .register_asynchronous_uri_scheme_protocol(telefono::PROTOCOLO, |ctx, pedido, r| {
+            telefono::responder(ctx.app_handle(), pedido.uri().path().to_string(), r);
+        })
+        .invoke_handler(tauri::generate_handler![
+            telefono::api,
+            telefono::cancelar,
+            telefono::archivos::guardar,
+            telefono::archivos::recuperar
+        ]);
     app.setup(|app| {
         #[cfg(desktop)]
         desktop::setup(app)?;
 
         #[cfg(mobile)]
-        mobile::setup(app)?;
+        telefono::setup(app)?;
 
         Ok(())
     })
     .run(tauri::generate_context!())
     .expect("error al iniciar radar-empleo");
-}
-
-#[cfg(mobile)]
-mod mobile {
-    use tauri::{WebviewUrl, WebviewWindowBuilder};
-
-    pub(super) fn setup(app: &tauri::App) -> tauri::Result<()> {
-        WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-            .background_color(super::ESMALTE)
-            .build()?;
-        Ok(())
-    }
 }
 
 #[cfg(desktop)]

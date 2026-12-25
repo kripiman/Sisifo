@@ -65,6 +65,8 @@ export const comun: Textos['comun'] = {
 		mencionada: "Driver's license"
 	},
 	experiencia: (anios) => (anios === 1 ? '1 yr exp.' : `${anios} yrs exp.`),
+	archivoGuardado: 'File saved',
+	archivoSinGuardar: 'The file was not saved',
 	resultadoFuente: {
 		error: (fuente, error) => `${fuente}: error (${error})`,
 		conteo: (fuente, ofertas, nuevas) => `${fuente}: ${ofertas} listings, ${nuevas} new`,
