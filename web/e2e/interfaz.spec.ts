@@ -98,6 +98,9 @@ test('las pestañas de Ajustes comparten el borrador y se recorren con flechas',
 	await expect(ajustes.getByRole('tabpanel', { name: 'Filtros' })).toBeVisible();
 
 	const excluye = ajustes.getByRole('textbox', { name: 'Palabras que descartan' });
+	const excluidas = ajustes
+		.getByRole('list', { name: 'Palabras que descartan' })
+		.getByRole('listitem');
 	await excluye.fill('vendedor');
 	await pestanas.first().click();
 	await expect(guardar).toBeInViewport({ ratio: 1 });
@@ -106,13 +109,14 @@ test('las pestañas de Ajustes comparten el borrador y se recorren con flechas',
 	await expect(page.getByText('Quedan cambios sin guardar en Ajustes')).toBeVisible();
 
 	await abrirAjustes(page, 'Filtros');
-	await expect(excluye).toHaveValue('vendedor');
+	await expect(excluidas).toHaveText(['vendedor']);
 	await pestanas.first().click();
 	await ajustes.getByRole('button', { name: 'Descartar cambios' }).press('Enter');
 	await expect(guardar).toHaveCount(0);
 	await expect(pestanas.first()).toBeFocused();
 	await pestanas.nth(1).click();
-	await expect(excluye).toHaveValue('');
+	await expect(excluye).toBeVisible();
+	await expect(excluidas).toHaveCount(0);
 
 	await excluye.fill('vendedor');
 	await pestanas.first().click();

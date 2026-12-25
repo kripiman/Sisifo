@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { origenTexto, type DefCampo } from './ajustes.ts';
+	import CampoLista from './CampoLista.svelte';
 	import { elementos } from './format.ts';
 	import { formatSource } from './format.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
@@ -75,6 +76,16 @@
 				/>
 				{def.etiqueta}
 			</label>
+			{@render pie()}
+		</div>
+	{:else if def.tipo === 'palabras'}
+		<div class="campo">
+			<CampoLista
+				{id}
+				etiqueta={def.etiqueta}
+				disabled={restaurando}
+				bind:valor={form.borrador.textos[def.clave]}
+			/>
 			{@render pie()}
 		</div>
 	{:else}

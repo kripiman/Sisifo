@@ -8,13 +8,15 @@
 		etiqueta,
 		valor = $bindable(),
 		ayuda,
-		error = null
+		error = null,
+		disabled = false
 	}: {
 		id: string;
 		etiqueta: string;
 		valor: string;
 		ayuda?: string;
 		error?: string | null;
+		disabled?: boolean;
 	} = $props();
 
 	let entrada: HTMLInputElement;
@@ -22,11 +24,11 @@
 	let activo = $state(0);
 	let aviso = $state('');
 
-	const cargos = $derived(elementos(valor));
-	const enTab = $derived(Math.min(activo, cargos.length - 1));
+	const palabras = $derived(elementos(valor));
+	const enTab = $derived(Math.min(activo, palabras.length - 1));
 
 	function agregar(texto: string): void {
-		const antes = cargos;
+		const antes = palabras;
 		const lista = agregarCargos(antes, texto);
 		if (lista === antes) return;
 		aviso = `Agregado: ${lista.slice(antes.length).join(', ')}`;
@@ -39,8 +41,8 @@
 	}
 
 	function quitar(indice: number): void {
-		aviso = `Quitado: ${cargos[indice]}`;
-		valor = quitarCargo(cargos, indice).join('\n');
+		aviso = `Quitado: ${palabras[indice]}`;
+		valor = quitarCargo(palabras, indice).join('\n');
 	}
 
 	function enfocar(indice: number | null): void {
@@ -53,7 +55,7 @@
 	}
 
 	async function quitarPildora(indice: number): Promise<void> {
-		const foco = focoTrasQuitar(cargos.length, indice);
+		const foco = focoTrasQuitar(palabras.length, indice);
 		quitar(indice);
 		await tick();
 		enfocar(foco);
@@ -64,13 +66,13 @@
 		if (e.key === 'Enter') {
 			e.preventDefault();
 			agregarEscrito();
-		} else if (e.key === 'Backspace' && entrada.value === '' && cargos.length) {
+		} else if (e.key === 'Backspace' && entrada.value === '' && palabras.length) {
 			e.preventDefault();
-			// Al mantenerla para borrar lo escrito no se lleva también los cargos.
-			if (!e.repeat) quitar(cargos.length - 1);
-		} else if (e.key === 'ArrowLeft' && alInicio && cargos.length) {
+			// Al mantenerla para borrar lo escrito no se lleva también los óvalos.
+			if (!e.repeat) quitar(palabras.length - 1);
+		} else if (e.key === 'ArrowLeft' && alInicio && palabras.length) {
 			e.preventDefault();
-			enfocar(cargos.length - 1);
+			enfocar(palabras.length - 1);
 		}
 	}
 
@@ -80,7 +82,7 @@
 		} else if (e.key === 'ArrowLeft') {
 			enfocar(Math.max(indice - 1, 0));
 		} else if (e.key === 'ArrowRight') {
-			enfocar(indice + 1 < cargos.length ? indice + 1 : null);
+			enfocar(indice + 1 < palabras.length ? indice + 1 : null);
 		} else {
 			return;
 		}
@@ -117,15 +119,16 @@
 
 <div class="campo">
 	<label for={id}>{etiqueta}</label>
-	<div class="caja" role="presentation" onmousedown={enfocarEntrada}>
-		{#if cargos.length}
+	<div class="caja" class:disabled role="presentation" onmousedown={enfocarEntrada}>
+		{#if palabras.length}
 			<ul bind:this={pildoras} aria-label={etiqueta}>
-				{#each cargos as cargo, i (i)}
+				{#each palabras as palabra, i (i)}
 					<li>
-						<span>{cargo}</span>
+						<span>{palabra}</span>
 						<button
 							type="button"
-							aria-label="Quitar {cargo}"
+							{disabled}
+							aria-label="Quitar {palabra}"
 							tabindex={i === enTab ? 0 : -1}
 							onfocus={() => (activo = i)}
 							onclick={() => void quitarPildora(i)}
@@ -142,6 +145,7 @@
 		<input
 			bind:this={entrada}
 			{id}
+			{disabled}
 			type="text"
 			autocomplete="off"
 			autocapitalize="off"
@@ -189,6 +193,11 @@
 		transition: border-color var(--dur-1) ease;
 	}
 
+	.caja.disabled {
+		color: var(--text-muted);
+		cursor: default;
+	}
+
 	.caja:focus-within {
 		border-color: var(--accent);
 	}
@@ -198,7 +207,7 @@
 		outline-offset: 2px;
 	}
 
-	/* Sin caja propia: el campo sigue en la línea del último cargo. */
+	/* Sin caja propia: el campo sigue en la línea del último óvalo. */
 	ul {
 		display: contents;
 		list-style: none;
@@ -238,7 +247,7 @@
 		cursor: pointer;
 	}
 
-	button:hover {
+	button:hover:not(:disabled) {
 		color: var(--text);
 	}
 

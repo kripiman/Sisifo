@@ -2,7 +2,7 @@ import type { Ajuste, Ajustes } from './api.ts';
 import { agregarCargos } from './cargos.ts';
 import { elementos } from './format.ts';
 
-export type TipoCampo = 'si-no' | 'entero' | 'decimal' | 'lista' | 'fuentes';
+export type TipoCampo = 'si-no' | 'entero' | 'decimal' | 'lista' | 'palabras' | 'fuentes';
 
 export interface DefCampo {
 	clave: string;
@@ -25,14 +25,15 @@ export const SECCIONES: Seccion[] = [
 			{
 				clave: 'INCLUDE_KEYWORDS',
 				etiqueta: 'Palabras que busco',
-				tipo: 'lista',
-				ayuda: 'Una por línea. La oferta debe tener al menos una.'
+				tipo: 'palabras',
+				ayuda:
+					'Coma o Enter para agregar. La oferta debe tener al menos una; tus cargos de «Tu perfil» también cuentan. Sin ninguna, no se filtra por palabras.'
 			},
 			{
 				clave: 'EXCLUDE_KEYWORDS',
 				etiqueta: 'Palabras que descartan',
-				tipo: 'lista',
-				ayuda: 'Una por línea.'
+				tipo: 'palabras',
+				ayuda: 'Coma o Enter para agregar. Basta una para descartar la oferta.'
 			},
 			{
 				clave: 'EXCLUDE_DRIVER_LICENSE',
@@ -128,13 +129,16 @@ export interface Borrador {
 
 const aLineas = (valor: string | null | undefined): string => elementos(valor ?? '').join('\n');
 
+const esLista = (tipo: TipoCampo): boolean =>
+	tipo === 'lista' || tipo === 'palabras' || tipo === 'fuentes';
+
 function aTexto(tipo: TipoCampo, valor: string | null): string {
-	if (tipo === 'lista' || tipo === 'fuentes') return aLineas(valor);
+	if (esLista(tipo)) return aLineas(valor);
 	return valor ?? '';
 }
 
 function aValor(tipo: TipoCampo, texto: string): string {
-	return tipo === 'lista' || tipo === 'fuentes' ? elementos(texto).join(',') : texto.trim();
+	return esLista(tipo) ? elementos(texto).join(',') : texto.trim();
 }
 
 const clavesPerfil = (nombre: string): [string, string] => {

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import CampoCargos from './CampoCargos.svelte';
+	import CampoLista from './CampoLista.svelte';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
 
 	let { form }: { form: FormularioAjustes } = $props();
@@ -9,7 +9,7 @@
 	{#if form.borrador.restaurarCargos}
 		<p class="ayuda">Al guardar vuelven los cargos de .env.</p>
 	{:else}
-		<CampoCargos
+		<CampoLista
 			id="cargos"
 			etiqueta="Cargos a los que postulas"
 			ayuda="Hasta 20, de 6 palabras cada uno. Coma o Enter para agregar; Retroceso, Supr o la × para quitar. Sin ninguno se busca «soporte ti»."
