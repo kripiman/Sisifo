@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { textos } from './i18n/idioma.svelte.ts';
+	import { textoServidor } from './i18n/servidor.ts';
 
 	interface Props {
 		pregunta: string;
@@ -81,7 +82,7 @@
 		oninput={editar}
 		bind:value={respuesta}></textarea>
 	{#if faltan.length > 0}
-		<p class="falta">{t.falta(faltan.join('; '))}</p>
+		<p class="falta">{t.falta(faltan.map(textoServidor).join('; '))}</p>
 	{/if}
 	{#if presentes.length > 0}
 		<p class="datos">

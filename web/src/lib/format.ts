@@ -1,5 +1,6 @@
 import type { Listing, ListingStatus, SourceRunResult } from './api.ts';
 import { locale, textos } from './i18n/idioma.svelte.ts';
+import { textoServidor } from './i18n/servidor.ts';
 
 const crearFormatos = (idioma: string) => ({
 	entero: new Intl.NumberFormat(idioma, { maximumFractionDigits: 0 }),
@@ -248,9 +249,10 @@ export function isoALocalInput(iso: string | null | undefined): string {
 /** Con ofertas, el error es parcial: la fuente respondió, pero no todo. */
 export function resultadoFuente({ fuente, ofertas, nuevas, error }: SourceRunResult): string {
 	const t = textos().comun.resultadoFuente;
-	if (error && ofertas === 0) return t.error(fuente, error);
+	const detalle = error && textoServidor(error);
+	if (detalle && ofertas === 0) return t.error(fuente, detalle);
 	const conteo = t.conteo(fuente, ofertas, nuevas);
-	return error ? t.conError(conteo, error) : conteo;
+	return detalle ? t.conError(conteo, detalle) : conteo;
 }
 
 /** Lista separada por comas o saltos de línea, como en los ajustes. */

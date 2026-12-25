@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Listing, ListingStatus } from './api.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
+	import { textoServidor } from './i18n/servidor.ts';
 	import { MOTIVOS_MENU, type Descarte } from './descarte.ts';
 	import { deslizar, estadoDeslizar } from './deslizar.ts';
 	import { esApagada, SIGUIENTE, tintaEstado, tintaPunto } from './filaDatos.ts';
@@ -66,7 +67,7 @@
 
 	const motivoTexto = $derived(
 		showFilterReason && listing.filter_reason
-			? listing.filter_reason
+			? textoServidor(listing.filter_reason)
 			: listing.motivo_descarte && comun.motivos[listing.motivo_descarte]
 	);
 

@@ -3,6 +3,7 @@
 	import { urlWord } from './cartaApi.ts';
 	import { abrirExterno } from './externo.ts';
 	import { locale, textos } from './i18n/idioma.svelte.ts';
+	import { textoServidor } from './i18n/servidor.ts';
 
 	let { carta, completa }: { carta: Carta; completa: string } = $props();
 
@@ -43,7 +44,7 @@
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<pre role="region" aria-labelledby="{uid}-titulo" tabindex="0">{completa}</pre>
 	{#if faltan.length > 0}
-		<p class="ayuda">{t.faltantes(lista.format(faltan))}</p>
+		<p class="ayuda">{t.faltantes(lista.format(faltan.map(textoServidor)))}</p>
 	{/if}
 	{#if carta.hayRut}
 		<label>

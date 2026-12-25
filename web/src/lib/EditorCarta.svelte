@@ -8,6 +8,7 @@
 	import { clavesGuardadas } from './claves.svelte.ts';
 	import { conexion } from './conexion.svelte.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
+	import { textoServidor } from './i18n/servidor.ts';
 	import type { Identidad } from './identidad.svelte.ts';
 	import SelectIa from './SelectIa.svelte';
 	import { SelectorIa } from './selectorIa.svelte.ts';
@@ -135,7 +136,7 @@
 				{#if carta.avisos.length > 0}
 					<ul class="avisos">
 						{#each carta.avisos as a, i (i)}
-							<li>{a}</li>
+							<li>{textoServidor(a)}</li>
 						{/each}
 					</ul>
 				{/if}

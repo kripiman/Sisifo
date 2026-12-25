@@ -1,4 +1,5 @@
 import { textos } from './i18n/idioma.svelte.ts';
+import { textoServidor } from './i18n/servidor.ts';
 
 export type ListingStatus =
 	| 'nueva'
@@ -243,7 +244,7 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
 		if (text) {
 			try {
 				const parsed = JSON.parse(text) as { error?: string };
-				if (parsed.error) message = parsed.error;
+				if (parsed.error) message = textoServidor(parsed.error);
 			} catch {
 				if (!cortado) message = text;
 			}

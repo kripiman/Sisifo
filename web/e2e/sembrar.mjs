@@ -19,7 +19,8 @@ const insertar = db.prepare(`
 const ahora = new Date().toISOString();
 for (const [i, titulo] of [...OFERTAS, ...FILTRADAS].entries()) {
 	const id = `e2e-${i}`;
-	const veredicto = i < OFERTAS.length ? [0, null, 'nueva'] : [1, 'fuera de zona', 'vista'];
+	const veredicto =
+		i < OFERTAS.length ? [0, null, 'nueva'] : [1, 'fuera de zona: Santiago', 'vista'];
 	const empresa = EMPRESAS[titulo] ?? 'Empresa Ficticia';
 	insertar.run(id, `https://example.com/${id}`, titulo, empresa, ...veredicto, id, ahora, ahora);
 }

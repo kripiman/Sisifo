@@ -6,6 +6,7 @@
 	import { recuperarFoco } from './foco.ts';
 	import { formatAbsoluteDate } from './format.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
+	import { textoServidor } from './i18n/servidor.ts';
 	import type { Proveedor } from './proveedoresApi.ts';
 
 	let { p, claves }: { p: Proveedor; claves: Claves } = $props();
@@ -67,7 +68,7 @@
 		</div>
 
 		{#if p.detalle && !probando}
-			<p class="ayuda detalle">{p.detalle}</p>
+			<p class="ayuda detalle">{textoServidor(p.detalle)}</p>
 		{/if}
 
 		{#if conClave}
@@ -111,7 +112,7 @@
 
 		{#if p.catalogo}
 			<p class="ayuda">
-				{p.catalogo.datos}
+				{textoServidor(p.catalogo.datos)}
 				{#if p.de_env}{t.fila.claveDeEnv}{/if}
 				{#if !guardada}
 					{@const url = p.catalogo.obtener}

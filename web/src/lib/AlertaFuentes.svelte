@@ -2,6 +2,7 @@
 	import type { AlertaFuente } from './api.ts';
 	import { formatSource } from './format.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
+	import { textoServidor } from './i18n/servidor.ts';
 
 	interface Props {
 		alertas: AlertaFuente[];
@@ -42,7 +43,7 @@
 						<span class="fuente">{formatSource(alerta.fuente)}</span>
 						<span class="num seguidas">{t.seguidas(alerta.corridas)}</span>
 						<span class="motivo">
-							{alerta.ultimo_error ?? t.sinErrorCero}
+							{alerta.ultimo_error ? textoServidor(alerta.ultimo_error) : t.sinErrorCero}
 						</span>
 					</li>
 				{/each}

@@ -15,6 +15,7 @@
 	import { conexion } from './conexion.svelte.ts';
 	import { capaMientras } from './historial.svelte.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
+	import { textoServidor } from './i18n/servidor.ts';
 
 	interface Props {
 		onBusquedaTerminada: () => void;
@@ -30,6 +31,8 @@
 	let info = $state<AgentesInfo | null>(null);
 	let agente = $state<Agente>('claude');
 	let trabajo = $state<Trabajo | null>(null);
+	const registro = $derived(trabajo?.log.split('\n').map(textoServidor).join('\n'));
+	const resumen = $derived(trabajo?.resumen && textoServidor(trabajo.resumen));
 	let submitting = $state(false);
 	let cancelling = $state(false);
 	let actionError = $state<string | null>(null);
@@ -297,16 +300,16 @@
 							{cancelling ? t.cancelando : comun.cancelar}
 						</button>
 					</div>
-					<pre class="agent-log" bind:this={logEl}>{trabajo.log || t.iniciando}</pre>
+					<pre class="agent-log" bind:this={logEl}>{registro || t.iniciando}</pre>
 				{:else if trabajo.estado === 'error'}
 					<p class="status-error">
 						<span class="status-dot dot-error" aria-hidden="true"></span>
-						<span>{trabajo.resumen || t.terminoError}</span>
+						<span>{resumen || t.terminoError}</span>
 					</p>
 				{:else if trabajo.estado === 'cancelado'}
 					<p class="status-muted">
 						<span class="status-dot dot-muted" aria-hidden="true"></span>
-						<span>{trabajo.resumen || t.cancelada}</span>
+						<span>{resumen || t.cancelada}</span>
 					</p>
 				{:else}
 					<div class="result-line">
@@ -316,8 +319,8 @@
 								{t.nuevas(trabajo.nuevas)}
 							</span>
 						{/if}
-						{#if trabajo.resumen}
-							<span>{trabajo.resumen}</span>
+						{#if resumen}
+							<span>{resumen}</span>
 						{/if}
 					</div>
 				{/if}

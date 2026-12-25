@@ -4,6 +4,7 @@
 	import { esTurno } from './filaDatos.ts';
 	import { formatAbsoluteDate, formatDriverLicense, formatSource, formatYears } from './format.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
+	import { textoServidor } from './i18n/servidor.ts';
 
 	let {
 		oferta,
@@ -43,7 +44,9 @@
 			oferta.requirements.high_altitude
 		)
 	);
-	const motivoFiltro = $derived(oferta.filtered ? oferta.filter_reason : null);
+	const motivoFiltro = $derived(
+		oferta.filtered && oferta.filter_reason ? textoServidor(oferta.filter_reason) : null
+	);
 	const sinVerificar = $derived(oferta.verificada === false);
 	const hayResumen = $derived(
 		Boolean(turnoContrato || hasRequirements || motivoFiltro || sinVerificar)
