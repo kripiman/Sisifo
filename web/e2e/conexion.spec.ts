@@ -181,9 +181,9 @@ test('busca al abrir cuando toca: espera si radar está ocupado y no repite', as
 	let contadores = 0;
 	let busquedas = 0;
 	await page.route('**/api/stats', async (ruta) => {
-		contadores += 1;
 		const res = await ruta.fetch();
 		await ruta.fulfill({ response: res, json: { ...(await res.json()), toca_buscar: true } });
+		contadores += 1;
 	});
 	await page.route('**/api/run', (ruta) => {
 		busquedas += 1;

@@ -22,7 +22,6 @@ it('si radar estaba ocupado, lo intenta de nuevo a los minutos', () => {
 	expect(sola.vencido(HORA / 60)).toBe(false);
 	// Otra cosa puede releer los contadores antes, como cambiar un estado.
 	expect(sola.toca(stats(true), HORA / 60)).toBe(false);
-	sola.posponer(0);
 	expect(sola.vencido(HORA / 10)).toBe(true);
 	expect(sola.toca(stats(true), HORA / 10)).toBe(true);
 });
