@@ -13,20 +13,27 @@ export const ajustes: Textos['ajustes'] = {
 	campos: {
 		INCLUDE_KEYWORDS: campo(
 			'Words I look for',
-			'Press comma or Enter to add. A listing must contain at least one; your roles in “Your profile” count too. With none, listings are not filtered by words.'
+			'Press comma or Enter to add. They add to your roles in “Your profile”: a listing must mention one of these words or one of your roles.'
 		),
 		EXCLUDE_KEYWORDS: campo(
 			'Words that rule out a listing',
 			'Press comma or Enter to add. One match is enough to filter out the listing.'
 		),
-		EXCLUDE_DRIVER_LICENSE: campo("Filter out if it requires a driver's license"),
-		MAX_YEARS_EXPERIENCE: campo('Maximum years of experience', 'Empty: no limit.'),
+		EXCLUDE_DRIVER_LICENSE: campo("Do you have a driver's license?"),
+		MIS_ANIOS: campo('Years of experience in the work you want'),
+		MAX_YEARS_EXPERIENCE: campo(
+			'Fixed maximum years of experience',
+			'Empty: what you entered in “Your profile” applies, plus one year.'
+		),
 		SALARY_MIN_CLP: campo(
 			'Reference minimum salary (CLP)',
 			'Listings that reach it move up in priority. It does not filter anything out.'
 		),
 		USD_CLP: campo('US dollar value (CLP)'),
-		SOURCES: campo('Active sources', 'With none selected, Get on Board is used.'),
+		SOURCES: campo(
+			'Active sources',
+			'With none selected, Get on Board, ChileTrabajos, Computrabajo, and BNE are used.'
+		),
 		CAREER_PAGES: campo('Company career pages', 'One URL per line, for the “Company page” source.'),
 		ATS_PAGES: campo(
 			'Teamtailor, Workday or HiringRoom portals',

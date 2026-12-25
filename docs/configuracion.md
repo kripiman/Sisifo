@@ -16,21 +16,22 @@ Si usas `.env`, edítalo antes de ejecutar `radar`. Los valores que contengan es
 | `DB_PATH` | Ruta al archivo SQLite (`./data/radar.db` por defecto). Junto a él se crea `<DB_PATH>.lock`, el bloqueo de corridas. |
 | `HTTP_BIND` | Dirección y puerto de `radar serve` (`127.0.0.1:8787` por defecto). |
 | `ALLOWED_HOSTS` | Hosts adicionales aceptados por `radar serve`, separados por coma (por ejemplo, `<pc>.<tailnet>.ts.net` para `tailscale serve`). |
-| `PROFILES` | Lista de nombres de perfiles separados por coma. |
+| `PROFILES` | Lista de nombres de perfiles separados por coma. Sin ningún cargo en ellos, radar no busca. |
 | `PROFILE_<NOMBRE>_QUERIES` | Términos de búsqueda del perfil `<NOMBRE>`, separados por coma. |
 | `PROFILE_<NOMBRE>_LOCATIONS` | Ciudades, regiones o `remoto` del perfil `<NOMBRE>`. Valen solo si `MI_COMUNA` falta o no se reconoce: entonces el filtro de zona usa la unión de las de todos los perfiles. |
-| `INCLUDE_KEYWORDS` | Palabras clave requeridas; si está definida, la oferta debe incluir al menos una, o uno de los cargos de `PROFILE_<NOMBRE>_QUERIES` de cualquier perfil. |
+| `INCLUDE_KEYWORDS` | Palabras que se suman a los cargos de `PROFILE_<NOMBRE>_QUERIES`: la oferta debe nombrar al menos una de esas palabras o uno de los cargos de cualquier perfil. |
 | `EXCLUDE_KEYWORDS` | Palabras o frases que descartan la oferta si aparecen en título o descripción. |
-| `EXCLUDE_DRIVER_LICENSE` | Descarta ofertas con licencia de conducir excluyente (`true` por defecto); si es deseable o solo mencionada queda visible. |
-| `MAX_YEARS_EXPERIENCE` | Máximo de años de experiencia aceptados (opcional). |
-| `SOURCES` | Fuentes activas separadas por coma (`getonboard`, `career`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `laborum`, `bne`, `ats`, `ucn`). `empleospublicos` está [en pausa](fuentes.md). |
+| `EXCLUDE_DRIVER_LICENSE` | `true` descarta ofertas con licencia de conducir excluyente (`false` por defecto); si es deseable o solo mencionada queda visible. En «Tu perfil» es la pregunta «¿Tienes licencia de conducir?». |
+| `MIS_ANIOS` | Tus años de experiencia (opcional). Se descartan las ofertas que piden más de uno sobre los tuyos: con `3`, las de 5 o más. |
+| `MAX_YEARS_EXPERIENCE` | Máximo fijo de años que puede pedir una oferta (opcional). Si está, manda sobre `MIS_ANIOS` y no suma el año de margen. |
+| `SOURCES` | Fuentes activas separadas por coma; vacía usa `getonboard,chiletrabajos,computrabajo,bne` (todas: `getonboard`, `career`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `laborum`, `bne`, `ats`, `ucn`). `empleospublicos` está [en pausa](fuentes.md). |
 | `APIFY_MAX_ITEMS` | Avisos por consulta en `laborum` vía Apify (≈US$0,003 c/u; `5` por defecto). |
 | `CAREER_PAGES` | URLs de páginas de empleo de empresas separadas por coma para la fuente `career`. Solo `http` o `https`; se validan al cargar. |
 | `ATS_PAGES` | URLs de páginas de empleo separadas por coma para la fuente `ats`. Cada host debe ser de Teamtailor (`*.teamtailor.com`), Workday (`*.myworkdayjobs.com`) o HiringRoom (`*.hiringroom.com`); otro host o una URL inválida impide arrancar. |
 | `OBSCURA_BIN` | Binario o ruta a `obscura` (`obscura` por defecto). Con systemd, usa la ruta absoluta. |
 | `USD_CLP` | Tipo de cambio para convertir sueldos en USD a CLP (`950` por defecto, mayor que `0`). |
 | `SALARY_MIN_CLP` | Sueldo mínimo de referencia en CLP (opcional): las ofertas que lo alcanzan suman puntaje de prioridad. |
-| `FUENTE_ALERTA_CORRIDAS` | Corridas seguidas con 0 ofertas o error tras las cuales una fuente de `SOURCES` ya configurada queda en alerta (`3` por defecto, mínimo `1`). |
+| `FUENTE_ALERTA_CORRIDAS` | Corridas seguidas con 0 ofertas o error tras las cuales una fuente de `SOURCES` ya configurada queda en alerta (`3` por defecto, mínimo `1`). Una fuente que nunca trajo ofertas alerta solo si falla. |
 | `RESPALDOS_MAX` | Respaldos diarios que conserva `radar respaldar` (`7` por defecto, mínimo `1`). |
 | `SEGUIMIENTO_DIAS` | Días sin cambio de estado tras los cuales una postulación queda `sin_respuesta` en pendientes (`10` por defecto, mínimo `1`). |
 | `CIERRE_AVISO_DIAS` | Días antes del cierre (`expires_at`) en que un aviso `nueva` o `vista` aparece en `por_cerrar` (`3` por defecto, mínimo `0`). |
@@ -93,6 +94,6 @@ El filtro evalúa las reglas en este orden y guarda el primer motivo que aplica:
 - `empresa en lista negra`: la empresa (comparada sin acentos ni mayúsculas) está en la lista negra.
 - `excluye: <palabra>`: el título o la descripción contiene una entrada de `EXCLUDE_KEYWORDS`.
 - `licencia de conducir excluyente`: se detectó licencia clase B como requisito excluyente y `EXCLUDE_DRIVER_LICENSE=true`.
-- `experiencia: <N> años`: los años mínimos de experiencia detectados superan `MAX_YEARS_EXPERIENCE`. No cuentan la edad, la antigüedad de la empresa o de la licencia ni la vigencia de cursos.
+- `experiencia: <N> años`: los años mínimos de experiencia detectados superan `MAX_YEARS_EXPERIENCE` o, si no está, `MIS_ANIOS` más uno. No cuentan la edad, la antigüedad de la empresa o de la licencia ni la vigencia de cursos.
 - `fuera de zona: <ubicacion>`: la oferta no es remota y la ciudad o región que informa no es de tu región. Sin comuna, no coincide con ninguna ubicación de los perfiles ni aplica `remoto`.
-- `sin palabras clave`: `INCLUDE_KEYWORDS` tiene valores y ni ellos ni los cargos de los perfiles aparecen como palabra completa en título o descripción.
+- `sin palabras clave`: ni los cargos de los perfiles ni `INCLUDE_KEYWORDS` aparecen como palabra completa en título o descripción. Sin cargos ni palabras no se descarta por esto.

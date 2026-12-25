@@ -84,7 +84,7 @@ export function aplicarPropuesta(
 		nuevas.push(limpia);
 	}
 	if (existentes.length === 0) {
-		// Vacío acepta todas las ofertas: llenarlo escondería las que ya se ven.
+		// Los cargos ya filtran; estas palabras sueltas dejarían pasar ofertas de otros.
 		if (nuevas.length > 0) {
 			cambios.push(t.sinPalabrasClave);
 		}
@@ -95,25 +95,28 @@ export function aplicarPropuesta(
 	}
 
 	if (p.anios_experiencia !== null) {
-		const actualTexto = (textos.MAX_YEARS_EXPERIENCE ?? '').trim();
-		if (actualTexto === '') {
-			cambios.push(t.experienciaSinLimite(p.anios_experiencia));
-		} else {
-			const actual = Number(actualTexto);
-			if (Number.isFinite(actual) && actual < p.anios_experiencia) {
-				textos.MAX_YEARS_EXPERIENCE = String(p.anios_experiencia);
-				escritas.add('MAX_YEARS_EXPERIENCE');
-				cambios.push(t.experienciaSubida(actual, p.anios_experiencia));
-			} else if (Number.isFinite(actual)) {
-				cambios.push(t.experienciaMantiene(p.anios_experiencia, actual));
-			}
+		const subir = (clave: string): boolean => {
+			const actual = (textos[clave] ?? '').trim();
+			if (actual !== '' && !(Number(actual) < Number(p.anios_experiencia))) return false;
+			textos[clave] = String(p.anios_experiencia);
+			escritas.add(clave);
+			return true;
+		};
+		cambios.push(
+			subir('MIS_ANIOS')
+				? t.experienciaDetectada(p.anios_experiencia)
+				: t.experienciaMantiene(p.anios_experiencia, Number(textos.MIS_ANIOS))
+		);
+		const tope = (textos.MAX_YEARS_EXPERIENCE ?? '').trim();
+		if (tope !== '' && subir('MAX_YEARS_EXPERIENCE')) {
+			cambios.push(t.topeSubido(Number(tope), p.anios_experiencia));
 		}
 	}
 
-	if (p.licencia && textos.EXCLUDE_DRIVER_LICENSE === 'true') {
+	if (p.licencia && textos.EXCLUDE_DRIVER_LICENSE !== 'false') {
 		textos.EXCLUDE_DRIVER_LICENSE = 'false';
 		escritas.add('EXCLUDE_DRIVER_LICENSE');
-		cambios.push(t.sinDescartarLicencia);
+		cambios.push(t.conLicencia);
 	}
 
 	const faltan: string[] = [];

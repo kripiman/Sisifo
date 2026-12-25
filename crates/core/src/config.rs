@@ -9,6 +9,9 @@ use crate::proveedores;
 use crate::sources::{SearchQuery, ats};
 use crate::zona::Zona;
 
+/// Las de cualquier rubro que no piden cuenta, token ni `obscura`.
+pub(crate) const FUENTES_DE_FABRICA: &str = "getonboard,chiletrabajos,computrabajo,bne";
+
 #[derive(Debug, Clone)]
 pub struct Profile {
     pub name: String,
@@ -25,6 +28,9 @@ pub struct Config {
     pub include_keywords: Vec<String>,
     pub exclude_keywords: Vec<String>,
     pub exclude_driver_license: bool,
+    /// Los de la persona. El filtro acepta uno mas: ver `tope_anios`.
+    pub mis_anios: Option<u32>,
+    /// Tope fijo: manda sobre `mis_anios`.
     pub max_years_experience: Option<u32>,
     pub sources: Vec<String>,
     pub apify_token: Option<String>,
@@ -83,17 +89,21 @@ impl Config {
     }
 
     /// Palabras de las que una oferta debe tener al menos una: las del filtro y los cargos que se
-    /// buscan. Sin palabras en el filtro se aceptan todas, y los cargos no lo cambian.
+    /// buscan. Sin unas ni otros se aceptan todas.
     pub fn palabras(&self) -> Vec<String> {
         let mut palabras = self.include_keywords.clone();
-        if !palabras.is_empty() {
-            for cargo in SearchQuery::from_profiles(&self.profiles).queries {
-                if !palabras.contains(&cargo) {
-                    palabras.push(cargo);
-                }
+        for cargo in SearchQuery::from_profiles(&self.profiles).queries {
+            if !palabras.contains(&cargo) {
+                palabras.push(cargo);
             }
         }
         palabras
+    }
+
+    /// Los años que puede pedir una oferta sin descartarse. `None`: cualquiera.
+    pub fn tope_anios(&self) -> Option<u32> {
+        self.max_years_experience
+            .or_else(|| self.mis_anios.map(|n| n.saturating_add(1)))
     }
 
     /// El filtro de zona no depende de `--profile`: sin comuna usa las ubicaciones de todos.
@@ -142,22 +152,10 @@ impl Config {
             })
             .collect();
 
-        let max_years_experience = match env_opt(get, "MAX_YEARS_EXPERIENCE") {
-            None => None,
-            Some(v) => Some(
-                v.parse::<u32>()
-                    .map_err(|e| anyhow!("MAX_YEARS_EXPERIENCE invalido ({v}): {e}"))?,
-            ),
-        };
-
-        let sources = {
-            let list = env_list(get, "SOURCES");
-            if list.is_empty() {
-                vec!["getonboard".to_string()]
-            } else {
-                list
-            }
-        };
+        let mut sources = env_list(get, "SOURCES");
+        if sources.is_empty() {
+            sources = lista(FUENTES_DE_FABRICA);
+        }
 
         let allowed_hosts = env_list(get, "ALLOWED_HOSTS")
             .into_iter()
@@ -235,8 +233,9 @@ impl Config {
             profiles,
             include_keywords: env_list(get, "INCLUDE_KEYWORDS"),
             exclude_keywords: env_list(get, "EXCLUDE_KEYWORDS"),
-            exclude_driver_license: env_bool(get, "EXCLUDE_DRIVER_LICENSE", true)?,
-            max_years_experience,
+            exclude_driver_license: env_bool(get, "EXCLUDE_DRIVER_LICENSE", false)?,
+            mis_anios: env_entero(get, "MIS_ANIOS")?,
+            max_years_experience: env_entero(get, "MAX_YEARS_EXPERIENCE")?,
             sources,
             apify_token: env_opt(get, "APIFY_TOKEN"),
             telegram_bot_token: env_opt(get, "TELEGRAM_BOT_TOKEN"),
@@ -314,14 +313,21 @@ pub(crate) fn env_opt(get: Lookup, key: &str) -> Option<String> {
 }
 
 fn env_list(get: Lookup, key: &str) -> Vec<String> {
-    match env_opt(get, key) {
-        Some(v) => v
-            .split(',')
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-            .collect(),
-        None => Vec::new(),
-    }
+    lista(&env_opt(get, key).unwrap_or_default())
+}
+
+fn lista(valor: &str) -> Vec<String> {
+    valor
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
+fn env_entero(get: Lookup, key: &str) -> Result<Option<u32>> {
+    env_opt(get, key)
+        .map(|v| v.parse().map_err(|e| anyhow!("{key} invalido ({v}): {e}")))
+        .transpose()
 }
 
 fn env_bool(get: Lookup, key: &str, default: bool) -> Result<bool> {
@@ -419,7 +425,12 @@ mod tests {
     fn from_lookup_usa_valores_por_defecto() {
         let cfg = desde(&[]).unwrap();
         assert_eq!(cfg.apify_max_items, 5);
-        assert_eq!(cfg.sources, ["getonboard"]);
+        assert_eq!(
+            cfg.sources,
+            ["getonboard", "chiletrabajos", "computrabajo", "bne"]
+        );
+        assert!(!cfg.exclude_driver_license);
+        assert_eq!(cfg.tope_anios(), None);
         assert_eq!(cfg.http_bind, "127.0.0.1:8787");
         assert!(cfg.profiles.is_empty());
     }
@@ -460,7 +471,7 @@ mod tests {
     }
 
     #[test]
-    fn los_cargos_cuentan_como_palabras_solo_si_hay_palabras() {
+    fn los_cargos_siempre_cuentan_como_palabras() {
         let cargos = [
             ("PROFILES", "a,b"),
             ("PROFILE_A_QUERIES", "mesa de ayuda,informático"),
@@ -472,13 +483,25 @@ mod tests {
             palabras(&[("INCLUDE_KEYWORDS", "soporte,noc")]),
             ["soporte", "noc", "mesa de ayuda", "informático"]
         );
-        assert!(palabras(&[]).is_empty());
+        assert_eq!(palabras(&[]), ["mesa de ayuda", "informático", "noc"]);
+        assert!(desde(&[]).unwrap().palabras().is_empty());
         assert_eq!(
             desde(&[("INCLUDE_KEYWORDS", "soporte")])
                 .unwrap()
                 .palabras(),
             ["soporte"]
         );
+    }
+
+    #[test]
+    fn el_tope_deja_un_anio_de_margen_salvo_que_sea_fijo() {
+        let tope = |vars: &[(&str, &str)]| desde(vars).unwrap().tope_anios();
+        assert_eq!(tope(&[("MIS_ANIOS", "3")]), Some(4));
+        assert_eq!(tope(&[("MIS_ANIOS", "0")]), Some(1));
+        let fijo = ("MAX_YEARS_EXPERIENCE", "2");
+        assert_eq!(tope(&[("MIS_ANIOS", "5"), fijo]), Some(2));
+        let err = desde(&[("MIS_ANIOS", "tres")]).unwrap_err().to_string();
+        assert!(err.starts_with("MIS_ANIOS invalido (tres)"), "{err}");
     }
 
     #[test]

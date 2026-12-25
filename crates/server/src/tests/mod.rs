@@ -30,6 +30,7 @@ fn test_config() -> Config {
         include_keywords: Vec::new(),
         exclude_keywords: Vec::new(),
         exclude_driver_license: true,
+        mis_anios: None,
         max_years_experience: None,
         sources: vec!["getonboard".to_string()],
         apify_token: None,

@@ -10,6 +10,17 @@ export const agentes = {
 	trabajo: null
 };
 
+/** Los cargos filtran: los que guarde una prueba ocultan las ofertas de las siguientes. */
+export const SIN_CARGOS = {
+	PROFILES: null,
+	PROFILE_NORTE_QUERIES: null,
+	PROFILE_NORTE_LOCATIONS: null,
+	PROFILE_SUR_QUERIES: null,
+	PROFILE_SUR_LOCATIONS: null,
+	PROFILE_BUSQUEDA_QUERIES: null,
+	PROFILE_BUSQUEDA_LOCATIONS: null
+};
+
 export async function declararNombre(page: Page): Promise<void> {
 	const res = await page.request.post('/api/ajustes', {
 		data: { cambios: { MI_NOMBRE: 'Ana Prueba' } }

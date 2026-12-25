@@ -1,15 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { abrirPerfil } from './paneles';
-
-const SIN_CARGOS = {
-	PROFILES: null,
-	PROFILE_NORTE_QUERIES: null,
-	PROFILE_NORTE_LOCATIONS: null,
-	PROFILE_SUR_QUERIES: null,
-	PROFILE_SUR_LOCATIONS: null,
-	PROFILE_BUSQUEDA_QUERIES: null,
-	PROFILE_BUSQUEDA_LOCATIONS: null
-};
+import { abrirPerfil, SIN_CARGOS } from './paneles';
 
 const guardarCambios = (page: Page, cambios: Record<string, string | null>) =>
 	page.request.post('/api/ajustes', { data: { cambios } });
@@ -104,4 +94,27 @@ test('la comuna fija la zona y se puede aceptar trabajo fuera', async ({ page })
 	await abrirPerfil(page);
 	await expect(fuera).toBeChecked();
 	await page.request.post('/api/ajustes', { data: { cambios } });
+});
+
+test('los años y la licencia parten sin responder y se guardan', async ({ page }) => {
+	const cambios = { MIS_ANIOS: null, EXCLUDE_DRIVER_LICENSE: null, MAX_YEARS_EXPERIENCE: null };
+	await guardarCambios(page, cambios);
+	await page.goto('/');
+	const panel = await abrirPerfil(page);
+	const anios = panel.getByRole('textbox', { name: 'Años de experiencia en lo que buscas' });
+	const licencia = panel.getByRole('group', { name: '¿Tienes licencia de conducir?' });
+
+	await expect(anios).toHaveValue('');
+	await expect(licencia.getByRole('radio', { checked: true })).toHaveCount(0);
+	await anios.fill('3');
+	await expect(panel.getByText('Se ocultan las ofertas que piden más de 4 años.')).toBeVisible();
+	await licencia.getByRole('radio', { name: 'No' }).check();
+	await panel.getByRole('button', { name: 'Guardar', exact: true }).click();
+	await expect(panel.getByText('Ajustes guardados')).toBeVisible();
+
+	await page.reload();
+	await abrirPerfil(page);
+	await expect(anios).toHaveValue('3');
+	await expect(licencia.getByRole('radio', { name: 'No' })).toBeChecked();
+	await guardarCambios(page, cambios);
 });

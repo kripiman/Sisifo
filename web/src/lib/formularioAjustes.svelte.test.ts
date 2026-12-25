@@ -4,7 +4,7 @@ import { FormularioAjustes } from './formularioAjustes.svelte.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('distingue los cambios de cargos de los del resto', async () => {
+it('distingue los cambios de «Tu perfil» de los de Ajustes', async () => {
 	const campo = (valor: string): Ajuste => ({
 		valor,
 		configurado: true,
@@ -20,11 +20,14 @@ it('distingue los cambios de cargos de los del resto', async () => {
 	vi.stubGlobal('fetch', async () => Response.json({ campos, fuentes: [], regiones: [] }));
 	const form = new FormularioAjustes(() => {});
 	await form.abrir();
-	expect([form.cambiosEnCargos, form.cambiosEnAjustes]).toEqual([false, false]);
+	expect([form.cambiosEnPerfil, form.cambiosEnAjustes]).toEqual([false, false]);
 	form.borrador!.cargos = 'mesa de ayuda';
-	expect([form.cambiosEnCargos, form.cambiosEnAjustes]).toEqual([true, false]);
+	expect([form.cambiosEnPerfil, form.cambiosEnAjustes]).toEqual([true, false]);
 	form.borrador!.textos.EXCLUDE_KEYWORDS = 'ventas, bodega';
-	expect([form.cambiosEnCargos, form.cambiosEnAjustes]).toEqual([true, true]);
+	expect([form.cambiosEnPerfil, form.cambiosEnAjustes]).toEqual([true, true]);
+	form.descartar();
+	form.borrador!.textos.MIS_ANIOS = '3';
+	expect([form.cambiosEnPerfil, form.cambiosEnAjustes]).toEqual([true, false]);
 	form.descartar();
 	expect(form.hayCambios).toBe(false);
 });

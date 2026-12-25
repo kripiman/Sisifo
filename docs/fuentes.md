@@ -1,6 +1,6 @@
 # Fuentes
 
-Portales que `radar` consulta por sí mismo y los que quedan para la búsqueda con agente IA. Se activan con `SOURCES` (ver [Configuración](configuracion.md)).
+Portales que `radar` consulta por sí mismo y los que quedan para la búsqueda con agente IA. Se activan con `SOURCES` (ver [Configuración](configuracion.md)). Sin configurar se usan cuatro que sirven a cualquier rubro y no piden cuenta, token ni `obscura`: Get on Board, ChileTrabajos, Computrabajo y BNE.
 
 ## Fuentes nativas activas
 

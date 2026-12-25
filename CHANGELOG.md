@@ -8,6 +8,7 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 
 - Fuentes nativas: Get on Board (API v0), páginas de empleo de empresas y Trabajando.cl con `obscura`, ChileTrabajos y Computrabajo por HTML, Laborum vía Apify, BNE (API pública), portal de egresados UCN y portales ATS (Teamtailor, Workday y HiringRoom). Empleos Públicos está en pausa: falta la autorización del portal.
 - Búsqueda con agentes IA (`claude` o `agy`) para LinkedIn, Indeed y otros portales, incremental y con ID estable por portal; `radar canonicalizar` para fusionar ofertas antiguas.
+- Sin rubro de fábrica: radar busca los cargos que escribes en «Tu perfil», en Get on Board, ChileTrabajos, Computrabajo y BNE. Sin cargos no busca. Los cargos filtran siempre, y tus años de experiencia y tu licencia se preguntan en «Tu perfil».
 - Filtro por palabras clave completas y sin tildes, zona, años de experiencia, licencia de conducir excluyente y lista negra de empresas; las descartadas quedan visibles con su motivo y se pueden rescatar.
 - Orden por prioridad con puntaje y sueldo de referencia en CLP (conversión desde USD).
 - Agrupación de duplicados entre fuentes, con propagación de estados que nunca baja uno más avanzado.

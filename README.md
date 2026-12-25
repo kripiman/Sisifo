@@ -57,11 +57,11 @@ Requisitos: Rust 1.92 o superior, Node.js 22.17 o superior y, para las fuentes `
 
 ```bash
 git clone https://github.com/kripiman/radar-empleo-cl.git && cd radar-empleo-cl
-install -m 600 .env.example .env    # perfiles, palabras clave, fuentes
 make install            # compila la web y hace cargo install del binario radar
-radar run               # primera búsqueda
 radar serve             # interfaz en http://127.0.0.1:8787
 ```
+
+Abre la interfaz, escribe en «Tu perfil» los cargos que buscas y tu comuna, y pulsa **Buscar ahora**. Sin cargos, radar no busca. Para configurar por archivo, copia `.env.example` a `.env`.
 
 Funciona en Linux y Windows. Los comandos de arriba son para Linux; en Windows, sigue [estos pasos](docs/instalacion.md#windows).
 
@@ -70,7 +70,6 @@ Con Docker no hace falta instalar Rust, Node ni obscura:
 ```bash
 install -m 600 .env.example .env
 docker compose up -d --build        # interfaz en http://127.0.0.1:8787
-docker compose run --rm corrida     # primera búsqueda
 ```
 
 La imagen no trae CLI de agentes: ahí la IA funciona solo con [proveedores por API](docs/instalacion.md#ia-sin-claude-ni-agy), que se agregan en **Ajustes** → **Claves**. El modelo y el tope de gasto de Claude se fijan en `.env` con `CLAUDE_MODEL` y `CLAUDE_MAX_USD`. Detalle en [Docker](docs/instalacion.md#docker).

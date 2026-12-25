@@ -4,6 +4,7 @@
 	import { cartaDe } from './carta.svelte.ts';
 	import DatosPersonales from './DatosPersonales.svelte';
 	import EditorCarta from './EditorCarta.svelte';
+	import ExperienciaYLicencia from './ExperienciaYLicencia.svelte';
 	import { enfocar } from './foco.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
@@ -91,6 +92,7 @@
 						<h3>{t.secciones.busqueda}</h3>
 						<ZonaBusqueda {form} {identidad} />
 						<AjustesCargos {form} />
+						<ExperienciaYLicencia {form} id="perfil" />
 					</section>
 					<section>
 						<h3>{t.secciones.cv}</h3>

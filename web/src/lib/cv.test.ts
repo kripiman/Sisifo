@@ -16,6 +16,7 @@ function congelar<T>(valor: T): T {
 const borradorBase = (extra: Partial<Borrador> = {}): Borrador => ({
 	textos: {
 		INCLUDE_KEYWORDS: 'soporte, gestión',
+		MIS_ANIOS: '',
 		MAX_YEARS_EXPERIENCE: '2',
 		EXCLUDE_DRIVER_LICENSE: 'true'
 	},
@@ -110,57 +111,47 @@ describe('aplicarPropuesta', () => {
 		expect(borrador.restaurar).toContain('INCLUDE_KEYWORDS');
 	});
 
-	it('sube años de experiencia y respeta vacío o límite mayor o igual', () => {
-		const suba = aplicarPropuesta(borradorBase(), propuestaBase({ anios_experiencia: 3 }));
-		expect(suba.borrador.textos.MAX_YEARS_EXPERIENCE).toBe('3');
-		expect(suba.borrador.restaurar).not.toContain('MAX_YEARS_EXPERIENCE');
-		expect(suba.cambios).toContain('Años de experiencia: 2 → 3');
+	it('anota los años de experiencia y sube un tope fijo más bajo', () => {
+		const con = (anios: string, tope: string, detectados: number) =>
+			aplicarPropuesta(
+				borradorBase({
+					textos: { INCLUDE_KEYWORDS: '', MIS_ANIOS: anios, MAX_YEARS_EXPERIENCE: tope },
+					restaurar: ['MIS_ANIOS', 'MAX_YEARS_EXPERIENCE']
+				}),
+				propuestaBase({ anios_experiencia: detectados })
+			);
 
-		const vacio = aplicarPropuesta(
-			borradorBase({
-				textos: { INCLUDE_KEYWORDS: '', MAX_YEARS_EXPERIENCE: '', EXCLUDE_DRIVER_LICENSE: 'false' },
-				restaurar: ['MAX_YEARS_EXPERIENCE']
-			}),
-			propuestaBase({ anios_experiencia: 4 })
-		);
-		expect(vacio.borrador.textos.MAX_YEARS_EXPERIENCE).toBe('');
-		expect(vacio.borrador.restaurar).toContain('MAX_YEARS_EXPERIENCE');
-		expect(vacio.cambios.some((c) => c.includes('4 años'))).toBe(true);
+		const nuevo = con('', '', 4);
+		expect(nuevo.borrador.textos).toMatchObject({ MIS_ANIOS: '4', MAX_YEARS_EXPERIENCE: '' });
+		expect(nuevo.borrador.restaurar).toEqual(['MAX_YEARS_EXPERIENCE']);
+		expect(nuevo.cambios).toContain('Años de experiencia: 4.');
 
-		const mayor = aplicarPropuesta(
-			borradorBase({
-				textos: {
-					INCLUDE_KEYWORDS: '',
-					MAX_YEARS_EXPERIENCE: '5',
-					EXCLUDE_DRIVER_LICENSE: 'false'
-				},
-				restaurar: ['MAX_YEARS_EXPERIENCE']
-			}),
-			propuestaBase({ anios_experiencia: 3 })
-		);
-		expect(mayor.borrador.textos.MAX_YEARS_EXPERIENCE).toBe('5');
-		expect(mayor.borrador.restaurar).toContain('MAX_YEARS_EXPERIENCE');
-		expect(mayor.cambios.some((c) => c.includes('3 años') && c.includes('5'))).toBe(true);
+		const conTope = con('', '2', 3);
+		expect(conTope.borrador.textos).toMatchObject({ MIS_ANIOS: '3', MAX_YEARS_EXPERIENCE: '3' });
+		expect(conTope.borrador.restaurar).toEqual([]);
+		expect(conTope.cambios).toContain('Máximo de años que puede pedir una oferta: 2 → 3.');
 
-		const igual = aplicarPropuesta(
-			borradorBase({
-				textos: {
-					INCLUDE_KEYWORDS: '',
-					MAX_YEARS_EXPERIENCE: '3',
-					EXCLUDE_DRIVER_LICENSE: 'false'
-				}
-			}),
-			propuestaBase({ anios_experiencia: 3 })
-		);
-		expect(igual.borrador.textos.MAX_YEARS_EXPERIENCE).toBe('3');
-		expect(igual.cambios.some((c) => c.includes('3 años') && c.includes('mantiene'))).toBe(true);
+		for (const suyos of ['5', '3']) {
+			const queda = con(suyos, '9', 3);
+			expect(queda.borrador.textos).toMatchObject({ MIS_ANIOS: suyos, MAX_YEARS_EXPERIENCE: '9' });
+			expect(queda.borrador.restaurar).toEqual(['MIS_ANIOS', 'MAX_YEARS_EXPERIENCE']);
+			expect(queda.cambios).toContain(
+				`Tu CV suma 3 años. Se mantiene lo que escribiste: ${suyos}.`
+			);
+		}
 	});
 
-	it('desactiva EXCLUDE_DRIVER_LICENSE solo si licencia es true y estaba en true', () => {
+	it('con licencia en el CV responde que sí, si no estaba dicho', () => {
 		const cambia = aplicarPropuesta(borradorBase(), propuestaBase({ licencia: true }));
 		expect(cambia.borrador.textos.EXCLUDE_DRIVER_LICENSE).toBe('false');
 		expect(cambia.borrador.restaurar).not.toContain('EXCLUDE_DRIVER_LICENSE');
-		expect(cambia.cambios.some((c) => c.includes('licencia'))).toBe(true);
+		expect(cambia.cambios.some((c) => c.startsWith('Licencia de conducir'))).toBe(true);
+
+		const sinResponder = aplicarPropuesta(
+			borradorBase({ textos: { INCLUDE_KEYWORDS: '', EXCLUDE_DRIVER_LICENSE: '' } }),
+			propuestaBase({ licencia: true })
+		);
+		expect(sinResponder.borrador.textos.EXCLUDE_DRIVER_LICENSE).toBe('false');
 
 		const yaFalso = aplicarPropuesta(
 			borradorBase({
@@ -169,7 +160,7 @@ describe('aplicarPropuesta', () => {
 			propuestaBase({ licencia: true })
 		);
 		expect(yaFalso.borrador.textos.EXCLUDE_DRIVER_LICENSE).toBe('false');
-		expect(yaFalso.cambios.some((c) => c.includes('licencia'))).toBe(false);
+		expect(yaFalso.cambios.some((c) => c.startsWith('Licencia de conducir'))).toBe(false);
 	});
 
 	it('resume en una sola frase los datos no detectados', () => {
@@ -187,12 +178,12 @@ describe('aplicarPropuesta', () => {
 	});
 });
 
-it('sin palabras clave, no filtra en silencio', () => {
+it('sin palabras propias, no agrega las del CV', () => {
 	const b = borradorBase({
 		textos: { INCLUDE_KEYWORDS: '', MAX_YEARS_EXPERIENCE: '', EXCLUDE_DRIVER_LICENSE: 'true' },
 		cargos: ''
 	});
 	const { borrador, cambios } = aplicarPropuesta(b, propuestaBase());
 	expect(borrador.textos.INCLUDE_KEYWORDS).toBe('');
-	expect(cambios.join()).toContain('se siguen aceptando todas las ofertas');
+	expect(cambios).toContain('Sin palabras propias en el filtro: valen tus cargos.');
 });

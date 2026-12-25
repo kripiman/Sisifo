@@ -57,9 +57,18 @@ export const perfil = {
 		alGuardarVuelven: 'Al guardar vuelven los cargos de .env.',
 		etiqueta: 'Cargos a los que postulas',
 		ayuda:
-			'Hasta 20, de 6 palabras cada uno. Coma o Enter para agregar; Retroceso, Supr o la × para quitar. Sin ninguno se busca «soporte ti».',
+			'Hasta 20, de 6 palabras cada uno. Coma o Enter para agregar; Retroceso, Supr o la × para quitar. Sin ninguno, radar no busca.',
 		noRestaurar: 'No restaurar',
 		restaurar: 'Restaurar los de .env'
+	},
+	requisitos: {
+		sinAnios: 'Sin responder, no se oculta ninguna oferta por los años que pide.',
+		margen: (n: number) => `Se ocultan las ofertas que piden más de ${anios(n)}.`,
+		topeFijo: (n: string) =>
+			`En Ajustes hay un máximo fijo de ${n}, y manda sobre este dato. Bórralo allí para usar este.`,
+		si: 'Sí',
+		no: 'No',
+		licencia: 'Con «No» se ocultan las ofertas que la exigen.'
 	},
 	cv: {
 		errorAccion: 'No se pudo completar la acción',
@@ -97,18 +106,17 @@ export const perfil = {
 		cargosAgregados: (nuevos: readonly string[], sinRestaurar: boolean) =>
 			`Cargos agregados: ${nuevos.join(', ')}.${sinRestaurar ? ' Ya no se restauran los de .env.' : ''}`,
 		cargosYaEstaban: 'Los cargos de tu CV ya estaban en la lista.',
-		sinPalabrasClave: 'Sin palabras clave configuradas: se siguen aceptando todas las ofertas.',
+		sinPalabrasClave: 'Sin palabras propias en el filtro: valen tus cargos.',
 		palabrasAgregadas: (nuevas: readonly string[]) =>
 			nuevas.length === 1
 				? `Palabra clave agregada: ${nuevas[0]}.`
 				: `Palabras clave agregadas: ${nuevas.length}.`,
-		experienciaSinLimite: (n: number) =>
-			`Experiencia detectada: ${anios(n)}. Sin límite configurado, no se cambia.`,
-		experienciaSubida: (antes: number, despues: number) =>
-			`Años de experiencia: ${antes} → ${despues}`,
-		experienciaMantiene: (n: number, limite: number) =>
-			`Experiencia detectada: ${anios(n)}. Se mantiene el límite (${limite}).`,
-		sinDescartarLicencia: 'Ya no se descartan ofertas que exigen licencia de conducir.',
+		experienciaDetectada: (n: number) => `Años de experiencia: ${n}.`,
+		experienciaMantiene: (n: number, suyos: number) =>
+			`Tu CV suma ${anios(n)}. Se mantiene lo que escribiste: ${suyos}.`,
+		topeSubido: (antes: number, despues: number) =>
+			`Máximo de años que puede pedir una oferta: ${antes} → ${despues}.`,
+		conLicencia: 'Licencia de conducir: sí. No se ocultan las ofertas que la exigen.',
 		faltantes: {
 			cargos: 'cargos',
 			ciudad: 'ciudad',

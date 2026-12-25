@@ -15,20 +15,27 @@ export const ajustes = {
 	campos: {
 		INCLUDE_KEYWORDS: campo(
 			'Palabras que busco',
-			'Coma o Enter para agregar. La oferta debe tener al menos una; tus cargos de «Tu perfil» también cuentan. Sin ninguna, no se filtra por palabras.'
+			'Coma o Enter para agregar. Se suman a tus cargos de «Tu perfil»: la oferta debe nombrar una de estas palabras o uno de tus cargos.'
 		),
 		EXCLUDE_KEYWORDS: campo(
 			'Palabras que descartan',
 			'Coma o Enter para agregar. Basta una para descartar la oferta.'
 		),
-		EXCLUDE_DRIVER_LICENSE: campo('Descartar si exige licencia de conducir'),
-		MAX_YEARS_EXPERIENCE: campo('Máximo de años de experiencia', 'Vacío: sin límite.'),
+		EXCLUDE_DRIVER_LICENSE: campo('¿Tienes licencia de conducir?'),
+		MIS_ANIOS: campo('Años de experiencia en lo que buscas'),
+		MAX_YEARS_EXPERIENCE: campo(
+			'Máximo fijo de años de experiencia',
+			'Vacío: vale lo que pusiste en «Tu perfil», con un año de margen.'
+		),
 		SALARY_MIN_CLP: campo(
 			'Sueldo mínimo de referencia (CLP)',
 			'Las ofertas que lo alcanzan suben en prioridad. No descarta.'
 		),
 		USD_CLP: campo('Valor del dólar (CLP)'),
-		SOURCES: campo('Fuentes activas', 'Sin ninguna marcada se usa Get on Board.'),
+		SOURCES: campo(
+			'Fuentes activas',
+			'Sin ninguna marcada se usan Get on Board, ChileTrabajos, Computrabajo y BNE.'
+		),
 		CAREER_PAGES: campo(
 			'Páginas de empleo de empresas',
 			'Una URL por línea, para la fuente «Página de empresa».'

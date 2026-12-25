@@ -120,7 +120,7 @@
 				guardando={form.guardando}
 				bloqueado={form.analisisCv !== null}
 				cargosConError={form.errorCargos !== null}
-				otroPanel={form.cambiosEnCargos ? t.enTuPerfil : null}
+				otroPanel={form.cambiosEnPerfil ? t.enTuPerfil : null}
 				error={form.error}
 				aviso={form.aviso}
 				ondescartar={descartar}

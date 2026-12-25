@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+	DE_PERFIL,
 	SECCIONES,
 	alternarFuente,
 	calcularCambios,
@@ -45,6 +46,17 @@ describe('calcularCambios', () => {
 	it('sin editar no hay cambios', () => {
 		const a = ajustes();
 		expect(calcularCambios(a, crearBorrador(a))).toEqual({});
+	});
+
+	it('una pregunta sin responder queda en blanco, y cualquier respuesta se guarda', () => {
+		const clave = 'EXCLUDE_DRIVER_LICENSE';
+		const nueva = ajustes({ [clave]: campo('false', 'defecto') });
+		const b = crearBorrador(nueva);
+		expect(b.textos[clave]).toBe('');
+		b.textos[clave] = 'false';
+		expect(calcularCambios(nueva, b)).toEqual({ [clave]: 'false' });
+
+		expect(crearBorrador(ajustes({ [clave]: campo('true') })).textos[clave]).toBe('true');
 	});
 
 	it('manda solo lo editado y une las listas', () => {
@@ -144,6 +156,7 @@ describe('campos del panel', () => {
 		const enPanel = SECCIONES.flatMap((s) => s.campos).map((d) => d.clave);
 		const enClaves = OTRAS_CLAVES.map((c) => c.variable);
 		const enPerfil = [
+			...DE_PERFIL.map((d) => d.clave),
 			'MI_NOMBRE',
 			'MI_CORREO',
 			'MI_TELEFONO',

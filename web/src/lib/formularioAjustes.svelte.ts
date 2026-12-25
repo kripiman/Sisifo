@@ -6,6 +6,8 @@ import {
 	crearBorrador,
 	errorCargos,
 	errorConEtiqueta,
+	esDeCargos,
+	esDePerfil,
 	type Borrador
 } from './ajustes.ts';
 import { elementos } from './format.ts';
@@ -16,8 +18,6 @@ type Cambios = Record<string, string | null>;
 
 const mensajeDe = (err: unknown, porDefecto: string): string =>
 	err instanceof Error ? err.message : porDefecto;
-
-const esDeCargos = (clave: string): boolean => /^PROFILES?(_|$)/.test(clave);
 
 /** Estado del panel de ajustes: lo guardado, el borrador y las llamadas a la API. */
 export class FormularioAjustes {
@@ -36,12 +36,12 @@ export class FormularioAjustes {
 		this.guardado && this.borrador ? calcularCambios(this.guardado, this.borrador) : {}
 	);
 	hayCambios = $derived(Object.keys(this.cambios).length > 0);
-	/** Los cargos se editan en «Tu perfil» y el resto en Ajustes, con un solo borrador. */
-	cambiosEnCargos = $derived(Object.keys(this.cambios).some(esDeCargos));
-	cambiosEnAjustes = $derived(!Object.keys(this.cambios).every(esDeCargos));
+	/** «Tu perfil» y Ajustes comparten el borrador. */
+	cambiosEnPerfil = $derived(Object.keys(this.cambios).some(esDePerfil));
+	cambiosEnAjustes = $derived(!Object.keys(this.cambios).every(esDePerfil));
 	/** Solo si se editan: varios perfiles de `.env` pueden sumar más y no deben frenar lo demás. */
 	errorCargos = $derived(
-		this.borrador && !this.borrador.restaurarCargos && this.cambiosEnCargos
+		this.borrador && !this.borrador.restaurarCargos && Object.keys(this.cambios).some(esDeCargos)
 			? errorCargos(this.borrador.cargos)
 			: null
 	);

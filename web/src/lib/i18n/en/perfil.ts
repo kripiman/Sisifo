@@ -60,9 +60,18 @@ export const perfil: Textos['perfil'] = {
 		alGuardarVuelven: 'Saving restores the roles from .env.',
 		etiqueta: 'Roles you apply for',
 		ayuda:
-			'Up to 20, 6 words each. Comma or Enter to add; Backspace, Delete, or × to remove. With none, it searches “soporte ti”.',
+			'Up to 20, 6 words each. Comma or Enter to add; Backspace, Delete, or × to remove. With none, radar does not search.',
 		noRestaurar: "Don't restore",
 		restaurar: 'Restore from .env'
+	},
+	requisitos: {
+		sinAnios: 'If you leave it blank, no listing is hidden for the years it asks for.',
+		margen: (n) => `Listings that ask for more than ${anios(n)} are hidden.`,
+		topeFijo: (n) =>
+			`Settings has a fixed maximum of ${n}, which overrides this. Clear it there to use this one.`,
+		si: 'Yes',
+		no: 'No',
+		licencia: 'With “No”, listings that require one are hidden.'
 	},
 	cv: {
 		errorAccion: 'Could not complete the action',
@@ -99,15 +108,14 @@ export const perfil: Textos['perfil'] = {
 		cargosAgregados: (nuevos, sinRestaurar) =>
 			`${nuevos.length === 1 ? 'Role added' : 'Roles added'}: ${nuevos.join(', ')}.${sinRestaurar ? ' No longer restoring from .env.' : ''}`,
 		cargosYaEstaban: 'The roles from your CV were already on the list.',
-		sinPalabrasClave: 'No keywords set: all listings are still accepted.',
+		sinPalabrasClave: 'No words of your own in the filter: your roles apply.',
 		palabrasAgregadas: (nuevas) =>
 			nuevas.length === 1 ? `Keyword added: ${nuevas[0]}.` : `Keywords added: ${nuevas.length}.`,
-		experienciaSinLimite: (n) =>
-			`Experience detected: ${anios(n)}. No limit is set, leaving it unchanged.`,
-		experienciaSubida: (antes, despues) => `Years of experience: ${antes} → ${despues}`,
-		experienciaMantiene: (n, limite) =>
-			`Experience detected: ${anios(n)}. Keeping the limit (${limite}).`,
-		sinDescartarLicencia: "Listings that require a driver's license are no longer filtered out.",
+		experienciaDetectada: (n) => `Years of experience: ${n}.`,
+		experienciaMantiene: (n, suyos) =>
+			`Your CV adds up to ${anios(n)}. Keeping what you entered: ${suyos}.`,
+		topeSubido: (antes, despues) => `Maximum years a listing can ask for: ${antes} → ${despues}.`,
+		conLicencia: "Driver's license: yes. Listings that require one are not hidden.",
 		faltantes: {
 			cargos: 'roles',
 			ciudad: 'city',

@@ -5,7 +5,7 @@ import type { Textos } from './i18n/es/index.ts';
 import { textos } from './i18n/idioma.svelte.ts';
 
 export type TipoCampo =
-	'si-no' | 'entero' | 'decimal' | 'lista' | 'palabras' | 'fuentes' | 'idioma';
+	'si-no' | 'pregunta' | 'entero' | 'decimal' | 'lista' | 'palabras' | 'fuentes' | 'idioma';
 
 type TextosAjustes = Textos['ajustes'];
 
@@ -26,7 +26,6 @@ export const SECCIONES: Seccion[] = [
 		campos: [
 			{ clave: 'INCLUDE_KEYWORDS', tipo: 'palabras' },
 			{ clave: 'EXCLUDE_KEYWORDS', tipo: 'palabras' },
-			{ clave: 'EXCLUDE_DRIVER_LICENSE', tipo: 'si-no' },
 			{ clave: 'MAX_YEARS_EXPERIENCE', tipo: 'entero' },
 			{ clave: 'SALARY_MIN_CLP', tipo: 'entero' },
 			{ clave: 'USD_CLP', tipo: 'decimal' }
@@ -55,7 +54,18 @@ export const SECCIONES: Seccion[] = [
 	{ id: 'idioma', campos: [{ clave: 'IDIOMA', tipo: 'idioma' }] }
 ];
 
-const EDITABLES = SECCIONES.flatMap((s) => s.campos);
+/** Se editan en «Tu perfil», con el mismo borrador. */
+export const DE_PERFIL: DefCampo[] = [
+	{ clave: 'MIS_ANIOS', tipo: 'entero' },
+	{ clave: 'EXCLUDE_DRIVER_LICENSE', tipo: 'pregunta' }
+];
+
+const EDITABLES = [...SECCIONES.flatMap((s) => s.campos), ...DE_PERFIL];
+
+export const esDeCargos = (clave: string): boolean => /^PROFILES?(_|$)/.test(clave);
+
+export const esDePerfil = (clave: string): boolean =>
+	esDeCargos(clave) || DE_PERFIL.some((d) => d.clave === clave);
 
 export interface Borrador {
 	/** Texto de cada campo; las listas van con un elemento por línea. */
@@ -72,9 +82,10 @@ const aLineas = (valor: string | null | undefined): string => elementos(valor ??
 const esLista = (tipo: TipoCampo): boolean =>
 	tipo === 'lista' || tipo === 'palabras' || tipo === 'fuentes';
 
-function aTexto(tipo: TipoCampo, valor: string | null): string {
-	if (esLista(tipo)) return aLineas(valor);
-	return valor ?? '';
+function aTexto(tipo: TipoCampo, ajuste: Ajuste | undefined): string {
+	// Una pregunta sin responder no muestra el valor de fábrica como si fuera la respuesta.
+	if (!ajuste || (tipo === 'pregunta' && ajuste.origen === 'defecto')) return '';
+	return esLista(tipo) ? aLineas(ajuste.valor) : (ajuste.valor ?? '');
 }
 
 function aValor(tipo: TipoCampo, texto: string): string {
@@ -102,9 +113,7 @@ export const ubicacionesGuardadas = (campos: Ajustes['campos']): string[] => [
 
 export function crearBorrador({ campos }: Ajustes): Borrador {
 	return {
-		textos: Object.fromEntries(
-			EDITABLES.map((d) => [d.clave, aTexto(d.tipo, campos[d.clave]?.valor ?? null)])
-		),
+		textos: Object.fromEntries(EDITABLES.map((d) => [d.clave, aTexto(d.tipo, campos[d.clave])])),
 		restaurar: [],
 		cargos: cargosGuardados(campos).join('\n'),
 		restaurarCargos: false
@@ -150,7 +159,7 @@ export function calcularCambios({ campos }: Ajustes, b: Borrador): Record<string
 			continue;
 		}
 		const valor = aValor(tipo, b.textos[clave]);
-		if (valor !== aValor(tipo, aTexto(tipo, campos[clave]?.valor ?? null))) cambios[clave] = valor;
+		if (valor !== aValor(tipo, aTexto(tipo, campos[clave]))) cambios[clave] = valor;
 	}
 	return cambios;
 }

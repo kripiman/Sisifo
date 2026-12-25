@@ -57,7 +57,7 @@ fn vigentes_coincide_con_la_config_efectiva() {
     assert_eq!(cfg.seguimiento_dias, 10);
     assert_eq!(v["SEGUIMIENTO_DIAS"].valor.as_deref(), Some("10"));
     assert_eq!(v["SEGUIMIENTO_DIAS"].origen, Origen::Ajustes);
-    assert_eq!(v["EXCLUDE_DRIVER_LICENSE"].valor.as_deref(), Some("true"));
+    assert_eq!(v["EXCLUDE_DRIVER_LICENSE"].valor.as_deref(), Some("false"));
     assert_eq!(v["DESKTOP_NOTIFY"].valor.as_deref(), Some("true"));
     assert_eq!(v["DESKTOP_NOTIFY"].origen, Origen::Env);
     assert_eq!(v["APIFY_TOKEN"].valor, None);

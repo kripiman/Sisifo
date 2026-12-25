@@ -9,8 +9,9 @@ La imagen (solo `amd64`) trae `radar` con la interfaz embebida y `obscura`. Requ
 ```bash
 install -m 600 .env.example .env    # solo tú lo lees: guarda claves
 docker compose up -d --build        # interfaz en http://127.0.0.1:8787
-docker compose run --rm corrida     # respaldo, búsqueda y recordatorio
 ```
+
+Abre la interfaz, escribe los cargos que buscas en «Tu perfil» y pulsa **Buscar ahora**. `docker compose run --rm corrida` hace lo mismo desde la terminal, con respaldo y recordatorio; sin cargos termina con error.
 
 `compose.yaml` lee tu `.env` y fija `DB_PATH`, `HTTP_BIND`, `DESKTOP_NOTIFY` y `OBSCURA_BIN` para el contenedor. La base y sus respaldos quedan en el volumen `radar-empleo_datos`; `docker compose down -v` lo borra. Para usar otro puerto, agrega `RADAR_PUERTO` a `.env`.
 
@@ -200,9 +201,10 @@ La app de escritorio lee ese archivo e inicia el servidor por sí sola. `radar.e
 ```powershell
 $radar = "$PWD\radar.exe"
 cd "$env:APPDATA\radar-empleo"
-& $radar run
 & $radar serve
 ```
+
+Escribe los cargos que buscas en «Tu perfil», en <http://127.0.0.1:8787>. Desde ahí puedes buscar, o con `& $radar run` en otra ventana.
 
 En `.env`, escribe las rutas con `/`; con `\` el archivo no se lee bien:
 

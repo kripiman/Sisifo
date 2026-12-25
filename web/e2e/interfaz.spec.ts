@@ -1,5 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { abrirAjustes, abrirPerfil, agentes, declararNombre, esperarPanel } from './paneles';
+import {
+	abrirAjustes,
+	abrirPerfil,
+	agentes,
+	declararNombre,
+	esperarPanel,
+	SIN_CARGOS
+} from './paneles';
 
 test('abre el detalle de una oferta y lo cierra con Escape', async ({ page }) => {
 	await page.goto('/');
@@ -71,7 +78,7 @@ test('Filtradas separa los otros rubros y permite rescatar', async ({ page }) =>
 test('los ajustes guardados siguen al recargar', async ({ page }) => {
 	await page.goto('/');
 	await abrirAjustes(page, 'Filtros');
-	const campo = page.getByRole('textbox', { name: 'Máximo de años de experiencia' });
+	const campo = page.getByRole('textbox', { name: 'Máximo fijo de años de experiencia' });
 	await campo.fill('4');
 	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 	await expect(page.getByRole('status').getByText('Ajustes guardados')).toBeVisible();
@@ -167,6 +174,7 @@ test('un CV guardado una vez sirve para proponer los cargos al volver', async ({
 	await page.reload();
 	await abrirCv(page);
 	await expect(texto).toHaveValue('');
+	await page.request.post('/api/ajustes', { data: { cambios: SIN_CARGOS } });
 });
 
 test('la IA recibe el CV anonimizado, y sin nombre no recibe nada', async ({ page }) => {
