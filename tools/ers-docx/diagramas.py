@@ -64,8 +64,8 @@ def borde_elipse(cx, cy, rx, ry, tx, ty):
 
 # ---------------------------------------------------------------- casos de uso
 def casos_de_uso():
-    s = Svg(1720, 1060)
-    bx0, bx1, by0, by1 = 300, 1410, 20, 1045
+    s = Svg(1720, 1135)
+    bx0, bx1, by0, by1 = 300, 1410, 20, 1120
     s.add(f'<rect x="{bx0}" y="{by0}" width="{bx1-bx0}" height="{by1-by0}" fill="#FAFBFE" stroke="{AZUL}" stroke-width="2"/>')
     s.text((bx0 + bx1) / 2, by0 + 28, "Sistema radar-empleo-cl", 19, weight="bold", color=AZUL)
 
@@ -86,6 +86,7 @@ def casos_de_uso():
         ("CU-11", ["Respaldar la base"]),
         ("CU-12", ["Conectar desde Android"]),
         ("CU-19", ["Cambiar ajustes"]),
+        ("CU-20", ["Pasar los datos", "a otro equipo"]),
     ]
     xa = 570
     for i, (cid, txt) in enumerate(col_a):

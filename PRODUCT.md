@@ -8,15 +8,15 @@ web
 
 ## Users
 
-Una persona que busca trabajo de mesa de ayuda o soporte TI en Chile. Revisa ofertas a diario, en igual medida en el escritorio (app Tauri en Linux o Windows) y en el teléfono (APK Android que abre el servidor por Tailscale). Revisa sobre todo de noche, después de clases. Su trabajo en la app: leer la cola de ofertas nuevas, decidir rápido cuáles postular o descartar y llevar el seguimiento de las postuladas.
+Una persona que busca trabajo en Chile, de cualquier rubro y sin manejo técnico: instala la app, responde qué trabajo busca y la usa sin ver una terminal ni un archivo de configuración. Revisa ofertas a diario, en igual medida en el escritorio (app Tauri en Linux o Windows) y en el teléfono (APK Android que abre el servidor por Tailscale), a menudo de noche. Su trabajo en la app: leer la cola de ofertas nuevas, decidir rápido cuáles postular o descartar y llevar el seguimiento de las postuladas.
 
 ## Product Purpose
 
-Juntar en una sola cola las ofertas de soporte TI de varios portales chilenos (Get on Board, ChileTrabajos, Computrabajo, Trabajando.cl, Laborum, BNE, el portal de egresados UCN y páginas de empresas, propias o en Teamtailor, Workday y HiringRoom) para no depender de las alertas por correo de cada portal, que filtran mal. El éxito es revisar todo lo nuevo en pocos minutos y no perder ofertas que calzan.
+Juntar en una sola cola las ofertas de varios portales chilenos (Get on Board, ChileTrabajos, Computrabajo, Trabajando.cl, Laborum, BNE, el portal de egresados UCN y páginas de empresas, propias o en Teamtailor, Workday y HiringRoom) para no depender de las alertas por correo de cada portal, que filtran mal. El éxito es revisar todo lo nuevo en pocos minutos y no perder ofertas que calzan.
 
 ## Positioning
 
-El filtro es propio y explica sus decisiones: descarta por palabra excluida, licencia de conducir excluyente, experiencia sobre el tope configurado o zona, y guarda el motivo. Las ofertas duplicadas entre portales se agrupan en vez de repetirse. Un agente IA puede buscar en portales sin fuente directa, como LinkedIn e Indeed.
+El filtro es propio y explica sus decisiones: oculta lo que no nombra tus cargos, trae una palabra excluida, exige licencia de conducir, pide más experiencia o queda fuera de tu zona, y dice cuántas ocultó y por qué. Radar no supone un rubro: sin cargos no busca. Las ofertas duplicadas entre portales se agrupan en vez de repetirse. Un agente IA puede buscar en portales sin fuente directa, como LinkedIn e Indeed.
 
 ## Operating Context
 
@@ -24,13 +24,13 @@ El filtro es propio y explica sus decisiones: descarta por palabra excluida, lic
 - Android: revisión táctil por la misma SPA servida por `radar serve`.
 - Estados de una oferta: nueva, vista, postulada, entrevista, oferta, aceptada, descartada, rechazada y cerrada. Pestañas: Nuevas, Seguimiento (vista a aceptada, con filtro por estado), Cerradas y Todas; aparte, Filtradas (descartadas por el filtro o marcadas «No aplica», con rescate).
 - Dos formas de descartar: con motivo (fuera de zona, licencia, experiencia), que queda en Cerradas, y «No aplica» para lo que es de otro rubro, que va a Filtradas, en Otros rubros.
-- Búsqueda manual ("Buscar ahora") y búsqueda periódica por timer systemd.
+- Búsqueda al abrir (una vez al día), manual ("Buscar ahora") y periódica por timer systemd o el Programador de tareas.
 
 ## Capabilities and Constraints
 
 - SPA SvelteKit (Svelte 5, adapter-static) embebida en el binario Rust `radar`; también la carga la app Tauri (webkit2gtk en Linux, WebView2 en Windows, WebView en Android).
 - API HTTP sin autenticación en 127.0.0.1; acceso remoto solo por `tailscale serve`.
-- Textos de la interfaz en español de Chile.
+- Textos de la interfaz en español de Chile e inglés, sin términos técnicos. Lo que casi nadie necesita va en «Opciones avanzadas».
 - Repo público: sin datos personales ni tokens en el código.
 
 ## Evidence on Hand
@@ -42,7 +42,8 @@ Datos reales de ofertas en la base SQLite local (`data/`, fuera de git). No hay 
 1. Decidir rápido: cada oferta debe poder evaluarse de un vistazo (cargo, sueldo, lugar, modalidad, requisitos que descartan).
 2. El filtro rinde cuentas: todo descarte muestra su motivo y se puede revisar.
 3. Una sola cola: nada de alertas ni notificaciones que compitan con la lista.
-4. Igual de usable con teclado en escritorio que con el dedo en el teléfono.
+4. Se entiende sin ayuda: palabras de todos los días, y cada pantalla dice qué hacer después.
+5. Igual de usable con teclado en escritorio que con el dedo en el teléfono.
 
 ## Accessibility & Inclusion
 

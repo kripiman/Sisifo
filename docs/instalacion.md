@@ -1,6 +1,6 @@
 # Instalación y despliegue
 
-Para usar radar en tu computador basta la primera sección. El resto es para quien usa la terminal: Docker, IA con programas propios, compilar las apps, avisos por Telegram, ejecución diaria y publicación de versiones. La compilación básica está en el [README](../README.md#inicio-rápido).
+Para usar radar en tu computador basta la primera sección. El resto es para quien usa la terminal: Docker, IA con programas propios, compilar las apps, avisos por Telegram, ejecución diaria y publicación de versiones. La compilación básica está en el [README](../README.md#inicio-rápido-desde-el-código).
 
 ## Instalar en tu computador
 

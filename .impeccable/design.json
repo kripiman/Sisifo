@@ -561,7 +561,7 @@
   ],
   "narrative": {
     "northStar": "La cola de trabajo",
-    "overview": "Herramienta de triaje para revisar ofertas de soporte TI, de noche, con teclado en escritorio y con el dedo en Android. Cada oferta es una fila que se lee de un vistazo y se resuelve con una acción. El nivel de acabado apunta a Linear o GitHub: convencional, preciso, sin adorno.\n\nSuperficies neutras de gris frío, separadores de 1px, texto casi negro (claro) o casi blanco (oscuro). El color existe solo para decir algo: el estado de la oferta, un riesgo o un error. Overpass en pocos pesos, cifras tabulares, radios chicos.",
+    "overview": "Herramienta de triaje para revisar ofertas de trabajo, de noche, con teclado en escritorio y con el dedo en Android. Cada oferta es una fila que se lee de un vistazo y se resuelve con una acción. El nivel de acabado apunta a Linear o GitHub: convencional, preciso, sin adorno.\n\nSuperficies neutras de gris frío, separadores de 1px, texto casi negro (claro) o casi blanco (oscuro). El color existe solo para decir algo: el estado de la oferta, un riesgo o un error. Overpass en pocos pesos, cifras tabulares, radios chicos.",
     "keyCharacteristics": [
       "Filas densas sin tarjetas; la lista es un solo plano con separadores.",
       "Un punto de 8px con tinta de estado es la única marca de color por fila.",

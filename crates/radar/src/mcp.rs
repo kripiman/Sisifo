@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 
 const DEFAULT_SEARCH_LIMIT: u32 = 30;
 const RESUMEN_PENDIENTES_MAX: usize = 5;
-const SERVER_INSTRUCTIONS: &str = "Ofertas de soporte TI y mesa de ayuda en Chile guardadas por radar; busca, revisa, marca su estado y registra postulaciones.";
+const SERVER_INSTRUCTIONS: &str = "Ofertas de trabajo en Chile guardadas por radar, segun los cargos que busca la persona; busca, revisa, marca su estado y registra postulaciones.";
 
 mod dto;
 

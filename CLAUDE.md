@@ -1,6 +1,6 @@
 # radar-empleo-cl
 
-Agregador de ofertas de soporte TI en Chile. Rust + SvelteKit. Una sola base SQLite, un solo lugar para revisar. Sin alertas por correo.
+Agregador de ofertas de trabajo en Chile, de cualquier rubro. Rust + SvelteKit. Una sola base SQLite, un solo lugar para revisar. Sin alertas por correo.
 
 ## Estructura
 

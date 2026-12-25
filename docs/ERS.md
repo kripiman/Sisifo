@@ -7,7 +7,7 @@
 
 ### 1.1 Propósito
 
-Este documento especifica los requisitos funcionales, no funcionales y de interfaces externas de `radar-empleo-cl`, un agregador local de ofertas de empleo de soporte TI y mesa de ayuda en Chile. Sirve como referencia técnica para el desarrollo, verificación y mantenimiento del sistema.
+Este documento especifica los requisitos funcionales, no funcionales y de interfaces externas de `radar-empleo-cl`, un agregador local de ofertas de empleo de cualquier rubro en Chile. Sirve como referencia técnica para el desarrollo, verificación y mantenimiento del sistema.
 
 ### 1.2 Alcance
 
@@ -73,7 +73,9 @@ La sección 2 describe el contexto del producto, sus funciones principales, el p
 
 ### 2.3 Características de los usuarios
 
-El usuario objetivo es una persona que busca empleo en soporte TI, mesa de ayuda o roles afines en Chile. Utiliza el sistema de forma personal desde su computador con Linux o Windows y su teléfono Android. Cuenta con manejo básico a intermedio de terminal para editar `.env`, compilar o instalar servicios de usuario en `systemd` (o tareas programadas en Windows) y configurar Tailscale, y opera el seguimiento diario mediante la interfaz web, la app de escritorio, el APK Android o un asistente conectado por MCP.
+El usuario objetivo es una persona que busca empleo en Chile, de cualquier rubro y sin manejo técnico. Utiliza el sistema de forma personal desde su computador con Linux o Windows: instala la app, responde qué trabajo busca y opera todo desde la interfaz.
+
+Un segundo usuario, con manejo de terminal, puede además editar `.env`, compilar, programar la búsqueda con `systemd` o el Programador de tareas, usar Docker, conectar un asistente por MCP y configurar Tailscale para el APK Android.
 
 ### 2.4 Restricciones
 

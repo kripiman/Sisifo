@@ -8,7 +8,9 @@
 ![SQLite](https://img.shields.io/badge/base-SQLite-003b57)
 [![Docker](https://img.shields.io/badge/imagen-Docker-2496ed)](docs/instalacion.md#docker)
 
-Agregador local de ofertas de soporte TI y mesa de ayuda en Chile. Consulta diez fuentes (portales, APIs públicas y páginas de empleo de empresas), filtra según tu perfil y guarda todo en una sola base SQLite. Las descartadas no se borran: quedan visibles con el motivo.
+Junta en una sola lista las ofertas de trabajo de varios portales chilenos. Escribes los cargos que buscas, de cualquier rubro, y radar consulta los portales, oculta lo que no calza y te dice por qué. Funciona en tu computador, sin crear cuentas, y tus datos no salen de ahí, salvo que uses una IA ([Seguridad](#seguridad)).
+
+**Para usarlo:** [descarga e instala](docs/instalacion.md#instalar-en-tu-computador) la app en Windows o Linux, ábrela y responde qué trabajo buscas. No necesitas la terminal.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/lista-oscuro.png">
@@ -19,9 +21,9 @@ Agregador local de ofertas de soporte TI y mesa de ayuda en Chile. Consulta diez
 
 ## Qué hace
 
-- **Busca** en Get on Board, ChileTrabajos, Computrabajo, Trabajando.cl, Laborum, BNE, el portal de egresados UCN y páginas de empleo de empresas, propias o en Teamtailor, Workday y HiringRoom. LinkedIn e Indeed, mediante agentes IA: Claude, agy, Codex, Kimi Code o un servicio compatible con OpenAI como Ollama o freellmapi (este último tipo, solo LinkedIn).
+- **Busca** en Get on Board, ChileTrabajos, Computrabajo y BNE. Puedes activar además Trabajando.cl, Laborum, el portal de egresados UCN y páginas de empleo de empresas, propias o en Teamtailor, Workday y HiringRoom. LinkedIn e Indeed, mediante agentes IA: Claude, agy, Codex, Kimi Code o un servicio compatible con OpenAI como Ollama o freellmapi (este último tipo, solo LinkedIn).
 - **Revisa lo que trae la IA:** compara título y empresa con el aviso y marca «Sin verificar» lo que no puede confirmar. Cada búsqueda con agente registra los tokens y el costo que informa la CLI.
-- **Filtra** por palabras clave, zona, años de experiencia, licencia de conducir excluyente y lista negra de empresas, y ordena por un puntaje de prioridad.
+- **Filtra** por tus cargos y palabras clave, zona, años de experiencia, licencia de conducir excluyente y lista negra de empresas, y ordena por un puntaje de prioridad.
 - **Agrupa** la misma oferta publicada en varios portales y propaga los cambios de estado entre las copias.
 - **Sigue tus postulaciones** de `nueva` a `aceptada`, con ficha (CV enviado, carta, contacto, entrevista), los PDF y Word de cada postulación, recordatorios por Telegram y tasa de respuesta.
 - **Prepara tu perfil y tu CV:** propone cargos, comuna y años de experiencia desde un PDF o DOCX, con análisis local o con IA. Con [career-ops](docs/career-ops.md) genera CV y carta por oferta a partir de una copia anonimizada.
@@ -51,7 +53,7 @@ flowchart LR
 
 Workspace de Cargo con cuatro crates (`core`, `server`, `radar`, `radar-app`) y la SPA en `web/`, que se embebe en el binario. Detalle en [docs/arquitectura.md](docs/arquitectura.md).
 
-## Inicio rápido
+## Inicio rápido desde el código
 
 Requisitos: Rust 1.92 o superior, Node.js 22.17 o superior y, para las fuentes `career` y `trabajandocl`, [obscura](https://github.com/h4ckf0r0day/obscura) en el `PATH`. La fuente `laborum` necesita un `APIFY_TOKEN`; sin él se omite.
 
@@ -82,7 +84,7 @@ La imagen no trae CLI de agentes: ahí la IA funciona solo con [proveedores por 
 | [Configuración](docs/configuracion.md) | Variables de `.env`, perfiles, zona y motivos de descarte |
 | [Uso](docs/uso.md) | Comandos, interfaz web, estados, pendientes, API HTTP y servidor MCP |
 | [Uso con career-ops](docs/career-ops.md) | Evaluar ofertas y preparar CV y carta con el CV anonimizado |
-| [Instalación y despliegue](docs/instalacion.md) | Docker, app de escritorio, cliente Android, Telegram, ejecución diaria con systemd, Windows y publicación de versiones |
+| [Instalación y despliegue](docs/instalacion.md) | Instalar en tu computador, Docker, compilar las apps, Telegram, ejecución diaria y publicación de versiones |
 | [Arquitectura](docs/arquitectura.md) | Módulos, flujo de una corrida y esquema de la base |
 | [Requisitos (ERS)](docs/ERS.md) | Especificación de requisitos de software; también como [manual en Word](docs/ERS-radar-empleo.docx) |
 | [Diseño](DESIGN.md) | Sistema visual de la interfaz |

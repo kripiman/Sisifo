@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=radar-empleo
-Comment=Ofertas de soporte TI y mesa de ayuda en Chile
+Comment=Ofertas de trabajo en Chile en una sola lista
 Exec=radar-app
 Icon=radar-empleo
 Categories=Utility;Office;

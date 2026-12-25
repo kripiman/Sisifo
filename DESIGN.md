@@ -1,6 +1,6 @@
 ---
 name: radar-empleo
-description: Cola de ofertas de soporte TI como herramienta de triaje sobria, filas densas y color solo con significado.
+description: Cola de ofertas de trabajo como herramienta de triaje sobria, filas densas y color solo con significado.
 colors:
   bg: "oklch(98.4% 0.002 255)"
   surface: "oklch(100% 0 0)"
@@ -124,7 +124,7 @@ components:
 
 **Norte creativo: "La cola de trabajo"**
 
-Herramienta de triaje para revisar ofertas de soporte TI, de noche, con teclado en escritorio y con el dedo en Android. Cada oferta es una fila que se lee de un vistazo y se resuelve con una acción. El nivel de acabado apunta a Linear o GitHub: convencional, preciso, sin adorno.
+Herramienta de triaje para revisar ofertas de trabajo, de noche, con teclado en escritorio y con el dedo en Android. Cada oferta es una fila que se lee de un vistazo y se resuelve con una acción. El nivel de acabado apunta a Linear o GitHub: convencional, preciso, sin adorno.
 
 Superficies neutras de gris frío, separadores de 1px, texto casi negro (claro) o casi blanco (oscuro). El color existe solo para decir algo: el estado de la oferta, un riesgo o un error. Overpass en pocos pesos, cifras tabulares, radios chicos.
 

@@ -20,7 +20,7 @@ use radar_core::urls;
 use rmcp::{ServiceExt, transport::stdio};
 
 #[derive(Parser)]
-#[command(name = "radar", about = "Agregador de ofertas TI en Chile")]
+#[command(name = "radar", about = "Agregador de ofertas de trabajo en Chile")]
 struct Cli {
     #[command(subcommand)]
     command: Subcomando,

@@ -192,8 +192,8 @@ add(H(2, '2.1. Diagrama de Casos de Uso'));
 add(P('El diagrama muestra los casos de uso del sistema, sus actores y las relaciones de inclusión y extensión. El Usuario y el Temporizador inician casos; los portales de empleo, Telegram y los agentes IA son actores secundarios que el sistema invoca.'));
 add(imagen(imgDir, 'casos-de-uso', 'Figura 1. Diagrama de casos de uso'));
 add(tabla(['ID', 'Caso de uso', 'Actores', 'Requisitos'], [
-  ['CU-01', 'Ejecutar búsqueda', 'Usuario, Temporizador', 'RF-01 a RF-09, RF-29 a RF-32, RF-41, RF-42'],
-  ['CU-02', 'Revisar ofertas', 'Usuario', 'RF-16, RF-17, RF-35, RF-52'],
+  ['CU-01', 'Ejecutar búsqueda', 'Usuario, Temporizador', 'RF-01 a RF-09, RF-29 a RF-32, RF-41, RF-42, RF-57'],
+  ['CU-02', 'Revisar ofertas', 'Usuario', 'RF-16, RF-17, RF-35, RF-52, RF-55'],
   ['CU-03', 'Cambiar estado de una oferta', 'Usuario', 'RF-15, RF-16, RF-17'],
   ['CU-04', 'Descartar con motivo o «No aplica»', 'Usuario', 'RF-15, RF-16, RF-17'],
   ['CU-05', 'Rescatar oferta filtrada', 'Usuario', 'RF-44'],
@@ -211,6 +211,7 @@ add(tabla(['ID', 'Caso de uso', 'Actores', 'Requisitos'], [
   ['CU-17', 'Ejecutar agente y verificar URLs', 'Agente IA', 'RF-23, RF-43'],
   ['CU-18', 'Operar por MCP', 'Asistente IA', 'RF-20'],
   ['CU-19', 'Cambiar ajustes', 'Usuario', 'RF-45, RF-46, RF-48, RF-50, RF-51'],
+  ['CU-20', 'Pasar los datos a otro equipo', 'Usuario', 'RF-56'],
 ], [900, 3300, 2260, 2900], { size: 17 }), vacio());
 
 add(H(2, '2.2. Casos de Uso Extendidos'));
@@ -259,7 +260,7 @@ add(H(2, '3.4. Herramientas Utilizadas'));
 add(tabla(['Herramienta', 'Versión', 'Uso'], [
   ['Rust y Cargo', '1.100, edition 2024', 'Lenguaje del backend, la CLI y la app; workspace de cuatro crates'],
   ['axum / tokio', '0.8 / 1', 'Servidor HTTP y runtime asíncrono'],
-  ['rusqlite (SQLite empaquetado)', '0.32', 'Acceso a la base SQLite en modo WAL'],
+  ['rusqlite (SQLite empaquetado)', '0.44', 'Acceso a la base SQLite en modo WAL'],
   ['reqwest (rustls) / scraper', '0.12 / 0.22', 'Cliente HTTP de las fuentes y extracción de HTML'],
   ['rmcp', '3.12', 'Servidor MCP por `stdio`'],
   ['clap / rust-embed / notify-rust', '4 / 8 / 4', 'CLI, SPA embebida en el binario y notificaciones de escritorio'],
@@ -297,11 +298,11 @@ add(H(2, '4.1. Estrategia de Pruebas'));
 add(H(2, '4.2. Resultados de Ejecución'));
 add(P(`Ejecución del ${fechaCl(fechaIso)} sobre la rama de desarrollo. \`make ci\` terminó sin errores ni advertencias.`));
 add(tabla(['Suite', 'Comando', 'Pruebas', 'Resultado'], [
-  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '542', '542 pasan, 0 fallan'],
-  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '72', '72 pasan, 0 fallan'],
-  ['`radar` (CLI y MCP)', '`cargo test --workspace --exclude radar-app`', '14', '14 pasan, 0 fallan'],
-  ['Frontend', '`cd web && npm test`', '296', '296 pasan, 0 fallan'],
-  ['Extremo a extremo', '`make e2e`', '93', '93 pasan, 0 fallan'],
+  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '584', '584 pasan, 0 fallan'],
+  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '77', '77 pasan, 0 fallan'],
+  ['`radar` (CLI y MCP)', '`cargo test --workspace --exclude radar-app`', '15', '15 pasan, 0 fallan'],
+  ['Frontend', '`cd web && npm test`', '320', '320 pasan, 0 fallan'],
+  ['Extremo a extremo', '`make e2e`', '106', '106 pasan, 0 fallan'],
   ['Formato y lints', '`make ci`', '—', 'Sin errores'],
   ['Imagen Docker', '`make docker-prueba`', '—', 'Imagen OK'],
 ], [1900, 3860, 1000, 2600], { alinear: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.CENTER, AlignmentType.LEFT] }), vacio());
@@ -317,6 +318,7 @@ add(tabla(['Fecha', 'Revisión', 'Resultado'], [
   ['19-12-2026', 'Auditoría de arquitectura, deuda técnica, `clippy` pedantic y métricas (`docs/internos/auditorias/2026-12-19/`).', 'Seis fases de corrección: ingesta atómica, resolvedor DNS que fija IP públicas, CSP y cabeceras de seguridad, tipos `Status`, módulos de menos de 400 líneas y lints de workspace.'],
   ['21-12-2026', 'Revisiones de código, de seguridad y cruzada con otro modelo sobre Docker, CI/CD y las correcciones de las versiones 1.13 a 1.16.', 'Sin hallazgos en Docker, CI/CD ni secretos. Correcciones en fuentes, alertas, filtro de zona, fechas, guardados del detalle y deshacer.'],
   ['23-12-2026', 'Auditoría de uso en el teléfono y revisión de código por etapa.', 'Diecinueve hallazgos corregidos en las versiones 1.28 y 1.31.'],
+  ['25-12-2026', 'Revisión de código por etapa de la versión 1.40, y revisión de seguridad y de fallas de la copia de datos.', 'Sin vulnerabilidades explotables. Correcciones en la recuperación (escrituras simultáneas, carpetas enlazadas, respaldos sobrantes) y en la búsqueda al abrir.'],
 ], [1300, 4300, 3760]), vacio());
 
 // ------------------------------------------------------------------ 5. proyecto

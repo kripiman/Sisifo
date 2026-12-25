@@ -2,7 +2,7 @@
 
 ## Visión general
 
-`radar-empleo-cl` es un agregador local de ofertas de soporte TI y mesa de ayuda en Chile, escrito en Rust (workspace edition 2024) y SvelteKit (Svelte 5). Recolecta avisos desde fuentes nativas y agentes IA externos, aplica reglas de filtrado sin eliminar las ofertas descartadas, persiste el historial en una sola base SQLite y expone los datos mediante una API HTTP con SPA embebida (accesible desde navegador, app de escritorio para Linux y Windows y cliente Android por Tailscale), un servidor MCP por `stdio` y notificaciones de escritorio y Telegram.
+`radar-empleo-cl` es un agregador local de ofertas de trabajo en Chile, de cualquier rubro, escrito en Rust (workspace edition 2024) y SvelteKit (Svelte 5). Recolecta avisos desde fuentes nativas y agentes IA externos, aplica reglas de filtrado sin eliminar las ofertas descartadas, persiste el historial en una sola base SQLite y expone los datos mediante una API HTTP con SPA embebida (accesible desde navegador, app de escritorio para Linux y Windows y cliente Android por Tailscale), un servidor MCP por `stdio` y notificaciones de escritorio y Telegram.
 
 ## Diagrama de componentes
 

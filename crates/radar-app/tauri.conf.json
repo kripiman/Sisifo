@@ -32,7 +32,7 @@
       "icons/icon.png"
     ],
     "category": "Utility",
-    "shortDescription": "Ofertas de soporte TI en Chile",
+    "shortDescription": "Ofertas de trabajo en Chile en una sola lista",
     "linux": {
       "pacman": {
         "pkgname": "radar-empleo"

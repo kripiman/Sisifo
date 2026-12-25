@@ -1,6 +1,6 @@
 # Uso
 
-Comandos de `radar`, la interfaz web, la API HTTP y el servidor MCP. La instalación está en el [README](../README.md#inicio-rápido) y las variables en [Configuración](configuracion.md).
+Comandos de `radar`, la interfaz web, la API HTTP y el servidor MCP. La instalación está en el [README](../README.md#inicio-rápido-desde-el-código) y las variables en [Configuración](configuracion.md).
 
 ## Primera vez
 

@@ -7,7 +7,7 @@ related_targets: ["web/src/lib"]
 
 # Superficie: cola de ofertas (SPA principal)
 
-Modo: Operate. Público: una persona que busca soporte TI en Chile, revisa de noche en escritorio (teclado) y Android (táctil). Tarea: vaciar la cola de nuevas decidiendo postular, ver o descartar; seguir postuladas y entrevistas. Restricciones: se conservan lógica, atajos, API y el ocultar/mostrar de la barra (`radar.barraOculta`), ahora dentro del menú. Rediseño 2026-12-20 tras la crítica 26/40: el usuario pidió quitar lo que delata plantilla IA (píldoras, tarjetas, metáfora de metro, baja densidad).
+Modo: Operate. Público: una persona que busca trabajo en Chile, de cualquier rubro, revisa de noche en escritorio (teclado) y Android (táctil). Tarea: vaciar la cola de nuevas decidiendo postular, ver o descartar; seguir postuladas y entrevistas. Restricciones: se conservan lógica, atajos, API y el ocultar/mostrar de la barra (`radar.barraOculta`), ahora dentro del menú. Rediseño 2026-12-20 tras la crítica 26/40: el usuario pidió quitar lo que delata plantilla IA (píldoras, tarjetas, metáfora de metro, baja densidad).
 
 ## Direction contract
 

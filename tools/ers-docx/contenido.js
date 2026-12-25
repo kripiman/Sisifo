@@ -5,7 +5,7 @@ const ITERACIONES = {
   '1.1': [7, 27, 28], '1.2': [29, 30, 31], '1.3': [32, 33, 34], '1.4': [35], '1.5': [36, 37],
   '1.6': [38, 39, 40], '1.7': [41, 42], '1.8': [43], '1.9': [44], '1.18': [45],
   '1.19': [46], '1.20': [47], '1.21': [48], '1.24': [49], '1.26': [50, 51],
-  '1.27': [52, 53], '1.39': [54],
+  '1.27': [52, 53], '1.39': [54], '1.40': [55, 56, 57],
 };
 
 // Versiones del ERS que no agregaron requisitos funcionales.
@@ -87,6 +87,9 @@ const NOMBRES = {
   'RF-52': ['Uso en el teléfono y Tu perfil', 'Usuario'],
   'RF-53': ['Carta de presentación', 'Usuario'],
   'RF-54': ['Idioma de la interfaz', 'Usuario'],
+  'RF-55': ['Primeras preguntas y ofertas ocultas', 'Usuario'],
+  'RF-56': ['Copia de los datos', 'Usuario'],
+  'RF-57': ['Búsqueda al abrir', 'Sistema'],
 };
 
 const CASOS = [
@@ -195,6 +198,18 @@ const CASOS = [
     ],
     alt: '**ALT 3a.** El usuario pulsa «Restaurar» en un campo o clave: se borra el ajuste y vuelve el valor de `.env`.<br>**ALT 3b.** El usuario quita una clave: queda vacía aunque `.env` la tenga.<br>**ALT 3c.** El usuario pulsa «Probar Telegram»: el sistema envía un mensaje con las claves guardadas.',
     exc: '**EXC 5a.** Hay una corrida en curso: `409`.<br>**EXC 5b.** Un valor no valida o la variable no es editable (`CLAUDE_BIN`, `DB_PATH`, `HTTP_BIND` y otras): `400` y no se guarda nada.<br>**EXC 3d.** Telegram rechaza el mensaje de prueba: `502`.',
+  },
+  {
+    id: 'CU-20', nombre: 'Pasar los datos a otro equipo', actores: 'Usuario.',
+    desc: 'Guardar todos los datos en un archivo y recuperarlos en otro radar.',
+    resumen: 'El usuario descarga una copia en «Ajustes» → «Copia de datos» y la recupera en el otro equipo. El sistema la revisa entera, aparta lo que había y la reemplaza.',
+    refs: 'RF-56, RF-45 y RF-31 del presente documento.',
+    curso: [
+      { a: '1. En el equipo de origen, el usuario pulsa «Guardar copia».', s: ['2. El sistema entrega un `.zip` con la base, los documentos y los ajustes, sin claves ni RUT.'] },
+      { a: '3. En el otro equipo, el usuario elige el archivo, pulsa «Recuperar» y confirma.', s: ['4. La SPA envía `POST /api/copia`.', '5. El sistema revisa la copia completa sin escribir nada.', '6. Aparta la base, los documentos y los ajustes de ese equipo en `respaldos/antes-de-recuperar-<fecha>/`.', '7. Pone los de la copia, conserva las claves del equipo, vuelve a filtrar y la interfaz se recarga.'] },
+    ],
+    alt: '**ALT 6a.** Otro programa escribe en la base mientras se aparta: el sistema repite el respaldo, hasta cinco veces.',
+    exc: '**EXC 5a.** La copia está dañada, no es de radar, trae archivos ajenos o la guardó una versión más nueva: `400` y no cambia nada.<br>**EXC 4a.** Hay una búsqueda en curso, otro programa usa la base o `documentos/` es un enlace: `409` y no cambia nada.<br>**EXC 7a.** Falla un paso al reemplazar: vuelve todo lo anterior.',
   },
 ];
 
