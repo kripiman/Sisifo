@@ -23,17 +23,17 @@ export const claves = {
 	},
 	otras: {
 		APIFY_TOKEN: otra(
-			'Token de Apify',
-			'Lo usa la fuente Laborum, que se activa en «Fuentes». Apify cobra por aviso consultado.',
-			'Obtener el token'
+			'Clave de Apify',
+			'Sirve para buscar en Laborum, que se activa en «Fuentes». Apify es un servicio aparte y cobra por aviso consultado.',
+			'Obtener la clave'
 		),
 		TELEGRAM_BOT_TOKEN: otra(
-			'Token del bot de Telegram',
-			'Lo entrega BotFather al crear el bot.',
+			'Clave del bot de Telegram',
+			'Para recibir los avisos en Telegram. La entrega BotFather al crear el bot.',
 			'Abrir BotFather'
 		),
 		TELEGRAM_CHAT_ID: otra(
-			'ID del chat de Telegram',
+			'Número del chat de Telegram',
 			'Es el chat que recibe los avisos. Escríbele primero al bot; si no, Telegram rechaza el envío.'
 		)
 	},
@@ -48,7 +48,7 @@ export const claves = {
 	telegram: {
 		enviando: 'Enviando…',
 		probar: 'Probar Telegram',
-		requisito: 'Guarda el token y el ID del chat para probar.',
+		requisito: 'Guarda la clave del bot y el número del chat para probar.',
 		enviado: 'Mensaje enviado. Revisa el chat.',
 		sinEnviar: 'No se pudo enviar el mensaje'
 	},
@@ -56,16 +56,16 @@ export const claves = {
 		proveedores: 'Proveedores de IA',
 		probarTodas: 'Probar todas',
 		notaProveedores:
-			'Radar usa el primero y, si falla, el siguiente. Cada prueba es una consulta corta que gasta unos pocos tokens. Tu CV se anonimiza antes de enviarlo.',
+			'Radar usa el primero y, si falla, el siguiente. Cada prueba gasta un poco de tu cupo. Antes de enviar tu CV, radar oculta tus datos personales.',
 		sinClaves: 'Aún no hay claves. Con una basta para empezar.',
 		agregarProveedor: 'Agregar un proveedor',
-		otrasClaves: 'Otras claves',
+		otrasClaves: 'Opciones avanzadas: Apify y Telegram',
 		notaSeguridad:
 			'Las claves quedan cifradas en el equipo que corre radar y no se vuelven a mostrar. Quien pueda abrir esta interfaz puede cambiarlas.',
 		cargando: 'Cargando claves…',
 		configurada: 'Configurada',
 		sinConfigurar: 'Sin configurar',
-		desdeEnv: 'Desde .env'
+		desdeEnv: 'del archivo de configuración'
 	},
 	campo: {
 		nueva: (etiqueta: string) => `${etiqueta}: clave nueva`,
@@ -80,8 +80,8 @@ export const claves = {
 		sueleCobrar: 'Suele cobrar',
 		modelo: 'Modelo',
 		modeloEnEnv: (modelo: string) =>
-			`Modelo ${modelo}. La dirección, la clave y el modelo se cambian en .env (IA_API_URL).`,
-		claveDeEnv: 'La clave viene de .env.',
+			`Modelo ${modelo}. La dirección, la clave y el modelo se cambian en el archivo de configuración.`,
+		claveDeEnv: 'La clave viene del archivo de configuración.',
 		obtenerClave: 'Obtener clave',
 		obtenerClaveDe: (nombre: string) => `Obtener clave de ${nombre}`,
 		probar: 'Probar',

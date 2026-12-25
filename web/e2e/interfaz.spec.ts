@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
 	abrirAjustes,
+	abrirAvanzadas,
 	abrirPerfil,
 	agentes,
 	CARGOS_DE_PRUEBA,
@@ -78,14 +79,16 @@ test('Filtradas separa los otros rubros y permite rescatar', async ({ page }) =>
 
 test('los ajustes guardados siguen al recargar', async ({ page }) => {
 	await page.goto('/');
-	await abrirAjustes(page, 'Filtros');
+	let ajustes = await abrirAjustes(page, 'Filtros');
+	await abrirAvanzadas(ajustes);
 	const campo = page.getByRole('textbox', { name: 'Máximo fijo de años de experiencia' });
 	await campo.fill('4');
 	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 	await expect(page.getByRole('status').getByText('Ajustes guardados')).toBeVisible();
 
 	await page.reload();
-	await abrirAjustes(page, 'Filtros');
+	ajustes = await abrirAjustes(page, 'Filtros');
+	await abrirAvanzadas(ajustes);
 	await expect(campo).toHaveValue('4');
 });
 
@@ -96,27 +99,31 @@ test('las pestañas de Ajustes comparten el borrador y se recorren con flechas',
 	const ajustes = await abrirAjustes(page);
 	const pestanas = ajustes.getByRole('tab');
 	await expect(pestanas).toHaveText([
-		'Claves',
 		'Filtros',
 		'Fuentes',
 		'Avisos y límites',
-		'Idioma (Language)'
+		'Idioma (Language)',
+		'Claves'
 	]);
 	const guardar = ajustes.getByRole('button', { name: 'Guardar', exact: true });
-	await expect(guardar).toHaveCount(0);
+	const claves = pestanas.last();
 
 	await pestanas.first().press('ArrowRight');
 	await expect(pestanas.nth(1)).toBeFocused();
 	await page.keyboard.press('Enter');
 	await expect(pestanas.nth(1)).toHaveAttribute('aria-selected', 'true');
-	await expect(ajustes.getByRole('tabpanel', { name: 'Filtros' })).toBeVisible();
+	await expect(ajustes.getByRole('tabpanel', { name: 'Fuentes' })).toBeVisible();
+
+	await claves.click();
+	await expect(guardar).toHaveCount(0);
+	await pestanas.first().click();
 
 	const excluye = ajustes.getByRole('textbox', { name: 'Palabras que descartan' });
 	const excluidas = ajustes
 		.getByRole('list', { name: 'Palabras que descartan' })
 		.getByRole('listitem');
 	await excluye.fill('vendedor');
-	await pestanas.first().click();
+	await claves.click();
 	await expect(guardar).toBeInViewport({ ratio: 1 });
 	await ajustes.getByRole('button', { name: 'Volver' }).click();
 	await expect(ajustes).toBeHidden();
@@ -124,16 +131,16 @@ test('las pestañas de Ajustes comparten el borrador y se recorren con flechas',
 
 	await abrirAjustes(page, 'Filtros');
 	await expect(excluidas).toHaveText(['vendedor']);
-	await pestanas.first().click();
+	await claves.click();
 	await ajustes.getByRole('button', { name: 'Descartar cambios' }).press('Enter');
 	await expect(guardar).toHaveCount(0);
-	await expect(pestanas.first()).toBeFocused();
-	await pestanas.nth(1).click();
+	await expect(claves).toBeFocused();
+	await pestanas.first().click();
 	await expect(excluye).toBeVisible();
 	await expect(excluidas).toHaveCount(0);
 
 	await excluye.fill('vendedor');
-	await pestanas.first().click();
+	await claves.click();
 	await guardar.press('Enter');
 	await expect(ajustes.getByRole('status').filter({ hasText: 'Ajustes guardados' })).toBeVisible();
 	await expect(guardar).toBeFocused();
@@ -263,9 +270,9 @@ test('ocultar la barra no corta el aviso del agente', async ({ page }) => {
 	);
 	await page.route('**/api/agentes/trabajo', (r) => r.fulfill({ json: trabajo(estado) }));
 	await page.goto('/');
-	await expect(page.getByRole('button', { name: /^Agente/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^IA\b/ })).toBeVisible();
 	await page.getByRole('button', { name: 'Ocultar barra' }).click();
-	await expect(page.getByRole('button', { name: /^Agente/ })).toBeHidden();
+	await expect(page.getByRole('button', { name: /^IA\b/ })).toBeHidden();
 	await expect(page.getByRole('button', { name: 'Mostrar barra' })).toBeFocused();
 
 	const recarga = page.waitForRequest(/\/api\/listings/);

@@ -192,13 +192,13 @@ describe('ayudas', () => {
 			'Cargos a los que postulas: valor inválido: maximo 20 elementos'
 		);
 		expect(errorConEtiqueta("PROFILE_NOC_LOCATIONS invalido: «O'Higgins» x")).toBe(
-			"Ubicaciones de PROFILE_*_LOCATIONS, que se corrigen en .env: valor inválido: «O'Higgins» x"
+			"Ubicaciones guardadas, que se corrigen en el archivo de configuración: valor inválido: «O'Higgins» x"
 		);
 	});
 
 	it('errorConEtiqueta cambia la variable por su etiqueta', () => {
 		expect(errorConEtiqueta('USD_CLP invalido (abc): x')).toBe(
-			'Valor del dólar (CLP): valor inválido (abc): x'
+			'Valor del dólar, en pesos: valor inválido (abc): x'
 		);
 		expect(errorConEtiqueta('ya hay una busqueda corriendo')).toBe('ya hay una busqueda corriendo');
 	});

@@ -89,6 +89,8 @@ Sin una comuna reconocida valen las ubicaciones de los perfiles: ciudades, regio
 
 ## Motivos de descarte
 
+Así quedan en la base y en el CSV. La interfaz los dice en palabras simples («No nombra ninguno de tus cargos») con `web/src/lib/i18n/es/servidor.ts` y `en/servidor.ts`.
+
 El filtro evalúa las reglas en este orden y guarda el primer motivo que aplica:
 
 - `empresa en lista negra`: la empresa (comparada sin acentos ni mayúsculas) está en la lista negra.

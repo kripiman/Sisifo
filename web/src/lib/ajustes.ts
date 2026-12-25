@@ -13,6 +13,7 @@ type TextosAjustes = Textos['ajustes'];
 export interface DefCampo {
 	clave: keyof TextosAjustes['campos'];
 	tipo: TipoCampo;
+	avanzado?: true;
 }
 
 export interface Seccion {
@@ -26,18 +27,18 @@ export const SECCIONES: Seccion[] = [
 		campos: [
 			{ clave: 'INCLUDE_KEYWORDS', tipo: 'palabras' },
 			{ clave: 'EXCLUDE_KEYWORDS', tipo: 'palabras' },
-			{ clave: 'MAX_YEARS_EXPERIENCE', tipo: 'entero' },
+			{ clave: 'MAX_YEARS_EXPERIENCE', tipo: 'entero', avanzado: true },
 			{ clave: 'SALARY_MIN_CLP', tipo: 'entero' },
-			{ clave: 'USD_CLP', tipo: 'decimal' }
+			{ clave: 'USD_CLP', tipo: 'decimal', avanzado: true }
 		]
 	},
 	{
 		id: 'fuentes',
 		campos: [
 			{ clave: 'SOURCES', tipo: 'fuentes' },
-			{ clave: 'CAREER_PAGES', tipo: 'lista' },
-			{ clave: 'ATS_PAGES', tipo: 'lista' },
-			{ clave: 'APIFY_MAX_ITEMS', tipo: 'entero' }
+			{ clave: 'CAREER_PAGES', tipo: 'lista', avanzado: true },
+			{ clave: 'ATS_PAGES', tipo: 'lista', avanzado: true },
+			{ clave: 'APIFY_MAX_ITEMS', tipo: 'entero', avanzado: true }
 		]
 	},
 	{
@@ -46,9 +47,9 @@ export const SECCIONES: Seccion[] = [
 			{ clave: 'DESKTOP_NOTIFY', tipo: 'si-no' },
 			{ clave: 'SEGUIMIENTO_DIAS', tipo: 'entero' },
 			{ clave: 'CIERRE_AVISO_DIAS', tipo: 'entero' },
-			{ clave: 'FUENTE_ALERTA_CORRIDAS', tipo: 'entero' },
-			{ clave: 'AGENTE_TIMEOUT_MIN', tipo: 'entero' },
-			{ clave: 'RESPALDOS_MAX', tipo: 'entero' }
+			{ clave: 'FUENTE_ALERTA_CORRIDAS', tipo: 'entero', avanzado: true },
+			{ clave: 'AGENTE_TIMEOUT_MIN', tipo: 'entero', avanzado: true },
+			{ clave: 'RESPALDOS_MAX', tipo: 'entero', avanzado: true }
 		]
 	},
 	{ id: 'idioma', campos: [{ clave: 'IDIOMA', tipo: 'idioma' }] }

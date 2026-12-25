@@ -225,7 +225,7 @@ Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y
 `.input` 32px, borde de campo, radio 4px; hover oscurece el borde, foco lo pasa al acento. `.select-wrap` pone una flecha SVG por máscara. `.seg` / `.seg-item` es el control segmentado: borde de 1px, opción activa con `surface-subtle` y peso 600.
 
 ### Barra superior
-48px. Marca «Radar de empleo» (15px/600) y pendientes en una línea. A la derecha: Buscar ahora (principal), Agente (texto; su panel se ancla al botón), interruptor de tema, GitHub, perfil (Avatar), flecha para ocultar la barra y tuerca de Ajustes. Oculta, quedan los avisos en texto y del tema en adelante. Hasta 820px los pendientes bajan a su propia línea y el panel del agente se ancla a la ventana. En el teléfono no lleva perfil ni flecha, y el título se parte en dos líneas antes de que los controles bajen. «Última búsqueda» y «Respuestas» van en un renglón: el que no cabe se oculta entero, nunca recortado.
+48px. Marca «Radar de empleo» (15px/600) y pendientes en una línea. A la derecha: Buscar ahora (principal), IA (texto; su panel se ancla al botón), interruptor de tema, GitHub, perfil (Avatar), flecha para ocultar la barra y tuerca de Ajustes. Oculta, quedan los avisos en texto y del tema en adelante. Hasta 820px los pendientes bajan a su propia línea y el panel del agente se ancla a la ventana. En el teléfono no lleva perfil ni flecha, y el título se parte en dos líneas antes de que los controles bajen. «Última búsqueda» y «Respuestas» van en un renglón: el que no cabe se oculta entero, nunca recortado.
 
 ### Interruptor de tema
 InterruptorTema, `role="switch"` con nombre «Tema oscuro». Riel de 52×28px con sol y luna; la perilla, con el relleno de acción, tapa la mitad del tema que se ve. Se desliza en 420ms, por encima de la ola del tema.
@@ -283,7 +283,7 @@ AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientra
 
 - Cambio de tinta del punto: 160ms, `ease`. Hover de fondo y botones: 140ms (`--dur-1`). Tokens: `--ease-out` cubic-bezier(0.16, 1, 0.3, 1), `--ease-in-out`, `--dur-1/2/3` = 140/220/320ms.
 - Cajón con scroll-snap y telón enlazado al desplazamiento: 500ms al abrir, 380ms al cerrar.
-- Lo que se abre se desliza en 320ms (`--dur-3`): menús, Atajos, Agente y Pendientes bajan 12px; Más filtros, Bitácora y avisos de fuentes despliegan su alto. Los menús se cierran al instante. Las pestañas mueven la lista en horizontal.
+- Lo que se abre se desliza en 320ms (`--dur-3`): menús, Atajos, IA y Pendientes bajan 12px; Más filtros, Bitácora y avisos de fuentes despliegan su alto. Los menús se cierran al instante. Las pestañas mueven la lista en horizontal.
 - Oferta abierta: el tramo del borde da una vuelta cada 2,6s, solo con el detalle abierto; en el teléfono, una vuelta de 1,1s.
 - Cajón, desplegables, pestañas, cambio de tema y borde de la oferta abierta se animan siempre, aunque el sistema pida `prefers-reduced-motion: reduce`. El resto lo respeta: transiciones en `none` (FilaOferta, EstadoOferta, FilaRevela), y sin animar la entrada de filas, la salida al deslizar ni Subir arriba.
 

@@ -11,7 +11,7 @@ interface RespuestaSimulada {
 }
 
 async function abrirClaves(page: Page): Promise<Locator> {
-	const dialogo = await abrirAjustes(page);
+	const dialogo = await abrirAjustes(page, 'Claves');
 	await expect(dialogo.getByRole('region', { name: 'Proveedores de IA' })).toBeVisible();
 	return dialogo;
 }
@@ -183,4 +183,19 @@ test('una clave a medio escribir no queda al cambiar de pestaña', async ({ page
 	await dialogo.getByRole('tab', { name: 'Claves' }).click();
 	await agregar.click();
 	await expect(dialogo.getByLabel('Groq: clave nueva')).toHaveValue('');
+});
+
+test('una clave que ya no se puede leer se ve sin abrir las opciones avanzadas', async ({
+	page
+}) => {
+	await page.route('**/api/ajustes', async (ruta) => {
+		const res = await ruta.fetch();
+		const cuerpo = await res.json();
+		Object.assign(cuerpo.campos.APIFY_TOKEN, { configurado: false, ilegible: true });
+		await ruta.fulfill({ response: res, json: cuerpo });
+	});
+	await page.goto('/');
+	const dialogo = await abrirClaves(page);
+	await expect(dialogo.getByRole('button', { name: /Clave de Apify/ }).first()).toBeVisible();
+	await expect(dialogo.getByText(/No se puede leer/)).toBeVisible();
 });

@@ -1,6 +1,7 @@
 import { en } from './en/index.ts';
-import { servidor } from './en/servidor.ts';
+import { servidor as servidorEn } from './en/servidor.ts';
 import { es, type Textos } from './es/index.ts';
+import { servidor as servidorEs } from './es/servidor.ts';
 
 interface Idioma {
 	/** En su propio idioma: quien lo busca puede no entender el actual. */
@@ -8,14 +9,14 @@ interface Idioma {
 	/** Para fechas, números y listas. */
 	locale: string;
 	textos: Textos;
-	/** Los mensajes que arma Rust. `null` los deja como vienen, en español. */
-	servidor: Record<string, string> | null;
+	/** Los mensajes que arma Rust; lo que no está queda en español. */
+	servidor: Record<string, string>;
 }
 
 /** Los mismos códigos que `Idioma` en `crates/core/src/idioma.rs`. */
 export const IDIOMAS = {
-	es: { nombre: 'Español', locale: 'es-CL', textos: es, servidor: null },
-	en: { nombre: 'English', locale: 'en-US', textos: en, servidor }
+	es: { nombre: 'Español', locale: 'es-CL', textos: es, servidor: servidorEs },
+	en: { nombre: 'English', locale: 'en-US', textos: en, servidor: servidorEn }
 } satisfies Record<string, Idioma>;
 
 export type IdiomaId = keyof typeof IDIOMAS;

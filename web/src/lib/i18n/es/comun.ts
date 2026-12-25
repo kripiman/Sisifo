@@ -35,14 +35,14 @@ export const comun = {
 	modalidades: { remoto: 'Remoto', hibrido: 'Híbrido', presencial: 'Presencial' },
 	/** Las que no son un nombre propio. */
 	fuentes: {
-		ats: 'Portales ATS',
+		ats: 'Portales de postulación',
 		ucn: 'Bolsa UCN',
 		career: 'Página de empresa',
-		'agente-claude': 'Agente Claude',
-		'agente-agy': 'Agente agy',
-		'agente-codex': 'Agente Codex',
-		'agente-kimi': 'Agente Kimi Code',
-		'agente-api': 'Agente por API',
+		'agente-claude': 'Claude (IA)',
+		'agente-agy': 'agy (IA)',
+		'agente-codex': 'Codex (IA)',
+		'agente-kimi': 'Kimi Code (IA)',
+		'agente-api': 'IA por API',
 		manual: 'Manual',
 		timer: 'Automática'
 	},

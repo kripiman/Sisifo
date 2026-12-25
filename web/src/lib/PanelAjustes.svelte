@@ -3,6 +3,7 @@
 	import { SECCIONES } from './ajustes.ts';
 	import CampoAjuste from './CampoAjuste.svelte';
 	import { Claves, clavesGuardadas } from './claves.svelte.ts';
+	import Desplegable from './Desplegable.svelte';
 	import { enfocar } from './foco.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
@@ -24,15 +25,20 @@
 	const CLAVES = 'claves';
 
 	const claves = new Claves();
-	let pestana = $state<string>(CLAVES);
+	let pestana = $state<string>(SECCIONES[0].id);
 	let contenido: HTMLDivElement | null = $state(null);
 	let botonGuardar: HTMLButtonElement | null = $state(null);
 
 	const { ajustes: t, comun } = $derived(textos());
 	const seccion = $derived(SECCIONES.find((s) => s.id === pestana));
+	const normales = $derived(seccion ? seccion.campos.filter((d) => !d.avanzado) : []);
+	const avanzados = $derived(seccion ? seccion.campos.filter((d) => d.avanzado) : []);
+	const hayAvanzadosCambiados = $derived(
+		avanzados.some((d) => Object.hasOwn(form.cambios, d.clave))
+	);
 	const titulos = $derived([
-		{ id: CLAVES, titulo: t.claves },
-		...SECCIONES.map(({ id }) => ({ id, titulo: t.secciones[id] }))
+		...SECCIONES.map(({ id }) => ({ id, titulo: t.secciones[id] })),
+		{ id: CLAVES, titulo: t.claves }
 	]);
 
 	$effect(() => {
@@ -90,7 +96,7 @@
 					{#if form.borrador}
 						<fieldset disabled={form.ocupado}>
 							<legend class="sr-only">{t.secciones[seccion.id]}</legend>
-							{#each seccion.campos as def (def.clave)}
+							{#each normales as def (def.clave)}
 								<CampoAjuste {def} {form} />
 								{#if def.clave === 'SOURCES' && form.faltaLaborum}
 									<div class="aviso-laborum">
@@ -101,6 +107,15 @@
 									</div>
 								{/if}
 							{/each}
+							{#if avanzados.length > 0}
+								{#key seccion.id}
+									<Desplegable titulo={t.avanzadas} abierto={hayAvanzadosCambiados}>
+										{#each avanzados as def (def.clave)}
+											<CampoAjuste {def} {form} />
+										{/each}
+									</Desplegable>
+								{/key}
+							{/if}
 						</fieldset>
 					{:else if form.cargando}
 						<p class="nota" role="status">{t.cargando}</p>

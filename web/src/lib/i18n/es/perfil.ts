@@ -30,7 +30,7 @@ export const perfil = {
 		nombreAyuda:
 			'Al menos un nombre y un apellido: sin él, radar no le envía nada a la IA. También oculta el segundo nombre y apellido que tu CV traiga junto a este; compruébalo en «Tu CV» → «Ver qué se envía».',
 		comuna: 'Comuna o ciudad',
-		comunaAyuda: 'Define tu zona de búsqueda. A LinkedIn y a los agentes llega solo tu región.',
+		comunaAyuda: 'Define tu zona de búsqueda. A LinkedIn y a la IA llega solo tu región.',
 		rutGuardado: 'Guardado',
 		quitarRut: 'Quitar RUT',
 		rutAlGuardar: 'Se borra al guardar.',
@@ -54,12 +54,12 @@ export const perfil = {
 		sinFiltro: 'Mientras tanto no se filtra por zona.'
 	},
 	cargos: {
-		alGuardarVuelven: 'Al guardar vuelven los cargos de .env.',
+		alGuardarVuelven: 'Al guardar vuelven los cargos originales.',
 		etiqueta: 'Cargos a los que postulas',
 		ayuda:
 			'Hasta 20, de 6 palabras cada uno. Coma o Enter para agregar; Retroceso, Supr o la × para quitar. Sin ninguno, radar no busca.',
-		noRestaurar: 'No restaurar',
-		restaurar: 'Restaurar los de .env',
+		noRestaurar: 'Dejar los míos',
+		restaurar: 'Volver a los originales',
 		parecidos: 'También se publica como',
 		agregarParecido: (cargo: string) => `Agregar ${cargo}`
 	},
@@ -82,7 +82,7 @@ export const perfil = {
 		sinAnios: 'Sin responder, no se oculta ninguna oferta por los años que pide.',
 		margen: (n: number) => `Se ocultan las ofertas que piden más de ${anios(n)}.`,
 		topeFijo: (n: string) =>
-			`En Ajustes hay un máximo fijo de ${n}, y manda sobre este dato. Bórralo allí para usar este.`,
+			`En Ajustes → «Filtros» → «Opciones avanzadas» hay un máximo fijo de ${n}, y manda sobre este dato. Bórralo allí para usar este.`,
 		si: 'Sí',
 		no: 'No',
 		licencia: 'Con «No» se ocultan las ofertas que la exigen.'
@@ -121,7 +121,7 @@ export const perfil = {
 	},
 	propuesta: {
 		cargosAgregados: (nuevos: readonly string[], sinRestaurar: boolean) =>
-			`Cargos agregados: ${nuevos.join(', ')}.${sinRestaurar ? ' Ya no se restauran los de .env.' : ''}`,
+			`Cargos agregados: ${nuevos.join(', ')}.${sinRestaurar ? ' Ya no vuelven los originales.' : ''}`,
 		cargosYaEstaban: 'Los cargos de tu CV ya estaban en la lista.',
 		sinPalabrasClave: 'Sin palabras propias en el filtro: valen tus cargos.',
 		palabrasAgregadas: (nuevas: readonly string[]) =>

@@ -23,28 +23,33 @@ export const ajustes: Textos['ajustes'] = {
 		MIS_ANIOS: campo('Years of experience in the work you want'),
 		MAX_YEARS_EXPERIENCE: campo(
 			'Fixed maximum years of experience',
-			'Empty: what you entered in “Your profile” applies, plus one year.'
+			'If you leave it empty, what you entered in “Your profile” applies, with a one-year margin.'
 		),
 		SALARY_MIN_CLP: campo(
-			'Reference minimum salary (CLP)',
+			'Reference minimum salary, in pesos',
 			'Listings that reach it move up in priority. It does not filter anything out.'
 		),
-		USD_CLP: campo('US dollar value (CLP)'),
+		USD_CLP: campo('US dollar value, in pesos', 'Used to compare salaries listed in US dollars.'),
 		SOURCES: campo(
 			'Active sources',
 			'With none selected, Get on Board, ChileTrabajos, Computrabajo, and BNE are used.'
 		),
-		CAREER_PAGES: campo('Company career pages', 'One URL per line, for the “Company page” source.'),
+		CAREER_PAGES: campo(
+			'Company career pages',
+			'Paste one web address per line. Used by the “Company page” source.'
+		),
 		ATS_PAGES: campo(
-			'Teamtailor, Workday or HiringRoom portals',
-			'One URL per line, for the “ATS portals” source.'
+			'Company application portals',
+			'Paste one web address per line. Links from teamtailor.com, myworkdayjobs.com, and hiringroom.com work. Used by the “Application portals” source.'
 		),
 		APIFY_MAX_ITEMS: campo('Listings per Laborum query', 'More listings cost more on Apify.'),
 		DESKTOP_NOTIFY: campo('Desktop notifications'),
 		SEGUIMIENTO_DIAS: campo('Days without a reply before a reminder'),
 		CIERRE_AVISO_DIAS: campo('Days before closing to alert you'),
-		FUENTE_ALERTA_CORRIDAS: campo('Failed searches before a source alert'),
-		AGENTE_TIMEOUT_MIN: campo('Maximum minutes for an agent search'),
+		FUENTE_ALERTA_CORRIDAS: campo(
+			'Searches in a row with no results before alerting about a source'
+		),
+		AGENTE_TIMEOUT_MIN: campo('Maximum minutes for an AI search'),
 		RESPALDOS_MAX: campo('Daily backups to keep'),
 		IDIOMA: campo(
 			'Radar language',
@@ -52,9 +57,10 @@ export const ajustes: Textos['ajustes'] = {
 		)
 	},
 	claves: 'Keys',
+	avanzadas: 'Advanced options',
 	prioridad:
-		'What you change here takes priority over .env. Anyone who can open this page can change it.',
-	laborumApagada: 'There is an Apify token, but Laborum is not among the active sources.',
+		'What you change here takes effect as soon as you save. Anyone who can open radar can change it.',
+	laborumApagada: 'There is already an Apify key, but Laborum is not among the active sources.',
 	activarLaborum: 'Turn on Laborum',
 	cargando: 'Loading settings…',
 	guardados: 'Settings saved',
@@ -63,11 +69,11 @@ export const ajustes: Textos['ajustes'] = {
 	enTuPerfil: '“Your profile”',
 	idiomaAutomatico: (nombre) => `Automatic (${nombre})`,
 	demasiadosCargos: (n, max) => `That is ${n} roles: keep ${max} or fewer to save.`,
-	origen: { ajustes: 'Changed here', env: 'From .env' },
+	origen: { ajustes: 'Changed here', env: 'From the configuration file' },
 	valorInvalido: 'invalid value',
 	cargos: 'Roles you apply for',
-	ubicaciones: 'PROFILE_*_LOCATIONS, which you fix in .env',
+	ubicaciones: 'Saved locations, which you fix in the configuration file',
 	restaurar: 'Restore',
 	noRestaurar: "Don't restore",
-	alGuardarVuelve: 'Saving restores the value from .env.'
+	alGuardarVuelve: 'Saving restores the original value.'
 };

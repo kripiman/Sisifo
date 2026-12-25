@@ -83,7 +83,7 @@ test('la barra superior no monta los datos sobre «Buscar ahora»', async ({ pag
 	await simular(page);
 	await conAgenteYPendientes(page);
 	await page.goto('/');
-	await expect(page.getByRole('button', { name: 'Agente' }).first()).toBeVisible();
+	await expect(page.getByRole('button', { name: 'IA', exact: true }).first()).toBeVisible();
 	const buscar = page.getByRole('button', { name: 'Buscar ahora' });
 	for (const width of [900, 1024, 1152, 1280]) {
 		await page.setViewportSize({ width, height: 800 });
@@ -167,7 +167,7 @@ test('los controles de arriba no se tocan ni se salen, con la barra oculta o no'
 	await conAgenteYPendientes(page);
 	await page.goto('/');
 	const barra = page.locator('.topbar');
-	const agente = barra.getByRole('button', { name: 'Agente' });
+	const agente = barra.getByRole('button', { name: 'IA', exact: true });
 	await expect(agente).toBeVisible();
 	const pendientes = barra.locator('.pendientes summary');
 	await expect(pendientes).toBeVisible();
@@ -204,7 +204,7 @@ test('los controles de arriba no se tocan ni se salen, con la barra oculta o no'
 			if (oculta) await barra.getByRole('button', { name: 'Mostrar barra' }).click();
 		}
 		await agente.click();
-		const panel = page.getByRole('region', { name: 'Agentes IA' });
+		const panel = page.getByRole('region', { name: 'Búsqueda con IA' });
 		await expect(panel).toBeInViewport({ ratio: 1 });
 		await page.keyboard.press('Escape');
 		await expect(panel).toBeHidden();

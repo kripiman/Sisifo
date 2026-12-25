@@ -64,7 +64,7 @@ describe('aplicarPropuesta', () => {
 		);
 		expect(borrador.cargos).toBe('soporte ti\nNOC');
 		expect(borrador.restaurarCargos).toBe(false);
-		expect(cambios).toContain('Cargos agregados: NOC. Ya no se restauran los de .env.');
+		expect(cambios).toContain('Cargos agregados: NOC. Ya no vuelven los originales.');
 	});
 
 	it('avisa si con los del CV se pasa del tope', () => {

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { Claves } from './claves.svelte.ts';
+	import { OTRAS_CLAVES } from './claves.ts';
+	import Desplegable from './Desplegable.svelte';
 	import FilaProveedor from './FilaProveedor.svelte';
 	import { recuperarFoco } from './foco.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
@@ -62,10 +64,12 @@
 			</section>
 		{/if}
 
-		<section aria-labelledby="claves-otras">
-			<h3 id="claves-otras">{t.otrasClaves}</h3>
-			<OtrasClaves {claves} />
-		</section>
+		<Desplegable
+			titulo={t.otrasClaves}
+			abierto={OTRAS_CLAVES.some((c) => claves.campo(c.variable)?.ilegible)}
+		>
+			<div><OtrasClaves {claves} /></div>
+		</Desplegable>
 
 		<p class="nota">
 			{t.notaSeguridad}

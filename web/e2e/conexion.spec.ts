@@ -48,7 +48,7 @@ test('al volver la conexión aparecen también el agente y las iniciales', async
 	});
 	await page.goto('/');
 	await expect(page.getByRole('alert')).toContainText('No se pudo conectar con radar');
-	const agente = page.getByRole('button', { name: /^Agente/ });
+	const agente = page.getByRole('button', { name: /^IA\b/ });
 	const perfil = page.getByRole('button', { name: 'Tu perfil' });
 	await expect(agente).toHaveCount(0);
 	await expect(perfil).not.toHaveText('AP');
@@ -73,7 +73,7 @@ test('si la lista vuelve al cambiar de pestaña, también vuelve el agente', asy
 	cortado = false;
 	await page.getByRole('tab', { name: /^Todas/ }).click();
 	await expect(page.getByRole('article').first()).toBeVisible();
-	await expect(page.getByRole('button', { name: /^Agente/ })).toBeVisible();
+	await expect(page.getByRole('button', { name: /^IA\b/ })).toBeVisible();
 });
 
 test('el detalle abierto durante un corte se puede reintentar', async ({ page }) => {

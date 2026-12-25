@@ -27,7 +27,7 @@ Portales que `radar` consulta por sí mismo y los que quedan para la búsqueda c
 
 ## Búsqueda vía agente IA
 
-Bajo demanda desde el botón "Buscar con agente" en la interfaz web; la cobertura depende del agente elegido.
+Bajo demanda desde el botón «Buscar con IA» en la interfaz web; la cobertura depende del agente elegido.
 
 | Portal | Claude | agy | Codex y Kimi Code | Proveedor por API |
 | --- | --- | --- | --- | --- |

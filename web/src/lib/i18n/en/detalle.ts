@@ -36,7 +36,7 @@ export const detalle: Textos['detalle'] = {
 		sinVerificar: {
 			titulo: 'Unverified:',
 			texto:
-				'an AI agent found it, and its title and company could not be confirmed in the posting. Open it before applying.'
+				'an AI search found it, and its title and company could not be confirmed in the posting. Open it before applying.'
 		},
 		yaPostulaste: 'You already applied to this company',
 		descripcion: 'Description',

@@ -135,8 +135,8 @@ describe('formatModality y formatLocation', () => {
 describe('formatSource', () => {
 	it('fuentes conocidas', () => {
 		expect(formatSource('getonboard')).toBe('Get on Board');
-		expect(formatSource('agente-claude')).toBe('Agente Claude');
-		expect(formatSource('agente-api')).toBe('Agente por API');
+		expect(formatSource('agente-claude')).toBe('Claude (IA)');
+		expect(formatSource('agente-api')).toBe('IA por API');
 	});
 
 	it('ATS por host', () => {

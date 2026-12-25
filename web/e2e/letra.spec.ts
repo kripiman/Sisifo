@@ -61,10 +61,13 @@ for (const ancho of [390, 320]) {
 		await expect(abierto).toHaveCount(0);
 
 		const ajustes = await abrirAjustes(page);
-		await expect(ajustes.getByRole('region', { name: 'Proveedores de IA' })).toBeVisible();
 		for (const pestana of await ajustes.getByRole('tab').all()) {
 			await pestana.click();
 			await expect(pestana).toBeInViewport({ ratio: 1 });
+			// «Claves» se monta y carga recién al entrar.
+			if ((await pestana.textContent())?.trim() === 'Claves') {
+				await expect(ajustes.getByRole('region', { name: 'Proveedores de IA' })).toBeVisible();
+			}
 			expect(await desbordes(ajustes)).toEqual([]);
 		}
 	});

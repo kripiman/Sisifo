@@ -77,5 +77,5 @@ const seguir = (mensaje: string, { 0: union, index }: RegExpExecArray): string =
  */
 export function textoServidor(mensaje: string): string {
 	const tabla = IDIOMAS[idiomaActual()].servidor;
-	return tabla ? (conocido(mensaje, tabla) ?? porPartes(mensaje, tabla)) : mensaje;
+	return conocido(mensaje, tabla) ?? porPartes(mensaje, tabla);
 }

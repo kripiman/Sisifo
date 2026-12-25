@@ -34,7 +34,7 @@ export const detalle = {
 		sinVerificar: {
 			titulo: 'Sin verificar:',
 			texto:
-				'la trajo un agente IA y no se pudo confirmar su título y empresa en el aviso. Ábrelo antes de postular.'
+				'la trajo una búsqueda con IA y no se pudo confirmar su título y empresa en el aviso. Ábrelo antes de postular.'
 		},
 		yaPostulaste: 'Ya postulaste a esta empresa',
 		descripcion: 'Descripción',

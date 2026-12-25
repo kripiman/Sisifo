@@ -32,7 +32,7 @@ export const perfil: Textos['perfil'] = {
 		nombreAyuda:
 			"At least a first and last name: without it, radar sends nothing to the AI. It also hides any middle name or second last name next to it in your CV; check it in “Your CV” → “See what's sent”.",
 		comuna: 'Comuna or city',
-		comunaAyuda: 'Sets your search area. Only your region is sent to LinkedIn and the agents.',
+		comunaAyuda: 'Sets your search area. Only your region is sent to LinkedIn and the AI.',
 		rutGuardado: 'Saved',
 		quitarRut: 'Remove RUT',
 		rutAlGuardar: 'Deleted when you save.',
@@ -57,12 +57,12 @@ export const perfil: Textos['perfil'] = {
 		sinFiltro: 'In the meantime, listings are not filtered by area.'
 	},
 	cargos: {
-		alGuardarVuelven: 'Saving restores the roles from .env.',
+		alGuardarVuelven: 'Saving restores the original roles.',
 		etiqueta: 'Roles you apply for',
 		ayuda:
 			'Up to 20, 6 words each. Comma or Enter to add; Backspace, Delete, or × to remove. With none, radar does not search.',
-		noRestaurar: "Don't restore",
-		restaurar: 'Restore from .env',
+		noRestaurar: 'Keep mine',
+		restaurar: 'Back to the originals',
 		parecidos: 'Also listed as',
 		agregarParecido: (cargo) => `Add ${cargo}`
 	},
@@ -86,7 +86,7 @@ export const perfil: Textos['perfil'] = {
 		sinAnios: 'If you leave it blank, no listing is hidden for the years it asks for.',
 		margen: (n) => `Listings that ask for more than ${anios(n)} are hidden.`,
 		topeFijo: (n) =>
-			`Settings has a fixed maximum of ${n}, which overrides this. Clear it there to use this one.`,
+			`Settings → “Filters” → “Advanced options” has a fixed maximum of ${n}, which overrides this. Clear it there to use this one.`,
 		si: 'Yes',
 		no: 'No',
 		licencia: 'With “No”, listings that require one are hidden.'
@@ -124,7 +124,7 @@ export const perfil: Textos['perfil'] = {
 	},
 	propuesta: {
 		cargosAgregados: (nuevos, sinRestaurar) =>
-			`${nuevos.length === 1 ? 'Role added' : 'Roles added'}: ${nuevos.join(', ')}.${sinRestaurar ? ' No longer restoring from .env.' : ''}`,
+			`${nuevos.length === 1 ? 'Role added' : 'Roles added'}: ${nuevos.join(', ')}.${sinRestaurar ? ' The original roles will not come back.' : ''}`,
 		cargosYaEstaban: 'The roles from your CV were already on the list.',
 		sinPalabrasClave: 'No words of your own in the filter: your roles apply.',
 		palabrasAgregadas: (nuevas) =>

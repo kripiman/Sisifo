@@ -245,7 +245,7 @@ En **Tu perfil**, tu comuna fija la zona:
 
 A LinkedIn y a los agentes llega el nombre de tu región, nunca la comuna. Si la comuna falta o no está entre las de Chile, valen las ubicaciones guardadas en `PROFILE_<NOMBRE>_LOCATIONS`, y el panel las muestra.
 
-Debajo va **Cargos a los que postulas**: hasta 20, en una sola lista. Si `.env` define varios perfiles, la lista junta sus cargos sin repetir y, al guardarla, quedan en uno solo. «Restaurar los de .env» vuelve a los originales.
+Debajo va **Cargos a los que postulas**: hasta 20, en una sola lista. Si `.env` define varios perfiles, la lista junta sus cargos sin repetir y, al guardarla, quedan en uno solo. **Volver a los originales** recupera los de `.env`.
 
 Los portales buscan el cargo como se escribe. Si el tuyo se publica también con otro nombre («chofer» y «conductor»), aparece bajo el campo en **También se publica como** y se agrega con un clic.
 
@@ -264,7 +264,7 @@ Una oferta queda visible cuando su título o descripción nombra uno de tus carg
 
 ## Ajustes
 
-La tuerca de la barra superior abre **Ajustes**, con cinco pestañas: Claves, Filtros, Fuentes, Avisos y límites e Idioma. Tus datos, los cargos que buscas, el CV y la carta base están en **Tu perfil**: el círculo con tus iniciales, arriba en el computador y en la barra inferior del teléfono. Prioridad y límites en [configuración](configuracion.md#ajustes-desde-la-interfaz). Por API:
+La tuerca de la barra superior abre **Ajustes**, con cinco pestañas: Filtros, Fuentes, Avisos y límites, Idioma y Claves. Lo que casi nadie necesita (páginas de empresas, límites, valor del dólar, Apify y Telegram) está plegado en **Opciones avanzadas**. Tus datos, los cargos que buscas, el CV y la carta base están en **Tu perfil**: el círculo con tus iniciales, arriba en el computador y en la barra inferior del teléfono. Prioridad y límites en [configuración](configuracion.md#ajustes-desde-la-interfaz). Por API:
 
 - `GET /api/ajustes`: `{"campos": {"<VARIABLE>": {"valor", "configurado", "ilegible", "origen"}}, "fuentes": [...], "regiones": [{"nombre", "comunas"}]}`. `valor` es `null` en las claves; `ilegible`, `true` si una clave guardada no se puede descifrar; `origen` es `ajustes`, `env` o `defecto`. `regiones` trae los nombres que acepta `MI_COMUNA`.
 - `POST /api/ajustes` con `{"cambios": {"<VARIABLE>": "valor"|null}}`: guarda y re-filtra la base; `null` vuelve al valor de `.env`. `400` si algún valor no valida (no se guarda nada), `409` si hay una búsqueda corriendo.
@@ -284,7 +284,7 @@ Quedan en español la terminal, los registros, el CSV, el servidor MCP y este ma
 
 ### Claves
 
-La pestaña **Claves** agrega, cambia y quita las de los proveedores de IA, Apify y Telegram. Cada cambio se guarda al momento. Los pasos y los estados están en [instalación](instalacion.md#con-una-clave). Las claves se guardan con `POST /api/ajustes` (`IA_KEY_<ID>`, `IA_MODEL_<ID>`, `IA_ORDEN`). Además:
+La pestaña **Claves** agrega, cambia y quita las de los proveedores de IA y, en **Opciones avanzadas**, las de Apify y Telegram. Cada cambio se guarda al momento. Los pasos y los estados están en [instalación](instalacion.md#con-una-clave). Las claves se guardan con `POST /api/ajustes` (`IA_KEY_<ID>`, `IA_MODEL_<ID>`, `IA_ORDEN`). Además:
 
 - `GET /api/ia/proveedores`: `{"proveedores": [{"id", "nombre", "catalogo", "puesto", "de_env", "modelo", "modelos", "estado", "detalle", "probada"}]}`, primero los que tienen clave, en su orden de uso. Nunca trae la clave. `estado` es `sin_probar`, `funciona`, `clave`, `cupo`, `modelo`, `conexion` o `error`.
 - `POST /api/ia/proveedores/{id}/probar`: hace una consulta corta y responde la fila. `400` si no tiene clave, `404` si el proveedor no existe. Los resultados se pierden al reiniciar `radar serve`.

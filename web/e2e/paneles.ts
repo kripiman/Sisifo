@@ -46,13 +46,19 @@ export async function esperarPanel(panel: Locator): Promise<void> {
 	await expect(panel.locator('.Drawer-sheet, .hoja')).toBeInViewport({ ratio: 1 });
 }
 
-/** Abre en «Claves», o en la pestaña pedida. */
+/** Abre en «Filtros», o en la pestaña pedida. */
 export async function abrirAjustes(page: Page, pestana?: string): Promise<Locator> {
 	await page.getByRole('button', { name: 'Ajustes', exact: true }).click();
 	const ventana = page.getByRole('dialog', { name: 'Ajustes' });
 	await esperarPanel(ventana);
 	if (pestana) await ventana.getByRole('tab', { name: pestana }).click();
 	return ventana;
+}
+
+export async function abrirAvanzadas(panel: Locator): Promise<void> {
+	const resumen = panel.locator('details > summary', { hasText: 'Opciones avanzadas' });
+	const abierto = await resumen.evaluate((el) => el.closest('details')?.open ?? false);
+	if (!abierto) await resumen.click();
 }
 
 export async function abrirPerfil(page: Page): Promise<Locator> {

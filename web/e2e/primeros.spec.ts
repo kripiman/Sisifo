@@ -84,7 +84,7 @@ test.describe('sin cargos', () => {
 	test('volver a los cargos originales se puede guardar', async ({ page }) => {
 		await page.route('**/api/run', (ruta) => ruta.fulfill({ json: { por_fuente: [], nuevas: 0 } }));
 		await page.goto('/');
-		await tarjeta(page).getByRole('button', { name: 'Restaurar los de .env' }).click();
+		await tarjeta(page).getByRole('button', { name: 'Volver a los originales' }).click();
 		await tarjeta(page).getByRole('button', { name: 'Guardar y buscar' }).click();
 		await expect(tarjeta(page)).toHaveCount(0);
 		await expect(page.getByText('Técnico de prueba uno')).toBeVisible();

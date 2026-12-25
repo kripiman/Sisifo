@@ -20,17 +20,17 @@ export const claves: Textos['claves'] = {
 	},
 	otras: {
 		APIFY_TOKEN: otra(
-			'Apify token',
-			'Used by the Laborum source, which you turn on in “Sources”. Apify charges per posting fetched.',
-			'Get the token'
+			'Apify key',
+			'Used to search on Laborum, which you turn on in “Sources”. Apify is a separate service and charges per posting fetched.',
+			'Get the key'
 		),
 		TELEGRAM_BOT_TOKEN: otra(
-			'Telegram bot token',
-			'BotFather gives it to you when you create the bot.',
+			'Telegram bot key',
+			'To receive alerts on Telegram. BotFather gives it to you when you create the bot.',
 			'Open BotFather'
 		),
 		TELEGRAM_CHAT_ID: otra(
-			'Telegram chat ID',
+			'Telegram chat number',
 			'The chat that receives alerts. Message the bot first; otherwise Telegram rejects messages.'
 		)
 	},
@@ -45,7 +45,7 @@ export const claves: Textos['claves'] = {
 	telegram: {
 		enviando: 'Sending…',
 		probar: 'Test Telegram',
-		requisito: 'Save the token and chat ID to test.',
+		requisito: 'Save the bot key and chat number to test.',
 		enviado: 'Message sent. Check the chat.',
 		sinEnviar: 'Could not send the message'
 	},
@@ -53,16 +53,16 @@ export const claves: Textos['claves'] = {
 		proveedores: 'AI providers',
 		probarTodas: 'Test all',
 		notaProveedores:
-			'Radar uses the first one and, if it fails, the next one. Each test is a short request that uses a few tokens. Your CV is anonymized before sending.',
+			'Radar uses the first one and, if it fails, the next one. Each test uses a little of your quota. Before sending your CV, radar hides your personal details.',
 		sinClaves: 'No keys yet. One is enough to start.',
 		agregarProveedor: 'Add a provider',
-		otrasClaves: 'Other keys',
+		otrasClaves: 'Advanced options: Apify and Telegram',
 		notaSeguridad:
 			'Keys are stored encrypted on the computer running radar and are never shown again. Anyone who can open this page can change them.',
 		cargando: 'Loading keys…',
 		configurada: 'Configured',
 		sinConfigurar: 'Not configured',
-		desdeEnv: 'From .env'
+		desdeEnv: 'from the configuration file'
 	},
 	campo: {
 		nueva: (etiqueta) => `${etiqueta}: new key`,
@@ -77,8 +77,8 @@ export const claves: Textos['claves'] = {
 		sueleCobrar: 'Usually charges',
 		modelo: 'Model',
 		modeloEnEnv: (modelo) =>
-			`Model ${modelo}. The URL, key, and model are changed in .env (IA_API_URL).`,
-		claveDeEnv: 'The key comes from .env.',
+			`Model ${modelo}. The address, key, and model are changed in the configuration file.`,
+		claveDeEnv: 'The key comes from the configuration file.',
 		obtenerClave: 'Get key',
 		obtenerClaveDe: (nombre) => `Get key for ${nombre}`,
 		probar: 'Test',

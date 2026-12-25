@@ -43,13 +43,13 @@ export const servidor: Record<string, string> = {
 		'company name is too long (maximum {} characters)',
 
 	// Motivos del filtro
-	'empresa en lista negra': 'company on your blocklist',
-	'excluye: {kw}': 'excluded word: {kw}',
-	'licencia de conducir excluyente': "driver's license required",
-	'experiencia: {years} años': 'experience: {years} years',
-	'fuera de zona: {loc}': 'outside your area: {loc}',
-	'sin palabras clave': 'no keywords match',
-	'no aplica (marcada a mano)': 'not relevant (marked by hand)',
+	'empresa en lista negra': 'The company is on your blocklist',
+	'excluye: {kw}': 'It says “{kw}”, which you ruled out',
+	'licencia de conducir excluyente': "It requires a driver's license",
+	'experiencia: {years} años': 'It asks for {years} years of experience',
+	'fuera de zona: {loc}': 'It is outside your area: {loc}',
+	'sin palabras clave': 'It does not mention any of your roles',
+	'no aplica (marcada a mano)': 'You marked it “Not relevant”',
 
 	// Ajustes y datos personales
 	'ajuste no editable: {clave}': 'setting cannot be edited: {clave}',

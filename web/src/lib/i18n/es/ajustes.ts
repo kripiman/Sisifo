@@ -25,31 +25,31 @@ export const ajustes = {
 		MIS_ANIOS: campo('Años de experiencia en lo que buscas'),
 		MAX_YEARS_EXPERIENCE: campo(
 			'Máximo fijo de años de experiencia',
-			'Vacío: vale lo que pusiste en «Tu perfil», con un año de margen.'
+			'Si lo dejas vacío, vale lo que pusiste en «Tu perfil», con un año de margen.'
 		),
 		SALARY_MIN_CLP: campo(
-			'Sueldo mínimo de referencia (CLP)',
+			'Sueldo mínimo de referencia, en pesos',
 			'Las ofertas que lo alcanzan suben en prioridad. No descarta.'
 		),
-		USD_CLP: campo('Valor del dólar (CLP)'),
+		USD_CLP: campo('Valor del dólar, en pesos', 'Para comparar los sueldos publicados en dólares.'),
 		SOURCES: campo(
 			'Fuentes activas',
 			'Sin ninguna marcada se usan Get on Board, ChileTrabajos, Computrabajo y BNE.'
 		),
 		CAREER_PAGES: campo(
 			'Páginas de empleo de empresas',
-			'Una URL por línea, para la fuente «Página de empresa».'
+			'Pega una dirección web por línea. Las usa la fuente «Página de empresa».'
 		),
 		ATS_PAGES: campo(
-			'Portales Teamtailor, Workday o HiringRoom',
-			'Una URL por línea, para la fuente «Portales ATS».'
+			'Portales de postulación de empresas',
+			'Pega una dirección web por línea. Sirven las de teamtailor.com, myworkdayjobs.com y hiringroom.com. Las usa la fuente «Portales de postulación».'
 		),
 		APIFY_MAX_ITEMS: campo('Avisos por consulta en Laborum', 'Más avisos cuestan más en Apify.'),
 		DESKTOP_NOTIFY: campo('Notificaciones de escritorio'),
 		SEGUIMIENTO_DIAS: campo('Días sin respuesta para recordar una postulación'),
 		CIERRE_AVISO_DIAS: campo('Días antes del cierre para avisar'),
-		FUENTE_ALERTA_CORRIDAS: campo('Búsquedas fallidas para alertar por una fuente'),
-		AGENTE_TIMEOUT_MIN: campo('Minutos máximos de la búsqueda con agente'),
+		FUENTE_ALERTA_CORRIDAS: campo('Búsquedas seguidas sin resultados para avisar de una fuente'),
+		AGENTE_TIMEOUT_MIN: campo('Minutos máximos de una búsqueda con IA'),
 		RESPALDOS_MAX: campo('Respaldos diarios que se conservan'),
 		IDIOMA: campo(
 			'Idioma de radar',
@@ -57,9 +57,10 @@ export const ajustes = {
 		)
 	},
 	claves: 'Claves',
+	avanzadas: 'Opciones avanzadas',
 	prioridad:
-		'Lo que cambies aquí tiene prioridad sobre .env. Cualquiera que pueda abrir esta interfaz puede cambiarlo.',
-	laborumApagada: 'Hay token de Apify, pero Laborum no está entre las fuentes activas.',
+		'Lo que cambies aquí se usa desde que guardas. Cualquiera que pueda abrir radar puede cambiarlo.',
+	laborumApagada: 'Ya hay una clave de Apify, pero Laborum no está entre las fuentes activas.',
 	activarLaborum: 'Activar Laborum',
 	cargando: 'Cargando ajustes…',
 	guardados: 'Ajustes guardados',
@@ -69,11 +70,11 @@ export const ajustes = {
 	idiomaAutomatico: (nombre: string) => `Automático (${nombre})`,
 	demasiadosCargos: (n: number, max: number) =>
 		`Son ${n} cargos: deja ${max} o menos para guardar.`,
-	origen: { ajustes: 'Cambiado aquí', env: 'Desde .env' },
+	origen: { ajustes: 'Cambiado aquí', env: 'Del archivo de configuración' },
 	valorInvalido: 'valor inválido',
 	cargos: 'Cargos a los que postulas',
-	ubicaciones: 'Ubicaciones de PROFILE_*_LOCATIONS, que se corrigen en .env',
+	ubicaciones: 'Ubicaciones guardadas, que se corrigen en el archivo de configuración',
 	restaurar: 'Restaurar',
 	noRestaurar: 'No restaurar',
-	alGuardarVuelve: 'Al guardar vuelve al valor de .env.'
+	alGuardarVuelve: 'Al guardar vuelve al valor original.'
 };
