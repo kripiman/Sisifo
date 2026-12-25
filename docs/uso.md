@@ -209,6 +209,7 @@ radar recordar
 - `ofertas`: ofertas en `oferta` o `aceptada`.
 - `cerradas`: ofertas en `rechazada`, `cerrada` o `descartada`, sin las filtradas (las «No aplica» cuentan en `filtradas`).
 - `tasa_respuesta`: de los grupos a los que postulaste alguna vez (`applied_at`), la fracción (entre 0 y 1) que está o estuvo en `entrevista`, `oferta`, `aceptada` o `rechazada`. `null` si aún no postulas a ninguno.
+- `toca_buscar`: `true` si hay cargos, `BUSCAR_AL_ABRIR` está activo y pasaron más de 20 horas desde la última búsqueda en portales que respondió. La interfaz busca sola al abrirla, o al volver a ella al otro día.
 - `filtradas_motivos`: las filtradas de tu rubro por motivo (`zona`, `experiencia`, `licencia`, `palabra`, `empresa` o `cargo`), de más a menos.
 - `postulaciones` y `respondidas`: la base y el numerador de `tasa_respuesta`, en grupos.
 
@@ -264,7 +265,7 @@ Una oferta queda visible cuando su título o descripción nombra uno de tus carg
 
 ## Ajustes
 
-La tuerca de la barra superior abre **Ajustes**, con cinco pestañas: Filtros, Fuentes, Avisos y límites, Idioma y Claves. Lo que casi nadie necesita (páginas de empresas, límites, valor del dólar, Apify y Telegram) está plegado en **Opciones avanzadas**. Tus datos, los cargos que buscas, el CV y la carta base están en **Tu perfil**: el círculo con tus iniciales, arriba en el computador y en la barra inferior del teléfono. Prioridad y límites en [configuración](configuracion.md#ajustes-desde-la-interfaz). Por API:
+La tuerca de la barra superior abre **Ajustes**, con seis pestañas: Filtros, Fuentes, Avisos y límites, Idioma, Copia de datos y Claves. Lo que casi nadie necesita (páginas de empresas, límites, valor del dólar, Apify y Telegram) está plegado en **Opciones avanzadas**. Tus datos, los cargos que buscas, el CV y la carta base están en **Tu perfil**: el círculo con tus iniciales, arriba en el computador y en la barra inferior del teléfono. Prioridad y límites en [configuración](configuracion.md#ajustes-desde-la-interfaz). Por API:
 
 - `GET /api/ajustes`: `{"campos": {"<VARIABLE>": {"valor", "configurado", "ilegible", "origen"}}, "fuentes": [...], "regiones": [{"nombre", "comunas"}]}`. `valor` es `null` en las claves; `ilegible`, `true` si una clave guardada no se puede descifrar; `origen` es `ajustes`, `env` o `defecto`. `regiones` trae los nombres que acepta `MI_COMUNA`.
 - `POST /api/ajustes` con `{"cambios": {"<VARIABLE>": "valor"|null}}`: guarda y re-filtra la base; `null` vuelve al valor de `.env`. `400` si algún valor no valida (no se guarda nada), `409` si hay una búsqueda corriendo.
@@ -288,6 +289,18 @@ La pestaña **Claves** agrega, cambia y quita las de los proveedores de IA y, en
 
 - `GET /api/ia/proveedores`: `{"proveedores": [{"id", "nombre", "catalogo", "puesto", "de_env", "modelo", "modelos", "estado", "detalle", "probada"}]}`, primero los que tienen clave, en su orden de uso. Nunca trae la clave. `estado` es `sin_probar`, `funciona`, `clave`, `cupo`, `modelo`, `conexion` o `error`.
 - `POST /api/ia/proveedores/{id}/probar`: hace una consulta corta y responde la fila. `400` si no tiene clave, `404` si el proveedor no existe. Los resultados se pierden al reiniciar `radar serve`.
+
+### Copia de datos
+
+La pestaña **Copia de datos** sirve para cambiar de equipo o guardar todo en un lugar seguro.
+
+- **Guardar copia** descarga `radar-copia-AAAAMMDD.zip` con las ofertas, postulaciones, notas, cartas, CV guardado, documentos y ajustes. Trae datos personales y no va cifrado. No incluye claves ni el RUT de «Tu perfil», que se escriben de nuevo en el otro equipo, ni lo que hayas puesto en `.env`.
+- **Recuperar** cambia todo lo de este radar por lo de la copia y vuelve a aplicar tus filtros. Lo anterior queda en `respaldos/antes-de-recuperar-<fecha>/`, junto a la base, y las claves de este equipo se conservan. Si el archivo está dañado, no es de radar o lo guardó una versión más nueva, no cambia nada. Antes, cierra radar en tus otras ventanas y teléfonos: seguirían mostrando las ofertas viejas.
+
+Por API:
+
+- `GET /api/copia`: el `.zip`. `500` si pasa de 256 MB.
+- `POST /api/copia` con el archivo como cuerpo y `Content-Type: application/zip`: `204`; `400` si la copia no sirve; `409` si hay una búsqueda corriendo, si otro programa usa la base o si `documentos/` es un enlace.
 
 ### Cargos desde un CV
 

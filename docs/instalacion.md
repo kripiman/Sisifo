@@ -1,6 +1,24 @@
 # Instalación y despliegue
 
-Docker, app de escritorio, cliente Android, avisos por Telegram, ejecución diaria con systemd, Windows y publicación de versiones. La compilación básica está en el [README](../README.md#inicio-rápido).
+Para usar radar en tu computador basta la primera sección. El resto es para quien usa la terminal: Docker, IA con programas propios, compilar las apps, avisos por Telegram, ejecución diaria y publicación de versiones. La compilación básica está en el [README](../README.md#inicio-rápido).
+
+## Instalar en tu computador
+
+Descarga el archivo de tu sistema desde la [última versión](https://github.com/kripiman/radar-empleo-cl/releases/latest):
+
+| Sistema | Archivo | Cómo se instala |
+| --- | --- | --- |
+| Windows 10 u 11 | `radar-empleo_<versión>_x64-setup.exe` | Doble clic |
+| Ubuntu 22.04 o posterior, Debian 12 o posterior | `radar-empleo_<versión>_amd64.deb` | Doble clic, o `sudo apt install ./<archivo>` |
+| Fedora | `radar-empleo-<versión>-1.x86_64.rpm` | Doble clic, o `sudo dnf install ./<archivo>` |
+| Arch y derivados | `radar-empleo-<versión>-1-x86_64.pkg.tar.zst` | `sudo pacman -U <archivo>` |
+| Otro Linux | `radar-empleo_<versión>_amd64.AppImage` | Permite ejecutarlo en sus propiedades y haz doble clic |
+
+**En Windows aparece «Windows protegió su PC».** Sale con cualquier programa sin firma pagada, y radar todavía no la tiene. Si lo bajaste de esa página, pulsa **Más información** y después **Ejecutar de todas formas**.
+
+Abre **radar-empleo** desde el menú de aplicaciones. Responde qué trabajo buscas y pulsa **Guardar y buscar**: no hay que editar archivos ni crear cuentas. Desde entonces busca una vez al día, cuando lo abres. Se cambia en **Ajustes** → **Fuentes**.
+
+Tus datos quedan solo en tu equipo, en `~/.config/radar-empleo/data` (`%APPDATA%\radar-empleo\data` en Windows), y desinstalar no los borra. Para llevarlos a otro equipo usa [Copia de datos](uso.md#copia-de-datos).
 
 ## Docker
 
@@ -277,7 +295,7 @@ make e2e
 | Evento | Publica |
 | --- | --- |
 | Push a `main` | Imagen `ghcr.io/kripiman/radar-empleo-cl` con las etiquetas `main` y `sha-<commit>` |
-| Tag `vX.Y.Z` | La imagen con `X.Y.Z` (si compiló todo lo demás) y una Release en borrador con los binarios de Linux y Windows, el `.deb`, el AppImage, el instalador de Windows, el APK firmado y `SHA256SUMS` |
+| Tag `vX.Y.Z` | La imagen con `X.Y.Z` (si compiló todo lo demás) y una Release en borrador con los binarios de Linux y Windows, el `.deb`, el `.rpm`, el `.pkg.tar.zst`, el AppImage, el instalador de Windows, el APK firmado y `SHA256SUMS` |
 | Publicar la Release | La etiqueta `latest` pasa a esa imagen (`latest.yml`) |
 
 ### Primera vez

@@ -12,6 +12,7 @@ Si usas `.env`, edítalo antes de ejecutar `radar`. Los valores que contengan es
 | `TELEGRAM_BOT_TOKEN` | Token del bot de Telegram para avisos (opcional). |
 | `TELEGRAM_CHAT_ID` | ID del chat de Telegram que recibe los avisos (opcional). |
 | `DESKTOP_NOTIFY` | Activa notificaciones de escritorio (`true` por defecto). |
+| `BUSCAR_AL_ABRIR` | La interfaz busca sola al abrirla, si hay cargos y ningún portal ha respondido en las últimas 20 horas (`true` por defecto). |
 | `IDIOMA` | Idioma de la interfaz y las notificaciones: `es` o `en`. Vacío (por defecto), la interfaz usa el del navegador o teléfono y las notificaciones van en español. Se cambia en **Ajustes** → **Idioma**. |
 | `DB_PATH` | Ruta al archivo SQLite (`./data/radar.db` por defecto). Junto a él se crea `<DB_PATH>.lock`, el bloqueo de corridas. |
 | `HTTP_BIND` | Dirección y puerto de `radar serve` (`127.0.0.1:8787` por defecto). |

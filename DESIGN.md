@@ -264,7 +264,7 @@ Cambiar el estado desde el detalle ofrece el mismo Deshacer que la lista. El foc
 Ventana, `<dialog>` nativo para lo que se configura: Ajustes y Tu perfil. Centrada, `min(46rem, 100dvw - 3rem)` de ancho y alto fijo para que no salte al cambiar de pestaña; hasta 600px de ancho, o con menos de 500 de alto, ocupa toda la pantalla y no difumina. Baja 12px en 320ms al abrir. ← arriba a la izquierda; también cierran Escape y Atrás, no un clic afuera: puede haber una clave a medio pegar. El detalle y Pendientes siguen en cajón: no son configuración, y sin difuminar se ve la oferta abierta.
 
 ### Ajustes
-Pestañas Claves, Filtros, Fuentes, Avisos y límites e Idioma (PestanasAjustes), con flechas y activación manual. Las cuatro últimas comparten borrador y pie. En Claves el pie sale solo si otra pestaña tiene cambios sin guardar.
+Pestañas Filtros, Fuentes, Avisos y límites, Idioma, Copia de datos y Claves (PestanasAjustes), con flechas y activación manual. Las cuatro primeras comparten borrador y pie. En Copia de datos y Claves el pie sale solo si otra pestaña tiene cambios sin guardar.
 
 ### Óvalos
 CampoLista, para los cargos (sección Búsqueda de Tu perfil) y las palabras del filtro (Ajustes, Filtros): cada elemento en un óvalo dentro del campo, con su ×. Coma o Enter agregan; el espacio queda dentro del óvalo. Con el campo vacío, Retroceso quita el último; ← entra a los óvalos, y ahí Supr o Retroceso quitan el enfocado. Al pegar, separan las comas y los saltos de línea. Desactivado, el texto pasa a `--text-muted`. Las direcciones web de Fuentes siguen en un cuadro de texto, una por línea.
