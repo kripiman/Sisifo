@@ -186,6 +186,7 @@ const NOMBRES_PROPIOS: Record<string, string> = {
 	empleospublicos: 'Empleos Públicos',
 	laborum: 'Laborum',
 	bne: 'BNE',
+	firstjob: 'Firstjob',
 	indeed: 'Indeed'
 };
 

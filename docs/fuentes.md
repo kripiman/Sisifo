@@ -1,6 +1,6 @@
 # Fuentes
 
-Portales que `radar` consulta por sí mismo y los que quedan para la búsqueda con agente IA. Se activan con `SOURCES` (ver [Configuración](configuracion.md)). Sin configurar se usan cuatro que sirven a cualquier rubro y no piden cuenta, token ni `obscura`: Get on Board, ChileTrabajos, Computrabajo y BNE.
+Portales que `radar` consulta por sí mismo y los que quedan para la búsqueda con agente IA. Se activan con `SOURCES` (ver [Configuración](configuracion.md)). Sin configurar se usan cinco que sirven a cualquier rubro y no piden cuenta, token ni `obscura`: Get on Board, ChileTrabajos, Computrabajo, BNE y Firstjob.
 
 ## Fuentes nativas activas
 
@@ -10,20 +10,37 @@ Portales que `radar` consulta por sí mismo y los que quedan para la búsqueda c
 | Páginas de empleo de empresas | `career` | Extracción con `obscura` | `SOURCES` (`career`) y `CAREER_PAGES` |
 | ChileTrabajos | `chiletrabajos` | HTML (`reqwest` + `scraper`) | `SOURCES` (`chiletrabajos`) |
 | Computrabajo | `computrabajo` | HTML (`reqwest` + `scraper`) | `SOURCES` (`computrabajo`) |
-| Trabajando.cl | `trabajandocl` | Extracción con `obscura` | `SOURCES` (`trabajandocl`) y `OBSCURA_BIN` |
+| Trabajando.cl | `trabajandocl` | API JSON de `www.trabajando.cl` (`reqwest`), sin token | `SOURCES` (`trabajandocl`) |
+| Firstjob | `firstjob` | HTML (`reqwest` + `scraper`) | `SOURCES` (`firstjob`) |
 | Empleos Públicos (en pausa) | `empleospublicos` | Portada con `obscura`, detalle con `reqwest` + `scraper` | No activar sin autorización del portal |
 | Laborum | `laborum` | Apify (`jobsapi/laborum-jobs-search-scraper`) | `SOURCES` (`laborum`), `APIFY_TOKEN` y `APIFY_MAX_ITEMS` |
 | BNE | `bne` | API JSON pública (`reqwest`) | `SOURCES` (`bne`) |
 | Egresados UCN | `ucn` | API JSON pública de `egresadosucn.trabajando.cl` (`reqwest`), sin token | `SOURCES` (`ucn`) |
 | Páginas de empleo en ATS | `ats` | Teamtailor (JSON Feed), Workday (API `wday/cxs`) y HiringRoom (listado y detalle HTML) con `reqwest`, sin token | `SOURCES` (`ats`) y `ATS_PAGES` |
 
-## Notas de `ucn` y `ats`
+## Notas por fuente
 
+- `trabajandocl` y `ucn` son portales de Trabajando.com y usan la misma API. Por cada cargo se piden dos páginas por relevancia y una por fecha.
+- `firstjob` reúne prácticas y primeros trabajos. Si no quieres prácticas, agrega «práctica» a las palabras que descartas, en `Ajustes` → `Filtros`.
 - `ucn` consulta sin sesión la búsqueda del portal de egresados UCN. Los avisos exclusivos para egresados requieren sesión para ver el detalle: se guardan con el resumen del listado y la marca "Oferta exclusiva UCN (requiere sesion en el portal)."
 - `ats` recorre `ATS_PAGES` y elige el proveedor por el host de cada URL. Para Teamtailor hay que usar el subdominio `.teamtailor.com` de la empresa; un dominio propio que corra Teamtailor no se detecta. Ejemplo: `ATS_PAGES="https://tinet.teamtailor.com/jobs,https://accenture.wd103.myworkdayjobs.com/AccentureCareers,https://tatachile.hiringroom.com/jobs"`.
 - En Workday sirve la dirección tal como sale en el navegador, con idioma (`/es/Sitio`, `/es-ES/Sitio`) o sin él. Solo se guardan avisos de Chile. Un portal caído no detiene a los demás; la fuente falla solo si fallan todos.
-- No se soporta Buk: su `robots.txt` prohíbe el acceso automatizado. Tampoco Firstjob: sus términos prohíben la extracción.
+- No se soporta Buk: su `robots.txt` prohíbe el acceso automatizado.
 - `empleospublicos` está en pausa y fuera de los valores por defecto. El `robots.txt` del portal solo permite `/pub/` y `/documentos/`, y el listado vigente está en la portada. Sus términos piden autorización escrita para usar los contenidos. Se activa en `SOURCES` solo si el portal la da; si no, corresponde retirar el código y sus muestras de prueba.
+
+## Términos de los portales
+
+Revisados el 2026-12-25. Hay que resolver los tres primeros antes de publicar radar.
+
+| Portal | Qué dicen sus términos |
+| --- | --- |
+| Computrabajo | «El acceso o lectura mediante robots o programas automáticos no está permitido». |
+| Trabajando.com (`trabajandocl` y `ucn`) | Prohíbe usar robots y agentes ajenos al sitio. |
+| Firstjob | Prohíbe «usar programas automatizados para extraer, copiar o monitorear información del Sitio sin autorización». |
+| ChileTrabajos | No lo mencionan. |
+| BNE y Get on Board | No se ubicó un texto que lo trate. |
+
+Radar se identifica con su nombre, salvo en Computrabajo, que rechaza a los clientes que no son un navegador. Lee solo los avisos nuevos y con un tope por búsqueda. Si un portal lo bloquea, muestra el error.
 
 ## Búsqueda vía agente IA
 

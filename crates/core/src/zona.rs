@@ -71,6 +71,10 @@ pub fn regiones() -> impl Iterator<Item = (&'static str, Vec<&'static str>)> {
     REGIONES.iter().map(|r| (r.nombre, r.lugares().collect()))
 }
 
+pub(crate) fn es_comuna(nombre: &str) -> bool {
+    COMUNAS.contains_key(&normalize(nombre))
+}
+
 /// Las regiones posibles de cada lugar que nombra `ciudad`. Un nombre dentro de otro mas largo no
 /// cuenta: "San Pedro de Atacama" no es San Pedro ni Atacama.
 fn regiones_nombradas(ciudad: &str) -> Vec<&'static [usize]> {

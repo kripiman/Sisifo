@@ -12,7 +12,7 @@ Una persona que busca trabajo en Chile, de cualquier rubro y sin manejo técnico
 
 ## Product Purpose
 
-Juntar en una sola cola las ofertas de varios portales chilenos (Get on Board, ChileTrabajos, Computrabajo, Trabajando.cl, Laborum, BNE, el portal de egresados UCN y páginas de empresas, propias o en Teamtailor, Workday y HiringRoom) para no depender de las alertas por correo de cada portal, que filtran mal. El éxito es revisar todo lo nuevo en pocos minutos y no perder ofertas que calzan.
+Juntar en una sola cola las ofertas de varios portales chilenos (Get on Board, ChileTrabajos, Computrabajo, Trabajando.cl, Laborum, BNE, Firstjob, el portal de egresados UCN y páginas de empresas, propias o en Teamtailor, Workday y HiringRoom) para no depender de las alertas por correo de cada portal, que filtran mal. El éxito es revisar todo lo nuevo en pocos minutos y no perder ofertas que calzan.
 
 ## Positioning
 

@@ -303,7 +303,7 @@ def paquetes():
     s.text(cx + cw / 2, cy + 52, "radar-core", 17, weight="bold", color=AZUL)
     subs = [
         ("dominio", ["model.rs", "filter.rs", "filter/requisitos.rs", "filter/puntaje.rs", "postulacion.rs"]),
-        ("fuentes", ["sources/mod.rs", "getonboard  career", "chiletrabajos  bne", "computrabajo  ucn", "trabajando  laborum", "empleospublicos", "ats/ (3 proveedores)"]),
+        ("fuentes", ["sources/mod.rs", "getonboard  career", "chiletrabajos  bne", "computrabajo  firstjob", "trabajando  laborum", "empleospublicos", "ats/ (3 proveedores)"]),
         ("proceso", ["pipeline.rs", "agents.rs", "agents/prompt.rs", "agents/salida.rs", "notify.rs", "exportar.rs"]),
         ("datos", ["db.rs", "db/esquema  consultas", "db/escritura  estados", "db/empresas  stats", "db/pendientes  agente", "db/respaldo"]),
         ("infraestructura", ["config.rs", "bloqueo.rs", "red.rs  urls.rs", "proceso.rs", "sources/obscura.rs"]),
@@ -365,7 +365,7 @@ def despliegue():
     art(0, 1, "radar run", ["corrida de búsqueda", "respaldar · recordar"])
     art(1, 1, "CLIs de IA", ["claude, agy, codex, kimi", "subprocesos aislados"])
     art(2, 1, "radar-app (escritorio)", ["WebView WebKitGTK 4.1", "abre la SPA local"])
-    art(0, 2, "obscura", ["navegador headless", "career · trabajando · EP"])
+    art(0, 2, "obscura", ["navegador headless", "career · EP · LinkedIn"])
     art(1, 2, "radar.db", ["SQLite en modo WAL", "data/ · respaldos/"], "«archivo»")
     art(2, 2, "radar mcp", ["servidor MCP por stdio"])
     art(0, 3, ".env", ["~/.config/radar-empleo/.env", "configuración y tokens"], "«archivo»")

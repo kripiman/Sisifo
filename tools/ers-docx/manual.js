@@ -192,7 +192,7 @@ add(H(2, '2.1. Diagrama de Casos de Uso'));
 add(P('El diagrama muestra los casos de uso del sistema, sus actores y las relaciones de inclusión y extensión. El Usuario y el Temporizador inician casos; los portales de empleo, Telegram y los agentes IA son actores secundarios que el sistema invoca.'));
 add(imagen(imgDir, 'casos-de-uso', 'Figura 1. Diagrama de casos de uso'));
 add(tabla(['ID', 'Caso de uso', 'Actores', 'Requisitos'], [
-  ['CU-01', 'Ejecutar búsqueda', 'Usuario, Temporizador', 'RF-01 a RF-09, RF-29 a RF-32, RF-41, RF-42, RF-57'],
+  ['CU-01', 'Ejecutar búsqueda', 'Usuario, Temporizador', 'RF-01 a RF-09, RF-29 a RF-32, RF-41, RF-42, RF-57, RF-58'],
   ['CU-02', 'Revisar ofertas', 'Usuario', 'RF-16, RF-17, RF-35, RF-52, RF-55'],
   ['CU-03', 'Cambiar estado de una oferta', 'Usuario', 'RF-15, RF-16, RF-17'],
   ['CU-04', 'Descartar con motivo o «No aplica»', 'Usuario', 'RF-15, RF-16, RF-17'],
@@ -204,7 +204,7 @@ add(tabla(['ID', 'Caso de uso', 'Actores', 'Requisitos'], [
   ['CU-10', 'Exportar ofertas a CSV', 'Usuario', 'RF-34'],
   ['CU-11', 'Respaldar la base', 'Usuario, Temporizador', 'RF-33'],
   ['CU-12', 'Conectar desde Android', 'Usuario', 'RF-22'],
-  ['CU-13', 'Recolectar avisos de las fuentes', 'Portales de empleo', 'RF-02 a RF-09, RF-41, RF-42'],
+  ['CU-13', 'Recolectar avisos de las fuentes', 'Portales de empleo', 'RF-02 a RF-09, RF-41, RF-42, RF-58'],
   ['CU-14', 'Filtrar y agrupar ofertas', 'Sistema', 'RF-11 a RF-14, RF-31, RF-39'],
   ['CU-15', 'Notificar ofertas nuevas', 'Telegram', 'RF-18'],
   ['CU-16', 'Enviar recordatorio por Telegram', 'Telegram', 'RF-38'],
@@ -345,7 +345,7 @@ add(H(2, '5.3. Problemas enfrentados y su solución'));
   '**Falsos positivos del filtro por subcadenas y tildes**: coincidencia por palabra completa y sin acentos, y rescate manual de ofertas filtradas.',
   '**La API no tiene autenticación**: escucha solo en `127.0.0.1`, se expone únicamente por `tailscale serve` y valida `Host`, `Origin` y `Content-Type`.',
   '**Riesgo de SSRF al verificar URLs de agentes**: el resolvedor DNS valida y fija IP públicas y las redirecciones a hosts internos se cortan.',
-  '**Buk y Firstjob prohíben la extracción automatizada** (`robots.txt` y términos de uso): no se integran. Empleos Públicos queda en pausa hasta tener la autorización escrita que piden sus términos.',
+  '**Algunos portales prohíben la lectura automatizada**: Buk no se integra, por su `robots.txt`. Los términos de Computrabajo, Trabajando.com y Firstjob también la restringen y deben resolverse antes de publicar (`docs/fuentes.md`). Empleos Públicos queda en pausa hasta tener la autorización escrita que piden sus términos.',
   '**Archivos que crecían sin control** (`+page.svelte`, `db.rs`, `server/lib.rs`): se dividieron en módulos por tema, con un límite de 400 líneas por archivo.',
 ].forEach((t) => add(vineta(t)));
 

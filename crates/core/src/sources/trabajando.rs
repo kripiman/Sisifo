@@ -1,323 +1,338 @@
-use std::collections::HashSet;
+//! Portales de Trabajando.com: el general y el de egresados UCN responden la misma API.
 
-use anyhow::{Result, bail};
+use std::collections::{HashMap, HashSet};
 
-use crate::config::Config;
+use anyhow::{Result, anyhow, bail};
+use serde_json::Value;
+
+use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
-use crate::red::url_con_segmento;
-use crate::sources::obscura::{clean_description, run_obscura};
-use crate::sources::{Cosecha, DetalleCaido, SearchQuery};
+use crate::sources::{
+    Consultas, Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, MAX_TITLE_CHARS,
+    SearchQuery, collapse_ws, html_a_texto, str_field, truncate_chars,
+};
 use crate::urls;
 
-const LINKS_TIMEOUT_SECS: u64 = 90;
-const PAGE_TIMEOUT_SECS: u64 = 60;
-const MAX_NEW: usize = 20;
+pub struct Portal {
+    fuente: &'static str,
+    base: &'static str,
+    /// Acota la busqueda a los avisos del portal de una institucion.
+    dominio: Option<&'static str>,
+}
 
-pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Result<Cosecha> {
+pub const GENERAL: Portal = Portal {
+    fuente: "trabajandocl",
+    base: "https://www.trabajando.cl",
+    dominio: None,
+};
+
+pub const UCN: Portal = Portal {
+    fuente: "ucn",
+    base: "https://egresadosucn.trabajando.cl",
+    dominio: Some("4007"),
+};
+
+/// Pagina y si va por fecha. Primero por relevancia, en todos los cargos: la busqueda acepta palabras
+/// sueltas y, por fecha, los avisos ajenos llenan el cupo. La ultima trae lo recien publicado.
+const PAGINAS: [(u32, bool); 3] = [(1, false), (2, false), (1, true)];
+const MAX_NEW: usize = 40;
+const MARCA_EXCLUSIVA: &str = "Oferta exclusiva UCN (requiere sesion en el portal).";
+
+pub async fn fetch(
+    portal: &Portal,
+    q: &SearchQuery,
+    http: &reqwest::Client,
+    known: &HashSet<String>,
+) -> Result<Cosecha> {
     let queries = q.consultas();
+    // La busqueda no trae el titulo que va en la direccion guardada: se comparan por numero.
+    let guardadas: HashMap<String, &String> = known
+        .iter()
+        .filter_map(|url| Some((urls::id_portal(portal.fuente, url)?, url)))
+        .collect();
 
-    let mut cosecha = Cosecha::default();
-    let mut seen_new = HashSet::new();
-    let mut ok_queries = 0usize;
-    let mut last_err = None;
-    let mut caidas = DetalleCaido::default();
-
-    for query in queries {
-        let search_url = url_con_segmento("https://www.trabajando.cl/trabajo-empleo", query)?;
-        let raw_links =
-            match run_obscura(&cfg.obscura_bin, &search_url, "links", LINKS_TIMEOUT_SECS).await {
-                Ok(out) => {
-                    ok_queries += 1;
-                    out
-                }
-                Err(err) => {
-                    eprintln!("trabajandocl: {search_url}: {err}");
-                    last_err = Some(err);
-                    continue;
-                }
-            };
-
-        for (raw_url, link_text) in parse_links(&raw_links) {
-            let url = urls::url_canonica(&raw_url);
-            if !seen_new.insert(url.clone()) {
-                continue;
-            }
-            if !cosecha.admite(&url, known, MAX_NEW, caidas.bloqueado()) {
-                continue;
-            }
-
-            let pagina = run_obscura(&cfg.obscura_bin, &url, "text", PAGE_TIMEOUT_SECS).await;
-            let text = match pagina.and_then(exigir_aviso) {
-                Ok(t) => {
-                    caidas.leido();
-                    t
-                }
-                Err(err) => {
-                    caidas.saltar("trabajandocl", &url, &err);
-                    continue;
-                }
-            };
-
-            let source_job_id = urls::source_job_id("trabajandocl", &url);
-            let company = parse_empresa(&text);
-            let (region, city) = parse_ubicacion(&text);
-            let description = clean_description(&text);
-            let raw_json = serde_json::json!({
-                "query": query,
-                "link_text": link_text,
-            })
-            .to_string();
-
-            cosecha.ofertas.push(Listing {
-                source: "trabajandocl".into(),
-                source_job_id,
-                url,
-                is_original: true,
-                title: link_text,
-                company,
-                city,
-                region,
-                description,
-                raw_json,
-                ..Default::default()
-            });
-        }
-    }
-
-    match last_err {
-        Some(err) if ok_queries == 0 => Err(err),
-        err => {
-            cosecha.error_parcial = err
-                .map(|e| format!("{e:#}"))
-                .or_else(|| caidas.ultimo_error());
-            Ok(cosecha)
-        }
-    }
-}
-
-pub fn parse_links(output: &str) -> Vec<(String, String)> {
     let mut seen = HashSet::new();
-    let mut out = Vec::new();
+    let mut cosecha = Cosecha::default();
+    let mut consultas = Consultas::default();
+    let mut caidas = DetalleCaido::default();
+    let mut agotadas = HashSet::new();
 
-    for line in output.lines() {
-        let Some((raw_url, raw_text)) = line.split_once('\t') else {
-            continue;
-        };
-        let text = raw_text.trim();
-        if text.is_empty() {
-            continue;
-        }
-        let Some(url) = normalize_job_url(raw_url.trim()) else {
-            continue;
-        };
-        if seen.insert(url.clone()) {
-            out.push((url, text.to_string()));
+    for (pagina, por_fecha) in PAGINAS {
+        for &query in &queries {
+            if agotadas.contains(query) {
+                continue;
+            }
+            let res = buscar(portal, http, query, pagina, por_fecha).await;
+            let Some((items, hay_mas)) = consultas.anotar(portal.fuente, query, res) else {
+                agotadas.insert(query);
+                continue;
+            };
+            if !hay_mas {
+                agotadas.insert(query);
+            }
+
+            for mut listing in items {
+                if !seen.insert(listing.source_job_id.clone()) {
+                    continue;
+                }
+                let bloqueado = pide_detalle(&listing) && caidas.bloqueado();
+                let url = guardadas
+                    .get(&listing.source_job_id)
+                    .map_or(&listing.url, |url| *url);
+                if cosecha.admite(url, known, MAX_NEW, bloqueado)
+                    && completar(portal, http, &mut listing, &mut caidas).await
+                {
+                    cosecha.ofertas.push(listing);
+                }
+            }
         }
     }
 
-    out
+    cosecha.error_parcial = caidas.ultimo_error();
+    consultas.cerrar(cosecha)
 }
 
-fn normalize_job_url(raw_url: &str) -> Option<String> {
-    let parsed = reqwest::Url::parse(raw_url).ok()?;
-    let host = parsed.host_str()?;
-    if !host.eq_ignore_ascii_case("www.trabajando.cl")
-        && !host.eq_ignore_ascii_case("trabajando.cl")
+/// El detalle de las exclusivas responde 404 sin sesion.
+fn pide_detalle(listing: &Listing) -> bool {
+    !listing.description.starts_with(MARCA_EXCLUSIVA)
+}
+
+/// Agrega el detalle. `false` si no se pudo leer: sin guardar, se pide de nuevo en la proxima corrida.
+async fn completar(
+    portal: &Portal,
+    http: &reqwest::Client,
+    listing: &mut Listing,
+    caidas: &mut DetalleCaido,
+) -> bool {
+    if !pide_detalle(listing) {
+        return true;
+    }
+    match fetch_detalle(portal, http, &listing.source_job_id).await {
+        Ok(detalle) => {
+            caidas.leido();
+            aplicar_detalle(listing, &detalle);
+            poner_titulo_en_url(portal, listing, &detalle);
+            true
+        }
+        Err(err) => {
+            caidas.saltar(portal.fuente, &listing.url, &err);
+            false
+        }
+    }
+}
+
+async fn buscar(
+    portal: &Portal,
+    http: &reqwest::Client,
+    query: &str,
+    pagina: u32,
+    por_fecha: bool,
+) -> Result<(Vec<Listing>, bool)> {
+    let pagina = pagina.to_string();
+    let mut params = vec![("pagina", pagina.as_str()), ("palabraClave", query)];
+    if let Some(id) = portal.dominio {
+        params.push(("idDominio", id));
+    }
+    if por_fecha {
+        params.extend([("orden", "FECHA_PUBLICACION"), ("tipoOrden", "DESC")]);
+    }
+    let resp = http
+        .get(format!("{}/api/searchjob", portal.base))
+        .query(&params)
+        .send()
+        .await?;
+
+    let status = resp.status();
+    let body = resp.text().await?;
+    if !status.is_success() {
+        bail!(
+            "{}: HTTP {status}: {}",
+            portal.fuente,
+            truncate_chars(&body, MAX_ERR_BODY_CHARS)
+        );
+    }
+    parse_busqueda(portal, &body)
+}
+
+async fn fetch_detalle(portal: &Portal, http: &reqwest::Client, id: &str) -> Result<Value> {
+    let detalle = http
+        .get(format!("{}/api/ofertas/{id}", portal.base))
+        .send()
+        .await?
+        .error_for_status()?
+        .json::<Value>()
+        .await?;
+    // Sin el numero no es el aviso: un bloqueo con 200 o un portal que cambio.
+    let numero = detalle.get("idOferta").and_then(Value::as_u64);
+    if numero.is_none_or(|n| n.to_string() != id) {
+        bail!("{}: detalle sin el aviso", portal.fuente);
+    }
+    Ok(detalle)
+}
+
+pub fn parse_busqueda(portal: &Portal, json: &str) -> Result<(Vec<Listing>, bool)> {
+    let fuente = portal.fuente;
+    let value: Value =
+        serde_json::from_str(json).map_err(|e| anyhow!("{fuente}: json invalido: {e}"))?;
+    let items = value
+        .get("ofertas")
+        .and_then(Value::as_array)
+        .ok_or_else(|| anyhow!("{fuente}: respuesta sin arreglo ofertas"))?;
+    let actual = value.get("paginaActual").and_then(Value::as_u64);
+    let total = value.get("cantidadPaginas").and_then(Value::as_u64);
+    let hay_mas = matches!((actual, total), (Some(a), Some(t)) if a < t);
+
+    let mut out = Vec::with_capacity(items.len());
+    for item in items {
+        let Some(id) = item.get("idOferta").and_then(Value::as_u64) else {
+            continue;
+        };
+        let Some(title) = str_field(item, "nombreCargo") else {
+            continue;
+        };
+
+        let (city, region) = parse_ubicacion(item.get("ubicacion").and_then(Value::as_str));
+        let shift = str_field(item, "nombreJornada");
+        let modality = shift.as_deref().and_then(modality_de_jornada);
+        let posted_at =
+            str_field(item, "fechaPublicacion").and_then(|f| f.get(..10).map(str::to_string));
+
+        let mut description = item
+            .get("descripcionOferta")
+            .and_then(Value::as_str)
+            .map(html_a_texto)
+            .unwrap_or_default();
+        if portal.dominio.is_some()
+            && item.get("ofertaExclusiva").and_then(Value::as_bool) == Some(true)
+        {
+            description = format!("{MARCA_EXCLUSIVA}\n{description}");
+        }
+
+        // El portal general responde 500 si despues del numero no viene un texto, cualquiera sea.
+        let sufijo = if portal.dominio.is_none() {
+            "-oferta"
+        } else {
+            ""
+        };
+        out.push(Listing {
+            source: fuente.to_string(),
+            source_job_id: id.to_string(),
+            url: format!("{}/trabajo/{id}{sufijo}", portal.base),
+            is_original: true,
+            title: truncate_chars(&collapse_ws(&title), MAX_TITLE_CHARS),
+            company: normalizar_empresa(str_field(item, "nombreEmpresa")),
+            city,
+            region,
+            modality,
+            shift,
+            posted_at,
+            description: truncate_chars(&description, MAX_DESC_CHARS),
+            raw_json: serde_json::to_string(item).unwrap_or_default(),
+            ..Listing::default()
+        });
+    }
+
+    Ok((out, hay_mas))
+}
+
+/// La direccion publica del portal general, si el detalle la trae y es de ese numero. Las de UCN se
+/// guardan sin titulo.
+fn poner_titulo_en_url(portal: &Portal, listing: &mut Listing, detalle: &Value) {
+    if portal.dominio.is_none()
+        && let Some(slug) = str_field(detalle, "slug")
     {
-        return None;
-    }
-    let (_, after) = parsed.path().split_once("/trabajo/")?;
-    let slug = after.trim_end_matches('/');
-    if slug.contains('/') {
-        return None;
-    }
-    let (id, rest) = slug.split_once('-')?;
-    if id.is_empty() || rest.is_empty() || !id.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    Some(format!("https://www.trabajando.cl/trabajo/{slug}"))
-}
-
-/// Todo aviso trae region: sin ella la pagina es un bloqueo o un portal que cambio.
-fn exigir_aviso(texto: String) -> Result<String> {
-    if parse_ubicacion(&texto).0.is_none() {
-        bail!("trabajandocl: detalle sin region");
-    }
-    Ok(texto)
-}
-
-pub fn parse_empresa(texto: &str) -> Option<String> {
-    let mut lines = texto.lines().map(str::trim);
-    while let Some(line) = lines.next() {
-        if line.starts_with("Publicada hace") && line.ends_with("por") {
-            return lines.find(|l| !l.is_empty()).map(str::to_string);
+        let url = urls::url_canonica(&format!("{}/trabajo/{slug}", portal.base));
+        if urls::id_portal(portal.fuente, &url).as_ref() == Some(&listing.source_job_id) {
+            listing.url = url;
         }
     }
-    None
 }
 
-pub fn parse_ubicacion(texto: &str) -> (Option<String>, Option<String>) {
-    let mut lines = texto.lines().map(str::trim).filter(|l| !l.is_empty());
-    while let Some(line) = lines.next() {
-        if line.starts_with("Región") {
-            let city = lines.next().map(str::to_string);
-            return (Some(line.to_string()), city);
+pub fn aplicar_detalle(listing: &mut Listing, detalle: &Value) {
+    if let Some(ubic) = detalle.get("ubicacion") {
+        if let Some(comuna) = str_field(ubic, "nombreComuna") {
+            listing.city = Some(comuna);
+        }
+        if let Some(region) = str_field(ubic, "nombreRegion") {
+            listing.region = Some(region);
         }
     }
-    (None, None)
+    if let Some(jornada) = str_field(detalle, "nombreJornada") {
+        listing.modality = modality_de_jornada(&jornada).or(listing.modality.take());
+        listing.shift = Some(jornada);
+    }
+    if let Some(ct) = str_field(detalle, "tiempoContrato") {
+        listing.contract_type = Some(ct);
+    }
+    if let Some(exp) = str_field(detalle, "fechaExpiracionFormatoIngles") {
+        listing.expires_at = Some(exp);
+    }
+    if let Some(publicada) = str_field(detalle, "fechaPublicacionFormatoIngles") {
+        listing.posted_at = Some(publicada);
+    }
+
+    let sueldo = detalle.get("sueldo").and_then(Value::as_i64).unwrap_or(0);
+    if detalle.get("mostrarSueldo").and_then(Value::as_bool) == Some(true) && sueldo > 0 {
+        let moneda = str_field(detalle, "nombreMoneda").map(|m| filter::normalize(&m));
+        let codigo = match moneda.as_deref() {
+            Some(m) if m.contains("peso") => Some("CLP"),
+            Some(m) if m.contains("dolar") => Some("USD"),
+            _ => None,
+        };
+        if let Some(codigo) = codigo {
+            listing.salary_min = Some(sueldo);
+            listing.salary_max = Some(sueldo);
+            listing.salary_currency = Some(codigo.to_string());
+        }
+    }
+
+    let mut partes = Vec::new();
+    for key in ["descripcionOferta", "requisitosMinimos"] {
+        if let Some(texto) = detalle
+            .get(key)
+            .and_then(Value::as_str)
+            .map(html_a_texto)
+            .filter(|t| !t.is_empty())
+        {
+            partes.push(texto);
+        }
+    }
+    if let Some(anios) = detalle
+        .get("aniosExperiencia")
+        .and_then(Value::as_u64)
+        .filter(|&n| n > 0)
+    {
+        partes.push(format!("Experiencia requerida: {anios} años"));
+    }
+    if !partes.is_empty() {
+        listing.description = truncate_chars(&partes.join("\n\n"), MAX_DESC_CHARS);
+    }
+
+    // La lista de instituciones habilitadas abulta SQLite sin uso.
+    let mut raw = detalle.clone();
+    if let Some(obj) = raw.as_object_mut() {
+        obj.remove("instituciones");
+    }
+    listing.raw_json = serde_json::to_string(&raw).unwrap_or_default();
+}
+
+/// `"Comuna, Region"`; sin coma queda solo como region.
+fn parse_ubicacion(raw: Option<&str>) -> (Option<String>, Option<String>) {
+    let Some(raw) = raw.map(str::trim).filter(|s| !s.is_empty()) else {
+        return (None, None);
+    };
+    match raw.split_once(',') {
+        Some((comuna, region)) => (
+            Some(comuna.trim().to_string()).filter(|s| !s.is_empty()),
+            Some(region.trim().to_string()).filter(|s| !s.is_empty()),
+        ),
+        None => (None, Some(raw.to_string())),
+    }
+}
+
+fn modality_de_jornada(jornada: &str) -> Option<String> {
+    filter::modalidad(jornada).map(str::to_string)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const LINKS_FIXTURE: &str = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../tests/fixtures/trabajando_links.txt"
-    ));
-    const DETALLE_FIXTURE: &str = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../tests/fixtures/trabajando_detalle.txt"
-    ));
-
-    #[test]
-    fn parse_links_fixture() {
-        let links = parse_links(LINKS_FIXTURE);
-        assert!(!links.is_empty());
-        for (url, title) in &links {
-            assert!(
-                url.starts_with("https://www.trabajando.cl/trabajo/"),
-                "url inesperada: {url}"
-            );
-            assert!(!title.is_empty());
-            assert!(
-                urls::id_portal("trabajandocl", url).is_some(),
-                "sin id_portal: {url}"
-            );
-        }
-    }
-
-    #[test]
-    fn parse_links_deduplica_distintas_consultas() {
-        let sample = "\
-https://www.trabajando.cl/trabajo-empleo/soporte%20ti/trabajo/6151492-analista-soporte\tAnalista Soporte
-https://www.trabajando.cl/trabajo-empleo/mesa%20ayuda/trabajo/6151492-analista-soporte\tAnalista Soporte
-https://www.trabajando.cl/trabajo/sin-id-numerico\tInvalido
-";
-        let links = parse_links(sample);
-        assert_eq!(
-            links,
-            vec![(
-                "https://www.trabajando.cl/trabajo/6151492-analista-soporte".to_string(),
-                "Analista Soporte".to_string(),
-            )]
-        );
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn si_el_portal_bloquea_deja_de_pedir_avisos() {
-        let dir = std::env::temp_dir().join(format!("radar_trabajando_{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let (bin, pedidos) = (dir.join("obscura-falso"), dir.join("pedidos"));
-        let script = format!(
-            r#"case "$*" in
-*"--dump links") for i in 1 2 3 4 5 6 7 8 9; do
-  printf 'https://www.trabajando.cl/trabajo/%s-soporte\tSoporte\n' $i
-done ;;
-*) echo x >> {}; echo 'Verifica que eres una persona' ;;
-esac"#,
-            pedidos.display()
-        );
-        crate::proceso::ejecutable_falso(&bin, &script);
-        let mut cfg = Config::from_lookup(|_| None).unwrap();
-        cfg.obscura_bin = bin.to_string_lossy().into_owned();
-        let q = SearchQuery {
-            queries: vec!["soporte".to_string(), "redes".to_string()],
-            ..SearchQuery::default()
-        };
-
-        let conocida = "https://www.trabajando.cl/trabajo/9-soporte".to_string();
-        let cosecha = fetch(&cfg, &q, &HashSet::from([conocida.clone()])).await;
-        let pedidos = std::fs::read_to_string(&pedidos).unwrap().lines().count();
-        let _ = std::fs::remove_dir_all(&dir);
-
-        let cosecha = cosecha.unwrap();
-        assert!(cosecha.ofertas.is_empty());
-        assert_eq!(cosecha.conocidas, [conocida]);
-        assert!(cosecha.error_parcial.unwrap().contains("sin region"));
-        assert_eq!(pedidos, 5);
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn con_el_tope_alcanzado_se_cuentan_las_conocidas() {
-        let dir =
-            std::env::temp_dir().join(format!("radar_trabajando_tope_{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let (bin, pedidos) = (dir.join("obscura-falso"), dir.join("pedidos"));
-        let detalle = dir.join("detalle.txt");
-        std::fs::write(&detalle, DETALLE_FIXTURE).unwrap();
-        let script = format!(
-            r#"case "$*" in
-*redes*"--dump links") printf 'https://www.trabajando.cl/trabajo/200-redes\tRedes\n' ;;
-*"--dump links") i=100; while [ $i -le {ultima} ]; do
-  printf 'https://www.trabajando.cl/trabajo/%s-soporte\tSoporte\n' $i; i=$((i + 1))
-done ;;
-*) echo x >> {pedidos}; cat {detalle} ;;
-esac"#,
-            ultima = 100 + MAX_NEW + 1,
-            pedidos = pedidos.display(),
-            detalle = detalle.display(),
-        );
-        crate::proceso::ejecutable_falso(&bin, &script);
-        let mut cfg = Config::from_lookup(|_| None).unwrap();
-        cfg.obscura_bin = bin.to_string_lossy().into_owned();
-        let q = SearchQuery {
-            queries: vec!["soporte".to_string(), "redes".to_string()],
-            ..SearchQuery::default()
-        };
-
-        let conocidas = [
-            format!(
-                "https://www.trabajando.cl/trabajo/{}-soporte",
-                100 + MAX_NEW + 1
-            ),
-            "https://www.trabajando.cl/trabajo/200-redes".to_string(),
-        ];
-        let cosecha = fetch(&cfg, &q, &HashSet::from(conocidas.clone())).await;
-        let pedidos = std::fs::read_to_string(&pedidos).unwrap().lines().count();
-        let _ = std::fs::remove_dir_all(&dir);
-
-        let cosecha = cosecha.unwrap();
-        assert_eq!(cosecha.ofertas.len(), MAX_NEW);
-        assert_eq!(cosecha.conocidas, conocidas);
-        assert_eq!(pedidos, MAX_NEW);
-    }
-
-    #[test]
-    fn un_bloqueo_con_200_no_es_un_aviso() {
-        assert!(exigir_aviso(DETALLE_FIXTURE.to_string()).is_ok());
-        for texto in ["", "Verifica que eres una persona"] {
-            assert!(exigir_aviso(texto.to_string()).is_err(), "{texto}");
-        }
-    }
-
-    #[test]
-    fn parse_empresa_fixture() {
-        assert_eq!(parse_empresa(DETALLE_FIXTURE).as_deref(), Some("HRGROWIN"));
-        assert!(!clean_description(DETALLE_FIXTURE).is_empty());
-    }
-
-    #[test]
-    fn parse_ubicacion_fixture() {
-        assert_eq!(
-            parse_ubicacion(DETALLE_FIXTURE),
-            (
-                Some("Región Metropolitana de Santiago".to_string()),
-                Some("Santiago".to_string()),
-            )
-        );
-        assert_eq!(parse_ubicacion("sin ubicacion"), (None, None));
-    }
-}
+mod tests;

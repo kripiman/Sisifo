@@ -5,7 +5,7 @@ const ITERACIONES = {
   '1.1': [7, 27, 28], '1.2': [29, 30, 31], '1.3': [32, 33, 34], '1.4': [35], '1.5': [36, 37],
   '1.6': [38, 39, 40], '1.7': [41, 42], '1.8': [43], '1.9': [44], '1.18': [45],
   '1.19': [46], '1.20': [47], '1.21': [48], '1.24': [49], '1.26': [50, 51],
-  '1.27': [52, 53], '1.39': [54], '1.40': [55, 56, 57],
+  '1.27': [52, 53], '1.39': [54], '1.40': [55, 56, 57], '1.41': [58],
 };
 
 // Versiones del ERS que no agregaron requisitos funcionales.
@@ -90,6 +90,7 @@ const NOMBRES = {
   'RF-55': ['Primeras preguntas y ofertas ocultas', 'Usuario'],
   'RF-56': ['Copia de los datos', 'Usuario'],
   'RF-57': ['Búsqueda al abrir', 'Sistema'],
+  'RF-58': ['Fuente Firstjob', 'Usuario, Temporizador'],
 };
 
 const CASOS = [
@@ -97,7 +98,7 @@ const CASOS = [
     id: 'CU-01', nombre: 'Ejecutar búsqueda', actores: 'Usuario, Temporizador (systemd). Secundarios: Portales de empleo, Telegram.',
     desc: 'Recolectar las ofertas de las fuentes activas, filtrarlas y guardarlas en la base.',
     resumen: 'El usuario pulsa «Buscar ahora» o el temporizador ejecuta `radar run`. El sistema consulta cada fuente, filtra, agrupa y guarda las ofertas, re-filtra la base, cierra los avisos vencidos y avisa las ofertas nuevas.',
-    refs: 'RF-01 a RF-09, RF-11 a RF-14, RF-18, RF-29 a RF-32, RF-39, RF-41, RF-42 del presente documento.',
+    refs: 'RF-01 a RF-09, RF-11 a RF-14, RF-18, RF-29 a RF-32, RF-39, RF-41, RF-42 y RF-58 del presente documento.',
     curso: [
       { a: '1. El usuario pulsa «Buscar ahora» en la barra superior, o el temporizador ejecuta `radar run --notify --origin timer` a las 08:00.', s: ['2. El sistema toma el bloqueo exclusivo `<DB_PATH>.lock`.', '3. Arma las consultas y ubicaciones del perfil elegido o de todos los perfiles.', '4. Consulta cada fuente de `SOURCES` y omite el detalle de las URLs ya guardadas.', '5. Normaliza cada aviso, detecta requisitos y aplica el filtro. Las ofertas descartadas quedan guardadas con su motivo.', '6. Guarda cada fuente en una transacción, con su fila en `runs`, y calcula el `group_key` de cada oferta.', '7. Re-filtra la base y cierra los avisos vencidos.', '8. Con `--notify`, avisa por escritorio y Telegram las ofertas nuevas que pasan el filtro, una por grupo.', '9. Suelta el bloqueo y devuelve el resumen de la corrida; la pestaña «Nuevas» muestra lo encontrado.'] },
     ],

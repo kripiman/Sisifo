@@ -100,6 +100,10 @@ pub fn id_portal(source: &str, url: &str) -> Option<String> {
             let id = rest.split_once('-').map_or(rest, |(id, _)| id);
             (!id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())).then(|| id.to_string())
         }
+        "firstjob" => {
+            let (id, _) = path.strip_prefix("/oferta/")?.split_once('/')?;
+            (!id.is_empty() && id.bytes().all(|b| b.is_ascii_digit())).then(|| id.to_string())
+        }
         "computrabajo" => path
             .split('/')
             .find_map(|seg| {
@@ -164,7 +168,7 @@ fn host_es(host: &str, dominio: &str) -> bool {
 
 /// (dominio, alias en `fuente`, portal). `chiletrabajos` va antes que `trabajando` y
 /// `egresadosucn.trabajando.cl` antes que `trabajando.cl`.
-const PORTALES: [(&str, &str, &str); 10] = [
+const PORTALES: [(&str, &str, &str); 11] = [
     ("indeed.com", "indeed", "indeed"),
     ("linkedin.com", "linkedin", "linkedinjobs"),
     ("laborum.cl", "laborum", "laborum"),
@@ -175,6 +179,7 @@ const PORTALES: [(&str, &str, &str); 10] = [
     ("bne.gob.cl", "bne", "bne"),
     ("bne.cl", "bne", "bne"),
     ("empleospublicos.cl", "empleospublicos", "empleospublicos"),
+    ("firstjob.me", "firstjob", "firstjob"),
 ];
 
 pub(crate) fn portal_desde(fuente: &str, url: &str) -> String {
@@ -322,6 +327,19 @@ mod tests {
             portal_desde("x", "https://www.trabajando.cl/trabajo/6158276"),
             "trabajandocl"
         );
+    }
+
+    #[test]
+    fn id_portal_firstjob() {
+        let aviso = "https://firstjob.me/oferta/59111/practica-contabilidad";
+        assert_eq!(id_portal("firstjob", aviso).as_deref(), Some("59111"));
+        assert_eq!(portal_desde("x", aviso), "firstjob");
+        for url in [
+            "https://firstjob.me/ofertas",
+            "https://firstjob.me/oferta/x/y",
+        ] {
+            assert_eq!(id_portal("firstjob", url), None, "{url}");
+        }
     }
 
     #[test]

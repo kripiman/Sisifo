@@ -21,7 +21,7 @@ Junta en una sola lista las ofertas de trabajo de varios portales chilenos. Escr
 
 ## Qué hace
 
-- **Busca** en Get on Board, ChileTrabajos, Computrabajo y BNE. Puedes activar además Trabajando.cl, Laborum, el portal de egresados UCN y páginas de empleo de empresas, propias o en Teamtailor, Workday y HiringRoom. LinkedIn e Indeed, mediante agentes IA: Claude, agy, Codex, Kimi Code o un servicio compatible con OpenAI como Ollama o freellmapi (este último tipo, solo LinkedIn).
+- **Busca** en Get on Board, ChileTrabajos, Computrabajo, BNE y Firstjob. Puedes activar además Trabajando.cl, Laborum, el portal de egresados UCN y páginas de empleo de empresas, propias o en Teamtailor, Workday y HiringRoom. LinkedIn e Indeed, mediante agentes IA: Claude, agy, Codex, Kimi Code o un servicio compatible con OpenAI como Ollama o freellmapi (este último tipo, solo LinkedIn).
 - **Revisa lo que trae la IA:** compara título y empresa con el aviso y marca «Sin verificar» lo que no puede confirmar. Cada búsqueda con agente registra los tokens y el costo que informa la CLI.
 - **Filtra** por tus cargos y palabras clave, zona, años de experiencia, licencia de conducir excluyente y lista negra de empresas, y ordena por un puntaje de prioridad.
 - **Agrupa** la misma oferta publicada en varios portales y propaga los cambios de estado entre las copias.
@@ -55,7 +55,7 @@ Workspace de Cargo con cuatro crates (`core`, `server`, `radar`, `radar-app`) y 
 
 ## Inicio rápido desde el código
 
-Requisitos: Rust 1.92 o superior, Node.js 22.17 o superior y, para las fuentes `career` y `trabajandocl`, [obscura](https://github.com/h4ckf0r0day/obscura) en el `PATH`. La fuente `laborum` necesita un `APIFY_TOKEN`; sin él se omite.
+Requisitos: Rust 1.92 o superior, Node.js 22.17 o superior y, para la fuente `career`, [obscura](https://github.com/h4ckf0r0day/obscura) en el `PATH`. La fuente `laborum` necesita un `APIFY_TOKEN`; sin él se omite.
 
 ```bash
 git clone https://github.com/kripiman/radar-empleo-cl.git && cd radar-empleo-cl

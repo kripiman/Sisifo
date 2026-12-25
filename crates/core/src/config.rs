@@ -11,7 +11,7 @@ use crate::sources::{SearchQuery, ats};
 use crate::zona::Zona;
 
 /// Las de cualquier rubro que no piden cuenta, token ni `obscura`.
-pub(crate) const FUENTES_DE_FABRICA: &str = "getonboard,chiletrabajos,computrabajo,bne";
+pub(crate) const FUENTES_DE_FABRICA: &str = "getonboard,chiletrabajos,computrabajo,bne,firstjob";
 
 #[derive(Debug, Clone)]
 pub struct Profile {
@@ -436,7 +436,13 @@ mod tests {
         assert_eq!(cfg.apify_max_items, 5);
         assert_eq!(
             cfg.sources,
-            ["getonboard", "chiletrabajos", "computrabajo", "bne"]
+            [
+                "getonboard",
+                "chiletrabajos",
+                "computrabajo",
+                "bne",
+                "firstjob"
+            ]
         );
         assert!(!cfg.exclude_driver_license);
         assert_eq!(cfg.tope_anios(), None);

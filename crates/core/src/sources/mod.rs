@@ -7,11 +7,13 @@ pub mod computrabajo;
 mod consultas;
 mod detalle;
 pub mod empleospublicos;
+pub mod firstjob;
 pub mod getonboard;
 pub mod laborum;
 pub(crate) mod obscura;
+#[cfg(test)]
+pub(crate) mod prueba;
 pub mod trabajando;
-pub mod ucn;
 
 use std::collections::HashSet;
 
@@ -146,6 +148,7 @@ pub const FUENTES: &[&str] = &[
     "bne",
     "ats",
     "ucn",
+    "firstjob",
 ];
 
 pub async fn fetch(
@@ -160,12 +163,13 @@ pub async fn fetch(
         "career" => career::fetch(cfg, known_urls).await,
         "chiletrabajos" => chiletrabajos::fetch(q, http, known_urls).await,
         "computrabajo" => computrabajo::fetch(q, http, known_urls).await,
-        "trabajandocl" => trabajando::fetch(cfg, q, known_urls).await,
+        "trabajandocl" => trabajando::fetch(&trabajando::GENERAL, q, http, known_urls).await,
         "empleospublicos" => empleospublicos::fetch(cfg, http, known_urls).await,
         "laborum" => laborum::fetch(cfg, q, http).await,
         "bne" => bne::fetch(q, http, known_urls).await,
         "ats" => ats::fetch(cfg, q, http, known_urls).await,
-        "ucn" => ucn::fetch(q, http, known_urls).await,
+        "ucn" => trabajando::fetch(&trabajando::UCN, q, http, known_urls).await,
+        "firstjob" => firstjob::fetch(q, http, known_urls).await,
         other => bail!("fuente desconocida: {other}"),
     }
 }

@@ -6,9 +6,9 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 
 ### Agregado
 
-- Fuentes nativas: Get on Board (API v0), páginas de empleo de empresas y Trabajando.cl con `obscura`, ChileTrabajos y Computrabajo por HTML, Laborum vía Apify, BNE (API pública), portal de egresados UCN y portales ATS (Teamtailor, Workday y HiringRoom). Empleos Públicos está en pausa: falta la autorización del portal.
+- Fuentes nativas: Get on Board (API v0), páginas de empleo de empresas con `obscura`, ChileTrabajos, Computrabajo y Firstjob por HTML, Laborum vía Apify, BNE (API pública), Trabajando.cl y portal de egresados UCN (API JSON) y portales ATS (Teamtailor, Workday y HiringRoom). Empleos Públicos está en pausa: falta la autorización del portal.
 - Búsqueda con agentes IA (`claude` o `agy`) para LinkedIn, Indeed y otros portales, incremental y con ID estable por portal; `radar canonicalizar` para fusionar ofertas antiguas.
-- Sin rubro de fábrica: radar busca los cargos que escribes en «Tu perfil», en Get on Board, ChileTrabajos, Computrabajo y BNE. Sin cargos no busca. Los cargos filtran siempre, y tus años de experiencia y tu licencia se preguntan en «Tu perfil».
+- Sin rubro de fábrica: radar busca los cargos que escribes en «Tu perfil», en Get on Board, ChileTrabajos, Computrabajo, BNE y Firstjob. Sin cargos no busca. Los cargos filtran siempre, y tus años de experiencia y tu licencia se preguntan en «Tu perfil».
 - Primera vez guiada: tres preguntas en `Nuevas` guardan tus datos y lanzan la búsqueda. Al final de la lista, un aviso dice cuántas ofertas ocultó el filtro y por qué, y bajo tus cargos se sugieren otros nombres con que se publican.
 - Ajustes en palabras simples: abre en `Filtros`, lo menos usado queda en `Opciones avanzadas` y cada oferta filtrada dice por qué se ocultó sin términos técnicos.
 - Copia de datos en Ajustes: un archivo con ofertas, postulaciones, documentos y ajustes para pasar a otro equipo, sin claves ni RUT. Recuperarlo aparta lo que había.
