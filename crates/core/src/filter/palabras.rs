@@ -169,8 +169,10 @@ fn singular(palabra: &str) -> &str {
     if !palabra.chars().all(char::is_alphabetic) || palabra.ends_with("ss") {
         return palabra;
     }
+    // «asistentes» pierde la «e» con el plural: «asistente» tambien, para que queden iguales.
     let sin_es = palabra
         .strip_suffix("es")
+        .or_else(|| palabra.strip_suffix('e'))
         .filter(|r| r.chars().count() >= MIN_SIN_GENERO && !r.ends_with(['a', 'e', 'o']));
     sin_es
         .or_else(|| {
@@ -242,7 +244,18 @@ mod tests {
             |texto: &str, clave: &str| Texto::nuevo(&normalize(texto)).menciona(&normalize(clave));
         assert!(!menciona("Importante compañía minera", "minero"));
         assert!(!menciona("Asistencia médica", "médico"));
-        assert!(menciona("Buscamos mineros", "minero"));
+        for (texto, clave) in [
+            ("Buscamos mineros", "minero"),
+            ("Buscamos ayudantes de cocina", "ayudante"),
+            ("Buscamos ayudante de cocina", "ayudantes"),
+            ("Se necesitan conserjes", "conserje"),
+            ("Se necesitan choferes", "chofer"),
+            ("Dos jefes de local", "jefe"),
+        ] {
+            assert!(menciona(texto, clave), "{clave} en {texto}");
+        }
+        assert!(!menciona("Las jefas de local", "jefe"));
+        assert!(!menciona("Atención a presidentas de curso", "presidente"));
         assert!(menciona(
             "Buscamos asistentes administrativas",
             "asistente administrativo"
