@@ -62,7 +62,25 @@ export const perfil: Textos['perfil'] = {
 		ayuda:
 			'Up to 20, 6 words each. Comma or Enter to add; Backspace, Delete, or × to remove. With none, radar does not search.',
 		noRestaurar: "Don't restore",
-		restaurar: 'Restore from .env'
+		restaurar: 'Restore from .env',
+		parecidos: 'Also listed as',
+		agregarParecido: (cargo) => `Add ${cargo}`
+	},
+	primeros: {
+		titulo: 'Start here',
+		intro:
+			'Answer these questions and radar will look for listings for you. Only the first is required.',
+		trabajo: 'What kind of work are you looking for?',
+		cargosAyuda: 'Type one, such as “cashier”, and press Enter. You can add several.',
+		vives: 'Where do you live?',
+		comunaDesconocida: (comuna) =>
+			`“${comuna}” is not a Chilean comuna. Pick one from the list, or you will see listings from the whole country.`,
+		experiencia: 'Your experience',
+		cv: 'Have a CV? Radar can read it and suggest roles.',
+		usarCv: 'Use my CV',
+		faltaCargo: 'Enter at least one role to search.',
+		buscar: 'Save and search',
+		guardando: 'Saving…'
 	},
 	requisitos: {
 		sinAnios: 'If you leave it blank, no listing is hidden for the years it asks for.',

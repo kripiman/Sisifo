@@ -59,7 +59,24 @@ export const perfil = {
 		ayuda:
 			'Hasta 20, de 6 palabras cada uno. Coma o Enter para agregar; Retroceso, Supr o la × para quitar. Sin ninguno, radar no busca.',
 		noRestaurar: 'No restaurar',
-		restaurar: 'Restaurar los de .env'
+		restaurar: 'Restaurar los de .env',
+		parecidos: 'También se publica como',
+		agregarParecido: (cargo: string) => `Agregar ${cargo}`
+	},
+	primeros: {
+		titulo: 'Empieza por aquí',
+		intro: 'Responde estas preguntas y radar busca ofertas por ti. Solo la primera es obligatoria.',
+		trabajo: '¿Qué trabajo buscas?',
+		cargosAyuda: 'Escribe uno, como «cajera», y pulsa Enter. Puedes agregar varios.',
+		vives: '¿Dónde vives?',
+		comunaDesconocida: (comuna: string) =>
+			`«${comuna}» no está entre las comunas de Chile. Elige una de la lista o verás ofertas de todo el país.`,
+		experiencia: 'Tu experiencia',
+		cv: '¿Tienes un CV? Radar puede leerlo y proponer los cargos.',
+		usarCv: 'Usar mi CV',
+		faltaCargo: 'Escribe al menos un cargo para buscar.',
+		buscar: 'Guardar y buscar',
+		guardando: 'Guardando…'
 	},
 	requisitos: {
 		sinAnios: 'Sin responder, no se oculta ninguna oferta por los años que pide.',
