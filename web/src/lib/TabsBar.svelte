@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { formatNumber } from './format.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import { TABS, type TabId } from './urlState.ts';
 
 	let {
@@ -12,6 +13,7 @@
 		onselect: (tab: TabId) => void;
 	} = $props();
 
+	const t = $derived(textos().listado);
 	let tablistEl: HTMLDivElement | null = $state(null);
 
 	// En móvil la pestaña activa puede quedar fuera de la franja desplazable al cargar;
@@ -61,7 +63,7 @@
 		bind:this={tablistEl}
 		role="tablist"
 		focusgroup="tablist nomemory"
-		aria-label="Secciones de ofertas"
+		aria-label={t.secciones}
 	>
 		{#each TABS as tab, idx (tab.id)}
 			{@const selected = activeTab === tab.id}
@@ -80,7 +82,7 @@
 				onclick={() => selectTab(tab.id, idx)}
 				onkeydown={(e) => handleTabKeydown(e, idx)}
 			>
-				<span>{tab.label}</span>
+				<span>{t.pestanas[tab.id]}</span>
 				{#if count !== null}
 					<span class="tab-count num">{formatNumber(count)}</span>
 				{/if}

@@ -7,6 +7,7 @@
 		type Empresa,
 		type TipoLista
 	} from './api.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	interface Props {
 		empresa: string;
@@ -15,6 +16,9 @@
 	}
 
 	let { empresa, empresaNorm, onChanged }: Props = $props();
+
+	const { detalle, comun } = $derived(textos());
+	const t = $derived(detalle.empresa);
 
 	let empresas = $state<Empresa[]>([]);
 	let ocupado = $state(false);
@@ -39,7 +43,7 @@
 			})
 			.catch((err: unknown) => {
 				if (err instanceof DOMException && err.name === 'AbortError') return;
-				errorMsg = err instanceof Error ? err.message : 'No se pudo cargar la lista de empresas';
+				errorMsg = err instanceof Error ? err.message : t.sinCargar;
 			});
 		return () => controller.abort();
 	});
@@ -53,7 +57,7 @@
 			empresas = await fetchEmpresas();
 			onChanged();
 		} catch (err: unknown) {
-			errorMsg = err instanceof Error ? err.message : 'No se pudo cambiar la lista';
+			errorMsg = err instanceof Error ? err.message : t.sinCambiar;
 		} finally {
 			ocupado = false;
 		}
@@ -84,21 +88,21 @@
 	<div class="textos">
 		<p class="estado" role="status">
 			{#if actual === 'blanca'}
-				{empresa} está en tu lista blanca.
+				{t.enBlanca(empresa)}
 			{:else if actual === 'negra'}
-				{empresa} está en tu lista negra.
+				{t.enNegra(empresa)}
 			{:else}
-				{empresa} no está en ninguna lista.
+				{t.sinLista(empresa)}
 			{/if}
 		</p>
 		<p class="ayuda">
-			La lista blanca suma +20 al orden Prioridad. La lista negra descarta sus ofertas nuevas.
+			{t.ayuda}
 		</p>
 	</div>
 
 	{#if confirmandoNegra}
-		<div class="confirmacion" role="group" aria-label={`Confirmar bloqueo de ${empresa}`}>
-			<span class="confirm-texto">¿Bloquear {empresa}?</span>
+		<div class="confirmacion" role="group" aria-label={t.confirmarBloqueo(empresa)}>
+			<span class="confirm-texto">{t.preguntaBloquear(empresa)}</span>
 			<div class="botones">
 				<button
 					type="button"
@@ -107,7 +111,7 @@
 					aria-busy={ocupado}
 					onclick={() => poner('negra')}
 				>
-					Bloquear
+					{t.bloquear}
 				</button>
 				<button
 					type="button"
@@ -116,7 +120,7 @@
 					disabled={ocupado}
 					onclick={() => void cancelarConfirmacion()}
 				>
-					Cancelar
+					{comun.cancelar}
 				</button>
 			</div>
 		</div>
@@ -129,7 +133,7 @@
 					disabled={ocupado}
 					onclick={() => poner('blanca')}
 				>
-					Agregar a lista blanca
+					{t.agregarBlanca}
 				</button>
 			{/if}
 			{#if actual !== 'negra'}
@@ -140,12 +144,12 @@
 					disabled={ocupado}
 					onclick={() => void pedirConfirmacionNegra()}
 				>
-					Agregar a lista negra
+					{t.agregarNegra}
 				</button>
 			{/if}
 			{#if actual}
 				<button type="button" class="btn btn-secondary" disabled={ocupado} onclick={quitar}>
-					Quitar de la lista
+					{t.quitar}
 				</button>
 			{/if}
 		</div>

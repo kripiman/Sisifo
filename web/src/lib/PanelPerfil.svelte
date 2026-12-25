@@ -6,6 +6,7 @@
 	import EditorCarta from './EditorCarta.svelte';
 	import { enfocar } from './foco.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import type { Identidad } from './identidad.svelte.ts';
 	import MiCv from './MiCv.svelte';
 	import PieAjustes from './PieAjustes.svelte';
@@ -29,6 +30,8 @@
 	let error = $state<string | null>(null);
 
 	const cartaBase = cartaDe(null);
+	const { perfil, comun } = $derived(textos());
+	const t = $derived(perfil.panel);
 	const cargado = $derived(form.borrador !== null && identidad.campos !== null);
 
 	$effect(() => {
@@ -40,7 +43,7 @@
 		try {
 			await Promise.all([form.abrir(), identidad.cargar()]);
 		} catch (err: unknown) {
-			error = err instanceof Error ? err.message : 'No se pudieron cargar tus datos';
+			error = err instanceof Error ? err.message : t.sinCargar;
 		}
 	}
 
@@ -74,27 +77,27 @@
 	}
 </script>
 
-<Ventana id="perfil" titulo="Tu perfil" abierta={abierto} oncerrar={cerrado}>
+<Ventana id="perfil" titulo={comun.perfil} abierta={abierto} oncerrar={cerrado}>
 	<form class="cuerpo" novalidate onsubmit={guardar} oninput={editado}>
 		<div class="secciones">
 			{#if cargado}
 				<fieldset disabled={form.ocupado || identidad.guardando}>
-					<legend class="sr-only">Tu perfil</legend>
+					<legend class="sr-only">{comun.perfil}</legend>
 					<section>
-						<h3>Tus datos</h3>
+						<h3>{t.secciones.datos}</h3>
 						<DatosPersonales {identidad} />
 					</section>
 					<section>
-						<h3>Búsqueda</h3>
+						<h3>{t.secciones.busqueda}</h3>
 						<ZonaBusqueda {form} {identidad} />
 						<AjustesCargos {form} />
 					</section>
 					<section>
-						<h3>Tu CV</h3>
+						<h3>{t.secciones.cv}</h3>
 						<MiCv {form} {identidad} {abierto} bind:sinGuardar={cvSinGuardar} />
 					</section>
 					<section>
-						<h3>Carta de presentación</h3>
+						<h3>{t.secciones.carta}</h3>
 						<div class="marco">
 							<EditorCarta oferta={null} visible={abierto} {identidad} />
 						</div>
@@ -102,10 +105,12 @@
 				</fieldset>
 			{:else if error || form.error}
 				<div>
-					<button type="button" class="btn btn-secondary" onclick={reintentar}> Reintentar </button>
+					<button type="button" class="btn btn-secondary" onclick={reintentar}>
+						{comun.reintentar}
+					</button>
 				</div>
 			{:else}
-				<p class="nota" role="status">Cargando tu perfil…</p>
+				<p class="nota" role="status">{t.cargando}</p>
 			{/if}
 		</div>
 
@@ -114,7 +119,7 @@
 			guardando={form.guardando || identidad.guardando}
 			bloqueado={form.analisisCv !== null}
 			cargosConError={form.errorCargos !== null}
-			otroPanel={form.cambiosEnAjustes ? 'Ajustes' : null}
+			otroPanel={form.cambiosEnAjustes ? comun.ajustes : null}
 			cartaSinGuardar={cartaBase.hayCambios}
 			error={error ?? form.error}
 			aviso={form.aviso}

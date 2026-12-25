@@ -8,12 +8,15 @@
 		urlDocumento,
 		type Documento
 	} from './documentos.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	interface Props {
 		ofertaId: number;
 	}
 
 	let { ofertaId }: Props = $props();
+
+	const t = $derived(textos().detalle.documentos);
 
 	let docs = $state<Documento[]>([]);
 	let error = $state(false);
@@ -32,9 +35,9 @@
 
 {#if docs.length > 0 || error}
 	<section class="documentos" aria-labelledby="documentos-titulo">
-		<h3 id="documentos-titulo">Documentos</h3>
+		<h3 id="documentos-titulo">{t.titulo}</h3>
 		{#if error}
-			<p class="fallo" role="alert">No se pudieron cargar los documentos</p>
+			<p class="fallo" role="alert">{t.sinCargar}</p>
 		{:else}
 			<ul>
 				{#each docs as doc (`${doc.oferta_id}/${doc.nombre}`)}

@@ -4,6 +4,7 @@
 	import { fichas, olvidarGuardado, type Ficha } from './borradores.ts';
 	import { espera } from './espera.svelte.ts';
 	import { isoALocalInput } from './format.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	interface Props {
 		oferta: Listing;
@@ -14,6 +15,9 @@
 	}
 
 	let { oferta, onSaved }: Props = $props();
+
+	const { detalle, comun } = $derived(textos());
+	const t = $derived(detalle.ficha);
 
 	let cv = $state('');
 	let carta = $state(false);
@@ -122,7 +126,7 @@
 			onSaved(id, datos);
 		} catch (err: unknown) {
 			estado = 'error';
-			const texto = err instanceof Error ? err.message : 'No se pudo guardar la postulación';
+			const texto = err instanceof Error ? err.message : t.sinGuardar;
 			mensaje = fichaId === id ? texto : `${title}: ${texto}`;
 			if (fichaId === id) anotar(id);
 		}
@@ -131,20 +135,20 @@
 
 <form class="ficha" onsubmit={guardar} oninput={alEscribir} onchange={alEscribir}>
 	<div class="campo">
-		<label for="post-cv">Versión de CV</label>
+		<label for="post-cv">{t.cv}</label>
 		<input id="post-cv" class="input" type="text" maxlength="200" bind:value={cv} />
 	</div>
 	<div class="campo">
-		<label for="post-contacto">Contacto</label>
+		<label for="post-contacto">{t.contacto}</label>
 		<input id="post-contacto" class="input" type="text" maxlength="200" bind:value={contacto} />
 	</div>
 	<div class="campo">
-		<label for="post-entrevista">Entrevista</label>
+		<label for="post-entrevista">{t.entrevista}</label>
 		<input id="post-entrevista" class="input" type="datetime-local" bind:value={entrevista} />
 	</div>
 	<div class="campo campo-check">
 		<input id="post-carta" type="checkbox" bind:checked={carta} />
-		<label for="post-carta">Envié carta de presentación</label>
+		<label for="post-carta">{t.envieCarta}</label>
 	</div>
 	<div class="acciones">
 		<button
@@ -155,10 +159,10 @@
 			disabled={estado === 'guardando' || !dirty}
 			aria-busy={estado === 'guardando'}
 		>
-			{estado === 'guardando' ? 'Guardando…' : 'Guardar postulación'}
+			{estado === 'guardando' ? comun.guardando : t.guardar}
 		</button>
 		{#if estado === 'guardado'}
-			<span class="ok" role="status">Guardado</span>
+			<span class="ok" role="status">{detalle.guardado}</span>
 		{:else if estado === 'error'}
 			<span class="fallo" role="alert">{mensaje}</span>
 		{/if}

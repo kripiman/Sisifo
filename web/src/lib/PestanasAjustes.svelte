@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { textos } from './i18n/idioma.svelte.ts';
+
 	let {
 		pestanas,
 		activa,
@@ -10,6 +12,7 @@
 	} = $props();
 
 	let lista: HTMLDivElement | null = $state(null);
+	const t = $derived(textos().claves.pestanas);
 
 	/** Con `focusgroup` las flechas y el orden del foco los pone el navegador. */
 	const conFocusgroup = 'focusGroup' in HTMLElement.prototype;
@@ -42,7 +45,7 @@
 	bind:this={lista}
 	role="tablist"
 	focusgroup="tablist nomemory"
-	aria-label="Secciones de ajustes"
+	aria-label={t.secciones}
 >
 	{#each pestanas as { id, titulo }, i (id)}
 		{@const elegida = id === activa}

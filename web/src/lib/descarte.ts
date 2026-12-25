@@ -83,7 +83,10 @@ export function cambiosLocales(
 
 /** Texto del aviso al descartar, o `null` si el cambio no es un descarte. */
 export function textoDescarte(estado: ListingStatus, descarte?: Descarte): string | null {
-	if (descarte === 'no-aplica') return 'Movida a Filtradas, en Otros rubros';
+	const { listado, comun } = textos();
+	if (descarte === 'no-aplica') return listado.avisos.movidaAFiltradas;
 	if (estado !== 'descartada') return null;
-	return descarte ? `Descartada: ${textos().comun.motivos[descarte].toLowerCase()}` : 'Descartada';
+	return descarte
+		? listado.avisos.descartadaMotivo(comun.motivos[descarte])
+		: comun.estados.descartada;
 }

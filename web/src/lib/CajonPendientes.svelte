@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Pendientes } from './api.ts';
 	import DrawerShell from './DrawerShell.svelte';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import ListaPendientes from './ListaPendientes.svelte';
 
 	let {
@@ -17,23 +18,26 @@
 		/** El cajón sigue abierto debajo: al cerrar la oferta se vuelve a la lista. */
 		onabrir: (id: number) => void;
 	} = $props();
+
+	const { barra, comun } = $derived(textos());
+	const t = $derived(barra.pendientes);
 </script>
 
 <DrawerShell clave={abierto ? 1 : null} labelledby="pendientes-titulo" onclose={oncerrar}>
 	{#snippet children(requestClose)}
 		<header>
-			<h1 id="pendientes-titulo">Pendientes</h1>
+			<h1 id="pendientes-titulo">{t.titulo}</h1>
 			<button type="button" class="btn btn-ghost" data-drawer-close onclick={requestClose}>
-				Cerrar
+				{comun.cerrar}
 			</button>
 		</header>
 		<div class="lista">
 			{#if pendientes && total > 0}
 				<ListaPendientes {pendientes} {onabrir} />
 			{:else if pendientes}
-				<p>Sin pendientes. Aquí aparecen entrevistas, cierres y postulaciones sin respuesta.</p>
+				<p>{t.vacio}</p>
 			{:else}
-				<p role="status">Cargando pendientes…</p>
+				<p role="status">{t.cargando}</p>
 			{/if}
 		</div>
 	{/snippet}

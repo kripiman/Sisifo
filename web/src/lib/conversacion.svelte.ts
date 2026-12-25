@@ -1,6 +1,7 @@
 import type { AgenteTexto } from './agentes.ts';
 import { bytes, MAX_MENSAJE_BYTES, preguntar, type Turno } from './asistenteApi.ts';
 import { ocultarDatos } from './cv.ts';
+import { textos } from './i18n/idioma.svelte.ts';
 
 /** Conversación de una oferta. Sigue aunque se cierre el detalle; se pierde al recargar. */
 export class Conversacion {
@@ -33,7 +34,7 @@ export class Conversacion {
 		const texto = ocultarDatos(this.borrador).trim();
 		if (!texto || this.ocupada) return;
 		if (bytes(texto) > MAX_MENSAJE_BYTES) {
-			this.error = 'El mensaje pasa de 4 KB: envía las preguntas por partes.';
+			this.error = textos().postular.asistente.mensajeLargo;
 			return;
 		}
 		const control = new AbortController();
@@ -50,7 +51,7 @@ export class Conversacion {
 			this.turnos.pop();
 			this.borrador = [texto, this.borrador].filter(Boolean).join('\n\n');
 			if (!control.signal.aborted) {
-				this.error = err instanceof Error ? err.message : 'No se pudo consultar a la IA';
+				this.error = err instanceof Error ? err.message : textos().postular.asistente.sinConsultar;
 			}
 		} finally {
 			this.#control = null;

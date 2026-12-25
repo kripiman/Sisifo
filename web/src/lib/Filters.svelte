@@ -6,6 +6,7 @@
 	import FiltrosAvanzados from './FiltrosAvanzados.svelte';
 	import { NIVEL } from './capas.ts';
 	import { capaMientras } from './historial.svelte.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import { contarFiltrosActivos } from './urlState.ts';
 
 	interface Props {
@@ -19,12 +20,10 @@
 
 	let { filters, sources, focusSearchTick = 0, onChange, onClear, acciones }: Props = $props();
 
-	const MODALIDADES: readonly { value: string; label: string }[] = [
-		{ value: '', label: 'Cualquiera' },
-		{ value: 'presencial', label: 'Presencial' },
-		{ value: 'hibrido', label: 'Híbrido' },
-		{ value: 'remoto', label: 'Remoto' }
-	];
+	const MODALIDADES = ['', 'presencial', 'hibrido', 'remoto'] as const;
+
+	const { listado, comun } = $derived(textos());
+	const t = $derived(listado.filtros);
 
 	const ancho = new MediaQuery('(min-width: 900px)', true);
 	let expandido = $state(false);
@@ -60,7 +59,7 @@
 	}
 </script>
 
-<section class="filtros" aria-label="Filtros de búsqueda">
+<section class="filtros" aria-label={t.region}>
 	<div class="fila">
 		{#if !ancho.current}
 			<button
@@ -70,50 +69,50 @@
 				aria-controls="filtros-campos"
 				onclick={() => (expandido = !expandido)}
 			>
-				Filtros
+				{t.titulo}
 				{#if activeCount > 0}<span class="contador num">{activeCount}</span>{/if}
 			</button>
 		{/if}
 
 		<div id="filtros-campos" class="campos" hidden={!camposVisibles}>
 			<div class="buscar">
-				<label class="sr-only" for="filter-text">Buscar por título, empresa o texto</label>
+				<label class="sr-only" for="filter-text">{t.buscarEtiqueta}</label>
 				<input
 					id="filter-text"
 					class="input"
 					type="search"
 					bind:this={buscar}
 					value={filters.text}
-					placeholder="Título, empresa o texto"
+					placeholder={t.buscarPlaceholder}
 					oninput={(e) => patch({ text: e.currentTarget.value }, true)}
 				/>
 			</div>
 
 			<div class="ubicacion">
-				<label class="sr-only" for="filter-location">Ciudad o región</label>
+				<label class="sr-only" for="filter-location">{t.ubicacion}</label>
 				<input
 					id="filter-location"
 					class="input"
 					type="search"
 					value={filters.location}
-					placeholder="Ciudad o región"
+					placeholder={t.ubicacion}
 					oninput={(e) => patch({ location: e.currentTarget.value }, true)}
 				/>
 			</div>
 
 			<fieldset class="seg modalidad">
-				<legend class="sr-only">Modalidad</legend>
-				{#each MODALIDADES as opt (opt.value)}
-					<label class="seg-item" class:is-on={filters.modality === opt.value}>
+				<legend class="sr-only">{t.modalidad}</legend>
+				{#each MODALIDADES as value (value)}
+					<label class="seg-item" class:is-on={filters.modality === value}>
 						<input
 							class="sr-only"
 							type="radio"
 							name="filter-modality"
-							value={opt.value}
-							checked={filters.modality === opt.value}
-							onchange={() => patch({ modality: opt.value })}
+							{value}
+							checked={filters.modality === value}
+							onchange={() => patch({ modality: value })}
 						/>
-						{opt.label}
+						{value ? comun.modalidades[value] : t.cualquiera}
 					</label>
 				{/each}
 			</fieldset>
@@ -126,7 +125,7 @@
 					aria-controls="filtros-mas"
 					onclick={() => (masAbierto = !masAbierto)}
 				>
-					Más filtros
+					{t.mas}
 					{#if ocultosActivos > 0}<span class="contador num">{ocultosActivos}</span>{/if}
 				</button>
 			{/if}

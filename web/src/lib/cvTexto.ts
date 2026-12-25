@@ -1,3 +1,5 @@
+import { textos } from './i18n/idioma.svelte.ts';
+
 export const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_PAGINAS = 20;
 const MIN_ALFANUM_POR_PAGINA = 100;
@@ -70,10 +72,11 @@ async function leerPdf(archivo: File): Promise<string> {
 		}
 		texto = hojas.join('\n');
 	} catch (err) {
+		const t = textos().perfil.leerCv;
 		if (esErrorClavePdf(err)) {
-			throw new ErrorCv('El PDF tiene contraseña; quítala o pega el texto.');
+			throw new ErrorCv(t.pdfConClave);
 		}
-		throw new ErrorCv('No se pudo leer el archivo; pega el texto.');
+		throw new ErrorCv(t.sinLeer);
 	} finally {
 		if (tarea) {
 			try {
@@ -83,7 +86,7 @@ async function leerPdf(archivo: File): Promise<string> {
 	}
 
 	if (pareceEscaneado(texto, paginas)) {
-		throw new ErrorCv('Este PDF parece escaneado; sube un DOCX o pega el texto.');
+		throw new ErrorCv(textos().perfil.leerCv.pdfEscaneado);
 	}
 	return texto;
 }
@@ -113,21 +116,22 @@ async function leerDocx(archivo: File): Promise<string> {
 		const { value } = await mammoth.convertToHtml({ arrayBuffer }, { convertImage: sinImagenes });
 		texto = htmlATexto(value);
 	} catch {
-		throw new ErrorCv('No se pudo leer el archivo; pega el texto.');
+		throw new ErrorCv(textos().perfil.leerCv.sinLeer);
 	}
 
 	if (!texto.trim()) {
-		throw new ErrorCv('El documento no tiene texto; pega el texto.');
+		throw new ErrorCv(textos().perfil.leerCv.sinTexto);
 	}
 	return texto;
 }
 
 export async function leerCv(archivo: File): Promise<string> {
+	const t = textos().perfil.leerCv;
 	if (archivo.size > MAX_BYTES) {
-		throw new ErrorCv('El archivo pasa de 5 MB.');
+		throw new ErrorCv(t.muyGrande);
 	}
 	const nombre = archivo.name.toLowerCase();
 	if (nombre.endsWith('.pdf')) return leerPdf(archivo);
 	if (nombre.endsWith('.docx')) return leerDocx(archivo);
-	throw new ErrorCv('Usa un archivo PDF o DOCX, o pega el texto.');
+	throw new ErrorCv(t.tipoInvalido);
 }

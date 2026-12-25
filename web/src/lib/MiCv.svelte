@@ -9,6 +9,7 @@
 	import { leerCv } from './cvTexto.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
 	import { recuperarFoco } from './foco.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import type { Identidad } from './identidad.svelte.ts';
 	import SelectIa from './SelectIa.svelte';
 	import { SelectorIa } from './selectorIa.svelte.ts';
@@ -38,6 +39,8 @@
 	let cambios = $state<string[]>([]);
 	const selector = new SelectorIa();
 
+	const { perfil, comun } = $derived(textos());
+	const t = $derived(perfil.cv);
 	const largo = $derived(bytes(texto) > MAX_PERFIL_BYTES);
 	const nombre = $derived(identidad.datos.nombre.trim());
 	const cambio = $derived(guardado !== null && texto.trim() !== guardado);
@@ -79,7 +82,7 @@
 		try {
 			await accion();
 		} catch (err: unknown) {
-			error = err instanceof Error ? err.message : 'No se pudo completar la acción';
+			error = err instanceof Error ? err.message : t.errorAccion;
 		} finally {
 			ocupado = null;
 		}
@@ -122,7 +125,7 @@
 			await guardarPerfil(limpio);
 			texto = limpio;
 			guardado = limpio;
-			aviso = limpio ? 'CV guardado' : 'CV borrado';
+			aviso = limpio ? t.guardado : t.borrado;
 			// Después del CV: un teléfono mal escrito no debe impedir guardarlo.
 			await identidad.guardar();
 		});
@@ -140,15 +143,15 @@
 				const res = aplicarPropuesta(form.borrador, propuesta);
 				form.borrador = res.borrador;
 				form.aviso = null;
-				cambios = propuesta.ia ? [`Propuesto por ${propuesta.ia}.`, ...res.cambios] : res.cambios;
+				cambios = propuesta.ia ? [t.propuestoPor(propuesta.ia), ...res.cambios] : res.cambios;
 				const comunas = comunasEn(propuesta.ubicaciones, identidad.regiones);
 				if (identidad.datos.comuna.trim() || comunas.length === 0) return;
 				if (comunas.length === 1) {
 					identidad.datos.comuna = comunas[0];
-					cambios = [...cambios, `Comuna: ${comunas[0]}. Define tu zona de búsqueda.`];
+					cambios = [...cambios, t.comunaDetectada(comunas[0])];
 				} else {
 					// No se sabe en cuál vive.
-					cambios = [...cambios, `Tu CV nombra ${comunas.join(', ')}: escribe tu comuna.`];
+					cambios = [...cambios, t.variasComunas(comunas.join(', '))];
 				}
 			} catch (err: unknown) {
 				if (!control.signal.aborted) throw err;
@@ -160,20 +163,16 @@
 
 <details>
 	<summary>
-		{guardado ? 'Ver o editar tu CV' : 'Agregar tu CV'}
+		{guardado ? t.verEditar : t.agregar}
 		{#if cambio}
-			<span class="ayuda">Sin guardar</span>
+			<span class="ayuda">{t.sinGuardar}</span>
 		{/if}
 	</summary>
 	<div class="contenido">
-		<p class="ayuda" id="cv-ayuda">
-			Cárgalo una vez: sirve para proponer los cargos que buscas y para responder las preguntas de
-			cada oferta. Agrega lo que el CV no dice: renta, disponibilidad, nivel de inglés. RUT, correo
-			y teléfono se borran del texto al guardarlo.
-		</p>
+		<p class="ayuda" id="cv-ayuda">{t.ayuda}</p>
 		{#if guardado !== null}
 			<div class="campo">
-				<label for="cv-archivo">Agregar desde un PDF o DOCX</label>
+				<label for="cv-archivo">{t.archivo}</label>
 				<input
 					id="cv-archivo"
 					type="file"
@@ -183,14 +182,14 @@
 				/>
 			</div>
 			<div class="campo">
-				<label for="cv-texto">Texto del CV</label>
+				<label for="cv-texto">{t.texto}</label>
 				<textarea
 					id="cv-texto"
 					class="input"
 					rows="12"
 					autocomplete="off"
 					spellcheck="false"
-					placeholder="O pega el texto aquí"
+					placeholder={t.pegarEjemplo}
 					aria-describedby="cv-ayuda"
 					readonly={ocupado !== null}
 					onpaste={pegar}
@@ -205,7 +204,7 @@
 					aria-busy={ocupado === 'guardar'}
 					onclick={() => void guardar()}
 				>
-					Guardar CV
+					{t.guardar}
 				</button>
 				<button
 					id="cv-ver"
@@ -215,23 +214,18 @@
 					aria-busy={ocupado === 'ver'}
 					onclick={() => void verLoQueSeEnvia()}
 				>
-					Ver qué se envía
+					{t.verEnvio}
 				</button>
 				<span class="ayuda" role="status">
-					{ocupado === 'leer' ? 'Leyendo el archivo…' : aviso}
+					{ocupado === 'leer' ? t.leyendo : aviso}
 				</span>
 			</div>
 			{#if largo}
-				<p class="ayuda fallo" role="alert">El texto pasa de 30 KB: acórtalo para guardarlo.</p>
+				<p class="ayuda fallo" role="alert">{t.muyLargo}</p>
 			{/if}
-			<p class="ayuda">
-				Queda en la base de radar. La IA lo recibe anonimizado, solo cuando le pides algo.
-			</p>
+			<p class="ayuda">{t.privacidad}</p>
 			{#if envio !== null}
-				<p class="ayuda" id="cv-envio">
-					Esto es lo que recibe la IA. Si queda algún dato tuyo, agrégalo en «Otros datos por
-					ocultar».
-				</p>
+				<p class="ayuda" id="cv-envio">{t.avisoEnvio}</p>
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<pre class="envio" role="region" aria-labelledby="cv-envio" tabindex="0">{envio}</pre>
 			{/if}
@@ -245,7 +239,7 @@
 						aria-busy={ocupado === 'local'}
 						onclick={() => void proponer('local')}
 					>
-						Proponer cargos en este equipo
+						{t.proponerLocal}
 					</button>
 					{#if ia}
 						<button
@@ -256,7 +250,7 @@
 							aria-describedby="cv-ia"
 							onclick={() => void proponer(ia)}
 						>
-							{ocupado === ia ? 'Analizando…' : `Proponer cargos con ${nombreDe(ia)}`}
+							{ocupado === ia ? t.analizando : t.proponerCon(nombreDe(ia))}
 						</button>
 					{/if}
 					<SelectIa {selector} id="cv-ia-elegida" disabled={ocupado !== null} />
@@ -264,12 +258,9 @@
 				{#if ia}
 					<p class="ayuda" id="cv-ia">
 						{#if !nombre}
-							Escribe tu nombre para usar {nombreDe(ia)}.
+							{t.faltaNombre(nombreDe(ia))}
 						{:else}
-							Con {nombreDe(ia)}, el texto del cuadro se envía anonimizado a {destino(
-								ia,
-								selector.api
-							)}.
+							{t.envioIa(nombreDe(ia), destino(ia, selector.api))}
 							{notaEnvio(ia, selector.api)}
 						{/if}
 					</p>
@@ -281,17 +272,14 @@
 								<li>{c}</li>
 							{/each}
 						</ul>
-						<p class="ayuda">
-							Aún no se guarda: quita los cargos que no quieras, revisa los filtros en Ajustes y
-							pulsa «Guardar» al final del panel.
-						</p>
+						<p class="ayuda">{t.sinGuardarPropuesta}</p>
 					{/if}
 				</div>
 			</div>
 		{:else if !ocupado}
 			<div>
 				<button type="button" class="btn btn-secondary" onclick={() => void cargar()}>
-					Reintentar
+					{comun.reintentar}
 				</button>
 			</div>
 		{/if}

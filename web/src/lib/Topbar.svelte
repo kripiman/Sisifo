@@ -7,6 +7,7 @@
 	import AlertaFuentes from './AlertaFuentes.svelte';
 	import Avatar from './Avatar.svelte';
 	import { abrirExterno } from './externo.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import InterruptorTema from './InterruptorTema.svelte';
 	import PanelPendientes from './PanelPendientes.svelte';
 	import StatsBar from './StatsBar.svelte';
@@ -47,10 +48,13 @@
 
 	const REPOSITORIO = 'https://github.com/kripiman/radar-empleo-cl';
 
+	const { barra, comun } = $derived(textos());
+	const t = $derived(barra.superior);
+
 	/** En el teléfono no hay botón para volver a mostrarla. */
 	const barraOculta = $derived(oculta && !movil);
-	const textoBarra = $derived(barraOculta ? 'Mostrar barra' : 'Ocultar barra');
-	const textoPerfil = $derived(nombre === '' ? 'Tu perfil, falta tu nombre' : 'Tu perfil');
+	const textoBarra = $derived(barraOculta ? t.mostrar : t.ocultar);
+	const textoPerfil = $derived(nombre === '' ? barra.perfilSinNombre : comun.perfil);
 
 	let ocultas = $state.raw(leerOcultas());
 	const alertasFuentes = $derived(visibles(stats?.alertas_fuentes ?? [], ocultas));
@@ -67,35 +71,28 @@
 	const alertasWitness = $derived.by(() => {
 		if (alertasFuentes.length === 0) return null;
 		if (alertasErrorCount > 0) {
-			return alertasErrorCount === 1
-				? '1 fuente con error'
-				: `${formatNumber(alertasErrorCount)} fuentes con error`;
+			return t.fuentesConError(alertasErrorCount);
 		}
-		return alertasFuentes.length === 1
-			? '1 fuente sin ofertas'
-			: `${formatNumber(alertasFuentes.length)} fuentes sin ofertas`;
+		return t.fuentesSinOfertas(alertasFuentes.length);
 	});
 	const pendientesWitness = $derived.by(() => {
 		if (!pendientes) return null;
 		const grupos = [
 			{
 				n: pendientes.entrevistas.length,
-				label:
-					pendientes.entrevistas.length === 1
-						? '1 entrevista'
-						: `${formatNumber(pendientes.entrevistas.length)} entrevistas`
+				label: t.entrevistas(pendientes.entrevistas.length)
 			},
 			{
 				n: pendientes.por_cerrar.length,
-				label: `${formatNumber(pendientes.por_cerrar.length)} por cerrar`
+				label: barra.pendientes.porCerrar(pendientes.por_cerrar.length)
 			},
 			{
 				n: pendientes.sin_respuesta.length,
-				label: `${formatNumber(pendientes.sin_respuesta.length)} sin respuesta`
+				label: barra.pendientes.sinRespuesta(pendientes.sin_respuesta.length)
 			},
 			{
 				n: pendientes.sin_ver.length,
-				label: `${formatNumber(pendientes.sin_ver.length)} sin ver`
+				label: t.sinVer(pendientes.sin_ver.length)
 			}
 		].filter((g) => g.n > 0);
 		if (grupos.length === 0) return null;
@@ -112,7 +109,7 @@
 	bind:offsetHeight={altoBarra}
 >
 	<div class="fila">
-		<h1 class="marca" id="titulo-app" tabindex="-1">Radar de empleo</h1>
+		<h1 class="marca" id="titulo-app" tabindex="-1">{comun.app}</h1>
 
 		{#if barraOculta}
 			<div class="testigos">
@@ -153,7 +150,7 @@
 					disabled={running}
 					onclick={onrun}
 				>
-					{running ? 'Buscando…' : 'Buscar ahora'}
+					{running ? t.buscando : barra.buscarAhora}
 				</button>
 			{/if}
 			<!-- Oculto pero montado: si se destruye, deja de avisar cuando termina la búsqueda. -->
@@ -167,8 +164,8 @@
 					href={REPOSITORIO}
 					target="_blank"
 					rel="noopener noreferrer"
-					aria-label="Código en GitHub"
-					title="Código en GitHub"
+					aria-label={t.codigoGithub}
+					title={t.codigoGithub}
 					onclick={(e) => abrirExterno(e, REPOSITORIO)}
 				>
 					<svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -203,9 +200,9 @@
 				<button
 					type="button"
 					class="btn btn-ghost btn-icon"
-					aria-label="Ajustes"
+					aria-label={comun.ajustes}
 					aria-haspopup="dialog"
-					title="Ajustes"
+					title={comun.ajustes}
 					onclick={onajustes}
 				>
 					<svg class="trazo" viewBox="0 0 24 24" aria-hidden="true">

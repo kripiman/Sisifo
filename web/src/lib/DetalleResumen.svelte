@@ -10,8 +10,11 @@
 		hasSalary,
 		normalizarTexto
 	} from './format.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	let { oferta }: { oferta: Listing } = $props();
+
+	const t = $derived(textos().detalle);
 
 	const salaryRef = $derived(formatSalaryRefClp(oferta));
 	const meta = $derived.by(() => {
@@ -51,7 +54,7 @@
 		{/if}
 	</p>
 	{#if salaryRef}
-		<p class="nota">Conversión aproximada; el aviso puede informar sueldo bruto o líquido.</p>
+		<p class="nota">{t.notaConversion}</p>
 	{/if}
 </div>
 

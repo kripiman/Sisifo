@@ -3,6 +3,7 @@
 	import { avisosCajon } from './avisosCajon.ts';
 	import { seguirCampo } from './foco.ts';
 	import { capaMientras } from './historial.svelte.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import VentanaControles from './VentanaControles.svelte';
 
 	let {
@@ -31,6 +32,7 @@
 	const escritorio = typeof window !== 'undefined' && window.__RADAR_ESCRITORIO__ === true;
 
 	let dialogo: HTMLDialogElement | null = $state(null);
+	const { comun } = $derived(textos());
 
 	$effect(() => {
 		if (!dialogo) return;
@@ -53,7 +55,7 @@
 			<button
 				type="button"
 				class="btn btn-ghost btn-icon"
-				aria-label="Volver"
+				aria-label={comun.volver}
 				autofocus
 				onclick={() => dialogo?.close()}
 			>

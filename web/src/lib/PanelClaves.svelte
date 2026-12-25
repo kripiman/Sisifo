@@ -3,10 +3,14 @@
 	import type { Claves } from './claves.svelte.ts';
 	import FilaProveedor from './FilaProveedor.svelte';
 	import { recuperarFoco } from './foco.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import OtrasClaves from './OtrasClaves.svelte';
 
 	/** Se desmonta al salir de la pestaña: una clave escrita y no guardada no queda en memoria. */
 	let { claves }: { claves: Claves } = $props();
+
+	const { claves: tClaves, comun } = $derived(textos());
+	const t = $derived(tClaves.panel);
 
 	onMount(() => void claves.abrir());
 </script>
@@ -19,7 +23,7 @@
 	{#if claves.cargado}
 		<section aria-labelledby="claves-ia">
 			<div class="cabeza">
-				<h3 id="claves-ia">Proveedores de IA</h3>
+				<h3 id="claves-ia">{t.proveedores}</h3>
 				{#if claves.conClave.length > 0}
 					<button
 						id="probar-todas"
@@ -29,13 +33,12 @@
 						aria-busy={claves.probando.length > 0}
 						onclick={() => void claves.probarTodas().then(() => recuperarFoco('probar-todas'))}
 					>
-						Probar todas
+						{t.probarTodas}
 					</button>
 				{/if}
 			</div>
 			<p class="nota">
-				Radar usa el primero y, si falla, el siguiente. Cada prueba es una consulta corta que gasta
-				unos pocos tokens. Tu CV se anonimiza antes de enviarlo.
+				{t.notaProveedores}
 			</p>
 			{#if claves.conClave.length + claves.ilegibles.length > 0}
 				<ol>
@@ -44,13 +47,13 @@
 					{/each}
 				</ol>
 			{:else}
-				<p class="nota">Aún no hay claves. Con una basta para empezar.</p>
+				<p class="nota">{t.sinClaves}</p>
 			{/if}
 		</section>
 
 		{#if claves.sinClave.length > 0}
 			<section aria-labelledby="claves-agregar">
-				<h3 id="claves-agregar">Agregar un proveedor</h3>
+				<h3 id="claves-agregar">{t.agregarProveedor}</h3>
 				<ul>
 					{#each claves.sinClave as p (p.id)}
 						<FilaProveedor {p} {claves} />
@@ -60,20 +63,19 @@
 		{/if}
 
 		<section aria-labelledby="claves-otras">
-			<h3 id="claves-otras">Otras claves</h3>
+			<h3 id="claves-otras">{t.otrasClaves}</h3>
 			<OtrasClaves {claves} />
 		</section>
 
 		<p class="nota">
-			Las claves quedan cifradas en el equipo que corre radar y no se vuelven a mostrar. Quien pueda
-			abrir esta interfaz puede cambiarlas.
+			{t.notaSeguridad}
 		</p>
 	{:else if claves.cargando}
-		<p class="nota" role="status">Cargando claves…</p>
+		<p class="nota" role="status">{t.cargando}</p>
 	{:else}
 		<div>
 			<button type="button" class="btn btn-secondary" onclick={() => void claves.abrir()}>
-				Reintentar
+				{comun.reintentar}
 			</button>
 		</div>
 	{/if}

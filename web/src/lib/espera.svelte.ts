@@ -1,8 +1,5 @@
 const DEMORA_MS = 4000;
 
-export const SIN_RESPUESTA =
-	'Sin respuesta de radar. El cambio sigue pendiente; no cierres la app.';
-
 /** Guardados que tardan: sin red el pedido queda en espera y se manda solo al volver. */
 class Espera {
 	avisar = $state(false);

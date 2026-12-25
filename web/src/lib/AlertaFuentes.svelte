@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { AlertaFuente } from './api.ts';
 	import { formatSource } from './format.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	interface Props {
 		alertas: AlertaFuente[];
@@ -9,6 +10,7 @@
 
 	let { alertas, onocultar }: Props = $props();
 
+	const t = $derived(textos().barra.alertaFuentes);
 	const corridas = $derived(alertas.length > 0 ? Math.min(...alertas.map((a) => a.corridas)) : 0);
 	const tieneError = $derived(alertas.some((a) => Boolean(a.ultimo_error?.trim())));
 </script>
@@ -18,9 +20,7 @@
 		<details>
 			<summary>
 				<span class="titulo">
-					Sin ofertas o con errores en {corridas === 1
-						? 'la última búsqueda'
-						: `las últimas ${corridas} búsquedas`}:
+					{t.encabezado(corridas)}
 					<strong>{alertas.map((a) => formatSource(a.fuente)).join(', ')}</strong>
 				</span>
 				<svg
@@ -40,19 +40,16 @@
 				{#each alertas as alerta (alerta.fuente)}
 					<li>
 						<span class="fuente">{formatSource(alerta.fuente)}</span>
-						<span class="num seguidas">{alerta.corridas} seguidas</span>
-						<span class="motivo">{alerta.ultimo_error ?? 'Sin error, 0 ofertas'}</span>
+						<span class="num seguidas">{t.seguidas(alerta.corridas)}</span>
+						<span class="motivo">
+							{alerta.ultimo_error ?? t.sinErrorCero}
+						</span>
 					</li>
 				{/each}
 			</ul>
 		</details>
-		<button
-			type="button"
-			class="btn btn-ghost ocultar"
-			title="Vuelve si la fuente se recupera y falla de nuevo"
-			onclick={onocultar}
-		>
-			Ocultar<span class="sr-only"> la alerta de fuentes</span>
+		<button type="button" class="btn btn-ghost ocultar" title={t.ocultarAyuda} onclick={onocultar}>
+			{t.ocultar}<span class="sr-only"> {t.ocultarAlerta}</span>
 		</button>
 	</div>
 {/if}

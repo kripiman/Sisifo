@@ -1,8 +1,11 @@
 <script lang="ts">
 	import type { Listing } from './api.ts';
 	import { abrirExterno } from './externo.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	let { oferta, onCerrar }: { oferta: Listing | null; onCerrar: () => void } = $props();
+
+	const { detalle: t, comun } = $derived(textos());
 </script>
 
 <header class="cabecera Drawer-cabecera">
@@ -10,7 +13,7 @@
 		type="button"
 		class="btn btn-ghost btn-icon"
 		data-drawer-close
-		aria-label="Volver"
+		aria-label={comun.volver}
 		onclick={onCerrar}
 	>
 		<svg
@@ -40,11 +43,11 @@
 			href={oferta.url}
 			target="_blank"
 			rel="noopener noreferrer"
-			aria-label="Ver aviso original"
-			title="Ver aviso original"
+			aria-label={t.verAviso}
+			title={t.verAviso}
 			onclick={(e) => abrirExterno(e, oferta.url)}
 		>
-			<span class="texto">Ver aviso original</span>
+			<span class="texto">{t.verAviso}</span>
 			<svg
 				width="16"
 				height="16"

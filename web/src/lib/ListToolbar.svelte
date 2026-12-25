@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { SortOption } from './api.ts';
-	import { formatNumber } from './format.ts';
 	import { capaMientras } from './historial.svelte.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	let {
 		total,
@@ -29,6 +29,8 @@
 	} = $props();
 
 	const ATAJOS_ID = 'atajos-teclado';
+	const listado = $derived(textos().listado);
+	const t = $derived(listado.barra);
 
 	let disparador: HTMLButtonElement | null = $state(null);
 	let popover: HTMLElement | null = $state(null);
@@ -62,29 +64,28 @@
 <div class="herramientas">
 	<span class="cuenta num" aria-live="polite">
 		{#if cargando}
-			Cargando…
+			{listado.cargando}
 		{:else if total === null}
-			Sin datos
+			{t.sinDatos}
 		{:else if hasMore}
-			{formatNumber(total)}
-			{total === 1 ? 'oferta mostrada' : 'ofertas mostradas'}
+			{t.mostradas(total)}
 		{:else}
-			{formatNumber(total)} {total === 1 ? 'oferta' : 'ofertas'}
+			{t.total(total)}
 		{/if}
 	</span>
 
 	<div class="select-wrap">
-		<label class="sr-only" for={idSort}>Ordenar por</label>
+		<label class="sr-only" for={idSort}>{t.ordenarPor}</label>
 		<select
 			id={idSort}
 			class="input"
 			value={sort}
 			onchange={(e) => onsort(e.currentTarget.value as SortOption)}
 		>
-			<option value="recientes">Recientes</option>
-			<option value="sueldo">Sueldo</option>
-			<option value="publicacion">Publicación</option>
-			<option value="prioridad">Prioridad</option>
+			<option value="recientes">{t.orden.recientes}</option>
+			<option value="sueldo">{t.orden.sueldo}</option>
+			<option value="publicacion">{t.orden.publicacion}</option>
+			<option value="prioridad">{t.orden.prioridad}</option>
 		</select>
 	</div>
 
@@ -93,7 +94,7 @@
 			type="button"
 			class="btn btn-ghost btn-icon"
 			bind:this={disparador}
-			aria-label="Atajos de teclado"
+			aria-label={t.atajosTitulo}
 			aria-expanded={atajosAbiertos}
 			aria-controls={ATAJOS_ID}
 			onclick={() => (atajosAbiertos = !atajosAbiertos)}
@@ -101,27 +102,27 @@
 			?
 		</button>
 		{#if atajosAbiertos}
-			<section id={ATAJOS_ID} class="popover" aria-label="Atajos de teclado" bind:this={popover}>
+			<section id={ATAJOS_ID} class="popover" aria-label={t.atajosTitulo} bind:this={popover}>
 				<ul>
-					<li><span><kbd>j</kbd> <kbd>k</kbd></span> mover</li>
-					<li><span><kbd>Enter</kbd></span> detalle</li>
+					<li><span><kbd>j</kbd> <kbd>k</kbd></span> {t.atajos.mover}</li>
+					<li><span><kbd>Enter</kbd></span> {t.atajos.detalle}</li>
 					{#if mostrarRapidos}
-						<li><span><kbd>p</kbd></span> postulada</li>
+						<li><span><kbd>p</kbd></span> {t.atajos.postulada}</li>
 					{/if}
 					{#if mostrarDescartar}
-						<li><span><kbd>d</kbd></span> descartada</li>
+						<li><span><kbd>d</kbd></span> {t.atajos.descartada}</li>
 					{/if}
 					{#if mostrarRapidos}
-						<li><span><kbd>n</kbd></span> no aplica</li>
+						<li><span><kbd>n</kbd></span> {t.atajos.noAplica}</li>
 					{/if}
 					{#if mostrarRapidos}
-						<li><span><kbd>v</kbd></span> vista</li>
+						<li><span><kbd>v</kbd></span> {t.atajos.vista}</li>
 					{/if}
 					{#if hayDeshacer}
-						<li><span><kbd>u</kbd></span> deshacer</li>
+						<li><span><kbd>u</kbd></span> {t.atajos.deshacer}</li>
 					{/if}
-					<li><span><kbd>/</kbd></span> buscar</li>
-					<li><span><kbd>?</kbd></span> esta lista</li>
+					<li><span><kbd>/</kbd></span> {t.atajos.buscar}</li>
+					<li><span><kbd>?</kbd></span> {t.atajos.estaLista}</li>
 				</ul>
 			</section>
 		{/if}

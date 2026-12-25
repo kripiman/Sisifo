@@ -1,5 +1,9 @@
 <script lang="ts">
+	import { textos } from './i18n/idioma.svelte.ts';
+
 	let { nota }: { nota: string } = $props();
+
+	const t = $derived(textos().listado.fila);
 </script>
 
 {#if nota}
@@ -13,7 +17,7 @@
 			stroke-linecap="round"
 			stroke-linejoin="round"
 			role="img"
-			aria-label="Con nota"
+			aria-label={t.conNota}
 		>
 			<path d="M3.5 2.5h9a1 1 0 0 1 1 1v6.25L10.25 13H3.5a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1Z" />
 			<path d="M10 13V9.5h3.5" />

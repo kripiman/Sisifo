@@ -14,6 +14,7 @@
 	import { clavesGuardadas } from './claves.svelte.ts';
 	import { conexion } from './conexion.svelte.ts';
 	import { capaMientras } from './historial.svelte.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	interface Props {
 		onBusquedaTerminada: () => void;
@@ -22,6 +23,9 @@
 	let { onBusquedaTerminada }: Props = $props();
 
 	const POPOVER_ID = 'agent-popover';
+
+	const { barra, comun } = $derived(textos());
+	const t = $derived(barra.agente);
 
 	let info = $state<AgentesInfo | null>(null);
 	let agente = $state<Agente>('claude');
@@ -120,8 +124,7 @@
 			applyTrabajo(next);
 		} catch (err: unknown) {
 			if (destroyed || (err instanceof DOMException && err.name === 'AbortError')) return;
-			actionError =
-				err instanceof Error ? err.message : 'No se pudo consultar el estado del agente';
+			actionError = err instanceof Error ? err.message : t.errorEstado;
 		} finally {
 			if (activeController === controller) activeController = null;
 			pollInFlight = false;
@@ -173,8 +176,7 @@
 			await pollOnce();
 		} catch (err: unknown) {
 			if (destroyed) return;
-			actionError =
-				err instanceof Error ? err.message : 'No se pudo iniciar la búsqueda con agente';
+			actionError = err instanceof Error ? err.message : t.errorIniciar;
 		} finally {
 			submitting = false;
 		}
@@ -205,7 +207,7 @@
 			await pollOnce();
 		} catch (err: unknown) {
 			if (destroyed) return;
-			actionError = err instanceof Error ? err.message : 'No se pudo cancelar la búsqueda';
+			actionError = err instanceof Error ? err.message : t.errorCancelar;
 		} finally {
 			cancelling = false;
 		}
@@ -225,7 +227,7 @@
 		{#if isRunning}
 			<span class="trigger-dot" aria-hidden="true"></span>
 		{/if}
-		<span>Agente</span>
+		<span>{t.titulo}</span>
 		{#if isRunning && elapsedText}
 			<span class="trigger-elapsed num">{elapsedText}</span>
 		{/if}
@@ -235,17 +237,17 @@
 		id={POPOVER_ID}
 		class="agent-popover"
 		popover="auto"
-		aria-label="Agentes IA"
+		aria-label={t.ariaPanel}
 		bind:this={popoverEl}
 		ontoggle={handleToggle}
 	>
 		<div class="popover-head">
-			<span class="popover-title">Agente</span>
-			<button type="button" class="close-btn" onclick={closePopover}> Cerrar </button>
+			<span class="popover-title">{t.titulo}</span>
+			<button type="button" class="close-btn" onclick={closePopover}> {comun.cerrar} </button>
 		</div>
 
 		<div class="agent-controls">
-			<fieldset class="agent-selector" aria-label="Elegir agente">
+			<fieldset class="agent-selector" aria-label={t.elegir}>
 				{#each opciones as a (a)}
 					<label class="seg-option" class:selected={agente === a} class:disabled={busy}>
 						<input
@@ -262,11 +264,11 @@
 			</fieldset>
 
 			<button type="button" class="run-btn" aria-busy={busy} disabled={busy} onclick={handleBuscar}>
-				Buscar con agente
+				{t.buscar}
 			</button>
 		</div>
 		{#if agente === 'api'}
-			<p class="agent-note">Busca solo en LinkedIn, con {destinosApi(info.api)}.</p>
+			<p class="agent-note">{t.soloLinkedin(destinosApi(info.api))}</p>
 		{/if}
 
 		<div class="agent-status" class:empty={!hasOutput} role="status" aria-live="polite">
@@ -282,10 +284,7 @@
 					<div class="running-header">
 						<span class="status-row">
 							<span class="status-dot dot-running" aria-hidden="true"></span>
-							<span>
-								Buscando ofertas con
-								{nombreDe(trabajo.agente)}
-							</span>
+							<span>{t.buscandoCon(nombreDe(trabajo.agente))}</span>
 							<span class="elapsed num">{elapsedText}</span>
 						</span>
 						<button
@@ -295,27 +294,26 @@
 							disabled={cancelling}
 							onclick={handleCancelar}
 						>
-							{cancelling ? 'Cancelando…' : 'Cancelar'}
+							{cancelling ? t.cancelando : comun.cancelar}
 						</button>
 					</div>
-					<pre class="agent-log" bind:this={logEl}>{trabajo.log || 'Iniciando…'}</pre>
+					<pre class="agent-log" bind:this={logEl}>{trabajo.log || t.iniciando}</pre>
 				{:else if trabajo.estado === 'error'}
 					<p class="status-error">
 						<span class="status-dot dot-error" aria-hidden="true"></span>
-						<span>{trabajo.resumen || 'El agente terminó con error.'}</span>
+						<span>{trabajo.resumen || t.terminoError}</span>
 					</p>
 				{:else if trabajo.estado === 'cancelado'}
 					<p class="status-muted">
 						<span class="status-dot dot-muted" aria-hidden="true"></span>
-						<span>{trabajo.resumen || 'Búsqueda cancelada.'}</span>
+						<span>{trabajo.resumen || t.cancelada}</span>
 					</p>
 				{:else}
 					<div class="result-line">
 						<span class="status-dot dot-ok" aria-hidden="true"></span>
 						{#if trabajo.nuevas !== null}
 							<span class="badge-ok num">
-								{trabajo.nuevas}
-								{trabajo.nuevas === 1 ? 'nueva' : 'nuevas'}
+								{t.nuevas(trabajo.nuevas)}
 							</span>
 						{/if}
 						{#if trabajo.resumen}

@@ -8,6 +8,7 @@
 	import type { Descarte } from './descarte.ts';
 	import FilaOferta from './FilaOferta.svelte';
 	import { mostrarEstadoEnFila } from './filaDatos.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import type { VueloTarjeta } from './listado.svelte.ts';
 	import type { TabId } from './urlState.ts';
 
@@ -48,6 +49,7 @@
 		onCargarMas
 	}: Props = $props();
 
+	const t = $derived(textos().listado);
 	const reduced = $derived(prefersReducedMotion.current);
 
 	/** La oferta que se acaba de cerrar, hasta que la línea termina su vuelta. */
@@ -110,7 +112,7 @@
 			disabled={cargandoMas}
 			onclick={onCargarMas}
 		>
-			{cargandoMas ? 'Cargando…' : 'Cargar más'}
+			{cargandoMas ? t.cargando : t.cargarMas}
 		</button>
 	</div>
 {/if}

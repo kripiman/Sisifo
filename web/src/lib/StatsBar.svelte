@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Stats } from './api.ts';
-	import { formatAbsoluteDate, formatNumber, formatRelativeDate } from './format.ts';
+	import { formatAbsoluteDate, formatRelativeDate } from './format.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	interface Props {
 		stats: Stats | null;
@@ -9,32 +10,31 @@
 	}
 
 	let { stats, id, hidden = false }: Props = $props();
+
+	const t = $derived(textos().barra.estadisticas);
 </script>
 
-<dl {id} class="stats-bar" aria-label="Resumen de actividad" {hidden}>
+<dl {id} class="stats-bar" aria-label={t.resumen} {hidden}>
 	<div class="stat">
-		<dt>Última búsqueda</dt>
+		<dt>{t.ultimaBusqueda}</dt>
 		<dd
 			class="num"
 			title={stats?.ultima_ejecucion ? formatAbsoluteDate(stats.ultima_ejecucion) : undefined}
 		>
 			{#if stats?.ultima_ejecucion}
 				<time datetime={stats.ultima_ejecucion}>
-					{formatRelativeDate(stats.ultima_ejecucion, 'Nunca')}
+					{formatRelativeDate(stats.ultima_ejecucion, t.nunca)}
 				</time>
 			{:else}
-				{stats ? 'Nunca' : '—'}
+				{stats ? t.nunca : '—'}
 			{/if}
 		</dd>
 	</div>
 	{#if stats?.tasa_respuesta != null}
-		<div
-			class="stat"
-			title={`${formatNumber(stats.tasa_respuesta * 100)} % de tus postulaciones tuvo entrevista, oferta o rechazo`}
-		>
-			<dt>Respuestas</dt>
+		<div class="stat" title={t.tasaRespuesta(stats.tasa_respuesta * 100)}>
+			<dt>{t.respuestas}</dt>
 			<dd class="num">
-				{formatNumber(stats.respondidas)} de {formatNumber(stats.postulaciones)}
+				{t.deTotal(stats.respondidas, stats.postulaciones)}
 			</dd>
 		</div>
 	{/if}

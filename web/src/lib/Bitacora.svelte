@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Listing } from './api.ts';
 	import FichaPostulacion from './FichaPostulacion.svelte';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	interface Props {
 		oferta: Listing;
@@ -35,6 +36,9 @@
 		onPostulacionSaved
 	}: Props = $props();
 
+	const { detalle, comun } = $derived(textos());
+	const t = $derived(detalle.bitacora);
+
 	function handleNoteKeydown(event: KeyboardEvent): void {
 		if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
 			event.preventDefault();
@@ -46,9 +50,9 @@
 <details class="bitacora" bind:open>
 	<summary class="resumen">
 		<span class="titulo">
-			<span>Bitácora y notas</span>
+			<span>{t.titulo}</span>
 			{#if !open && tieneRegistro}
-				<span class="aviso">Con datos</span>
+				<span class="aviso">{t.conDatos}</span>
 			{/if}
 		</span>
 		<svg
@@ -67,18 +71,18 @@
 
 	<div class="cuerpo">
 		<section class="grupo" aria-labelledby="postulacion-titulo">
-			<h3 id="postulacion-titulo">Postulación</h3>
+			<h3 id="postulacion-titulo">{t.postulacion}</h3>
 			<FichaPostulacion {oferta} onSaved={onPostulacionSaved} />
 		</section>
 
 		<div class="grupo">
-			<label for="drawer-note">Nota personal</label>
+			<label for="drawer-note">{t.notaPersonal}</label>
 			<textarea
 				id="drawer-note"
 				class="input"
 				rows="3"
 				bind:value={noteText}
-				placeholder="Comentarios sobre la oferta o el proceso…"
+				placeholder={t.placeholderNota}
 				oninput={onNoteInput}
 				onkeydown={handleNoteKeydown}></textarea>
 			<div class="acciones">
@@ -91,7 +95,7 @@
 					aria-busy={savingNote}
 					onclick={onSaveNote}
 				>
-					{savingNote ? 'Guardando…' : 'Guardar nota'}
+					{savingNote ? comun.guardando : t.guardarNota}
 				</button>
 				{#if noteFeedback}
 					<span class="ok" role="status">{noteFeedback}</span>

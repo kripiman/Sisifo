@@ -14,6 +14,7 @@ import { Deshacer } from './deshacer.svelte.ts';
 import { FocoTarjetas } from './focoTarjetas.ts';
 import { resultadoFuente } from './format.ts';
 import { capas } from './historial.svelte.ts';
+import { textos } from './i18n/idioma.svelte.ts';
 import { Listado } from './listado.svelte.ts';
 import { Meta } from './meta.svelte.ts';
 import { accionTecla, isEditableTarget } from './shortcuts.ts';
@@ -300,7 +301,9 @@ export class Tablero {
 			const result = await triggerRun();
 			const parts = result.por_fuente.map(resultadoFuente);
 			this.aviso.fijar(
-				parts.length > 0 ? parts.join('; ') : `Búsqueda completada, ${result.nuevas} nuevas`
+				parts.length > 0
+					? parts.join('; ')
+					: textos().barra.pagina.busquedaCompletada(result.nuevas)
 			);
 			const prevIds = new Set(this.listado.listings.map((item) => item.id));
 			await Promise.all([
@@ -310,7 +313,7 @@ export class Tablero {
 				this.meta.cargar()
 			]);
 		} catch (err: unknown) {
-			this.errorMessage = err instanceof Error ? err.message : 'No se pudo ejecutar la búsqueda';
+			this.errorMessage = err instanceof Error ? err.message : textos().barra.pagina.errorBusqueda;
 		} finally {
 			this.running = false;
 		}

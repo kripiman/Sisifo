@@ -2,11 +2,14 @@
 	import type { Carta } from './carta.svelte.ts';
 	import { urlWord } from './cartaApi.ts';
 	import { abrirExterno } from './externo.ts';
+	import { locale, textos } from './i18n/idioma.svelte.ts';
 
 	let { carta, completa }: { carta: Carta; completa: string } = $props();
 
 	const uid = $props.id();
-	const lista = new Intl.ListFormat('es');
+	const { postular, comun } = $derived(textos());
+	const t = $derived(postular.carta);
+	const lista = $derived(new Intl.ListFormat(locale()));
 	let copiada = $state(false);
 	let error = $state(false);
 
@@ -36,16 +39,16 @@
 </script>
 
 <div class="completa">
-	<p class="titulo" id="{uid}-titulo">Así queda</p>
+	<p class="titulo" id="{uid}-titulo">{t.asiQueda}</p>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<pre role="region" aria-labelledby="{uid}-titulo" tabindex="0">{completa}</pre>
 	{#if faltan.length > 0}
-		<p class="ayuda">Falta {lista.format(faltan)} en «Tu perfil»: la carta sale sin eso.</p>
+		<p class="ayuda">{t.faltantes(lista.format(faltan))}</p>
 	{/if}
 	{#if carta.hayRut}
 		<label>
 			<input type="checkbox" checked={carta.conRut} onchange={incluirRut} />
-			Incluir RUT
+			{t.incluirRut}
 		</label>
 	{/if}
 	<div class="acciones">
@@ -55,7 +58,7 @@
 			disabled={!carta.alDia}
 			onclick={() => void copiar()}
 		>
-			{copiada ? 'Copiada' : 'Copiar'}
+			{copiada ? postular.copiada : comun.copiar}
 		</button>
 		<a class="btn btn-secondary" href={word} download onclick={(e) => abrirExterno(e, word)}>
 			<svg viewBox="0 0 30 24" aria-hidden="true">
@@ -63,13 +66,13 @@
 				<path d="m6.8 11.4 1.5 6 2.2-5 2.2 5 1.5-6" />
 				<path d="M24 5.5v9.2m-3.2-3.2 3.2 3.2 3.2-3.2M20.4 18.9h7.2" />
 			</svg>
-			Descargar Word
+			{t.descargarWord}
 		</a>
-		<span class="sr-only" role="status">{copiada ? 'Carta copiada' : ''}</span>
+		<span class="sr-only" role="status">{copiada ? t.copiadaAviso : ''}</span>
 	</div>
 	{#if error}
 		<p class="fallo" role="alert">
-			No se pudo copiar: selecciona el texto de «Así queda» y cópialo a mano.
+			{t.sinCopiar}
 		</p>
 	{/if}
 </div>

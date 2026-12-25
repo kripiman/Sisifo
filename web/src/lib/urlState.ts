@@ -1,4 +1,5 @@
 import type { FilterState, ListingQuery, ListingStatus, SortOption, Stats } from './api.ts';
+import type { Textos } from './i18n/es/index.ts';
 
 export type TabId = 'nuevas' | 'en-viaje' | 'cerradas' | 'todas' | 'filtradas';
 export type EstacionViaje = '' | 'vista' | 'postulada' | 'entrevista' | 'oferta';
@@ -7,25 +8,31 @@ export type EstacionFiltradas = '' | 'otros';
 export type Estacion = EstacionViaje | EstacionFiltradas;
 
 // El id `en-viaje` se mantiene por los enlaces guardados; la etiqueta visible es «Seguimiento».
-export const TABS: readonly { id: TabId; label: string; branch?: boolean }[] = [
-	{ id: 'nuevas', label: 'Nuevas' },
-	{ id: 'en-viaje', label: 'Seguimiento' },
-	{ id: 'cerradas', label: 'Cerradas' },
-	{ id: 'todas', label: 'Todas' },
-	{ id: 'filtradas', label: 'Filtradas', branch: true }
+export const TABS: readonly { id: TabId; branch?: boolean }[] = [
+	{ id: 'nuevas' },
+	{ id: 'en-viaje' },
+	{ id: 'cerradas' },
+	{ id: 'todas' },
+	{ id: 'filtradas', branch: true }
 ];
 
-export const ESTACIONES_VIAJE: readonly { id: EstacionViaje; label: string }[] = [
-	{ id: '', label: 'Todos' },
-	{ id: 'vista', label: 'Vista' },
-	{ id: 'postulada', label: 'Postulada' },
-	{ id: 'entrevista', label: 'Entrevista' },
-	{ id: 'oferta', label: 'Oferta' }
+/** `''` significa algo distinto en cada lista: la etiqueta se busca por `texto`. */
+export interface OpcionEstacion<E extends Estacion> {
+	id: E;
+	texto: keyof Textos['listado']['estaciones'];
+}
+
+export const ESTACIONES_VIAJE: readonly OpcionEstacion<EstacionViaje>[] = [
+	{ id: '', texto: 'todos' },
+	{ id: 'vista', texto: 'vista' },
+	{ id: 'postulada', texto: 'postulada' },
+	{ id: 'entrevista', texto: 'entrevista' },
+	{ id: 'oferta', texto: 'oferta' }
 ];
 
-export const ESTACIONES_FILTRADAS: readonly { id: EstacionFiltradas; label: string }[] = [
-	{ id: '', label: 'De tu rubro' },
-	{ id: 'otros', label: 'Otros rubros' }
+export const ESTACIONES_FILTRADAS: readonly OpcionEstacion<EstacionFiltradas>[] = [
+	{ id: '', texto: 'rubro' },
+	{ id: 'otros', texto: 'otros' }
 ];
 
 export const EN_VIAJE_ESTADOS: readonly ListingStatus[] = [

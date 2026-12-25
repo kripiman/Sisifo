@@ -1,9 +1,11 @@
 <script lang="ts">
 	import type { Listing } from './api.ts';
 	import { datosMeta, requisitosFila, type Segmento } from './filaDatos.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	let { listing }: { listing: Listing } = $props();
 
+	const t = $derived(textos().listado.fila);
 	const datos = $derived(datosMeta(listing));
 	const requisitos = $derived(requisitosFila(listing));
 </script>
@@ -16,7 +18,9 @@
 			</span>
 		{/if}
 		<span class={[seg.clase, seg.soloEscritorio && 'solo-desktop']} title={seg.titulo}>
-			{seg.texto}{#if seg.titulo === 'Aviso original'}<span class="sr-only"> (original) </span>{/if}
+			{seg.texto}{#if seg.titulo === t.avisoOriginal}<span class="sr-only">
+					({t.original})
+				</span>{/if}
 		</span>
 	{/each}
 {/snippet}

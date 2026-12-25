@@ -1,8 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	let { fija = false }: { fija?: boolean } = $props();
+
+	const { barra, comun } = $derived(textos());
+	const t = $derived(barra.ventana);
 
 	let maximizada = $state(false);
 
@@ -33,8 +37,8 @@
 	}
 </script>
 
-<div class="ventana" class:fija role="group" aria-label="Ventana">
-	<button type="button" class="control" aria-label="Minimizar" onclick={minimizar}>
+<div class="ventana" class:fija role="group" aria-label={t.grupo}>
+	<button type="button" class="control" aria-label={t.minimizar} onclick={minimizar}>
 		<svg viewBox="0 0 16 16" aria-hidden="true">
 			<path d="M3.5 8h9" />
 		</svg>
@@ -42,7 +46,7 @@
 	<button
 		type="button"
 		class="control"
-		aria-label={maximizada ? 'Restaurar' : 'Maximizar'}
+		aria-label={maximizada ? t.restaurar : t.maximizar}
 		onclick={alternarMaximizar}
 	>
 		<svg viewBox="0 0 16 16" aria-hidden="true">
@@ -53,7 +57,7 @@
 			{/if}
 		</svg>
 	</button>
-	<button type="button" class="control cerrar" aria-label="Cerrar" onclick={cerrar}>
+	<button type="button" class="control cerrar" aria-label={comun.cerrar} onclick={cerrar}>
 		<svg viewBox="0 0 16 16" aria-hidden="true">
 			<path d="M4 4l8 8M12 4l-8 8" />
 		</svg>

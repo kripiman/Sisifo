@@ -1,5 +1,5 @@
 import type { Agente, AgentesInfo, ApiIa } from './agentesApi.ts';
-import { textos } from './i18n/idioma.svelte.ts';
+import { locale, textos } from './i18n/idioma.svelte.ts';
 
 export const AGENTES: readonly Agente[] = ['claude', 'agy', 'codex', 'kimi', 'api'];
 
@@ -22,15 +22,16 @@ export function disponibles<T extends Agente>(info: AgentesInfo, lista: readonly
 	return lista.filter((a) => (a === 'api' ? info.api.length > 0 : info[a as Exclude<T, 'api'>]));
 }
 
-const alternativas = new Intl.ListFormat('es', { type: 'disjunction' });
-
 /** Todos los que pueden recibir el texto, en orden: «Groq; si falla, Google o Mistral». */
 export function destinosApi(api: readonly ApiIa[]): string {
+	const t = textos().barra.agente;
 	const [primero, ...resto] = api.map((a) =>
 		a.id === 'propio' ? `${a.nombre} (${a.host})` : a.nombre
 	);
-	if (!primero) return 'el proveedor configurado';
-	return resto.length > 0 ? `${primero}; si falla, ${alternativas.format(resto)}` : primero;
+	if (!primero) return t.proveedorConfigurado;
+	if (resto.length === 0) return primero;
+	const alternativas = new Intl.ListFormat(locale(), { type: 'disjunction' });
+	return t.siFalla(primero, alternativas.format(resto));
 }
 
 /** Quién recibe el texto. */
@@ -46,14 +47,13 @@ export function destino(agente: AgenteTexto, api: readonly ApiIa[]): string {
 }
 
 export function notaEnvio(agente: AgenteTexto, api: readonly ApiIa[]): string {
-	if (agente !== 'api') return 'Usa tu cuota.';
+	const t = textos().barra.agente;
+	if (agente !== 'api') return t.usaTuCuota;
 	// freellmapi corre en el equipo y reenvía a terceros: local no significa privado.
 	const notas: string[] = [];
 	if (api.some((a) => a.local)) {
-		notas.push(
-			'El servicio propio está en el equipo o la red de radar, pero puede reenviar el texto a otros proveedores.'
-		);
+		notas.push(t.servicioPropio);
 	}
-	if (api.some((a) => !a.local)) notas.push('Puede tener costo según tu cuenta.');
+	if (api.some((a) => !a.local)) notas.push(t.puedeTenerCosto);
 	return notas.join(' ');
 }

@@ -1,3 +1,9 @@
+<script lang="ts">
+	import { textos } from './i18n/idioma.svelte.ts';
+
+	const t = $derived(textos().listado.acciones);
+</script>
+
 <div class="revela" aria-hidden="true">
 	<span class="rev rev-der">
 		<svg
@@ -13,10 +19,10 @@
 			<path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8Z" />
 			<circle cx="8" cy="8" r="1.75" />
 		</svg>
-		Marcar vista
+		{t.marcarVista}
 	</span>
 	<span class="rev rev-izq">
-		<span class="eti">Descartar</span>
+		<span class="eti">{t.descartar}</span>
 		<svg
 			viewBox="0 0 16 16"
 			width="16"

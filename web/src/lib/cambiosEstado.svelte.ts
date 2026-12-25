@@ -16,6 +16,7 @@ import {
 } from './descarte.ts';
 import type { Deshacer, PendingUndo } from './deshacer.svelte.ts';
 import { espera } from './espera.svelte.ts';
+import { textos } from './i18n/idioma.svelte.ts';
 import type { Listado } from './listado.svelte.ts';
 import type { Meta } from './meta.svelte.ts';
 import { estadoEnPestana, type Estacion, type TabId } from './urlState.ts';
@@ -155,7 +156,7 @@ export class CambiosEstado {
 				entry.reloaded = true;
 				await this.#c.recargar();
 			}
-			this.#c.setError(mensaje(err, 'No se pudo deshacer el cambio'));
+			this.#c.setError(mensaje(err, textos().listado.errores.deshacer));
 			// Se puede volver a intentar: repetirlo da el mismo resultado.
 			if (deshacer.pendiente === entry) deshacer.programar(entry);
 		} finally {
@@ -196,10 +197,12 @@ export class CambiosEstado {
 				);
 			if (!ofrecido) this.#olvidarDeshacer(listing.id);
 			if (!ofrecido && descarte) {
-				this.#c.aviso.mostrar(textoDescarte(siguiente, descarte) ?? 'Descartada');
+				this.#c.aviso.mostrar(
+					textoDescarte(siguiente, descarte) ?? textos().comun.estados.descartada
+				);
 			}
 		} catch (err: unknown) {
-			this.#c.setError(mensaje(err, 'No se pudo actualizar el estado'));
+			this.#c.setError(mensaje(err, textos().listado.errores.actualizarEstado));
 		} finally {
 			this.#marcarOcupada(listing.id, false);
 		}
@@ -233,7 +236,9 @@ export class CambiosEstado {
 			{ ...this.#c.vista(), index, reloaded: recargada || index === -1 }
 		);
 		if (!ofrecido) this.#olvidarDeshacer(id);
-		if (!ofrecido && descarte) aviso.mostrar(textoDescarte(siguiente, descarte) ?? 'Descartada');
+		if (!ofrecido && descarte) {
+			aviso.mostrar(textoDescarte(siguiente, descarte) ?? textos().comun.estados.descartada);
+		}
 		return cambios;
 	};
 
@@ -259,9 +264,10 @@ export class CambiosEstado {
 			);
 			this.#c.meta.refrescar();
 			const aNuevas = noAplica || listing.status === 'nueva';
-			this.#c.aviso.mostrar(aNuevas ? 'Rescatada a Nuevas' : 'Rescatada');
+			const { avisos } = textos().listado;
+			this.#c.aviso.mostrar(aNuevas ? avisos.rescatadaANuevas : avisos.rescatada);
 		} catch (err: unknown) {
-			this.#c.setError(mensaje(err, 'No se pudo rescatar la oferta'));
+			this.#c.setError(mensaje(err, textos().listado.errores.rescatar));
 		} finally {
 			this.#marcarOcupada(listing.id, false);
 		}

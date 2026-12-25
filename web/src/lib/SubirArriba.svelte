@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	interface Props {
 		cima: HTMLElement | undefined;
@@ -8,6 +9,8 @@
 	}
 
 	let { cima, oculto = false }: Props = $props();
+
+	const t = $derived(textos().barra);
 
 	let boton: HTMLButtonElement | undefined = $state();
 	let bajado = $state(false);
@@ -45,7 +48,7 @@
 	class="subir"
 	class:bajado
 	class:oculto
-	aria-label="Subir"
+	aria-label={t.subir}
 	bind:this={boton}
 	onclick={subir}
 	onfocusout={alPerderFoco}
@@ -53,7 +56,7 @@
 	<svg viewBox="0 0 16 16" aria-hidden="true">
 		<path d="M8 13V3.5M3.5 8 8 3.5 12.5 8" />
 	</svg>
-	<span class="subir-label" aria-hidden="true">Subir</span>
+	<span class="subir-label" aria-hidden="true">{t.subir}</span>
 </button>
 
 <style>

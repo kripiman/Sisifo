@@ -1,4 +1,5 @@
 import { fetchPendientes, fetchSources, fetchStats, type Pendientes, type Stats } from './api.ts';
+import { textos } from './i18n/idioma.svelte.ts';
 
 /** Estadísticas, pendientes y fuentes. Solo la última llamada escribe: una respuesta lenta no pisa una más nueva. */
 export class Meta {
@@ -52,6 +53,6 @@ export class Meta {
 	}
 
 	#avisar(err: unknown): void {
-		this.#setError(err instanceof Error ? err.message : 'No se pudieron cargar las estadísticas');
+		this.#setError(err instanceof Error ? err.message : textos().barra.pagina.errorEstadisticas);
 	}
 }

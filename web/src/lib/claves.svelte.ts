@@ -7,6 +7,7 @@ import {
 	variableClave,
 	variableModelo
 } from './claves.ts';
+import { textos } from './i18n/idioma.svelte.ts';
 import { fetchProveedores, probarProveedor, type Proveedor } from './proveedoresApi.ts';
 
 /** Sube con cada clave guardada: quien muestra las IA disponibles las vuelve a leer. */
@@ -55,7 +56,7 @@ export class Claves {
 			this.cargado = true;
 			for (const p of this.conClave) if (p.estado === 'sin_probar') void this.probar(p.id);
 		} catch (err: unknown) {
-			this.error = mensajeDe(err, 'No se pudieron cargar las claves');
+			this.error = mensajeDe(err, textos().claves.errores.cargar);
 		} finally {
 			this.cargando = false;
 		}
@@ -69,7 +70,7 @@ export class Claves {
 			const probado = await probarProveedor(id);
 			this.proveedores = this.proveedores.map((p) => (p.id === id ? probado : p));
 		} catch (err: unknown) {
-			this.error = mensajeDe(err, 'No se pudo probar la clave');
+			this.error = mensajeDe(err, textos().claves.errores.probar);
 		} finally {
 			this.probando = this.probando.filter((p) => p !== id);
 		}
@@ -111,9 +112,9 @@ export class Claves {
 		this.telegram = null;
 		try {
 			await probarTelegram();
-			this.telegram = { ok: true, texto: 'Mensaje enviado. Revisa el chat.' };
+			this.telegram = { ok: true, texto: textos().claves.telegram.enviado };
 		} catch (err: unknown) {
-			this.telegram = { ok: false, texto: mensajeDe(err, 'No se pudo enviar el mensaje') };
+			this.telegram = { ok: false, texto: mensajeDe(err, textos().claves.telegram.sinEnviar) };
 		} finally {
 			this.probandoTelegram = false;
 		}
@@ -126,7 +127,7 @@ export class Claves {
 			clavesGuardadas.veces += 1;
 			this.proveedores = await fetchProveedores();
 		} catch (err: unknown) {
-			throw new Error(mensajeDe(err, 'No se pudo guardar'), { cause: err });
+			throw new Error(mensajeDe(err, textos().claves.errores.guardar), { cause: err });
 		}
 	}
 }

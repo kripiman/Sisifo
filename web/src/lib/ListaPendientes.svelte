@@ -1,35 +1,28 @@
 <script module lang="ts">
 	import type { Pendiente } from './api.ts';
 	import { formatAbsoluteDate, formatSource } from './format.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	export function cuando(n: number): string {
-		if (n <= 0) return 'hoy';
-		if (n === 1) return 'mañana';
-		return `en ${n} días`;
+		return textos().barra.pendientes.cuando(n);
 	}
-
-	const dias = (n: number): string => (n === 1 ? '1 día' : `${n} días`);
 
 	const GRUPOS = [
 		{
 			clave: 'sin_respuesta',
-			titulo: 'Sin respuesta',
-			detalle: (p: Pendiente) => `postulada hace ${dias(p.dias)}`
+			detalle: (p: Pendiente) => textos().barra.pendientes.postuladaHace(p.dias)
 		},
 		{
 			clave: 'entrevistas',
-			titulo: 'Entrevistas próximas',
 			detalle: (p: Pendiente) => `${cuando(p.dias)}, ${formatAbsoluteDate(p.fecha)}`
 		},
 		{
 			clave: 'por_cerrar',
-			titulo: 'Por cerrar',
-			detalle: (p: Pendiente) => `cierra ${cuando(p.dias)}`
+			detalle: (p: Pendiente) => textos().barra.pendientes.cierra(p.dias)
 		},
 		{
 			clave: 'sin_ver',
-			titulo: 'Sin ver en el portal',
-			detalle: (p: Pendiente) => `sin ver en el portal hace ${dias(p.dias)}`
+			detalle: (p: Pendiente) => textos().barra.pendientes.sinVerHace(p.dias)
 		}
 	] as const;
 </script>
@@ -38,13 +31,15 @@
 	import type { Pendientes } from './api.ts';
 
 	let { pendientes, onabrir }: { pendientes: Pendientes; onabrir: (id: number) => void } = $props();
+
+	const t = $derived(textos().barra.pendientes);
 </script>
 
 {#each GRUPOS as grupo (grupo.clave)}
 	{@const items = pendientes[grupo.clave]}
 	{#if items.length > 0}
 		<section aria-labelledby={`pend-${grupo.clave}`}>
-			<h2 id={`pend-${grupo.clave}`}>{grupo.titulo}</h2>
+			<h2 id={`pend-${grupo.clave}`}>{t.grupos[grupo.clave]}</h2>
 			<ul>
 				{#each items as item (item.id)}
 					<li>

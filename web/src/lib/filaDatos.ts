@@ -1,5 +1,6 @@
 import type { Listing, ListingStatus } from './api.ts';
 import { formatLocation, formatModality, formatSource, normalizarTexto } from './format.ts';
+import { textos } from './i18n/idioma.svelte.ts';
 
 export interface Segmento {
 	texto: string;
@@ -8,15 +9,28 @@ export interface Segmento {
 	soloEscritorio?: boolean;
 }
 
+type ClaveSiguiente =
+	'marcarPostulada' | 'marcarEntrevista' | 'marcarOferta' | 'marcarAceptada' | 'volverANuevas';
+
+const paso = (
+	clave: ClaveSiguiente,
+	estado: ListingStatus
+): { etiqueta: string; estado: ListingStatus } => ({
+	estado,
+	get etiqueta() {
+		return textos().listado.acciones[clave];
+	}
+});
+
 export const SIGUIENTE: Partial<
 	Record<ListingStatus, { etiqueta: string; estado: ListingStatus }>
 > = {
-	nueva: { etiqueta: 'Marcar postulada', estado: 'postulada' },
-	vista: { etiqueta: 'Marcar postulada', estado: 'postulada' },
-	postulada: { etiqueta: 'Marcar entrevista', estado: 'entrevista' },
-	entrevista: { etiqueta: 'Marcar oferta', estado: 'oferta' },
-	oferta: { etiqueta: 'Marcar aceptada', estado: 'aceptada' },
-	descartada: { etiqueta: 'Volver a nuevas', estado: 'nueva' }
+	nueva: paso('marcarPostulada', 'postulada'),
+	vista: paso('marcarPostulada', 'postulada'),
+	postulada: paso('marcarEntrevista', 'entrevista'),
+	entrevista: paso('marcarOferta', 'oferta'),
+	oferta: paso('marcarAceptada', 'aceptada'),
+	descartada: paso('volverANuevas', 'nueva')
 };
 
 const APAGADAS: readonly ListingStatus[] = ['descartada', 'rechazada', 'cerrada'];
@@ -60,6 +74,7 @@ function mostrarYaPostulaste(listing: Listing): boolean {
 
 /** Si ya postulaste, empresa, lugar, modalidad y fuente: se recortan si no caben. */
 export function datosMeta(listing: Listing): Segmento[] {
+	const t = textos().listado.fila;
 	const modalidad = formatModality(listing.modality);
 	const lugarBruto = formatLocation(listing.city, listing.region);
 	const lugar =
@@ -70,7 +85,7 @@ export function datosMeta(listing: Listing): Segmento[] {
 	const lista: Segmento[] = [];
 	// Va primero: una empresa de nombre largo no debe recortarla.
 	if (mostrarYaPostulaste(listing)) {
-		lista.push({ texto: 'Ya postulaste aquí', clase: 'postulaste' });
+		lista.push({ texto: t.yaPostulaste, clase: 'postulaste' });
 	}
 	if (listing.company) lista.push({ texto: listing.company, clase: 'empresa' });
 	if (lugar) lista.push({ texto: lugar });
@@ -80,7 +95,7 @@ export function datosMeta(listing: Listing): Segmento[] {
 	}
 	lista.push({
 		texto: formatSource(listing.source),
-		titulo: listing.is_original ? 'Aviso original' : undefined,
+		titulo: listing.is_original ? t.avisoOriginal : undefined,
 		soloEscritorio: true
 	});
 	return lista;
@@ -88,21 +103,21 @@ export function datosMeta(listing: Listing): Segmento[] {
 
 /** Lo que puede descartar la oferta de un vistazo; la fila nunca lo recorta. */
 export function requisitosFila(listing: Listing): Segmento[] {
+	const t = textos().listado.fila;
 	const r = listing.requirements;
 	const lista: Segmento[] = [];
-	if (esTurno(listing.shift)) lista.push({ texto: `Turno ${listing.shift}` });
+	if (listing.shift && esTurno(listing.shift)) lista.push({ texto: t.turno(listing.shift) });
 	if (r.driver_license === 'excluyente') {
-		lista.push({ texto: 'Licencia excluyente', clase: 'riesgo' });
+		lista.push({ texto: t.licenciaExcluyente, clase: 'riesgo' });
 	} else if (r.driver_license === 'deseable') {
-		lista.push({ texto: 'Licencia deseable', clase: 'deseable' });
+		lista.push({ texto: t.licenciaDeseable, clase: 'deseable' });
 	} else if (r.driver_license) {
-		lista.push({ texto: 'Licencia' });
+		lista.push({ texto: t.licencia });
 	}
 	if (r.years_experience !== null) {
-		const n = r.years_experience;
-		lista.push({ texto: `${n}+ ${n === 1 ? 'año' : 'años'}`, titulo: 'Experiencia pedida' });
+		lista.push({ texto: t.anios(r.years_experience), titulo: t.experienciaPedida });
 	}
-	if (r.english) lista.push({ texto: 'Inglés' });
-	if (r.high_altitude) lista.push({ texto: 'Altura geográfica' });
+	if (r.english) lista.push({ texto: t.ingles });
+	if (r.high_altitude) lista.push({ texto: t.alturaGeografica });
 	return lista;
 }

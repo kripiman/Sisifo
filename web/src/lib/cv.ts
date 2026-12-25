@@ -2,6 +2,7 @@ import { errorCargos, type Borrador } from './ajustes.ts';
 import type { PropuestaCv } from './api.ts';
 import { agregarCargos } from './cargos.ts';
 import { elementos } from './format.ts';
+import { textos as dict } from './i18n/idioma.svelte.ts';
 
 const CORREO =
 	/[\p{L}\p{N}._%+-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}\b/gu;
@@ -37,8 +38,6 @@ const normalizar = (s: string): string =>
 
 const limpiar = (lista: string[]): string[] => lista.map((s) => s.trim()).filter(Boolean);
 
-const etiquetaAnios = (n: number): string => (n === 1 ? '1 año' : `${n} años`);
-
 export function ocultarDatos(texto: string): string {
 	return texto.replace(CORREO, '[correo]').replace(RUT, '[RUT]').replace(TELEFONO, '[teléfono]');
 }
@@ -50,6 +49,7 @@ export function aplicarPropuesta(
 	b: Borrador,
 	p: PropuestaCv
 ): { borrador: Borrador; cambios: string[] } {
+	const t = dict().perfil.propuesta;
 	const textos = { ...b.textos };
 	const escritas = new Set<string>();
 	let { cargos, restaurarCargos } = b;
@@ -61,14 +61,14 @@ export function aplicarPropuesta(
 		const lista = agregarCargos(antes, propuestos.join('\n'));
 		const nuevos = lista.slice(antes.length);
 		if (nuevos.length > 0) {
-			const aviso = restaurarCargos ? ' Ya no se restauran los de .env.' : '';
+			const sinRestaurar = restaurarCargos;
 			cargos = lista.join('\n');
 			restaurarCargos = false;
-			cambios.push(`Cargos agregados: ${nuevos.join(', ')}.${aviso}`);
+			cambios.push(t.cargosAgregados(nuevos, sinRestaurar));
 			const sobran = errorCargos(cargos);
 			if (sobran) cambios.push(sobran);
 		} else {
-			cambios.push('Los cargos de tu CV ya estaban en la lista.');
+			cambios.push(t.cargosYaEstaban);
 		}
 	}
 
@@ -86,34 +86,26 @@ export function aplicarPropuesta(
 	if (existentes.length === 0) {
 		// Vacío acepta todas las ofertas: llenarlo escondería las que ya se ven.
 		if (nuevas.length > 0) {
-			cambios.push('Sin palabras clave configuradas: se siguen aceptando todas las ofertas.');
+			cambios.push(t.sinPalabrasClave);
 		}
 	} else if (nuevas.length > 0) {
 		textos.INCLUDE_KEYWORDS = [...existentes, ...nuevas].join('\n');
 		escritas.add('INCLUDE_KEYWORDS');
-		cambios.push(
-			nuevas.length === 1
-				? `Palabra clave agregada: ${nuevas[0]}.`
-				: `Palabras clave agregadas: ${nuevas.length}.`
-		);
+		cambios.push(t.palabrasAgregadas(nuevas));
 	}
 
 	if (p.anios_experiencia !== null) {
 		const actualTexto = (textos.MAX_YEARS_EXPERIENCE ?? '').trim();
 		if (actualTexto === '') {
-			cambios.push(
-				`Experiencia detectada: ${etiquetaAnios(p.anios_experiencia)}. Sin límite configurado, no se cambia.`
-			);
+			cambios.push(t.experienciaSinLimite(p.anios_experiencia));
 		} else {
 			const actual = Number(actualTexto);
 			if (Number.isFinite(actual) && actual < p.anios_experiencia) {
 				textos.MAX_YEARS_EXPERIENCE = String(p.anios_experiencia);
 				escritas.add('MAX_YEARS_EXPERIENCE');
-				cambios.push(`Años de experiencia: ${actual} → ${p.anios_experiencia}`);
+				cambios.push(t.experienciaSubida(actual, p.anios_experiencia));
 			} else if (Number.isFinite(actual)) {
-				cambios.push(
-					`Experiencia detectada: ${etiquetaAnios(p.anios_experiencia)}. Se mantiene el límite (${actual}).`
-				);
+				cambios.push(t.experienciaMantiene(p.anios_experiencia, actual));
 			}
 		}
 	}
@@ -121,15 +113,15 @@ export function aplicarPropuesta(
 	if (p.licencia && textos.EXCLUDE_DRIVER_LICENSE === 'true') {
 		textos.EXCLUDE_DRIVER_LICENSE = 'false';
 		escritas.add('EXCLUDE_DRIVER_LICENSE');
-		cambios.push('Ya no se descartan ofertas que exigen licencia de conducir.');
+		cambios.push(t.sinDescartarLicencia);
 	}
 
 	const faltan: string[] = [];
-	if (propuestos.length === 0) faltan.push('cargos');
-	if (limpiar(p.ubicaciones).length === 0) faltan.push('ciudad');
-	if (p.anios_experiencia === null) faltan.push('años de experiencia');
+	if (propuestos.length === 0) faltan.push(t.faltantes.cargos);
+	if (limpiar(p.ubicaciones).length === 0) faltan.push(t.faltantes.ciudad);
+	if (p.anios_experiencia === null) faltan.push(t.faltantes.experiencia);
 	if (faltan.length > 0) {
-		cambios.push(`No detectado: ${faltan.join(', ')}.`);
+		cambios.push(t.noDetectado(faltan.join(', ')));
 	}
 
 	return {

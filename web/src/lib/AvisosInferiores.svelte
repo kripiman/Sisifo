@@ -46,13 +46,14 @@
 		};
 	}
 
+	const { listado, comun } = $derived(textos());
+	const t = $derived(listado.avisos);
 	const reduced = $derived(prefersReducedMotion.current);
 
 	function textoDeshacer(estado: ListingStatus, descarte?: Descarte): string {
 		const descartada = textoDescarte(estado, descarte);
 		if (descartada) return descartada;
-		if (estado === 'nueva') return 'Devuelta a Nuevas';
-		return `Marcada como ${textos().comun.estados[estado].toLowerCase()}`;
+		return t.marcada(estado);
 	}
 </script>
 
@@ -68,7 +69,7 @@
 				<button
 					type="button"
 					class="live-toast-close"
-					aria-label="Cerrar mensaje"
+					aria-label={t.cerrarMensaje}
 					onclick={oncerrar}
 				>
 					<svg
@@ -110,7 +111,7 @@
 					aria-busy={undoing}
 					onclick={ondeshacer}
 				>
-					{undoing ? 'Deshaciendo…' : 'Deshacer'}
+					{undoing ? t.deshaciendo : comun.deshacer}
 				</button>
 				<kbd class="undo-kbd" aria-hidden="true">u</kbd>
 			</div>

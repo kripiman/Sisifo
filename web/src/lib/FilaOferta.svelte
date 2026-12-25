@@ -41,14 +41,13 @@
 		return () => registerFocusTarget?.(null);
 	});
 
+	const { listado: t, comun } = $derived(textos());
 	const filtrada = $derived(listing.filtered);
 	const apagada = $derived(esApagada(listing));
 	const estadoTexto = $derived(
-		filtrada ? 'Descartada por filtro' : textos().comun.estados[listing.status]
+		filtrada ? t.fila.descartadaPorFiltro : comun.estados[listing.status]
 	);
-	const rotulo = $derived(
-		mostrarEstado && !filtrada ? textos().comun.estados[listing.status] : null
-	);
+	const rotulo = $derived(mostrarEstado && !filtrada ? comun.estados[listing.status] : null);
 	const siguiente = $derived(filtrada ? undefined : SIGUIENTE[listing.status]);
 
 	const opcionesDeslizar = $derived({
@@ -68,30 +67,36 @@
 	const motivoTexto = $derived(
 		showFilterReason && listing.filter_reason
 			? listing.filter_reason
-			: listing.motivo_descarte && textos().comun.motivos[listing.motivo_descarte]
+			: listing.motivo_descarte && comun.motivos[listing.motivo_descarte]
 	);
 
 	const grupos = $derived.by((): ItemMenu[][] => {
 		const abrir: ItemMenu[] = [
-			{ etiqueta: 'Ver detalle', alElegir: () => onOpen(listing) },
-			{ etiqueta: 'Ver aviso original', href: listing.url }
+			{ etiqueta: t.acciones.verDetalle, alElegir: () => onOpen(listing) },
+			{ etiqueta: t.acciones.verAvisoOriginal, href: listing.url }
 		];
 		if (filtrada) return [abrir];
 		const s = listing.status;
 		const mover: ItemMenu[] = [];
-		if (s === 'nueva') mover.push({ etiqueta: 'Marcar vista', alElegir: () => cambiar('vista') });
+		if (s === 'nueva') {
+			mover.push({ etiqueta: t.acciones.marcarVista, alElegir: () => cambiar('vista') });
+		}
 		if (s === 'vista') {
-			mover.push({ etiqueta: 'Volver a nuevas', alElegir: () => cambiar('nueva') });
+			mover.push({ etiqueta: t.acciones.volverANuevas, alElegir: () => cambiar('nueva') });
 		}
 		const salir: ItemMenu[] = [];
 		if (s === 'nueva' || s === 'vista') {
-			salir.push({ etiqueta: 'Descartar', peligro: true, alElegir: () => cambiar('descartada') });
+			salir.push({
+				etiqueta: t.acciones.descartar,
+				peligro: true,
+				alElegir: () => cambiar('descartada')
+			});
 		}
 		if (s === 'nueva' || s === 'vista' || s === 'descartada') {
 			for (const m of MOTIVOS_MENU) {
 				if (m === listing.motivo_descarte) continue;
 				salir.push({
-					etiqueta: `Descartar: ${textos().comun.motivos[m].toLowerCase()}`,
+					etiqueta: t.acciones.descartarMotivo(comun.motivos[m]),
 					peligro: true,
 					alElegir: () => cambiar('descartada', m)
 				});
@@ -102,7 +107,7 @@
 			s === 'nueva' || s === 'vista' || s === 'descartada'
 				? [
 						{
-							etiqueta: 'No aplica (fuera del rubro)',
+							etiqueta: t.acciones.noAplica,
 							peligro: true,
 							alElegir: () => cambiar('descartada', 'no-aplica')
 						}
@@ -110,11 +115,15 @@
 				: [];
 		if (s === 'postulada' || s === 'entrevista' || s === 'oferta') {
 			salir.push({
-				etiqueta: 'Marcar rechazada',
+				etiqueta: t.acciones.marcarRechazada,
 				peligro: true,
 				alElegir: () => cambiar('rechazada')
 			});
-			salir.push({ etiqueta: 'Marcar cerrada', peligro: true, alElegir: () => cambiar('cerrada') });
+			salir.push({
+				etiqueta: t.acciones.marcarCerrada,
+				peligro: true,
+				alElegir: () => cambiar('cerrada')
+			});
 		}
 		return [abrir, mover, salir, noAplica];
 	});
@@ -135,7 +144,7 @@
 		{#if rotulo}
 			<span class="punto" aria-hidden="true"></span>
 		{:else}
-			<span class="punto" role="img" aria-label={`Estado: ${estadoTexto}`} title={estadoTexto}
+			<span class="punto" role="img" aria-label={t.fila.estadoAria(estadoTexto)} title={estadoTexto}
 			></span>
 		{/if}
 
@@ -155,7 +164,7 @@
 		<FilaDatos {listing} />
 
 		{#if motivoTexto}
-			<p class="motivo"><strong>Motivo:</strong> {motivoTexto}</p>
+			<p class="motivo"><strong>{t.fila.motivo}</strong> {motivoTexto}</p>
 		{/if}
 
 		<FilaLado {listing} {apagada} estado={rotulo} />
@@ -170,7 +179,7 @@
 						disabled={busy}
 						onclick={() => onRescatar(listing)}
 					>
-						Rescatar
+						{t.acciones.rescatar}
 					</button>
 				{/if}
 			{:else if siguiente}
@@ -184,7 +193,7 @@
 					{siguiente.etiqueta}
 				</button>
 			{/if}
-			<MenuFila etiqueta="Más acciones" {grupos} ocupado={busy} />
+			<MenuFila etiqueta={t.fila.masAcciones} {grupos} ocupado={busy} />
 		</div>
 	</div>
 </article>

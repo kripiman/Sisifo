@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { formatAbsoluteDate, formatRelativeDate } from './format.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import type { TabId } from './urlState.ts';
 
 	let {
@@ -15,39 +16,41 @@
 		ultimaEjecucion: string | null;
 		onlimpiar: () => void;
 	} = $props();
+
+	const t = $derived(textos().listado);
 </script>
 
 <div class="empty-state">
 	{#if filtrosActivos > 0}
-		<p class="empty-title">Ninguna oferta coincide con los filtros</p>
+		<p class="empty-title">{t.vacia.sinCoincidencias}</p>
 		{#if vistaClave === 'filtradas'}
-			<p class="empty-meta">Revisa también {otrosRubros ? 'De tu rubro' : 'Otros rubros'}.</p>
+			<p class="empty-meta">
+				{t.vacia.revisaTambien(otrosRubros ? t.estaciones.rubro : t.estaciones.otros)}
+			</p>
 		{/if}
-		<button type="button" class="btn btn-secondary" onclick={onlimpiar}>Limpiar filtros</button>
+		<button type="button" class="btn btn-secondary" onclick={onlimpiar}>{t.filtros.limpiar}</button>
 	{:else if vistaClave === 'nuevas'}
-		<p class="empty-title">Sin ofertas nuevas</p>
-		<p class="empty-meta">Las próximas búsquedas traerán más.</p>
+		<p class="empty-title">{t.vacia.sinNuevas}</p>
+		<p class="empty-meta">{t.vacia.proximasBusquedas}</p>
 		{#if ultimaEjecucion}
 			<p class="empty-meta num" title={formatAbsoluteDate(ultimaEjecucion)}>
-				Última búsqueda: {formatRelativeDate(ultimaEjecucion)}
+				{t.vacia.ultimaBusqueda(formatRelativeDate(ultimaEjecucion))}
 			</p>
 		{/if}
 	{:else if vistaClave === 'filtradas'}
-		<p class="empty-title">Sin ofertas descartadas por filtro</p>
+		<p class="empty-title">{t.vacia.sinFiltradas}</p>
 		<p class="empty-meta">
-			{otrosRubros
-				? 'Aquí quedan las descartadas con un cargo que no es de TI y las que marcas «No aplica».'
-				: 'Las ofertas de tu rubro que descarta el filtro aparecen aquí con su motivo.'}
+			{otrosRubros ? t.vacia.otrosRubrosNota : t.vacia.tuRubroNota}
 		</p>
 	{:else if vistaClave === 'cerradas'}
-		<p class="empty-title">No hay ofertas cerradas</p>
-		<p class="empty-meta">Aquí quedan las descartadas, rechazadas y cerradas.</p>
+		<p class="empty-title">{t.vacia.sinCerradas}</p>
+		<p class="empty-meta">{t.vacia.cerradasNota}</p>
 	{:else if vistaClave === 'todas'}
-		<p class="empty-title">Todavía no hay ofertas</p>
-		<p class="empty-meta">Usa Buscar ahora para traer las primeras.</p>
+		<p class="empty-title">{t.vacia.sinOfertas}</p>
+		<p class="empty-meta">{t.vacia.buscarAhoraNota}</p>
 	{:else}
-		<p class="empty-title">No hay ofertas en este estado</p>
-		<p class="empty-meta">Cambia el estado de una oferta desde la lista o el detalle.</p>
+		<p class="empty-title">{t.vacia.sinEnEstado}</p>
+		<p class="empty-meta">{t.vacia.cambiarEstadoNota}</p>
 	{/if}
 </div>
 

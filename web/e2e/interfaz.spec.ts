@@ -87,7 +87,13 @@ test('las pestañas de Ajustes comparten el borrador y se recorren con flechas',
 	await page.goto('/');
 	const ajustes = await abrirAjustes(page);
 	const pestanas = ajustes.getByRole('tab');
-	await expect(pestanas).toHaveText(['Claves', 'Filtros', 'Fuentes', 'Avisos y límites']);
+	await expect(pestanas).toHaveText([
+		'Claves',
+		'Filtros',
+		'Fuentes',
+		'Avisos y límites',
+		'Idioma (Language)'
+	]);
 	const guardar = ajustes.getByRole('button', { name: 'Guardar', exact: true });
 	await expect(guardar).toHaveCount(0);
 

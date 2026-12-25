@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { textos } from './i18n/idioma.svelte.ts';
+
 	interface Props {
 		pregunta: string;
 		respuesta: string;
@@ -30,6 +32,8 @@
 	let copiada = $state(false);
 	let error = $state<string | null>(null);
 
+	const { postular, comun } = $derived(textos());
+	const t = $derived(postular.respuesta);
 	const alDia = $derived(respuesta.trim() === guardada);
 	const presentes = $derived(datos.filter((d) => respuesta.includes(d)));
 
@@ -61,7 +65,7 @@
 			await navigator.clipboard.writeText(respuesta);
 			copiada = true;
 		} catch {
-			error = 'No se pudo copiar: selecciona el texto y cópialo a mano.';
+			error = t.sinCopiar;
 		}
 	}
 </script>
@@ -77,11 +81,11 @@
 		oninput={editar}
 		bind:value={respuesta}></textarea>
 	{#if faltan.length > 0}
-		<p class="falta">Falta: {faltan.join('; ')}</p>
+		<p class="falta">{t.falta(faltan.join('; '))}</p>
 	{/if}
 	{#if presentes.length > 0}
 		<p class="datos">
-			Lleva datos tuyos: {presentes.join('; ')}. Déjalos solo si la pregunta los pide.
+			{t.datosPersonales(presentes.join('; '))}
 		</p>
 	{/if}
 	<div class="acciones">
@@ -91,31 +95,31 @@
 			disabled={!respuesta.trim()}
 			onclick={() => void copiar()}
 		>
-			Copiar
+			{comun.copiar}
 		</button>
 		<button
 			type="button"
 			class="btn btn-secondary"
 			disabled={ocupada || alDia || !respuesta.trim()}
 			aria-busy={ocupada}
-			onclick={() => void hacer(guardar, 'No se pudo guardar la respuesta')}
+			onclick={() => void hacer(guardar, t.sinGuardar)}
 		>
-			{alDia ? 'Guardada' : 'Guardar'}
+			{alDia ? postular.guardada : comun.guardar}
 		</button>
 		{#if onBorrar}
 			<button
 				type="button"
 				class="btn btn-ghost"
 				disabled={ocupada}
-				onclick={() => void hacer(onBorrar, 'No se pudo borrar la respuesta')}
+				onclick={() => void hacer(onBorrar, t.sinBorrar)}
 			>
-				Borrar
+				{t.borrar}
 			</button>
 		{/if}
-		<span class="largo num" id="{uid}-largo">{respuesta.length} caracteres</span>
-		<span class="sr-only" role="status">{copiada ? 'Respuesta copiada' : ''}</span>
+		<span class="largo num" id="{uid}-largo">{t.caracteres(respuesta.length)}</span>
+		<span class="sr-only" role="status">{copiada ? t.copiadaAviso : ''}</span>
 		{#if copiada}
-			<span class="largo" aria-hidden="true">Copiada</span>
+			<span class="largo" aria-hidden="true">{postular.copiada}</span>
 		{/if}
 	</div>
 	{#if error}

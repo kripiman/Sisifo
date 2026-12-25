@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { enfocar } from './foco.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	let {
 		id,
@@ -27,6 +28,8 @@
 	let ocupada = $state(false);
 	let error = $state<string | null>(null);
 
+	const { claves, comun } = $derived(textos());
+	const t = $derived(claves.campo);
 	const idAccion = $derived(`clave-${id}-accion`);
 
 	function editar(): void {
@@ -59,7 +62,7 @@
 			modo = 'ver';
 			void enfocar(destino);
 		} catch (err: unknown) {
-			error = err instanceof Error ? err.message : 'No se pudo guardar';
+			error = err instanceof Error ? err.message : claves.errores.guardar;
 		} finally {
 			ocupada = false;
 		}
@@ -74,7 +77,7 @@
 
 {#if modo === 'editar'}
 	<form class="editor" onsubmit={enviar}>
-		<label class="sr-only" for="clave-{id}">{etiqueta}: clave nueva</label>
+		<label class="sr-only" for="clave-{id}">{t.nueva(etiqueta)}</label>
 		<input
 			id="clave-{id}"
 			class="input"
@@ -82,7 +85,7 @@
 			autocomplete="off"
 			autocapitalize="off"
 			spellcheck="false"
-			placeholder="Pega la clave aquí"
+			placeholder={t.placeholder}
 			readonly={ocupada}
 			bind:value={valor}
 		/>
@@ -93,16 +96,16 @@
 				disabled={!valor.trim() || ocupada}
 				aria-busy={ocupada}
 			>
-				{ocupada ? 'Guardando…' : 'Guardar'}
+				{ocupada ? comun.guardando : comun.guardar}
 			</button>
 			<button type="button" class="btn btn-ghost" disabled={ocupada} onclick={volver}>
-				Cancelar
+				{comun.cancelar}
 			</button>
 		</div>
 	</form>
 {:else if modo === 'quitar'}
-	<div class="botones" role="group" aria-label="Quitar: {etiqueta}">
-		<span class="pregunta">¿Quitar esta clave?</span>
+	<div class="botones" role="group" aria-label="{comun.quitar}: {etiqueta}">
+		<span class="pregunta">{t.confirmarQuitar}</span>
 		<button
 			type="button"
 			class="btn btn-danger"
@@ -110,7 +113,7 @@
 			aria-busy={ocupada}
 			onclick={() => void hacer(onquitar)}
 		>
-			Sí, quitar
+			{t.siQuitar}
 		</button>
 		<button
 			id="clave-{id}-cancelar"
@@ -119,7 +122,7 @@
 			disabled={ocupada}
 			onclick={volver}
 		>
-			Cancelar
+			{comun.cancelar}
 		</button>
 	</div>
 {:else}
@@ -130,20 +133,20 @@
 			type="button"
 			class="btn {configurada ? 'btn-ghost' : 'btn-secondary'}"
 			disabled={inactiva}
-			aria-label="{configurada ? 'Cambiar clave' : 'Agregar'}: {etiqueta}"
+			aria-label="{configurada ? t.cambiar : t.agregar}: {etiqueta}"
 			onclick={editar}
 		>
-			{configurada ? 'Cambiar clave' : 'Agregar'}
+			{configurada ? t.cambiar : t.agregar}
 		</button>
 		{#if configurada}
 			<button
 				type="button"
 				class="btn btn-ghost"
 				disabled={inactiva}
-				aria-label="Quitar: {etiqueta}"
+				aria-label="{comun.quitar}: {etiqueta}"
 				onclick={confirmar}
 			>
-				Quitar
+				{comun.quitar}
 			</button>
 		{/if}
 	</div>

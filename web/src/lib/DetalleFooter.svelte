@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Listing } from './api.ts';
 	import { formatAbsoluteDate, formatOrigin, formatRelativeDate, formatSource } from './format.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import ListaEmpresa from './ListaEmpresa.svelte';
 
 	interface Props {
@@ -10,23 +11,27 @@
 	}
 
 	let { oferta, empresaNorm, onEmpresaChanged }: Props = $props();
+
+	const t = $derived(textos().detalle.pie);
 </script>
 
 <footer class="sheet-footer">
 	<dl class="meta-footer">
 		<div>
-			<dt>Fuente</dt>
+			<dt>{t.fuente}</dt>
 			<dd>
-				{formatSource(oferta.source)}{oferta.is_original ? ' (original)' : ''}
+				{oferta.is_original
+					? t.fuenteOriginal(formatSource(oferta.source))
+					: formatSource(oferta.source)}
 			</dd>
 		</div>
 		<div>
-			<dt>Origen</dt>
+			<dt>{t.origen}</dt>
 			<dd>{formatOrigin(oferta.origin)}</dd>
 		</div>
 		{#if oferta.posted_at}
 			<div>
-				<dt>Publicada</dt>
+				<dt>{t.publicada}</dt>
 				<dd class="num" title={formatAbsoluteDate(oferta.posted_at)}>
 					{formatRelativeDate(oferta.posted_at)} ({formatAbsoluteDate(oferta.posted_at)})
 				</dd>
@@ -34,31 +39,31 @@
 		{/if}
 		{#if oferta.expires_at}
 			<div>
-				<dt>Vence</dt>
+				<dt>{t.vence}</dt>
 				<dd class="num">{formatAbsoluteDate(oferta.expires_at)}</dd>
 			</div>
 		{/if}
 		{#if oferta.applied_at}
 			<div>
-				<dt>Postulada</dt>
+				<dt>{t.postulada}</dt>
 				<dd class="num">{formatAbsoluteDate(oferta.applied_at)}</dd>
 			</div>
 		{/if}
 		{#if oferta.first_seen}
 			<div>
-				<dt>Detectada</dt>
+				<dt>{t.detectada}</dt>
 				<dd class="num">{formatAbsoluteDate(oferta.first_seen)}</dd>
 			</div>
 		{/if}
 		{#if oferta.last_seen}
 			<div>
-				<dt>Última detección</dt>
+				<dt>{t.ultimaDeteccion}</dt>
 				<dd class="num">{formatAbsoluteDate(oferta.last_seen)}</dd>
 			</div>
 		{/if}
 		{#if oferta.matched_keywords.length > 0}
 			<div class="meta-wide">
-				<dt>Palabras clave</dt>
+				<dt>{t.palabrasClave}</dt>
 				<dd>{oferta.matched_keywords.join(', ')}</dd>
 			</div>
 		{/if}
@@ -66,7 +71,7 @@
 
 	{#if empresaNorm && oferta.company}
 		<section class="footer-empresa" aria-labelledby="empresa-titulo">
-			<h3 id="empresa-titulo">Empresa</h3>
+			<h3 id="empresa-titulo">{t.empresa}</h3>
 			<ListaEmpresa empresa={oferta.company} {empresaNorm} onChanged={onEmpresaChanged} />
 		</section>
 	{/if}

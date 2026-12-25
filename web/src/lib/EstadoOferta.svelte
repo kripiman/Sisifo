@@ -13,6 +13,8 @@
 	let { status, motivo = null, busy = false, onChange }: Props = $props();
 
 	const motivoId = $props.id();
+	const { detalle, comun } = $derived(textos());
+	const t = $derived(detalle.estado);
 
 	const PASOS: readonly ListingStatus[] = [
 		'nueva',
@@ -60,7 +62,7 @@
 
 {#snippet descartes()}
 	<div class="select-wrap motivo">
-		<label class="sr-only" for={motivoId}>Descartar por motivo</label>
+		<label class="sr-only" for={motivoId}>{t.descartarMotivo}</label>
 		<select
 			id={motivoId}
 			class="input"
@@ -72,29 +74,29 @@
 				if (elegido) onChange('descartada', elegido);
 			}}
 		>
-			<option value="" disabled>Descartar por…</option>
+			<option value="" disabled>{t.descartarPor}</option>
 			{#each MOTIVOS_MENU as m (m)}
 				{#if m !== motivo}
-					<option value={m}>{textos().comun.motivos[m]}</option>
+					<option value={m}>{comun.motivos[m]}</option>
 				{/if}
 			{/each}
-			<option value="no-aplica">No aplica (fuera del rubro)</option>
+			<option value="no-aplica">{t.noAplica}</option>
 		</select>
 	</div>
 {/snippet}
 
 <section class="estado" style:--tinta={`var(--line-${status})`} aria-labelledby="estado-titulo">
 	<div class="cabecera">
-		<h3 id="estado-titulo" tabindex="-1">Estado</h3>
+		<h3 id="estado-titulo" tabindex="-1">{t.titulo}</h3>
 		<span class="actual">
 			<span class="punto" aria-hidden="true"></span>
-			{textos().comun.estados[status]}{#if status === 'descartada' && motivo}: {textos().comun.motivos[
+			{comun.estados[status]}{#if status === 'descartada' && motivo}: {comun.motivos[
 					motivo
 				].toLowerCase()}{/if}
 		</span>
 	</div>
 
-	<div class="pasos-caja" bind:this={scrollEl} role="group" aria-label="Estado de la oferta">
+	<div class="pasos-caja" bind:this={scrollEl} role="group" aria-label={t.grupo}>
 		<ol class="pasos">
 			{#each PASOS as paso, i (paso)}
 				<li class="item">
@@ -110,7 +112,7 @@
 						onclick={() => onChange(paso)}
 					>
 						<span class="marca" aria-hidden="true"></span>
-						{textos().comun.estados[paso]}
+						{comun.estados[paso]}
 					</button>
 				</li>
 			{/each}
@@ -118,7 +120,7 @@
 	</div>
 
 	{#if fuera}
-		<p class="fuera">Esta oferta salió del proceso. Elige un estado para retomarla.</p>
+		<p class="fuera">{t.fuera}</p>
 	{/if}
 
 	{#if descartables || cerrables || status === 'descartada'}
@@ -130,7 +132,7 @@
 					disabled={busy}
 					onclick={() => onChange('descartada')}
 				>
-					Descartar
+					{t.descartar}
 				</button>
 				{@render descartes()}
 			{:else if cerrables}
@@ -140,7 +142,7 @@
 					disabled={busy}
 					onclick={() => onChange('rechazada')}
 				>
-					Marcar rechazada
+					{t.marcarRechazada}
 				</button>
 				<button
 					type="button"
@@ -148,7 +150,7 @@
 					disabled={busy}
 					onclick={() => onChange('cerrada')}
 				>
-					Marcar cerrada
+					{t.marcarCerrada}
 				</button>
 			{:else}
 				<button
@@ -157,7 +159,7 @@
 					disabled={busy}
 					onclick={() => onChange('nueva')}
 				>
-					Volver a nuevas
+					{t.volverANuevas}
 				</button>
 				{@render descartes()}
 			{/if}

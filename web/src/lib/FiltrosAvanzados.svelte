@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { FilterState } from './api.ts';
 	import { formatSource } from './format.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	let {
 		id,
@@ -17,11 +18,13 @@
 		onpatch: (partial: Partial<FilterState>, debounce?: boolean) => void;
 		onClear: () => void;
 	} = $props();
+
+	const t = $derived(textos().listado);
 </script>
 
 <div {id} class="avanzados">
 	<div class="campo">
-		<label for="filter-source">Fuente</label>
+		<label for="filter-source">{t.filtros.fuente}</label>
 		<div class="select-wrap">
 			<select
 				id="filter-source"
@@ -29,7 +32,7 @@
 				value={filters.source}
 				onchange={(e) => onpatch({ source: e.currentTarget.value })}
 			>
-				<option value="">Todas</option>
+				<option value="">{t.pestanas.todas}</option>
 				{#each sources as src (src)}
 					<option value={src}>{formatSource(src)}</option>
 				{/each}
@@ -38,7 +41,7 @@
 	</div>
 
 	<div class="campo">
-		<label for="filter-min-salary">Sueldo mínimo (CLP)</label>
+		<label for="filter-min-salary">{t.filtros.sueldoMinimo}</label>
 		<input
 			id="filter-min-salary"
 			class="input"
@@ -47,7 +50,7 @@
 			min="0"
 			step="50000"
 			value={filters.min_salary_clp}
-			placeholder="Ej: 800000"
+			placeholder={t.filtros.ejemploSueldo}
 			oninput={(e) => onpatch({ min_salary_clp: e.currentTarget.value.trim() }, true)}
 		/>
 	</div>
@@ -58,12 +61,12 @@
 			checked={filters.with_salary}
 			onchange={(e) => onpatch({ with_salary: e.currentTarget.checked })}
 		/>
-		<span>Solo con sueldo</span>
+		<span>{t.filtros.soloConSueldo}</span>
 	</label>
 
 	{#if activeCount > 0}
 		<button type="button" class="btn btn-ghost limpiar" onclick={onClear}>
-			Limpiar filtros
+			{t.filtros.limpiar}
 			<span class="contador num">{activeCount}</span>
 		</button>
 	{/if}

@@ -7,6 +7,7 @@
 	import CartaCompleta from './CartaCompleta.svelte';
 	import { clavesGuardadas } from './claves.svelte.ts';
 	import { conexion } from './conexion.svelte.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import type { Identidad } from './identidad.svelte.ts';
 	import SelectIa from './SelectIa.svelte';
 	import { SelectorIa } from './selectorIa.svelte.ts';
@@ -28,6 +29,8 @@
 	let abierto = $state(false);
 	const selector = new SelectorIa();
 
+	const { postular, comun } = $derived(textos());
+	const t = $derived(postular.carta);
 	const carta = $derived(cartaDe(oferta));
 	const ia = $derived(selector.ia);
 	const sinNombre = $derived(identidad ? !identidad.datos.nombre.trim() : carta.sinNombre);
@@ -57,11 +60,11 @@
 <details class="carta" bind:open={abierto}>
 	<summary>
 		<span>
-			{oferta === null ? 'Carta base' : 'Carta de presentación'}
+			{oferta === null ? t.base : t.presentacion}
 			{#if carta.hayCambios}
-				<span class="ayuda">Sin guardar</span>
+				<span class="ayuda">{t.sinGuardarEstado}</span>
 			{:else if carta.hayGuardada}
-				<span class="ayuda">Guardada</span>
+				<span class="ayuda">{postular.guardada}</span>
 			{/if}
 		</span>
 		<svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
@@ -69,12 +72,7 @@
 
 	<div class="cuerpo">
 		<p class="ayuda" id="{uid}-ayuda">
-			{#if oferta === null}
-				Escribe solo el texto. radar agrega tu nombre, contacto, fecha, saludo y firma. Cada oferta
-				puede tener su propia versión a partir de esta.
-			{:else}
-				Escribe solo el texto. radar agrega tu nombre, contacto, fecha, saludo a la empresa y firma.
-			{/if}
+			{oferta === null ? t.ayudaBase : t.ayudaOferta}
 		</p>
 
 		{#if carta.cargada}
@@ -88,7 +86,7 @@
 						aria-describedby="{uid}-envio"
 						onclick={() => void carta.redactar(ia, identidad?.guardar)}
 					>
-						{carta.ocupada === 'redactar' ? 'Redactando…' : `Redactar con ${nombreDe(ia)}`}
+						{carta.ocupada === 'redactar' ? postular.redactando : t.redactarCon(nombreDe(ia))}
 					</button>
 					<SelectIa {selector} id="{uid}-ia" disabled={carta.ocupada !== null} />
 					{#if carta.puedeDeshacer}
@@ -98,29 +96,27 @@
 							disabled={carta.ocupada !== null}
 							onclick={carta.deshacer}
 						>
-							Deshacer
+							{comun.deshacer}
 						</button>
 					{/if}
 				</div>
 				<p class="ayuda" id="{uid}-envio">
 					{#if sinNombre}
-						Escribe tu nombre en «Tu perfil» para usar {nombreDe(ia)}: radar lo oculta en lo que
-						envía.
+						{t.sinNombreIa(nombreDe(ia))}
 					{:else}
-						{oferta === null ? 'Tu CV y este texto guardado' : 'El aviso, tu CV y tu carta base'} se envían
-						a {destino(ia, selector.api)} sin tu nombre, RUT, correo, teléfono, comuna, dirección ni enlaces.
-						{notaEnvio(ia, selector.api)}
+						{oferta === null
+							? t.envioBase(destino(ia, selector.api), notaEnvio(ia, selector.api))
+							: t.envioOferta(destino(ia, selector.api), notaEnvio(ia, selector.api))}
 					{/if}
 				</p>
 			{:else}
 				<p class="ayuda">
-					Para que una IA la redacte, agrega la clave de un proveedor en Ajustes, «Claves», o
-					instala Claude o Codex en el equipo que corre radar.
+					{t.sinIa}
 				</p>
 			{/if}
 
 			<div class="campo">
-				<label for="{uid}-texto">Texto de la carta</label>
+				<label for="{uid}-texto">{t.textoEtiqueta}</label>
 				<textarea
 					id="{uid}-texto"
 					class="input"
@@ -133,7 +129,7 @@
 			<div role="status">
 				{#if carta.avisos.length > 0 || carta.ia}
 					<p class="ayuda">
-						{carta.ia ? `Redactada por ${carta.ia}. ` : ''}Revísala antes de guardarla.
+						{t.revisar(carta.ia)}
 					</p>
 				{/if}
 				{#if carta.avisos.length > 0}
@@ -146,7 +142,7 @@
 			</div>
 
 			{#if carta.larga}
-				<p class="fallo" role="alert">El texto pasa de 8 KB: acórtalo para guardarlo.</p>
+				<p class="fallo" role="alert">{t.larga}</p>
 			{/if}
 
 			<div class="acciones">
@@ -157,31 +153,31 @@
 					aria-busy={carta.ocupada === 'guardar'}
 					onclick={() => void carta.guardar()}
 				>
-					Guardar carta
+					{t.guardar}
 				</button>
 			</div>
 
 			{#if carta.completa}
 				<CartaCompleta {carta} completa={carta.completa} />
 			{:else if carta.hayCambios}
-				<p class="ayuda">Guárdala para copiarla o descargarla en Word con tus datos.</p>
+				<p class="ayuda">{t.guardarParaVer}</p>
 			{:else if carta.hayGuardada && carta.sinNombre}
-				<p class="ayuda">Escribe tu nombre en «Tu perfil» para copiarla o descargarla en Word.</p>
+				<p class="ayuda">{t.sinNombreVer}</p>
 			{:else if carta.hayGuardada}
 				<div>
 					<button type="button" class="btn btn-secondary" onclick={() => void carta.leer()}>
-						Mostrar la carta
+						{t.mostrar}
 					</button>
 				</div>
 			{/if}
 		{:else if carta.error}
 			<div>
 				<button type="button" class="btn btn-secondary" onclick={() => void carta.leer()}>
-					Reintentar
+					{comun.reintentar}
 				</button>
 			</div>
 		{:else}
-			<p class="ayuda" role="status">Cargando la carta…</p>
+			<p class="ayuda" role="status">{t.cargando}</p>
 		{/if}
 		{#if carta.error}
 			<p class="fallo" role="alert">{carta.error}</p>

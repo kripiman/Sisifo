@@ -1,8 +1,12 @@
 <script lang="ts">
+	import { textos } from './i18n/idioma.svelte.ts';
 	import type { Identidad } from './identidad.svelte.ts';
 
 	let { identidad }: { identidad: Identidad } = $props();
 
+	const { perfil, comun } = $derived(textos());
+	const t = $derived(perfil.datos);
+	const { etiquetas } = $derived(perfil.identidad);
 	const { datos } = $derived(identidad);
 	let campoRut: HTMLInputElement | null = $state(null);
 
@@ -13,30 +17,23 @@
 	}
 </script>
 
-<p class="ayuda">
-	La IA nunca los recibe: ve marcas como [nombre] o [correo]. Radar pone los datos reales en tu
-	carta, en el equipo que lo corre.
-</p>
+<p class="ayuda">{t.privacidad}</p>
 <div class="campo">
-	<label for="perfil-nombre">Tu nombre</label>
+	<label for="perfil-nombre">{t.nombre}</label>
 	<input
 		id="perfil-nombre"
 		class="input"
 		autocomplete="name"
 		spellcheck="false"
-		placeholder="Nombres y apellidos"
+		placeholder={t.nombreEjemplo}
 		aria-describedby="perfil-nombre-ayuda"
 		bind:value={datos.nombre}
 	/>
-	<p class="ayuda" id="perfil-nombre-ayuda">
-		Al menos un nombre y un apellido: sin él, radar no le envía nada a la IA. También oculta el
-		segundo nombre y apellido que tu CV traiga junto a este; compruébalo en «Tu CV» → «Ver qué se
-		envía».
-	</p>
+	<p class="ayuda" id="perfil-nombre-ayuda">{t.nombreAyuda}</p>
 </div>
 <div class="pareja">
 	<div class="campo">
-		<label for="perfil-correo">Correo</label>
+		<label for="perfil-correo">{etiquetas.MI_CORREO}</label>
 		<input
 			id="perfil-correo"
 			class="input"
@@ -46,7 +43,7 @@
 		/>
 	</div>
 	<div class="campo">
-		<label for="perfil-telefono">Teléfono</label>
+		<label for="perfil-telefono">{etiquetas.MI_TELEFONO}</label>
 		<input
 			id="perfil-telefono"
 			class="input"
@@ -57,7 +54,7 @@
 		/>
 	</div>
 	<div class="campo">
-		<label for="perfil-comuna">Comuna o ciudad</label>
+		<label for="perfil-comuna">{t.comuna}</label>
 		<input
 			id="perfil-comuna"
 			class="input"
@@ -74,12 +71,10 @@
 				{/each}
 			{/each}
 		</datalist>
-		<p class="ayuda" id="perfil-comuna-ayuda">
-			Define tu zona de búsqueda. A LinkedIn y a los agentes llega solo tu región.
-		</p>
+		<p class="ayuda" id="perfil-comuna-ayuda">{t.comunaAyuda}</p>
 	</div>
 	<div class="campo">
-		<label for="perfil-rut">RUT</label>
+		<label for="perfil-rut">{etiquetas.MI_RUT}</label>
 		<div class="con-boton">
 			<input
 				id="perfil-rut"
@@ -87,42 +82,41 @@
 				autocomplete="off"
 				autocapitalize="characters"
 				spellcheck="false"
-				placeholder={identidad.rutConfigurado && !identidad.quitarRut ? 'Guardado' : '12.345.678-5'}
+				placeholder={identidad.rutConfigurado && !identidad.quitarRut
+					? t.rutGuardado
+					: '12.345.678-5'}
 				aria-describedby="perfil-rut-ayuda"
 				oninput={() => (identidad.quitarRut = false)}
 				bind:this={campoRut}
 				bind:value={identidad.rut}
 			/>
 			{#if identidad.rutConfigurado && !identidad.quitarRut}
-				<button type="button" class="btn btn-ghost" aria-label="Quitar RUT" onclick={quitarRut}>
-					Quitar
+				<button type="button" class="btn btn-ghost" aria-label={t.quitarRut} onclick={quitarRut}>
+					{comun.quitar}
 				</button>
 			{/if}
 		</div>
 		<p class="ayuda" id="perfil-rut-ayuda">
 			{#if identidad.quitarRut}
-				Se borra al guardar.
+				{t.rutAlGuardar}
 			{:else}
-				Se guarda cifrado y aquí no vuelve a mostrarse. Sale en la carta solo si marcas «Incluir
-				RUT».
+				{t.rutAyuda}
 			{/if}
 		</p>
 	</div>
 </div>
 <div class="campo">
-	<label for="perfil-otros">Otros datos por ocultar</label>
+	<label for="perfil-otros">{etiquetas.OCULTAR_DATOS}</label>
 	<textarea
 		id="perfil-otros"
 		class="input"
 		rows="3"
 		autocomplete="off"
 		spellcheck="false"
-		placeholder="Uno por línea: un empleador, el nombre de una jefatura"
+		placeholder={t.otrosEjemplo}
 		aria-describedby="perfil-otros-ayuda"
 		bind:value={datos.otros}></textarea>
-	<p class="ayuda" id="perfil-otros-ayuda">
-		Correos, teléfonos, RUT, enlaces y calles con número ya se ocultan solos.
-	</p>
+	<p class="ayuda" id="perfil-otros-ayuda">{t.otrosAyuda}</p>
 </div>
 
 <style>

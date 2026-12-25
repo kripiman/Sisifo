@@ -106,18 +106,20 @@
 					aria-describedby="{id}-ayuda"
 					bind:value={form.borrador.textos[def.clave]}></textarea>
 			{:else if def.tipo === 'idioma'}
-				<select
-					{id}
-					class="input numero"
-					disabled={restaurando}
-					aria-describedby="{id}-ayuda"
-					bind:value={form.borrador.textos[def.clave]}
-				>
-					<option value="">{t.idiomaAutomatico(IDIOMAS[idiomaDelEquipo()].nombre)}</option>
-					{#each IDS as codigo (codigo)}
-						<option value={codigo} lang={codigo}>{IDIOMAS[codigo].nombre}</option>
-					{/each}
-				</select>
+				<div class="select-wrap">
+					<select
+						{id}
+						class="input numero"
+						disabled={restaurando}
+						aria-describedby="{id}-ayuda"
+						bind:value={form.borrador.textos[def.clave]}
+					>
+						<option value="">{t.idiomaAutomatico(IDIOMAS[idiomaDelEquipo()].nombre)}</option>
+						{#each IDS as codigo (codigo)}
+							<option value={codigo} lang={codigo}>{IDIOMAS[codigo].nombre}</option>
+						{/each}
+					</select>
+				</div>
 			{:else}
 				<input
 					{id}

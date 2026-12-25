@@ -1,6 +1,7 @@
 import type { Listing } from './api.ts';
 import { cartasSinGuardar } from './carta.svelte.ts';
 import { conversacionesSinGuardar } from './conversacion.svelte.ts';
+import { textos } from './i18n/idioma.svelte.ts';
 
 export interface Ficha {
 	cv: string;
@@ -23,9 +24,10 @@ export const preguntasSinGuardar = (id: Listing['id']): boolean =>
 
 /** Dónde quedó algo escrito en el detalle de una oferta; `null` si no hay nada. */
 export function dondeQuedo(id: Listing['id']): string | null {
-	if (cartasSinGuardar().includes(id)) return 'la carta de esta oferta';
-	if (preguntasSinGuardar(id)) return 'las preguntas de esta oferta';
-	return bitacoraSinGuardar(id) ? 'la bitácora de esta oferta' : null;
+	const t = textos().barra.borradores;
+	if (cartasSinGuardar().includes(id)) return t.carta;
+	if (preguntasSinGuardar(id)) return t.preguntas;
+	return bitacoraSinGuardar(id) ? t.bitacora : null;
 }
 
 /** La primera oferta con algo escrito y sin guardar en su detalle. */

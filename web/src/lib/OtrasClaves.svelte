@@ -1,45 +1,49 @@
 <script lang="ts">
 	import CampoClave from './CampoClave.svelte';
-	import { ESTADOS, OTRAS_CLAVES } from './claves.ts';
+	import { OTRAS_CLAVES } from './claves.ts';
 	import type { Claves } from './claves.svelte.ts';
 	import { abrirExterno } from './externo.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	let { claves }: { claves: Claves } = $props();
+
+	const t = $derived(textos().claves);
 </script>
 
 <ul>
 	{#each OTRAS_CLAVES as c (c.variable)}
 		{@const ajuste = claves.campo(c.variable)}
 		{@const configurada = ajuste?.configurado ?? false}
+		{@const texto = t.otras[c.variable]}
 		<li>
 			<div class="cabeza">
-				<h4>{c.etiqueta}</h4>
+				<h4>{texto.etiqueta}</h4>
 				<span class="ayuda" class:fallo={ajuste?.ilegible}>
 					{ajuste?.ilegible
-						? ESTADOS.ilegible.texto
+						? t.estados.ilegible
 						: configurada
-							? 'Configurada'
-							: 'Sin configurar'}
-					{#if configurada && ajuste?.origen === 'env'}· Desde .env{/if}
+							? t.panel.configurada
+							: t.panel.sinConfigurar}
+					{#if configurada && ajuste?.origen === 'env'}· {t.panel.desdeEnv}{/if}
 				</span>
 			</div>
 			<p class="ayuda">
-				{c.ayuda}
-				{#if c.enlace}
-					{@const url = c.enlace.url}
+				{texto.ayuda}
+				{#if c.url && texto.enlace}
+					{@const url = c.url}
 					<a
 						href={url}
 						target="_blank"
 						rel="noopener noreferrer"
 						onclick={(e) => abrirExterno(e, url)}
 					>
-						{c.enlace.texto}
+						{texto.enlace}
 					</a>
 				{/if}
 			</p>
 			<CampoClave
 				id={c.variable}
-				etiqueta={c.etiqueta}
+				etiqueta={texto.etiqueta}
 				configurada={configurada || (ajuste?.ilegible ?? false)}
 				onguardar={(valor) => claves.guardarOtra(c.variable, valor)}
 				onquitar={() => claves.quitarOtra(c.variable)}
@@ -56,10 +60,10 @@
 		aria-busy={claves.probandoTelegram}
 		onclick={() => void claves.probarTelegram()}
 	>
-		{claves.probandoTelegram ? 'Enviando…' : 'Probar Telegram'}
+		{claves.probandoTelegram ? t.telegram.enviando : t.telegram.probar}
 	</button>
 	{#if !claves.telegramListo}
-		<span class="ayuda">Guarda el token y el ID del chat para probar.</span>
+		<span class="ayuda">{t.telegram.requisito}</span>
 	{/if}
 	<span class="ayuda" class:fallo={claves.telegram?.ok === false} role="status">
 		{claves.telegram?.texto ?? ''}

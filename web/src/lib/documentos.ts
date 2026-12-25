@@ -1,4 +1,5 @@
 import { request } from './api.ts';
+import { locale, textos } from './i18n/idioma.svelte.ts';
 
 export interface Documento {
 	/** Copia de la oferta que tiene el archivo. */
@@ -20,11 +21,16 @@ export function urlDocumento(doc: Documento, origen: string): string {
 }
 
 export function tipoDocumento(nombre: string): string {
-	const clase = /cover|carta/i.test(nombre) ? 'Carta' : 'CV';
-	return `${clase} ${nombre.endsWith('.pdf') ? 'PDF' : 'Word'}`;
+	return textos().detalle.documentos.tipo(/cover|carta/i.test(nombre), nombre.endsWith('.pdf'));
 }
 
 export function pesoLegible(bytes: number): string {
 	const kb = Math.max(1, Math.round(bytes / 1024));
-	return kb < 1024 ? `${kb} KB` : `${(kb / 1024).toFixed(1).replace('.', ',')} MB`;
+	if (kb < 1024) return `${kb} KB`;
+	const mb = new Intl.NumberFormat(locale(), {
+		minimumFractionDigits: 1,
+		maximumFractionDigits: 1,
+		useGrouping: false
+	}).format(kb / 1024);
+	return `${mb} MB`;
 }

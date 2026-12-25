@@ -1,5 +1,6 @@
 import { expoOut } from 'svelte/easing';
 import { fetchListings, type FilterState, type Listing } from './api.ts';
+import { textos } from './i18n/idioma.svelte.ts';
 import { buildQuery, type Estacion, type TabId } from './urlState.ts';
 
 const PAGE = 50;
@@ -98,9 +99,7 @@ export class Listado {
 			}
 			this.cargadaUnaVez = true;
 			this.fallo = true;
-			this.#opciones.setError(
-				err instanceof Error ? err.message : 'No se pudieron cargar las ofertas'
-			);
+			this.#opciones.setError(err instanceof Error ? err.message : textos().listado.errores.cargar);
 		} finally {
 			if (this.#controller === controller) {
 				this.cargando = false;
@@ -132,7 +131,7 @@ export class Listado {
 		} catch (err: unknown) {
 			if (err instanceof DOMException && err.name === 'AbortError') return;
 			this.#opciones.setError(
-				err instanceof Error ? err.message : 'No se pudieron cargar más ofertas'
+				err instanceof Error ? err.message : textos().listado.errores.cargarMas
 			);
 		} finally {
 			if (this.#controller === controller) {

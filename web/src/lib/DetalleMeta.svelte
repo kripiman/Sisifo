@@ -20,6 +20,9 @@
 		onOpenOther: (id: number) => void;
 	} = $props();
 
+	const { detalle, comun } = $derived(textos());
+	const t = $derived(detalle.meta);
+
 	const turnoContrato = $derived.by(() => {
 		const partes = [oferta.shift?.trim(), oferta.contract_type?.trim()].filter((v): v is string =>
 			Boolean(v)
@@ -27,9 +30,9 @@
 		return partes.length > 0 ? partes.join(', ') : null;
 	});
 	const turnoContratoLabel = $derived.by(() => {
-		if (!oferta.shift) return 'Contrato';
-		const etiqueta = esTurno(oferta.shift) ? 'Turno' : 'Jornada';
-		return oferta.contract_type ? `${etiqueta} y contrato` : etiqueta;
+		if (!oferta.shift) return t.contrato;
+		if (esTurno(oferta.shift)) return oferta.contract_type ? t.turnoYContrato : t.turno;
+		return oferta.contract_type ? t.jornadaYContrato : t.jornada;
 	});
 	const hasRequirements = $derived(
 		Boolean(
@@ -48,7 +51,7 @@
 </script>
 
 {#if hayResumen}
-	<section class="seccion" aria-label="Resumen de la oferta">
+	<section class="seccion" aria-label={t.resumen}>
 		{#if turnoContrato}
 			<dl class="dato">
 				<dt>{turnoContratoLabel}</dt>
@@ -57,7 +60,7 @@
 		{/if}
 
 		{#if hasRequirements}
-			<ul class="requisitos" aria-label="Requisitos detectados">
+			<ul class="requisitos" aria-label={t.requisitos}>
 				{#if oferta.requirements.driver_license}
 					<li class:riesgo={oferta.requirements.driver_license === 'excluyente'}>
 						{formatDriverLicense(oferta.requirements.driver_license)}
@@ -67,29 +70,28 @@
 					<li class="num">{formatYears(oferta.requirements.years_experience)}</li>
 				{/if}
 				{#if oferta.requirements.english}
-					<li>Inglés</li>
+					<li>{t.ingles}</li>
 				{/if}
 				{#if oferta.requirements.degree_required}
-					<li>Título técnico/profesional</li>
+					<li>{t.tituloProfesional}</li>
 				{/if}
 				{#if oferta.requirements.high_altitude}
-					<li>Altura geográfica</li>
+					<li>{t.alturaGeografica}</li>
 				{/if}
 			</ul>
 		{/if}
 
 		{#if motivoFiltro}
 			<p class="aviso-riesgo">
-				<strong>Descartada por filtro:</strong>
+				<strong>{t.descartadaPorFiltro}</strong>
 				{motivoFiltro}
 			</p>
 		{/if}
 
 		{#if sinVerificar}
 			<p class="aviso-riesgo">
-				<strong>Sin verificar:</strong>
-				la trajo un agente IA y no se pudo confirmar su título y empresa en el aviso. Ábrelo antes de
-				postular.
+				<strong>{t.sinVerificar.titulo}</strong>
+				{t.sinVerificar.texto}
 			</p>
 		{/if}
 	</section>
@@ -97,7 +99,7 @@
 
 {#if postulacionesEmpresa.length > 0}
 	<section class="seccion" aria-labelledby="aviso-empresa-titulo">
-		<h3 id="aviso-empresa-titulo">Ya postulaste a esta empresa</h3>
+		<h3 id="aviso-empresa-titulo">{t.yaPostulaste}</h3>
 		<ul class="lista">
 			{#each postulacionesEmpresa as previa (previa.id)}
 				<li>
@@ -105,7 +107,7 @@
 						{previa.title}
 					</button>
 					<span class="aviso-meta">
-						{textos().comun.estados[previa.status] ?? previa.status}, {formatSource(previa.source)},
+						{comun.estados[previa.status] ?? previa.status}, {formatSource(previa.source)},
 						<span class="num">{formatAbsoluteDate(previa.applied_at)}</span>
 					</span>
 				</li>
@@ -115,24 +117,24 @@
 {/if}
 
 <section class="seccion">
-	<h3>Descripción</h3>
+	<h3>{t.descripcion}</h3>
 	{#if oferta.description}
 		<div class="descripcion">{oferta.description}</div>
 	{:else if loading}
-		<p class="muted">Cargando descripción…</p>
+		<p class="muted">{t.cargandoDescripcion}</p>
 	{:else}
-		<p class="muted">Sin descripción disponible.</p>
+		<p class="muted">{t.sinDescripcion}</p>
 	{/if}
 </section>
 
 <section class="seccion">
-	<h3>Otras fuentes de esta oferta</h3>
+	<h3>{t.otrasFuentes}</h3>
 	{#if loading}
-		<p class="muted">Buscando en otras fuentes…</p>
+		<p class="muted">{t.buscandoOtras}</p>
 	{:else if otherSources === null}
-		<p class="muted">No se pudo buscar en otras fuentes.</p>
+		<p class="muted">{t.errorOtras}</p>
 	{:else if otherSources.length === 0}
-		<p class="muted">No se encontraron publicaciones en otras fuentes.</p>
+		<p class="muted">{t.sinOtras}</p>
 	{:else}
 		<ul class="lista">
 			{#each otherSources as other (other.id)}

@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { ubicacionesGuardadas } from './ajustes.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import type { Identidad } from './identidad.svelte.ts';
 
 	let { form, identidad }: { form: FormularioAjustes; identidad: Identidad } = $props();
 
+	const t = $derived(textos().perfil.zona);
 	const { datos, region } = $derived(identidad);
 	const comuna = $derived(datos.comuna.trim());
 	const guardadas = $derived(form.guardado ? ubicacionesGuardadas(form.guardado.campos) : []);
@@ -12,31 +14,31 @@
 
 <div class="zona">
 	{#if region}
-		<p>Tu región: <strong>{region}</strong></p>
+		<p>{t.tuRegion} <strong>{region}</strong></p>
 		<label>
 			<input type="checkbox" aria-describedby="zona-ayuda" bind:checked={datos.fuera} />
-			Disponible para trabajar de forma presencial fuera de mi región
+			{t.fuera}
 		</label>
 		<p class="ayuda" id="zona-ayuda">
 			{#if datos.fuera}
-				Ves lo presencial de todo Chile; lo de tu región sube en prioridad. Lo remoto se ve siempre.
+				{t.ayudaFuera}
 			{:else}
-				Ves lo presencial solo de tu región. Lo remoto de todo Chile se ve siempre.
+				{t.ayudaRegion}
 			{/if}
 		</p>
 	{:else}
 		<p>
 			{#if comuna}
-				«{comuna}» no está entre las comunas de Chile: elige una de la lista, en «Tus datos».
+				{t.comunaDesconocida(comuna)}
 			{:else}
-				Escribe tu comuna en «Tus datos» para ver lo presencial de tu región y lo remoto del resto.
+				{t.sinComuna}
 			{/if}
 		</p>
 		<p class="ayuda">
 			{#if guardadas.length > 0}
-				Mientras tanto valen las ubicaciones guardadas: {guardadas.join(', ')}.
+				{t.conGuardadas(guardadas.join(', '))}
 			{:else}
-				Mientras tanto no se filtra por zona.
+				{t.sinFiltro}
 			{/if}
 		</p>
 	{/if}

@@ -14,12 +14,12 @@
 	import { conexion, vigilarConexion } from '#lib/conexion.svelte.ts';
 	import DetailDrawer from '#lib/DetailDrawer.svelte';
 	import ErrorBanner from '#lib/ErrorBanner.svelte';
-	import { espera, SIN_RESPUESTA } from '#lib/espera.svelte.ts';
+	import { espera } from '#lib/espera.svelte.ts';
 	import EstacionFilter from '#lib/EstacionFilter.svelte';
 	import Filters from '#lib/Filters.svelte';
 	import { recuperarFoco } from '#lib/foco.ts';
 	import { FormularioAjustes } from '#lib/formularioAjustes.svelte.ts';
-	import { fijarIdioma } from '#lib/i18n/idioma.svelte.ts';
+	import { fijarIdioma, textos } from '#lib/i18n/idioma.svelte.ts';
 	import { capaMientras, vigilarHistorial, vigilarSalida } from '#lib/historial.svelte.ts';
 	import { Identidad } from '#lib/identidad.svelte.ts';
 	import ListaOfertas from '#lib/ListaOfertas.svelte';
@@ -42,8 +42,9 @@
 
 	const t = new Tablero();
 	const { listado, meta, deshacer, aviso } = t;
+	const { barra, comun } = $derived(textos());
 	const enEspera = $derived(espera.avisar && !aviso.breve);
-	const mensaje = $derived(enEspera ? SIN_RESPUESTA : aviso.texto);
+	const mensaje = $derived(enEspera ? barra.pagina.sinRespuesta : aviso.texto);
 	/** Compartido por Ajustes y Tu perfil: la propuesta del CV cambia filtros y perfiles. */
 	const form = new FormularioAjustes(({ campos }) => {
 		fijarIdioma(campos.IDIOMA?.valor);
@@ -74,7 +75,7 @@
 	let borradorVisto = false;
 
 	function avisarBorrador(donde: string | null): void {
-		if (donde) aviso.mostrar(`Quedan cambios sin guardar en ${donde}`);
+		if (donde) aviso.mostrar(barra.pagina.sinGuardarEn(donde));
 		else borradorVisto = false;
 	}
 
@@ -85,7 +86,7 @@
 		else if (form.cambiosEnAjustes) t.ajustesAbiertos = true;
 		else if (oferta) t.openDrawerById(oferta);
 		else return false;
-		aviso.mostrar('Aquí quedan cambios sin guardar');
+		aviso.mostrar(barra.pagina.cambiosAqui);
 		return true;
 	}
 
@@ -98,7 +99,7 @@
 	function alSalir(): boolean {
 		borradorVisto = !borradorVisto && abrirBorrador();
 		if (borradorVisto) return true;
-		aviso.mostrar('Atrás otra vez para salir');
+		aviso.mostrar(barra.pagina.atrasParaSalir);
 		return false;
 	}
 
@@ -174,7 +175,7 @@
 		{#if t.errorMessage || t.sinCarga}
 			<ErrorBanner
 				mensaje={t.errorMessage ??
-					`No se pudieron cargar ${listado.fallo ? 'las ofertas' : 'los contadores'}`}
+					(listado.fallo ? barra.pagina.errorOfertas : barra.pagina.errorContadores)}
 				reintentando={listado.cargando}
 				onreintentar={t.sinCarga ? () => void reintentar() : null}
 				oncerrar={() => (t.errorMessage = null)}
@@ -185,7 +186,7 @@
 			<EstacionFilter
 				estaciones={ESTACIONES_VIAJE}
 				activeEstacion={t.activeEstacion}
-				etiqueta="Filtrar por estado"
+				etiqueta={barra.pagina.filtrarEstado}
 				conteo={(estacion) => conteoEstacion(estacion, meta.stats)}
 				onselect={t.selectEstacion}
 			/>
@@ -193,7 +194,7 @@
 			<EstacionFilter
 				estaciones={ESTACIONES_FILTRADAS}
 				activeEstacion={t.activeEstacion}
-				etiqueta="Filtrar por rubro"
+				etiqueta={barra.pagina.filtrarRubro}
 				conteo={(estacion) => conteoFiltradas(estacion, meta.stats)}
 				onselect={t.selectEstacion}
 			/>
@@ -313,7 +314,7 @@
 	abierto={t.ajustesAbiertos}
 	oncerrar={() => {
 		t.ajustesAbiertos = false;
-		avisarBorrador(form.cambiosEnAjustes ? 'Ajustes' : null);
+		avisarBorrador(form.cambiosEnAjustes ? comun.ajustes : null);
 	}}
 />
 
@@ -324,7 +325,7 @@
 	bind:cvSinGuardar
 	oncerrar={() => {
 		t.perfilAbierto = false;
-		avisarBorrador(perfilSinGuardar ? 'Tu perfil' : null);
+		avisarBorrador(perfilSinGuardar ? comun.perfil : null);
 	}}
 />
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { textos } from './i18n/idioma.svelte.ts';
+
 	let {
 		mensaje,
 		reintentando,
@@ -11,6 +13,8 @@
 		onreintentar: (() => void) | null;
 		oncerrar: () => void;
 	} = $props();
+
+	const { comun } = $derived(textos());
 </script>
 
 <div class="error-banner" role="alert">
@@ -35,10 +39,10 @@
 	</div>
 	{#if onreintentar}
 		<button type="button" class="dismiss-btn" aria-busy={reintentando} onclick={onreintentar}>
-			Reintentar
+			{comun.reintentar}
 		</button>
 	{:else}
-		<button type="button" class="dismiss-btn" onclick={oncerrar}>Cerrar</button>
+		<button type="button" class="dismiss-btn" onclick={oncerrar}>{comun.cerrar}</button>
 	{/if}
 </div>
 

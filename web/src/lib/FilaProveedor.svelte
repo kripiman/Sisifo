@@ -5,6 +5,7 @@
 	import { abrirExterno } from './externo.ts';
 	import { recuperarFoco } from './foco.ts';
 	import { formatAbsoluteDate } from './format.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import type { Proveedor } from './proveedoresApi.ts';
 
 	let { p, claves }: { p: Proveedor; claves: Claves } = $props();
@@ -12,8 +13,9 @@
 	let errorFila = $state<string | null>(null);
 	let guardando = $state(false);
 
+	const t = $derived(textos().claves);
 	const probando = $derived(claves.probando.includes(p.id));
-	const estado = $derived(ESTADOS[p.estado]);
+	const tono = $derived(ESTADOS[p.estado]);
 	const conClave = $derived(p.puesto !== null);
 	const guardada = $derived(conClave || p.estado === 'ilegible');
 	const ocupada = $derived(probando || guardando);
@@ -24,7 +26,7 @@
 		try {
 			await accion();
 		} catch (err: unknown) {
-			errorFila = err instanceof Error ? err.message : 'No se pudo guardar';
+			errorFila = err instanceof Error ? err.message : t.errores.guardar;
 		} finally {
 			guardando = false;
 		}
@@ -51,16 +53,16 @@
 				{p.nombre}
 			</h4>
 			{#if guardada}
-				<span class="estado {estado.tono}" class:probando role="status">
+				<span class="estado {tono}" class:probando role="status">
 					<span class="punto" aria-hidden="true"></span>
 					<span class="sr-only">{p.nombre}:</span>
-					{probando ? 'Probando…' : estado.texto}
+					{probando ? t.fila.probando : t.estados[p.estado]}
 				</span>
 				{#if p.probada && !probando}
 					<span class="ayuda num">{formatAbsoluteDate(p.probada)}</span>
 				{/if}
 			{:else if p.catalogo?.de_pago}
-				<span class="ayuda">Suele cobrar</span>
+				<span class="ayuda">{t.fila.sueleCobrar}</span>
 			{/if}
 		</div>
 
@@ -71,7 +73,7 @@
 		{#if conClave}
 			{#if p.catalogo}
 				<div class="modelo">
-					<label for="modelo-{p.id}">Modelo</label>
+					<label for="modelo-{p.id}">{t.fila.modelo}</label>
 					{#if p.modelos.length > 0}
 						<span class="select-wrap">
 							<select
@@ -102,7 +104,7 @@
 				</div>
 			{:else}
 				<p class="ayuda">
-					Modelo {p.modelo}. La dirección, la clave y el modelo se cambian en .env (IA_API_URL).
+					{t.fila.modeloEnEnv(p.modelo ?? '')}
 				</p>
 			{/if}
 		{/if}
@@ -110,17 +112,17 @@
 		{#if p.catalogo}
 			<p class="ayuda">
 				{p.catalogo.datos}
-				{#if p.de_env}La clave viene de .env.{/if}
+				{#if p.de_env}{t.fila.claveDeEnv}{/if}
 				{#if !guardada}
 					{@const url = p.catalogo.obtener}
 					<a
 						href={url}
 						target="_blank"
 						rel="noopener noreferrer"
-						aria-label="Obtener clave de {p.nombre}"
+						aria-label={t.fila.obtenerClaveDe(p.nombre)}
 						onclick={(e) => abrirExterno(e, url)}
 					>
-						Obtener clave
+						{t.fila.obtenerClave}
 					</a>
 				{/if}
 			</p>
@@ -135,20 +137,20 @@
 				class="btn btn-secondary"
 				disabled={ocupada}
 				aria-busy={probando}
-				aria-label="Probar: {p.nombre}"
+				aria-label="{t.fila.probar}: {p.nombre}"
 				onclick={() => void probar()}
 			>
-				Probar
+				{t.fila.probar}
 			</button>
 			{#if p.puesto}
 				<button
 					type="button"
 					class="btn btn-ghost"
 					disabled={ocupada}
-					aria-label="Usar primero: {p.nombre}"
+					aria-label="{t.fila.usarPrimero}: {p.nombre}"
 					onclick={() => void usarPrimero()}
 				>
-					Usar primero
+					{t.fila.usarPrimero}
 				</button>
 			{/if}
 		{/if}

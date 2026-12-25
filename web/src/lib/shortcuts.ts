@@ -54,13 +54,14 @@ export function accionTecla(c: ContextoTecla): AccionTecla {
 	const estado = ESTADO_POR_TECLA[c.key];
 	if (!estado || !c.actual || c.enfocado < 0 || c.enfocado >= c.total) return { tipo: 'nada' };
 	if (c.actual.filtered) {
-		return { tipo: 'aviso', texto: 'Está descartada por filtro. Rescátala primero.' };
+		return { tipo: 'aviso', texto: textos().listado.avisos.filtradaRescata };
 	}
 	const noAplica = c.key === 'n';
 	if ((estado !== 'descartada' || noAplica) && c.avanzados.includes(c.actual.status)) {
+		const { listado, comun } = textos();
 		return {
 			tipo: 'aviso',
-			texto: `Ya está en ${textos().comun.estados[c.actual.status]}. Cambia el estado desde el detalle.`
+			texto: listado.avisos.yaEnEstado(comun.estados[c.actual.status])
 		};
 	}
 	return noAplica ? { tipo: 'estado', estado, descarte: 'no-aplica' } : { tipo: 'estado', estado };

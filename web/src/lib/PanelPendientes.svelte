@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Pendientes } from './api.ts';
 	import { capaMientras } from './historial.svelte.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import ListaPendientes, { cuando } from './ListaPendientes.svelte';
 
 	interface Props {
@@ -17,29 +18,26 @@
 		sin_ver: 'var(--line-nueva)'
 	} as const;
 
+	const t = $derived(textos().barra.pendientes);
+
 	const resumen = $derived.by(() => {
 		if (!pendientes) return [];
 		const partes: { clave: keyof typeof TINTAS; texto: string }[] = [];
 		const { sin_respuesta, entrevistas, por_cerrar, sin_ver } = pendientes;
 		if (sin_respuesta.length > 0) {
-			partes.push({ clave: 'sin_respuesta', texto: `${sin_respuesta.length} sin respuesta` });
+			partes.push({ clave: 'sin_respuesta', texto: t.sinRespuesta(sin_respuesta.length) });
 		}
-		if (entrevistas.length === 1) {
+		if (entrevistas.length > 0) {
 			partes.push({
 				clave: 'entrevistas',
-				texto: `1 entrevista ${cuando(entrevistas[0].dias)}`
-			});
-		} else if (entrevistas.length > 1) {
-			partes.push({
-				clave: 'entrevistas',
-				texto: `${entrevistas.length} entrevistas, la próxima ${cuando(entrevistas[0].dias)}`
+				texto: t.entrevistasProxima(entrevistas.length, cuando(entrevistas[0].dias))
 			});
 		}
 		if (por_cerrar.length > 0) {
-			partes.push({ clave: 'por_cerrar', texto: `${por_cerrar.length} por cerrar` });
+			partes.push({ clave: 'por_cerrar', texto: t.porCerrar(por_cerrar.length) });
 		}
 		if (sin_ver.length > 0) {
-			partes.push({ clave: 'sin_ver', texto: `${sin_ver.length} sin ver en el portal` });
+			partes.push({ clave: 'sin_ver', texto: t.sinVerPortal(sin_ver.length) });
 		}
 		return partes;
 	});
@@ -78,7 +76,7 @@
 	<details class="panel" bind:open={abierto} bind:this={detalles}>
 		<summary class="btn btn-ghost" bind:this={resumenEl}>
 			<span class="titulo">
-				<span class="rotulo">Pendientes</span>
+				<span class="rotulo">{t.titulo}</span>
 				{#each resumen as parte, i (parte.clave)}
 					{#if i > 0}<span class="sep" aria-hidden="true">·</span>{/if}
 					<span class="parte">

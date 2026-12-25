@@ -1,6 +1,7 @@
 <script lang="ts" generics="E extends Estacion">
 	import { formatNumber } from './format.ts';
-	import type { Estacion } from './urlState.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
+	import type { Estacion, OpcionEstacion } from './urlState.ts';
 
 	let {
 		estaciones,
@@ -9,12 +10,14 @@
 		conteo,
 		onselect
 	}: {
-		estaciones: readonly { id: E; label: string }[];
+		estaciones: readonly OpcionEstacion<E>[];
 		activeEstacion: Estacion;
 		etiqueta: string;
 		conteo: (estacion: E) => number | null;
 		onselect: (estacion: E) => void;
 	} = $props();
+
+	const t = $derived(textos().listado.estaciones);
 </script>
 
 <div class="seg estacion-filter" role="group" aria-label={etiqueta}>
@@ -32,7 +35,7 @@
 			{#if est.id && est.id !== 'otros'}
 				<span class="punto" aria-hidden="true"></span>
 			{/if}
-			{est.label}
+			{t[est.texto]}
 			{#if count !== null}
 				<span class="cuenta num">{formatNumber(count)}</span>
 			{/if}

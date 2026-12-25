@@ -1,18 +1,21 @@
 <script lang="ts">
 	import CampoLista from './CampoLista.svelte';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	let { form }: { form: FormularioAjustes } = $props();
+
+	const t = $derived(textos().perfil.cargos);
 </script>
 
 {#if form.borrador}
 	{#if form.borrador.restaurarCargos}
-		<p class="ayuda">Al guardar vuelven los cargos de .env.</p>
+		<p class="ayuda">{t.alGuardarVuelven}</p>
 	{:else}
 		<CampoLista
 			id="cargos"
-			etiqueta="Cargos a los que postulas"
-			ayuda="Hasta 20, de 6 palabras cada uno. Coma o Enter para agregar; Retroceso, Supr o la × para quitar. Sin ninguno se busca «soporte ti»."
+			etiqueta={t.etiqueta}
+			ayuda={t.ayuda}
 			error={form.errorCargos}
 			bind:valor={form.borrador.cargos}
 		/>
@@ -26,7 +29,7 @@
 					if (form.borrador) form.borrador.restaurarCargos = !form.borrador.restaurarCargos;
 				}}
 			>
-				{form.borrador.restaurarCargos ? 'No restaurar' : 'Restaurar los de .env'}
+				{form.borrador.restaurarCargos ? t.noRestaurar : t.restaurar}
 			</button>
 		</div>
 	{/if}

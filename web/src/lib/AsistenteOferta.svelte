@@ -14,6 +14,7 @@
 	import { clavesGuardadas } from './claves.svelte.ts';
 	import { conexion } from './conexion.svelte.ts';
 	import { conversacionDe } from './conversacion.svelte.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import RespuestaOferta from './RespuestaOferta.svelte';
 	import SelectIa from './SelectIa.svelte';
 	import { SelectorIa } from './selectorIa.svelte.ts';
@@ -32,6 +33,8 @@
 	let montado = true;
 	onDestroy(() => (montado = false));
 
+	const { postular, comun } = $derived(textos());
+	const t = $derived(postular.asistente);
 	const conv = $derived(conversacionDe(ofertaId));
 	const agente = $derived(selector.ia);
 
@@ -49,7 +52,7 @@
 				}
 			})
 			.catch(() => {
-				if (!control.signal.aborted) error = 'No se pudieron cargar las respuestas guardadas';
+				if (!control.signal.aborted) error = t.sinCargar;
 			});
 		return () => control.abort();
 	});
@@ -71,7 +74,7 @@
 				cargado = true;
 			})
 			.catch(() => {
-				if (!control.signal.aborted) error = 'No se pudo preparar el asistente';
+				if (!control.signal.aborted) error = t.sinPreparar;
 			});
 		return () => control.abort();
 	});
@@ -147,10 +150,10 @@
 <details class="panel" bind:open={abierto}>
 	<summary>
 		<span>
-			Preguntas de postulación
+			{t.titulo}
 			{#if guardadas.length > 0}
 				<span class="ayuda num">
-					{guardadas.length === 1 ? '1 guardada' : `${guardadas.length} guardadas`}
+					{t.guardadas(guardadas.length)}
 				</span>
 			{/if}
 		</span>
@@ -175,7 +178,7 @@
 
 		{#if guardadas.length > 0}
 			<section aria-labelledby="respuestas-guardadas">
-				<h3 id="respuestas-guardadas">Respuestas guardadas</h3>
+				<h3 id="respuestas-guardadas">{t.respuestasGuardadas}</h3>
 				{#each guardadas as r (r.id)}
 					{@const original = r.respuesta}
 					<RespuestaOferta
@@ -191,24 +194,24 @@
 		{/if}
 
 		{#if conv.turnos.length > 0}
-			<ol class="turnos" aria-label="Conversación">
+			<ol class="turnos" aria-label={t.conversacion}>
 				{#each conv.turnos as turno, i (i)}
 					<li class={turno.rol}>
 						{#if turno.rol === 'usuario'}
 							<div class="cabeza">
-								<span class="ayuda">Tú</span>
+								<span class="ayuda">{t.tu}</span>
 								<button
 									type="button"
 									class="btn btn-ghost"
-									aria-label="Volver aquí: {inicio(turno.texto)}"
+									aria-label={t.volverAquiAria(inicio(turno.texto))}
 									disabled={conv.ocupada}
 									onclick={() => void volver(i)}
 								>
-									Volver aquí
+									{t.volverAqui}
 								</button>
 							</div>
 						{:else}
-							<span class="ayuda">Asistente{turno.ia ? ` · ${turno.ia}` : ''}</span>
+							<span class="ayuda">{t.autor(turno.ia)}</span>
 						{/if}
 						{#if turno.texto}
 							<p class="texto">{turno.texto}</p>
@@ -238,27 +241,23 @@
 		{#if agente}
 			{#if sinNombre}
 				<p class="ayuda">
-					Antes de usarlo, escribe tu nombre en «Tu perfil»: radar lo oculta en todo lo que envía a
-					la IA.
+					{t.sinNombre}
 				</p>
 			{/if}
 			{#if sinPerfil}
 				<p class="ayuda">
-					Aún no has guardado tu CV: agrégalo en «Tu perfil». Sin él, la IA solo usa lo que escribas
-					aquí.
+					{t.sinPerfil}
 				</p>
 			{/if}
 			<div class="campo">
 				<label for="asistente-mensaje">
-					{conv.turnos.length === 0 ? 'Preguntas del formulario' : 'Pide un cambio o pega otra'}
+					{conv.turnos.length === 0 ? t.etiquetaInicio : t.etiquetaSeguir}
 				</label>
 				<textarea
 					id="asistente-mensaje"
 					class="input"
 					rows="4"
-					placeholder={conv.turnos.length === 0
-						? 'Pega las preguntas tal como aparecen'
-						: 'Más corta, menciona Active Directory…'}
+					placeholder={conv.turnos.length === 0 ? t.placeholderInicio : t.placeholderSeguir}
 					aria-describedby="asistente-envio"
 					onkeydown={tecla}
 					bind:this={cuadro}
@@ -268,7 +267,7 @@
 				<SelectIa {selector} id="asistente-ia" disabled={conv.ocupada} />
 				{#if conv.ocupada}
 					<button type="button" class="btn btn-secondary" onclick={() => conv.cancelar()}>
-						Cancelar
+						{comun.cancelar}
 					</button>
 				{:else}
 					<button
@@ -277,29 +276,25 @@
 						disabled={!conv.borrador.trim() || sinNombre}
 						onclick={enviar}
 					>
-						Enviar
+						{t.enviar}
 					</button>
 				{/if}
 				{#if conv.puedeDeshacer}
 					<button type="button" class="btn btn-ghost" onclick={() => void deshacer()}>
-						Deshacer
+						{comun.deshacer}
 					</button>
 				{/if}
-				<span class="ayuda" role="status">{conv.ocupada ? 'Redactando…' : ''}</span>
+				<span class="ayuda" role="status">{conv.ocupada ? postular.redactando : ''}</span>
 			</div>
 			{#if conv.error}
 				<p class="fallo" role="alert">{conv.error}</p>
 			{/if}
 			<p class="ayuda" id="asistente-envio">
-				El aviso, tu CV, respuestas guardadas parecidas y este chat se envían a
-				{destino(agente, selector.api)}. {notaEnvio(agente, selector.api)} Antes se ocultan tu nombre,
-				RUT, correo, teléfono, dirección, enlaces y lo que agregaste en «Tu perfil». Revisa cada respuesta
-				antes de enviarla.
+				{t.avisoEnvio(destino(agente, selector.api), notaEnvio(agente, selector.api))}
 			</p>
 		{:else if cargado}
 			<p class="ayuda">
-				Para redactar respuestas, agrega la clave de un proveedor en Ajustes, «Claves», o instala
-				Claude o Codex en el equipo que corre radar.
+				{t.sinIa}
 			</p>
 		{/if}
 	</div>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Avatar from './Avatar.svelte';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import { isEditableTarget } from './shortcuts.ts';
 
 	let {
@@ -41,6 +42,9 @@
 		if (!escribiendo) altoLibre = alto;
 	});
 
+	const { barra, comun } = $derived(textos());
+	const t = $derived(barra.inferior);
+
 	const conNumero = (texto: string, n: number): string => (n > 0 ? `${texto}, ${n}` : texto);
 	const corto = (n: number): string => (n > 99 ? '99+' : String(n));
 </script>
@@ -51,10 +55,10 @@
 	onfocusout={(e) => (escribiendo = isEditableTarget(e.relatedTarget))}
 />
 
-<nav class="barra-inferior" aria-label="Principal" hidden={teclado}>
+<nav class="barra-inferior" aria-label={t.principal} hidden={teclado}>
 	<button
 		type="button"
-		aria-label={conNumero('Ofertas nuevas', nuevas)}
+		aria-label={conNumero(t.ofertasNuevas, nuevas)}
 		aria-current={enInicio ? 'page' : undefined}
 		onclick={oninicio}
 	>
@@ -65,7 +69,7 @@
 			{#if nuevas > 0}<span class="marca num" aria-hidden="true">{corto(nuevas)}</span>{/if}
 		</span>
 	</button>
-	<button type="button" aria-label="Filtrar ofertas" onclick={onfiltrar}>
+	<button type="button" aria-label={t.filtrarOfertas} onclick={onfiltrar}>
 		<svg viewBox="0 0 24 24" aria-hidden="true">
 			<circle cx="10.8" cy="10.8" r="6.4" />
 			<path d="m15.6 15.6 4.6 4.6" />
@@ -73,7 +77,7 @@
 	</button>
 	<button
 		type="button"
-		aria-label={buscando ? 'Buscando ofertas' : 'Buscar ahora'}
+		aria-label={buscando ? t.buscandoOfertas : barra.buscarAhora}
 		aria-busy={buscando}
 		aria-disabled={buscando}
 		onclick={onbuscar}
@@ -85,7 +89,7 @@
 	</button>
 	<button
 		type="button"
-		aria-label={conNumero('Pendientes', pendientes)}
+		aria-label={conNumero(barra.pendientes.titulo, pendientes)}
 		aria-haspopup="dialog"
 		onclick={onpendientes}
 	>
@@ -101,7 +105,7 @@
 	</button>
 	<button
 		type="button"
-		aria-label={nombre === '' ? 'Tu perfil, falta tu nombre' : 'Tu perfil'}
+		aria-label={nombre === '' ? barra.perfilSinNombre : comun.perfil}
 		aria-haspopup="dialog"
 		onclick={onperfil}
 	>

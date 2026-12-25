@@ -1,7 +1,13 @@
 import { ajustes } from './ajustes.ts';
+import { barra } from './barra.ts';
+import { claves } from './claves.ts';
 import { comun } from './comun.ts';
+import { detalle } from './detalle.ts';
+import { listado } from './listado.ts';
+import { perfil } from './perfil.ts';
+import { postular } from './postular.ts';
 
-export const es = { ajustes, comun };
+export const es = { ajustes, barra, claves, comun, detalle, listado, perfil, postular };
 
 /** Lo que cada idioma debe traer: si falta un texto, `npm run check` falla. */
 export type Textos = typeof es;

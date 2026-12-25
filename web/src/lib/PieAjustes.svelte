@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { textos } from './i18n/idioma.svelte.ts';
+
 	let {
 		boton = $bindable(null),
 		hayCambios,
@@ -24,6 +26,9 @@
 		ondescartar: () => void;
 	} = $props();
 
+	const { claves, comun } = $derived(textos());
+	const t = $derived(claves.pie);
+
 	// El botón desaparece al pulsarlo: el foco pasa a uno que sigue en pantalla.
 	function descartar(): void {
 		ondescartar();
@@ -37,11 +42,11 @@
 	{/if}
 	{#if otroPanel}
 		<p class="aviso">
-			También hay cambios sin guardar en {otroPanel}: Guardar y Descartar los incluyen.
+			{t.cambiosEnOtro(otroPanel)}
 		</p>
 	{/if}
 	{#if cartaSinGuardar}
-		<p class="aviso">La carta base se guarda aparte, con «Guardar carta».</p>
+		<p class="aviso">{t.cartaAparte}</p>
 	{/if}
 	<div class="acciones">
 		<button
@@ -51,13 +56,13 @@
 			aria-disabled={!hayCambios || guardando || bloqueado || cargosConError}
 			aria-busy={guardando}
 		>
-			{guardando ? 'Guardando…' : 'Guardar'}
+			{guardando ? comun.guardando : comun.guardar}
 		</button>
 		{#if hayCambios && !guardando}
-			<button type="button" class="btn btn-ghost" onclick={descartar}>Descartar cambios</button>
+			<button type="button" class="btn btn-ghost" onclick={descartar}>{t.descartar}</button>
 		{/if}
 		{#if cargosConError}
-			<span class="aviso">Quita cargos en «Tu perfil» para guardar.</span>
+			<span class="aviso">{t.quitarCargos}</span>
 		{/if}
 		<span class="aviso" role="status">{hayCambios ? '' : (aviso ?? '')}</span>
 	</div>

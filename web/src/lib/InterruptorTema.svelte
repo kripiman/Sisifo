@@ -1,6 +1,9 @@
 <script lang="ts">
+	import { textos } from './i18n/idioma.svelte.ts';
 	import { tema } from './tema.svelte.ts';
 	import { esquemaActual, toggleTheme } from './theme.ts';
+
+	const t = $derived(textos().barra.tema);
 
 	// Antes de dibujar: si no, la perilla se desliza al cargar.
 	tema.oscuro = esquemaActual() === 'dark';
@@ -10,9 +13,9 @@
 	type="button"
 	role="switch"
 	class="interruptor"
-	aria-label="Tema oscuro"
+	aria-label={t.oscuro}
 	aria-checked={tema.oscuro}
-	title={tema.oscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+	title={tema.oscuro ? t.aClaro : t.aOscuro}
 	onclick={toggleTheme}
 >
 	<span class="riel" aria-hidden="true">

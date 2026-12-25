@@ -25,6 +25,7 @@
 	import { espera } from './espera.svelte.ts';
 	import EstadoOferta from './EstadoOferta.svelte';
 	import { recuperarFoco } from './foco.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	interface Props {
 		listingId: number | null;
@@ -50,6 +51,7 @@
 		onError
 	}: Props = $props();
 
+	const { detalle: t, comun } = $derived(textos());
 	const isMobile = new MediaQuery('(max-width: 600px)', false);
 
 	let detail = $state<Listing | null>(null);
@@ -148,7 +150,7 @@
 			errorCarga = null;
 		} catch (err: unknown) {
 			if (signal.aborted) return;
-			errorCarga = err instanceof Error ? err.message : 'No se pudo cargar la oferta';
+			errorCarga = err instanceof Error ? err.message : t.sinCargar;
 		}
 	}
 
@@ -182,7 +184,7 @@
 			if (detail) detail = { ...detail, notes: nota };
 			if (noteText === texto) noteText = nota;
 			savedNote = nota;
-			noteFeedback = 'Guardado';
+			noteFeedback = t.guardado;
 			noteError = null;
 			anotarNota(id);
 		} else if (notas.get(id)?.trim() === nota) notas.delete(id);
@@ -221,7 +223,7 @@
 			}
 			onStatusUpdated(previa, nextStatus, descarte);
 		} catch (err: unknown) {
-			fallar((texto) => (errorMsg = texto), err, 'No se pudo guardar el estado', objetivo);
+			fallar((texto) => (errorMsg = texto), err, t.sinGuardarEstado, objetivo);
 		} finally {
 			savingStatus = false;
 		}
@@ -239,7 +241,7 @@
 			const saved = await guardarNota(id, noteText);
 			onStatusUpdated({ ...objetivo, notes: saved }, objetivo.status);
 		} catch (err: unknown) {
-			fallar((texto) => (noteError = texto), err, 'No se pudo guardar la nota', objetivo);
+			fallar((texto) => (noteError = texto), err, t.sinGuardarNota, objetivo);
 		} finally {
 			savingNote = false;
 		}
@@ -269,7 +271,7 @@
 <DrawerShell
 	clave={listingId}
 	labelledby={oferta ? 'drawer-title' : undefined}
-	label={oferta ? undefined : 'Detalle de la oferta'}
+	label={oferta ? undefined : t.titulo}
 	onclose={onClose}
 >
 	{#snippet children(requestClose)}
@@ -280,7 +282,7 @@
 				<div class="drawer-error" role="alert">
 					<span>{errorCarga}</span>
 					<button type="button" class="btn btn-secondary" onclick={() => void releer()}>
-						Reintentar
+						{comun.reintentar}
 					</button>
 				</div>
 			{/if}
@@ -325,7 +327,7 @@
 
 				<DetalleFooter {oferta} {empresaNorm} {onEmpresaChanged} />
 			{:else if loading}
-				<p class="muted">Cargando oferta…</p>
+				<p class="muted">{t.cargando}</p>
 			{/if}
 		</div>
 

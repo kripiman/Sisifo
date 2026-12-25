@@ -8,6 +8,7 @@ import {
 	type EstadoCarta,
 	type OfertaCarta
 } from './cartaApi.ts';
+import { textos } from './i18n/idioma.svelte.ts';
 
 const mensaje = (err: unknown, porDefecto: string): string =>
 	err instanceof Error ? err.message : porDefecto;
@@ -104,7 +105,7 @@ export class Carta {
 			if (this.#leidaConRut && this.#estado) this.#estado = { ...this.#estado, completa: null };
 			this.conRut = false;
 			this.#leidaConRut = false;
-			this.error = mensaje(err, 'No se pudo cargar la carta');
+			this.error = mensaje(err, textos().postular.carta.sinCargar);
 		}
 	};
 
@@ -120,7 +121,7 @@ export class Carta {
 			if (cuerpo.trim()) this.#previas = [...this.#previas, { cuerpo, avisos, ia }];
 			this.#mostrar(propuesta);
 		} catch (err: unknown) {
-			this.error = mensaje(err, 'No se pudo redactar la carta');
+			this.error = mensaje(err, textos().postular.carta.sinRedactar);
 		} finally {
 			this.ocupada = null;
 		}
@@ -145,7 +146,7 @@ export class Carta {
 			this.#previas = [];
 			this.#mostrar({ cuerpo: estado.cuerpo, avisos: [], ia: null });
 		} catch (err: unknown) {
-			this.error = mensaje(err, 'No se pudo guardar la carta');
+			this.error = mensaje(err, textos().postular.carta.sinGuardar);
 			return;
 		} finally {
 			this.ocupada = null;

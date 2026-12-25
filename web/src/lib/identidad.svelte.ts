@@ -1,6 +1,7 @@
 import { fetchAjustes, guardarAjustes, type Ajustes, type Region } from './api.ts';
 import { valorAlQuitar } from './claves.ts';
 import { separarDatos } from './cv.ts';
+import { textos } from './i18n/idioma.svelte.ts';
 import { regionDe } from './zona.ts';
 
 type Campos = Ajustes['campos'];
@@ -34,15 +35,6 @@ const VARIABLES = {
 	comuna: 'MI_COMUNA',
 	otros: 'OCULTAR_DATOS'
 } as const satisfies Record<CampoTexto, string>;
-
-const ETIQUETAS: Record<string, string> = {
-	MI_NOMBRE: 'Nombre',
-	MI_CORREO: 'Correo',
-	MI_TELEFONO: 'Teléfono',
-	MI_COMUNA: 'Comuna',
-	MI_RUT: 'RUT',
-	OCULTAR_DATOS: 'Otros datos por ocultar'
-};
 
 const PARTICULAS = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'van', 'von', 'da', 'san']);
 
@@ -81,7 +73,8 @@ export function cambiosIdentidad(
 
 /** La API nombra la variable (`MI_RUT invalido: …`); el panel muestra la etiqueta. */
 export function errorIdentidad(mensaje: string): string {
-	return mensaje.replace(/^([A-Z_]+) invalido/, (todo, v: string) => ETIQUETAS[v] ?? todo);
+	const etiquetas: Record<string, string> = textos().perfil.identidad.etiquetas;
+	return mensaje.replace(/^([A-Z_]+) invalido/, (todo, v: string) => etiquetas[v] ?? todo);
 }
 
 /** Los datos de la persona: se ocultan a la IA y radar los pone en la carta. */
@@ -152,7 +145,7 @@ export class Identidad {
 			if ('MI_COMUNA' in cambios || 'TRABAJO_FUERA' in cambios) this.#alCambiarZona();
 		} catch (err: unknown) {
 			throw new Error(
-				err instanceof Error ? errorIdentidad(err.message) : 'No se pudieron guardar tus datos',
+				err instanceof Error ? errorIdentidad(err.message) : textos().perfil.identidad.sinGuardar,
 				{ cause: err }
 			);
 		} finally {

@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import { agregarCargos, focoTrasQuitar, quitarCargo, separarEscrito } from './cargos.ts';
 	import { elementos } from './format.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	let {
 		id,
@@ -24,6 +25,7 @@
 	let activo = $state(0);
 	let aviso = $state('');
 
+	const t = $derived(textos().claves.lista);
 	const palabras = $derived(elementos(valor));
 	const enTab = $derived(Math.min(activo, palabras.length - 1));
 
@@ -31,7 +33,7 @@
 		const antes = palabras;
 		const lista = agregarCargos(antes, texto);
 		if (lista === antes) return;
-		aviso = `Agregado: ${lista.slice(antes.length).join(', ')}`;
+		aviso = t.agregado(lista.slice(antes.length).join(', '));
 		valor = lista.join('\n');
 	}
 
@@ -41,7 +43,7 @@
 	}
 
 	function quitar(indice: number): void {
-		aviso = `Quitado: ${palabras[indice]}`;
+		aviso = t.quitado(palabras[indice]);
 		valor = quitarCargo(palabras, indice).join('\n');
 	}
 
@@ -128,7 +130,7 @@
 						<button
 							type="button"
 							{disabled}
-							aria-label="Quitar {palabra}"
+							aria-label={t.quitar(palabra)}
 							tabindex={i === enTab ? 0 : -1}
 							onfocus={() => (activo = i)}
 							onclick={() => void quitarPildora(i)}
