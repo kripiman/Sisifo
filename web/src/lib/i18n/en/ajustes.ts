@@ -32,7 +32,7 @@ export const ajustes: Textos['ajustes'] = {
 		USD_CLP: campo('US dollar value, in pesos', 'Used to compare salaries listed in US dollars.'),
 		SOURCES: campo(
 			'Active sources',
-			'With none selected, Get on Board, ChileTrabajos, Computrabajo, and BNE are used.'
+			'With none selected, Get on Board, ChileTrabajos, Computrabajo, BNE, and Firstjob are used.'
 		),
 		CAREER_PAGES: campo(
 			'Company career pages',
@@ -66,6 +66,16 @@ export const ajustes: Textos['ajustes'] = {
 		'What you change here takes effect as soon as you save. Anyone who can open radar can change it.',
 	laborumApagada: 'There is already an Apify key, but Laborum is not among the active sources.',
 	activarLaborum: 'Turn on Laborum',
+	portales: {
+		falta:
+			'To read LinkedIn with AI and company job pages, radar needs a free add-on. It is about 48 MB and is downloaded once, to the computer running radar.',
+		agregar: 'Add more job sites',
+		agregando: 'Downloading…',
+		agregado: 'Done: radar can now read LinkedIn with AI and company pages.',
+		sinAgregar: 'The add-on could not be added',
+		sinVersion:
+			'The computer running radar cannot read LinkedIn with AI or company pages: there is no add-on for its system.'
+	},
 	cargando: 'Loading settings…',
 	guardados: 'Settings saved',
 	sinCargar: 'Could not load the settings',

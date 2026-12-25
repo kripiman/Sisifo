@@ -34,7 +34,7 @@ export const ajustes = {
 		USD_CLP: campo('Valor del dólar, en pesos', 'Para comparar los sueldos publicados en dólares.'),
 		SOURCES: campo(
 			'Fuentes activas',
-			'Sin ninguna marcada se usan Get on Board, ChileTrabajos, Computrabajo y BNE.'
+			'Sin ninguna marcada se usan Get on Board, ChileTrabajos, Computrabajo, BNE y Firstjob.'
 		),
 		CAREER_PAGES: campo(
 			'Páginas de empleo de empresas',
@@ -66,6 +66,16 @@ export const ajustes = {
 		'Lo que cambies aquí se usa desde que guardas. Cualquiera que pueda abrir radar puede cambiarlo.',
 	laborumApagada: 'Ya hay una clave de Apify, pero Laborum no está entre las fuentes activas.',
 	activarLaborum: 'Activar Laborum',
+	portales: {
+		falta:
+			'Para leer LinkedIn con IA y las páginas de empleo de empresas, radar necesita un complemento gratuito. Pesa unos 48 MB y se descarga una vez, en el equipo donde corre radar.',
+		agregar: 'Agregar más portales',
+		agregando: 'Descargando…',
+		agregado: 'Listo: radar ya puede leer LinkedIn con IA y las páginas de empresas.',
+		sinAgregar: 'No se pudo agregar el complemento',
+		sinVersion:
+			'El equipo donde corre radar no puede leer LinkedIn con IA ni páginas de empresas: no hay un complemento para su sistema.'
+	},
 	cargando: 'Cargando ajustes…',
 	guardados: 'Ajustes guardados',
 	sinCargar: 'No se pudieron cargar los ajustes',

@@ -12,10 +12,12 @@
 	} from './agentesApi.ts';
 
 	import { clavesGuardadas } from './claves.svelte.ts';
+	import { complemento } from './complemento.svelte.ts';
 	import { conexion } from './conexion.svelte.ts';
 	import { capaMientras } from './historial.svelte.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
 	import { textoServidor } from './i18n/servidor.ts';
+	import MasPortales from './MasPortales.svelte';
 
 	interface Props {
 		onBusquedaTerminada: () => void;
@@ -52,6 +54,8 @@
 	const opciones = $derived(info ? disponibles(info, AGENTES) : []);
 	const isRunning = $derived(trabajo?.estado === 'corriendo');
 	const busy = $derived(isRunning || submitting);
+	/** Sin él, radar no puede abrir LinkedIn para un proveedor por API. */
+	const faltaComplemento = $derived(agente === 'api' && complemento.estado !== 'listo');
 	const hasOutput = $derived(trabajo !== null || actionError !== null);
 
 	const elapsedText = $derived.by(() => {
@@ -139,6 +143,7 @@
 		if (destroyed) return;
 		const primera = info === null;
 		info = data;
+		complemento.fijar(data.complemento);
 		const hay = disponibles(data, AGENTES);
 		if (!hay.includes(agente)) agente = hay[0] ?? agente;
 		if (primera && data.trabajo) applyTrabajo(data.trabajo);
@@ -168,7 +173,7 @@
 	});
 
 	async function handleBuscar(): Promise<void> {
-		if (busy || !info) return;
+		if (busy || !info || faltaComplemento) return;
 		submitting = true;
 		actionError = null;
 		try {
@@ -266,12 +271,19 @@
 				{/each}
 			</fieldset>
 
-			<button type="button" class="run-btn" aria-busy={busy} disabled={busy} onclick={handleBuscar}>
+			<button
+				type="button"
+				class="run-btn"
+				aria-busy={busy}
+				disabled={busy || faltaComplemento}
+				onclick={handleBuscar}
+			>
 				{t.buscar}
 			</button>
 		</div>
 		{#if agente === 'api'}
 			<p class="agent-note">{t.soloLinkedin(destinosApi(info.api))}</p>
+			<MasPortales />
 		{/if}
 
 		<div class="agent-status" class:empty={!hasOutput} role="status" aria-live="polite">

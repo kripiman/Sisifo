@@ -84,8 +84,12 @@ impl Drop for Equipo {
 }
 
 fn empacar(archivos: &[(&str, &[u8])]) -> Vec<u8> {
+    empacar_con(CompressionMethod::Stored, archivos)
+}
+
+fn empacar_con(metodo: CompressionMethod, archivos: &[(&str, &[u8])]) -> Vec<u8> {
     let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
-    let opciones = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+    let opciones = SimpleFileOptions::default().compression_method(metodo);
     for (nombre, datos) in archivos {
         zip.start_file(*nombre, opciones).unwrap();
         zip.write_all(datos).unwrap();
@@ -150,6 +154,13 @@ fn guarda_y_recupera_todo_menos_los_secretos() {
     assert!(respaldo.join("documentos/1/mapa.json").exists());
     let ajustes = std::fs::read_to_string(respaldo.join("ajustes.json")).unwrap();
     assert!(ajustes.contains("Calama"));
+}
+
+/// Al descomprimir, pocos bytes pueden llenar la memoria.
+#[test]
+fn una_copia_comprimida_se_rechaza_sin_abrirla() {
+    let datos = empacar_con(CompressionMethod::Deflated, &[("radar.db", &base_valida())]);
+    assert!(error(&datos).contains("como la guarda radar"));
 }
 
 #[test]

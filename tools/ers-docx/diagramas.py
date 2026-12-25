@@ -306,7 +306,7 @@ def paquetes():
         ("fuentes", ["sources/mod.rs", "getonboard  career", "chiletrabajos  bne", "computrabajo  firstjob", "trabajando  laborum", "empleospublicos", "ats/ (3 proveedores)"]),
         ("proceso", ["pipeline.rs", "agents.rs", "agents/prompt.rs", "agents/salida.rs", "notify.rs", "exportar.rs"]),
         ("datos", ["db.rs", "db/esquema  consultas", "db/escritura  estados", "db/empresas  stats", "db/pendientes  agente", "db/respaldo"]),
-        ("infraestructura", ["config.rs", "bloqueo.rs", "red.rs  urls.rs", "proceso.rs", "sources/obscura.rs"]),
+        ("infraestructura", ["config.rs", "bloqueo.rs", "red.rs  urls.rs", "proceso.rs", "complemento.rs", "sources/obscura.rs"]),
     ]
     sw = (cw - 40 - 4 * 16) / 5
     for i, (n, ls) in enumerate(subs):

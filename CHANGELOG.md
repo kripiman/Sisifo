@@ -44,6 +44,7 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Consumo de tokens y costo por búsqueda con agentes, modelo y tope de gasto de Claude configurables, `IA_API_ESFUERZO` para el servicio por API y menos herramientas cargadas por búsqueda.
 - Herramientas de desarrollo: `make ci`, rustfmt, clippy con `[workspace.lints]`, Prettier, ESLint, Vitest, pre-commit y workflow de CI.
 - Documentación: arquitectura, ERS, fuentes, configuración, uso, instalación, `CONTRIBUTING.md` y `SECURITY.md`.
+- `obscura` es opcional: «Agregar más portales», en Ajustes → Fuentes y en la búsqueda con IA, lo descarga, comprueba su huella y lo deja listo, en Linux y Windows. Sin él, radar funciona sin errores y omite las páginas de empresas.
 - Imagen Docker con `obscura` incluido y `compose.yaml` con la interfaz y la corrida diaria.
 - Publicación automática: imagen en GHCR desde `main` y, por cada tag, una Release en borrador con binario, app de escritorio, APK firmado y sumas SHA-256.
 

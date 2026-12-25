@@ -105,7 +105,7 @@ Hay un solo `IA_API_URL`. En **Claves** aparece como «Servicio propio» y se co
   - La cuota gratis tiene tope por día y por minuto; al pasarlo, la búsqueda se detiene con error 400 o 429 y conserva lo leído. Cada aviso gasta unos 1.800 tokens, o 1.300 con `IA_API_ESFUERZO=low`. Codex y Kimi Code la agotan antes, porque reenvían toda la conversación en cada paso.
   - Su documentación lo define como experimentación personal.
 - **Kimi Code:** solo busca ofertas. No recibe el texto por stdin y en los argumentos quedaría a la vista de otros usuarios del equipo, así que no se usa con tu CV.
-- **Búsqueda por API:** requiere `obscura` y cubre solo LinkedIn. Codex también usa `obscura` si está instalado; en Kimi Code debes registrarlo como servidor MCP con el nombre `obscura`.
+- **Búsqueda por API:** requiere `obscura`, que se agrega [desde Ajustes](fuentes.md#agregar-más-portales), y cubre solo LinkedIn. Codex también lo usa si está; en Kimi Code debes registrarlo como servidor MCP con el nombre `obscura`.
 
 En Docker, `localhost` es el propio contenedor. Usa `http://host.docker.internal:<puerto>/v1` y, en Linux, agrega `extra_hosts: ["host.docker.internal:host-gateway"]` a `x-radar` en `compose.yaml`. El servicio debe escuchar en una dirección que el contenedor alcance: uno abierto solo en `127.0.0.1` del equipo no responde.
 
@@ -227,11 +227,10 @@ Escribe los cargos que buscas en «Tu perfil», en <http://127.0.0.1:8787>. Desd
 En `.env`, escribe las rutas con `/`; con `\` el archivo no se lee bien:
 
 ```ini
-OBSCURA_BIN=C:/herramientas/obscura/obscura.exe
 CLAUDE_BIN=C:/Users/<usuario>/.local/bin/claude.exe
 ```
 
-- **`obscura`:** descarga `obscura-x86_64-windows-stealth.zip` desde sus [Releases](https://github.com/h4ckf0r0day/obscura/releases). La variante sin `stealth` no sirve: `radar` usa esa opción. Deja las DLL junto al ejecutable.
+- **`obscura`:** agrégalo con un botón [desde Ajustes](fuentes.md#agregar-más-portales). Para usar uno propio, indica su ruta en `OBSCURA_BIN`; debe ser una variante `stealth`, con sus DLL al lado.
 - **Agentes IA:** las CLI tienen que ser un `.exe`. El `claude.cmd` que instala npm aparece como no disponible; usa el instalador nativo de Claude Code.
 
 ### Ejecución diaria en Windows

@@ -23,6 +23,7 @@ const info = (cambios: Partial<AgentesInfo>): AgentesInfo => ({
 	codex: false,
 	kimi: false,
 	api: [],
+	complemento: 'listo',
 	trabajo: null,
 	...cambios
 });

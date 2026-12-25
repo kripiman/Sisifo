@@ -13,6 +13,7 @@ mod ajustes;
 mod asistente;
 mod assets;
 mod carta;
+mod complemento;
 mod copia;
 mod cv;
 mod documentos;

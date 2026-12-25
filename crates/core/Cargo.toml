@@ -12,6 +12,7 @@ description = "Núcleo de radar-empleo: fuentes, filtro, puntaje y base SQLite"
 anyhow.workspace = true
 chrono.workspace = true
 dotenvy.workspace = true
+flate2.workspace = true
 notify-rust.workspace = true
 reqwest.workspace = true
 ring.workspace = true
@@ -19,6 +20,7 @@ rusqlite.workspace = true
 scraper.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+tar.workspace = true
 tokio.workspace = true
 zip.workspace = true
 

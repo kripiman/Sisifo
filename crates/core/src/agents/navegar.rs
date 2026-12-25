@@ -7,6 +7,7 @@ use tokio::time::{Instant, timeout_at};
 
 use super::prompt::{esquema_ofertas, keywords_or, url_linkedin};
 use super::*;
+use crate::complemento;
 use crate::red::todas_presentes;
 use crate::sources::obscura::run_obscura;
 use crate::sources::{MAX_DESC_CHARS, truncate_chars};
@@ -37,8 +38,12 @@ pub(super) async fn buscar_en_linkedin(
     if apis.is_empty() {
         return (Err(anyhow!(api::SIN_PROVEEDOR)), consumo);
     }
+    let obscura = match complemento::exigir(cfg) {
+        Ok(programa) => programa,
+        Err(err) => return (Err(err), consumo),
+    };
     let plazo = Instant::now() + limite;
-    let urls = match timeout_at(plazo, juntar_avisos(cfg, q, conocidas, log)).await {
+    let urls = match timeout_at(plazo, juntar_avisos(&obscura, q, conocidas, log)).await {
         Ok(Ok(urls)) => urls,
         Ok(Err(err)) => return (Err(err), consumo),
         Err(_) => return (Err(anyhow!("se acabo el tiempo buscando avisos")), consumo),
@@ -49,7 +54,7 @@ pub(super) async fn buscar_en_linkedin(
     let mut ultimo_error = None;
     let mut fallas_seguidas = 0;
     for (i, url) in urls.iter().enumerate() {
-        let Ok(respuesta) = timeout_at(plazo, leer_aviso(cfg, &apis, url, log)).await else {
+        let Ok(respuesta) = timeout_at(plazo, leer_aviso(&obscura, &apis, url, log)).await else {
             log("se acabo el tiempo; quedan avisos sin leer");
             ultimo_error = Some(anyhow!("se acabo el tiempo leyendo avisos"));
             break;
@@ -88,10 +93,10 @@ pub(super) async fn buscar_en_linkedin(
     }
 }
 
-async fn abrir(cfg: &Config, url: &str, formato: &str, limite_secs: u64) -> Result<String> {
+async fn abrir(obscura: &str, url: &str, formato: &str, limite_secs: u64) -> Result<String> {
     for pausa in [PAUSA, PAUSA_VACIA] {
         tokio::time::sleep(pausa).await;
-        let salida = run_obscura(&cfg.obscura_bin, url, formato, limite_secs).await?;
+        let salida = run_obscura(obscura, url, formato, limite_secs).await?;
         if !salida.trim().is_empty() && !es_muro(&salida) {
             return Ok(salida);
         }
@@ -112,7 +117,7 @@ fn es_muro(pagina: &str) -> bool {
 }
 
 async fn juntar_avisos(
-    cfg: &Config,
+    obscura: &str,
     q: &SearchQuery,
     conocidas: &[Conocida],
     log: &Log,
@@ -127,7 +132,7 @@ async fn juntar_avisos(
     let mut ultimo_error = None;
     for ubicacion in &ubicaciones {
         let url = url_linkedin(&claves, ubicacion);
-        match abrir(cfg, &url, "links", LISTA_SECS).await {
+        match abrir(obscura, &url, "links", LISTA_SECS).await {
             Ok(salida) => {
                 let avisos = avisos_en(&salida);
                 log(&format!("LinkedIn, {ubicacion}: {} avisos", avisos.len()));
@@ -229,12 +234,12 @@ Deja vacio lo que el aviso no diga.\n<aviso>\n{texto}\n</aviso>"
 
 /// El texto del aviso, lo que respondio el modelo y cual de `apis` fue.
 async fn leer_aviso(
-    cfg: &Config,
+    obscura: &str,
     apis: &[IaApi],
     url: &str,
     log: &Log,
 ) -> Result<(String, String, usize)> {
-    let pagina = abrir(cfg, url, "text", AVISO_SECS).await?;
+    let pagina = abrir(obscura, url, "text", AVISO_SECS).await?;
     let texto = texto_aviso(&pagina);
     if texto.is_empty() {
         bail!("aviso sin texto");

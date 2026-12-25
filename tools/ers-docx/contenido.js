@@ -5,7 +5,7 @@ const ITERACIONES = {
   '1.1': [7, 27, 28], '1.2': [29, 30, 31], '1.3': [32, 33, 34], '1.4': [35], '1.5': [36, 37],
   '1.6': [38, 39, 40], '1.7': [41, 42], '1.8': [43], '1.9': [44], '1.18': [45],
   '1.19': [46], '1.20': [47], '1.21': [48], '1.24': [49], '1.26': [50, 51],
-  '1.27': [52, 53], '1.39': [54], '1.40': [55, 56, 57], '1.41': [58],
+  '1.27': [52, 53], '1.39': [54], '1.40': [55, 56, 57], '1.41': [58], '1.42': [59],
 };
 
 // Versiones del ERS que no agregaron requisitos funcionales.
@@ -91,6 +91,7 @@ const NOMBRES = {
   'RF-56': ['Copia de los datos', 'Usuario'],
   'RF-57': ['Búsqueda al abrir', 'Sistema'],
   'RF-58': ['Fuente Firstjob', 'Usuario, Temporizador'],
+  'RF-59': ['Más portales con un complemento', 'Usuario'],
 };
 
 const CASOS = [

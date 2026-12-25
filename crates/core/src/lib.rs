@@ -4,6 +4,7 @@ pub mod anonimo;
 pub mod asistente;
 pub mod bloqueo;
 pub mod carta;
+pub mod complemento;
 pub mod config;
 pub mod contacto;
 pub mod copia;

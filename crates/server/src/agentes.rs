@@ -1,5 +1,6 @@
 use super::*;
 pub(crate) use radar_core::agents::bin_existe;
+use radar_core::complemento;
 
 pub(crate) const MAX_LOG_LINES: usize = 60;
 
@@ -61,6 +62,8 @@ pub(crate) struct AgentesResponse {
     kimi: bool,
     /// En el orden en que se usan.
     api: Vec<ApiInfo>,
+    /// Lo que radar usa para leer LinkedIn y las paginas de empresas.
+    complemento: complemento::Estado,
     trabajo: Option<Trabajo>,
 }
 
@@ -130,6 +133,7 @@ pub(crate) async fn get_agentes(State(state): State<AppState>) -> Json<AgentesRe
                 local: api.local(),
             })
             .collect(),
+        complemento: complemento::estado(&cfg),
         trabajo,
     })
 }

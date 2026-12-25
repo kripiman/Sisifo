@@ -34,7 +34,13 @@ pub async fn fetch(
     http: &reqwest::Client,
     known: &HashSet<String>,
 ) -> Result<Cosecha> {
-    let raw_links = run_obscura(&cfg.obscura_bin, HOME_URL, "links", LINKS_TIMEOUT_SECS).await?;
+    let raw_links = run_obscura(
+        &crate::complemento::exigir(cfg)?,
+        HOME_URL,
+        "links",
+        LINKS_TIMEOUT_SECS,
+    )
+    .await?;
 
     let mut cosecha = Cosecha::default();
     let mut seen_new = HashSet::new();

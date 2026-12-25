@@ -121,7 +121,7 @@ pub async fn run(cfg: &Config, db: &Db, origin: &str, q: &SearchQuery) -> Result
 
     for source in &cfg.sources {
         if let Some(variable) = sources::sin_configurar(source, cfg) {
-            eprintln!("{source}: {variable} vacío, se omite");
+            eprintln!("{source}: falta {variable}, se omite");
             continue;
         }
         let started_at = Utc::now().to_rfc3339();

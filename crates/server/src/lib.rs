@@ -29,6 +29,7 @@ mod ajustes;
 mod asistente;
 mod assets;
 mod carta;
+mod complemento;
 mod copia;
 mod corrida;
 mod cv;
@@ -82,6 +83,8 @@ pub struct AppState {
     cv_ia: Arc<Semaphore>,
     /// Un turno del asistente a la vez, por lo mismo.
     asistente: Arc<Semaphore>,
+    /// Una descarga del complemento a la vez.
+    complemento: Arc<Semaphore>,
     pruebas: Arc<Pruebas>,
 }
 
@@ -95,6 +98,7 @@ impl AppState {
             trabajo: Arc::new(Mutex::new(SlotTrabajo::default())),
             cv_ia: Arc::new(Semaphore::new(1)),
             asistente: Arc::new(Semaphore::new(1)),
+            complemento: Arc::new(Semaphore::new(1)),
             pruebas: Arc::new(Pruebas::default()),
         }
     }
@@ -198,6 +202,7 @@ fn router_con_entorno(cfg: Arc<Config>, entorno: Entorno) -> Router {
         .route("/api/sources", get(get_sources))
         .route("/api/exportar.csv", get(get_exportar_csv))
         .route("/api/run", post(post_run))
+        .route("/api/complemento", post(complemento::post_complemento))
         .route("/api/agentes", get(get_agentes))
         .route("/api/agentes/buscar", post(post_agentes_buscar))
         .route("/api/agentes/trabajo", get(get_agentes_trabajo))

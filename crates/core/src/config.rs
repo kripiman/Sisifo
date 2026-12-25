@@ -10,6 +10,8 @@ use crate::proveedores;
 use crate::sources::{SearchQuery, ats};
 use crate::zona::Zona;
 
+pub(crate) const OBSCURA_DE_FABRICA: &str = "obscura";
+
 /// Las de cualquier rubro que no piden cuenta, token ni `obscura`.
 pub(crate) const FUENTES_DE_FABRICA: &str = "getonboard,chiletrabajos,computrabajo,bne,firstjob";
 
@@ -260,7 +262,8 @@ impl Config {
             apify_max_items: env_parse(get, "APIFY_MAX_ITEMS", 5)?,
             career_pages,
             ats_pages,
-            obscura_bin: env_opt(get, "OBSCURA_BIN").unwrap_or_else(|| "obscura".to_string()),
+            obscura_bin: env_opt(get, "OBSCURA_BIN")
+                .unwrap_or_else(|| OBSCURA_DE_FABRICA.to_string()),
             claude_bin: env_opt(get, "CLAUDE_BIN").unwrap_or_else(|| "claude".to_string()),
             claude_model: env_opt(get, "CLAUDE_MODEL").unwrap_or_else(|| "sonnet".to_string()),
             claude_max_usd,

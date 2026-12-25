@@ -8,6 +8,7 @@
 	import { enfocar } from './foco.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
+	import MasPortales from './MasPortales.svelte';
 	import PanelClaves from './PanelClaves.svelte';
 	import PestanasAjustes from './PestanasAjustes.svelte';
 	import PieAjustes from './PieAjustes.svelte';
@@ -113,13 +114,16 @@
 							<legend class="sr-only">{t.secciones[seccion.id]}</legend>
 							{#each normales as def (def.clave)}
 								<CampoAjuste {def} {form} />
-								{#if def.clave === 'SOURCES' && form.faltaLaborum}
-									<div class="aviso-laborum">
-										<p class="nota">{t.laborumApagada}</p>
-										<button type="button" class="btn btn-secondary" onclick={activarLaborum}>
-											{t.activarLaborum}
-										</button>
-									</div>
+								{#if def.clave === 'SOURCES'}
+									<MasPortales />
+									{#if form.faltaLaborum}
+										<div class="aviso-laborum">
+											<p class="nota">{t.laborumApagada}</p>
+											<button type="button" class="btn btn-secondary" onclick={activarLaborum}>
+												{t.activarLaborum}
+											</button>
+										</div>
+									{/if}
 								{/if}
 							{/each}
 							{#if avanzados.length > 0}

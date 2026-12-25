@@ -262,7 +262,7 @@ export const servidor: Record<string, string> = {
 	// Fuentes
 	'fuente desconocida: {other}': 'unknown source: {other}',
 	'{fuente}: consulta {consulta:?}: {err:#}': '{fuente}: query {consulta:?}: {err:#}',
-	'{source}: {variable} vacío, se omite': '{source}: {variable} is empty, skipped',
+	'{source}: falta {variable}, se omite': '{source}: {variable} is missing, skipped',
 	'error al guardar: {err}': 'error while saving: {err}',
 	'detalle caido: {err:#}': 'details failed: {err:#}',
 	'laborum: falta APIFY_TOKEN': 'laborum: APIFY_TOKEN is missing',
@@ -270,5 +270,20 @@ export const servidor: Record<string, string> = {
 	'no se pudo ejecutar obscura ({bin}): {e}; revisa OBSCURA_BIN':
 		'could not run obscura ({bin}): {e}; check OBSCURA_BIN',
 	'obscura salio con estado {} en {url}': 'obscura exited with status {} at {url}',
-	'obscura fallo en {url}: {detail}': 'obscura failed at {url}: {detail}'
+	'obscura fallo en {url}: {detail}': 'obscura failed at {url}: {detail}',
+
+	// Complemento
+	'falta el complemento para leer más portales; agrégalo en Ajustes, pestaña Fuentes':
+		'the add-on to read more job sites is missing; add it in Settings, Sources tab',
+	'el complemento ya se está descargando; puede tardar unos minutos':
+		'the add-on is already downloading; it can take a few minutes',
+	'no hay una versión del complemento para este sistema':
+		'there is no version of the add-on for this system',
+	'no se pudo descargar el complemento; revisa la conexión a internet':
+		'the add-on could not be downloaded; check the internet connection',
+	'el complemento descargado no es el esperado; no se instaló':
+		'the downloaded add-on is not the expected one; it was not installed',
+	'no se pudo guardar el complemento': 'the add-on could not be saved',
+	'el complemento no funciona en este sistema; en Linux pide uno de 2022 o posterior':
+		'the add-on does not work on this system; on Linux it needs one from 2022 or later'
 };

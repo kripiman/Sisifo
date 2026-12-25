@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use super::*;
+use crate::complemento;
 
 /// Herramientas de Codex que radar no usa. `web_search` y el shell se fijan aparte.
 const CODEX_SIN: [&str; 8] = [
@@ -188,18 +189,15 @@ fn codex(cfg: &Config, esquema: &Value, prompt: &str, web: bool) -> Result<Prepa
     for funcion in CODEX_SIN {
         cmd.args(["-c", &format!("features.{funcion}=false")]);
     }
-    let obscura = web && bin_existe(&cfg.obscura_bin);
+    let obscura = web.then(|| complemento::programa(cfg)).flatten();
     // Con ambas a mano elige la busqueda web: gasta mas y no lee los avisos.
-    let busqueda = if web && !obscura { "live" } else { "disabled" };
+    let busqueda = if web && obscura.is_none() {
+        "live"
+    } else {
+        "disabled"
+    };
     cmd.args(["-c", &format!(r#"web_search="{busqueda}""#)]);
-    if obscura {
-        // Codex corre en otra carpeta: una ruta relativa se perderia. Un nombre suelto se busca en el PATH.
-        let bin = if cfg.obscura_bin.contains(std::path::is_separator) {
-            std::path::absolute(&cfg.obscura_bin)
-                .map_or_else(|_| cfg.obscura_bin.clone(), |p| p.display().to_string())
-        } else {
-            cfg.obscura_bin.clone()
-        };
+    if let Some(bin) = obscura {
         // El texto JSON tambien es una cadena TOML valida.
         let bin = Value::from(bin);
         for ajuste in [

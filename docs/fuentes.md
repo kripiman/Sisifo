@@ -42,6 +42,14 @@ Revisados el 2026-12-25. Hay que resolver los tres primeros antes de publicar ra
 
 Radar se identifica con su nombre, salvo en Computrabajo, que rechaza a los clientes que no son un navegador. Lee solo los avisos nuevos y con un tope por búsqueda. Si un portal lo bloquea, muestra el error.
 
+## Agregar más portales
+
+LinkedIn con un proveedor de IA por API y las páginas de empresas (`career`) se leen con [`obscura`](https://github.com/h4ckf0r0day/obscura), un navegador sin ventana de licencia Apache 2.0. Es opcional: sin él, `career` se omite y el resto de las fuentes funciona igual.
+
+**Ajustes** → **Fuentes** → «Agregar más portales» descarga la versión 0.2.9 oficial (unos 48 MB), comprueba su SHA-256 antes de abrirla, prueba que funcione y la deja en `complementos/`, junto a la base. Se usa sin reiniciar. Hay versión para Linux (de 2022 o posterior) y Windows de 64 bits; en otros sistemas radar lo dice y no ofrece el botón. Para quitarlo, borra `complementos/`.
+
+Si ya tienes `obscura` en el `PATH` o en `OBSCURA_BIN`, radar usa ese. La imagen Docker lo trae incluido.
+
 ## Búsqueda vía agente IA
 
 Bajo demanda desde el botón «Buscar con IA» en la interfaz web; la cobertura depende del agente elegido.

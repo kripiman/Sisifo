@@ -7,6 +7,7 @@ export const agentes = {
 	codex: false,
 	kimi: false,
 	api: [],
+	complemento: 'listo',
 	trabajo: null
 };
 

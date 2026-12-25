@@ -23,6 +23,9 @@ export interface ApiIa {
 	local: boolean;
 }
 
+/** `sin_version`: no hay una para el sistema donde corre radar. */
+export type EstadoComplemento = 'listo' | 'falta' | 'sin_version';
+
 export interface AgentesInfo {
 	claude: boolean;
 	agy: boolean;
@@ -30,6 +33,7 @@ export interface AgentesInfo {
 	kimi: boolean;
 	/** En el orden en que se usan. */
 	api: ApiIa[];
+	complemento: EstadoComplemento;
 	trabajo: Trabajo | null;
 }
 
@@ -49,6 +53,11 @@ export function buscarConAgente(agente: Agente, profile?: string): Promise<{ ok:
 
 export function fetchTrabajo(signal?: AbortSignal): Promise<Trabajo | null> {
 	return request<Trabajo | null>('/api/agentes/trabajo', { signal });
+}
+
+/** Responde cuando ya se puede usar: puede tardar minutos. */
+export function agregarComplemento(): Promise<{ ok: boolean }> {
+	return request<{ ok: boolean }>('/api/complemento', { method: 'POST' });
 }
 
 export function cancelarTrabajo(): Promise<{ ok: boolean }> {

@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use anyhow::Result;
 
+use crate::complemento;
 use crate::config::Config;
 use crate::filter;
 use crate::model::Listing;
@@ -30,6 +31,7 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Cosecha> {
         return Ok(Cosecha::default());
     }
 
+    let obscura = complemento::exigir(cfg)?;
     let mut cosecha = Cosecha::default();
     let mut seen_new = HashSet::new();
     let mut ok_pages = 0usize;
@@ -37,18 +39,17 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Cosecha> {
     let mut caidas = DetalleCaido::default();
 
     for page_url in &cfg.career_pages {
-        let raw_links =
-            match run_obscura(&cfg.obscura_bin, page_url, "links", LINKS_TIMEOUT_SECS).await {
-                Ok(out) => {
-                    ok_pages += 1;
-                    out
-                }
-                Err(err) => {
-                    eprintln!("career: {page_url}: {err}");
-                    last_err = Some(err);
-                    continue;
-                }
-            };
+        let raw_links = match run_obscura(&obscura, page_url, "links", LINKS_TIMEOUT_SECS).await {
+            Ok(out) => {
+                ok_pages += 1;
+                out
+            }
+            Err(err) => {
+                eprintln!("career: {page_url}: {err}");
+                last_err = Some(err);
+                continue;
+            }
+        };
 
         let host = host_of(page_url);
         let source = format!("career:{host}");
@@ -71,9 +72,7 @@ pub async fn fetch(cfg: &Config, known: &HashSet<String>) -> Result<Cosecha> {
             let (title, description) = if is_pdf_url(&cand_url) {
                 (link_text.clone(), link_text.clone())
             } else {
-                let text = match run_obscura(&cfg.obscura_bin, &cand_url, "text", PAGE_TIMEOUT_SECS)
-                    .await
-                {
+                let text = match run_obscura(&obscura, &cand_url, "text", PAGE_TIMEOUT_SECS).await {
                     Ok(t) => t,
                     Err(err) => {
                         caidas.saltar("career", &cand_url, &err);

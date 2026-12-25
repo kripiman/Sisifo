@@ -55,7 +55,7 @@ Workspace de Cargo con cuatro crates (`core`, `server`, `radar`, `radar-app`) y 
 
 ## Inicio rápido desde el código
 
-Requisitos: Rust 1.92 o superior, Node.js 22.17 o superior y, para la fuente `career`, [obscura](https://github.com/h4ckf0r0day/obscura) en el `PATH`. La fuente `laborum` necesita un `APIFY_TOKEN`; sin él se omite.
+Requisitos: Rust 1.92 o superior y Node.js 22.17 o superior. Para leer LinkedIn con IA y páginas de empresas, radar usa [obscura](https://github.com/h4ckf0r0day/obscura): se agrega con un botón en **Ajustes** → **Fuentes**. La fuente `laborum` necesita un `APIFY_TOKEN`; sin él se omite.
 
 ```bash
 git clone https://github.com/kripiman/radar-empleo-cl.git && cd radar-empleo-cl
