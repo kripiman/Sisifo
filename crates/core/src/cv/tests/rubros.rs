@@ -284,16 +284,16 @@ fn la_direccion_no_tapa_los_empleos() {
 
 #[test]
 fn una_linea_larga_no_bloquea_el_analisis() {
-    for relleno in ["a y ", "chofer y ", "chofer de ", "2019 "] {
-        let texto = format!("Rosa Demo\n{}", relleno.repeat(25_000));
+    // Cuanto crece y no cuanto tarda: los segundos dependen del equipo que corre las pruebas.
+    let tarda = |veces: usize| {
         let inicio = std::time::Instant::now();
-        analizar_local(&texto, hoy());
-        assert!(
-            inicio.elapsed() < std::time::Duration::from_secs(5),
-            "{relleno}: {:?}",
-            inicio.elapsed()
-        );
-    }
+        for relleno in ["a y ", "chofer y ", "chofer de ", "2019 "] {
+            analizar_local(&format!("Rosa Demo\n{}", relleno.repeat(veces)), hoy());
+        }
+        inicio.elapsed()
+    };
+    let (corta, larga) = (tarda(3_000), tarda(12_000));
+    assert!(larga < corta * 10, "{corta:?} -> {larga:?}");
 }
 
 #[test]
