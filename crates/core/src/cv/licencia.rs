@@ -6,6 +6,12 @@ const LICENCIA_POSITIVOS: &[&str] = &[
     "licencia de conducir",
     "licencia de conduccion",
     "licencia clase",
+    "licencia profesional",
+    "licencia a1",
+    "licencia a2",
+    "licencia a3",
+    "licencia a4",
+    "licencia a5",
     "driver's license",
     "driver’s license",
     "drivers license",
@@ -45,6 +51,23 @@ const LICENCIA_NEGATIVOS: &[&str] = &[
 /// Lo que puede seguir a «licencia: no tengo» sin que la negacion sea de otra cosa.
 const AUN_NO: &[&str] = &["por", "aun", "todavia", "ahora", "actualmente", "de"];
 
+/// «licencia profesional de enfermería» es de otra cosa.
+fn es_de_otra_profesion(positivo: &str, despues: &str) -> bool {
+    positivo == "licencia profesional"
+        && ["de ", "en ", "como "]
+            .iter()
+            .filter_map(|nexo| despues.trim_start().strip_prefix(nexo))
+            .any(|de_que| !["conduc", "chofer"].iter().any(|c| de_que.starts_with(c)))
+}
+
+/// «licencia clase B: no», y no «licencia clase B, vehículo: no».
+fn responde_que_no(despues: &str) -> bool {
+    let tramo = despues.split(',').next().unwrap_or(despues);
+    tramo
+        .split_once(':')
+        .is_some_and(|(cual, no)| no.trim() == "no" && cual.split_whitespace().count() < 3)
+}
+
 fn declara_licencia(frase: &str) -> bool {
     let Some((i, positivo)) = LICENCIA_POSITIVOS
         .iter()
@@ -55,6 +78,9 @@ fn declara_licencia(frase: &str) -> bool {
         return false;
     };
     let (antes, despues) = (&frase[..i], &frase[i + positivo.len()..]);
+    if es_de_otra_profesion(positivo, despues) || responde_que_no(despues) {
+        return false;
+    }
     let niega = |t: &str| NIEGAN.iter().any(|n| contains_word(t, n));
     // «No tengo vehículo, licencia clase B»: la coma corta la negacion, salvo en una lista con «ni».
     let ultimo = antes.rsplit(',').next().unwrap_or(antes);

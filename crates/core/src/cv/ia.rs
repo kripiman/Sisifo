@@ -5,11 +5,12 @@ use chrono::NaiveDate;
 use serde::Deserialize;
 
 use super::anios_en;
-use super::experiencia::{es_texto_ti, primer_mes};
+use super::cargos::habla_del_rubro;
+use super::experiencia::{self, primer_mes};
 use super::fechas::hoy_a_mes_idx;
 use super::{
-    MAX_CARGOS, PropuestaCv, Seccion, analizar_local, detectar_encabezado, palabras_de,
-    quiere_remoto, tiene_licencia,
+    MAX_CARGOS, PropuestaCv, Seccion, detectar_encabezado, palabras_de, quiere_remoto,
+    tiene_licencia,
 };
 use crate::agents::{Agente, Pregunta, objeto_con, preguntar};
 use crate::ajustes::problema_termino;
@@ -140,15 +141,22 @@ pub(crate) fn anios_respaldados(anios: u32, texto: &str, todo: &str, hoy: NaiveD
         || anios_desde_el_primer_empleo(texto, hoy).is_some_and(|max| anios <= max)
 }
 
-/// Los modelos suman empleos de otro rubro. Vale lo que el CV declara en TI; si no, el tope son los
-/// empleos TI con fecha. Un «N años de experiencia» sin rubro vale solo si ningún empleo trae fecha.
-fn anios_del_rubro(anios: u32, texto: &str, lineas: &[String], hoy: NaiveDate) -> Option<u32> {
+/// Los modelos suman empleos de otro rubro. Vale lo que el CV declara en el de los `cargos`; si no,
+/// el tope son esos empleos con fecha. Un «N años de experiencia» sin rubro vale solo si ningún
+/// empleo trae fecha.
+fn anios_del_rubro(
+    anios: u32,
+    cargos: &[String],
+    texto: &str,
+    lineas: &[String],
+    hoy: NaiveDate,
+) -> Option<u32> {
     let mut dichos = lineas.iter().filter(|l| dice_anios(anios, l));
-    if dichos.clone().any(|l| es_texto_ti(l)) {
+    if dichos.clone().any(|l| habla_del_rubro(l, cargos)) {
         return Some(anios);
     }
-    if let Some(ti) = analizar_local(texto, hoy).anios_experiencia {
-        return Some(anios.min(ti));
+    if let Some(tope) = experiencia::anios_del_rubro(&lineas_de_experiencia(texto), hoy, cargos) {
+        return Some(anios.min(tope));
     }
     let sin_rubro =
         dichos.any(|l| contains_word(l, "experiencia") && !l.contains("experiencia en "));
@@ -171,7 +179,7 @@ fn contrastar(mut p: PropuestaCv, texto: &str, hoy: NaiveDate) -> PropuestaCv {
     p.licencia = p.licencia && tiene_licencia(&lineas);
     p.anios_experiencia = p
         .anios_experiencia
-        .and_then(|a| anios_del_rubro(a, texto, &lineas, hoy));
+        .and_then(|a| anios_del_rubro(a, &p.cargos, texto, &lineas, hoy));
     p
 }
 
@@ -284,6 +292,26 @@ mod tests {
         let suelto =
             "Vendedora con 5 años de experiencia\nExperiencia\nVendedora, Tienda Demo (2019)";
         assert_eq!(anios(5, suelto), None);
+    }
+
+    #[test]
+    fn la_ia_cuenta_los_anios_del_rubro_de_sus_cargos() {
+        let anios = |n, cv: &str| {
+            let p = PropuestaCv {
+                cargos: vec!["Asistente contable".to_string()],
+                anios_experiencia: Some(n),
+                ..PropuestaCv::default()
+            };
+            contrastar(p, cv, hoy()).anios_experiencia
+        };
+        let cv = "Experiencia\nContadora | Demo | 2017 - 2026\nSoporte TI | Demo | 2012 - 2016";
+        assert_eq!(anios(10, cv), Some(10));
+        assert_eq!(anios(15, cv), Some(10));
+        assert_eq!(
+            anios(12, &format!("12 años en contabilidad\n{cv}")),
+            Some(12)
+        );
+        assert_eq!(anios(12, &format!("12 años en soporte TI\n{cv}")), Some(10));
     }
 
     #[test]

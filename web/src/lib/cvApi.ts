@@ -13,11 +13,12 @@ export async function verEnvio(texto: string): Promise<string> {
 	return res.texto;
 }
 
+/** Algunos PDF traen la tilde separada de su letra, y el cargo se leería cortado. */
 export function analizarCv(texto: string, modo: ModoCv, signal: AbortSignal): Promise<PropuestaCv> {
 	return request<PropuestaCv>('/api/cv/analizar', {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify({ texto, modo }),
+		body: JSON.stringify({ texto: texto.normalize('NFC'), modo }),
 		signal
 	});
 }

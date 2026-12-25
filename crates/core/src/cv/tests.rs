@@ -1,10 +1,15 @@
 use chrono::NaiveDate;
 
 use super::{
-    PropuestaCv, analizar_local, diccionario::FAMILIAS, experiencia::anios_ti, palabras_de,
+    PropuestaCv, analizar_local, diccionario::FAMILIAS, experiencia::anios_del_rubro, palabras_de,
 };
 
 mod datos;
+mod rubros;
+
+fn anios_ti(lineas: &[&str], hoy: NaiveDate) -> Option<u32> {
+    anios_del_rubro(lineas, hoy, &["soporte ti".to_string()])
+}
 
 fn hoy() -> NaiveDate {
     NaiveDate::from_ymd_opt(2026, 12, 22).expect("fecha valida")
@@ -324,7 +329,8 @@ fn un_solo_anio_para_los_dos_meses() {
 #[test]
 fn estudios_y_experiencia_previa_son_encabezados() {
     let estudios = "Vendedora | 2021 - 2025\nANTECEDENTES EDUCACIONALES\nIngeniería en Informática | 2016 - 2022";
-    assert_eq!(anios(estudios), None);
+    // Los de vendedora: desde 2016 serían diez.
+    assert_eq!(anios(estudios), Some(5));
     let previa = "EXPERIENCIA PREVIA\nSoporte TI | 2020 - 2022";
     assert_eq!(analizar_local(previa, hoy()).anios_experiencia, Some(3));
 }
@@ -334,7 +340,8 @@ fn una_tarea_del_empleo_anterior_no_vuelve_ti_al_siguiente() {
     let texto =
         "Soporte TI | 2025 - 2025\nMantención de redes y equipos\nVendedor | Tienda | 2015 - 2023";
     assert_eq!(anios(texto), Some(1));
-    assert_eq!(anios("Encargada de redes sociales | 2018 - 2023"), None);
+    let redes_sociales = "Encargada de redes sociales | 2018 - 2023";
+    assert_eq!(anios_ti(&[redes_sociales], hoy()), None);
 }
 
 #[test]
@@ -359,7 +366,7 @@ fn variantes_de_encabezado() {
     }
     let estudios = "EXPERIENCIA LABORAL\nVendedora | Tienda | 2021 - 2025\n\
 ANTECEDENTES ACADÉMICOS\nIngeniería en Informática | 2016 - 2022";
-    assert_eq!(analizar_local(estudios, hoy()).anios_experiencia, None);
+    assert_eq!(analizar_local(estudios, hoy()).anios_experiencia, Some(5));
 }
 
 #[test]

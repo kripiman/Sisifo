@@ -4,15 +4,20 @@ use chrono::NaiveDate;
 use serde::Serialize;
 
 use crate::filter::{contains_word, normalize, sin_remoto_ajeno};
+use cargos::{
+    cargos_en, dice_el_rubro, es_cargo_ti, familias_por_habilidades, familias_por_titulo,
+};
 use diccionario::{CIUDADES, FAMILIAS};
 use licencia::tiene_licencia;
 
 mod anios;
+mod cargos;
 mod diccionario;
 mod experiencia;
 mod fechas;
 mod ia;
 mod licencia;
+mod oficios;
 
 pub(crate) use anios::anios_en;
 pub use ia::analizar_ia;
@@ -25,7 +30,7 @@ pub struct PropuestaCv {
     pub cargos: Vec<String>,
     pub palabras_clave: Vec<String>,
     pub ubicaciones: Vec<String>,
-    /// Solo empleos TI, redondeado hacia arriba. `None` si no se detecta.
+    /// En empleos del rubro de los cargos, redondeado hacia arriba. `None` si no se detecta.
     pub anios_experiencia: Option<u32>,
     pub licencia: bool,
     /// El proveedor por API que respondio.
@@ -46,6 +51,9 @@ const RELLENO_ENCABEZADO: &[&str] = &[
     "en",
     "ti",
     "laborales",
+    "clinica",
+    "comercial",
+    "docente",
     "profesional",
     "profesionales",
     "ejecutivo",
@@ -176,32 +184,13 @@ fn push_unique(out: &mut Vec<String>, valor: &str) {
     }
 }
 
-fn familias_por_titulo(lineas_norm: &[String]) -> Vec<String> {
-    FAMILIAS
-        .iter()
-        .filter(|f| {
-            f.titulos
-                .iter()
-                .any(|t| lineas_norm.iter().any(|l| contains_word(l, t)))
-        })
-        .take(MAX_CARGOS)
-        .map(|f| f.cargo.to_string())
-        .collect()
-}
-
-fn familias_por_habilidades(todas_norm: &[String]) -> Vec<String> {
-    FAMILIAS
-        .iter()
-        .filter(|f| {
-            f.habilidades
-                .iter()
-                .filter(|h| todas_norm.iter().any(|l| contains_word(l, h)))
-                .count()
-                >= 2
-        })
-        .take(MAX_CARGOS)
-        .map(|f| f.cargo.to_string())
-        .collect()
+fn sin_repetir(cargos: impl IntoIterator<Item = String>) -> Vec<String> {
+    let mut out = Vec::new();
+    for cargo in cargos {
+        push_unique(&mut out, &cargo);
+    }
+    out.truncate(MAX_CARGOS);
+    out
 }
 
 fn ciudad_en_linea(linea: &str, ciudad: &str) -> bool {
@@ -290,6 +279,39 @@ pub(crate) fn palabras_de(cargos: &[String]) -> Vec<String> {
     out
 }
 
+/// Los de TI que dicen los empleos o, si no, dos habilidades.
+fn cargos_de_ti(titulos: &[&str], todas_norm: &[String]) -> Vec<String> {
+    let titulos: Vec<String> = titulos.iter().map(|t| normalize(t)).collect();
+    let cargos = familias_por_titulo(&titulos);
+    if cargos.is_empty() {
+        familias_por_habilidades(todas_norm)
+    } else {
+        cargos
+    }
+}
+
+/// `escritos` son los del encabezado y el perfil. Un titulo de TI sin familia, como «Técnico en
+/// Informática», deja fuera los avisos de soporte: se suman los de sus empleos.
+fn elegir_cargos(escritos: Vec<String>, titulos: &[&str], todas_norm: &[String]) -> Vec<String> {
+    let es_de_ti = escritos.iter().any(|c| es_cargo_ti(&normalize(c)));
+    if !escritos.is_empty() && !es_de_ti {
+        return sin_repetir(escritos);
+    }
+    let de_ti = cargos_de_ti(titulos, todas_norm);
+    if escritos.is_empty() && de_ti.is_empty() {
+        let (del_rubro, genericos): (Vec<_>, Vec<_>) = titulos
+            .iter()
+            .flat_map(|t| cargos_en(t))
+            .partition(|c| dice_el_rubro(c));
+        return sin_repetir(if del_rubro.is_empty() {
+            genericos
+        } else {
+            del_rubro
+        });
+    }
+    sin_repetir(escritos.into_iter().chain(de_ti))
+}
+
 /// Extrae una propuesta de perfil desde el texto plano de un CV usando reglas locales.
 pub fn analizar_local(texto: &str, hoy: NaiveDate) -> PropuestaCv {
     if texto.trim().is_empty() {
@@ -302,6 +324,7 @@ pub fn analizar_local(texto: &str, hoy: NaiveDate) -> PropuestaCv {
     let mut perfil_norm = Vec::new();
     let mut ubic_norm = Vec::new();
     let mut exp_raw: Vec<&str> = Vec::new();
+    let mut escritos = Vec::new();
 
     for linea in texto.lines() {
         if let Some(nueva) = detectar_encabezado(linea) {
@@ -331,6 +354,12 @@ pub fn analizar_local(texto: &str, hoy: NaiveDate) -> PropuestaCv {
 
         match seccion {
             Seccion::Header | Seccion::Perfil => {
+                // Tras la primera coma del perfil van habilidades: «…, líder de equipos».
+                let frase = match seccion {
+                    Seccion::Perfil => linea.split([',', ';', '.']).next().unwrap_or(linea),
+                    _ => linea,
+                };
+                escritos.extend(cargos_en(frase).into_iter().filter(|c| dice_el_rubro(c)));
                 if norm.starts_with("nombre") || (al_inicio && norm.starts_with("curriculum")) {
                     ubic_norm.push(sin_nombre(&norm));
                 } else if !(al_inicio && parece_nombre(&norm)) {
@@ -347,21 +376,14 @@ pub fn analizar_local(texto: &str, hoy: NaiveDate) -> PropuestaCv {
     }
 
     let mut cargos = familias_por_titulo(&perfil_norm);
-    if cargos.is_empty() && tiene_experiencia {
-        let titulos_exp = experiencia::titulos_experiencia(&exp_raw, hoy);
-        cargos = familias_por_titulo(&titulos_exp);
-    }
     if cargos.is_empty() {
-        cargos = familias_por_habilidades(&todas_norm);
+        let titulos = experiencia::titulos_experiencia(&exp_raw, hoy);
+        cargos = elegir_cargos(escritos, &titulos, &todas_norm);
     }
 
     let palabras_clave = palabras_de(&cargos);
     let ubicaciones = detectar_ubicaciones(&ubic_norm);
-    let anios_experiencia = if tiene_experiencia {
-        experiencia::anios_ti(&exp_raw, hoy)
-    } else {
-        None
-    };
+    let anios_experiencia = experiencia::anios_del_rubro(&exp_raw, hoy, &cargos);
     let licencia = tiene_licencia(&todas_norm);
 
     PropuestaCv {

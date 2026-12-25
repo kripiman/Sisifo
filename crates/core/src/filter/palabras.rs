@@ -108,7 +108,7 @@ fn palabras(texto: &str) -> Vec<Palabra> {
 }
 
 /// «enfermero/a», «enfermero(a)» y «enfermero (a)» quedan en «enfermero».
-fn quitar_marcas(texto: &str) -> String {
+pub(crate) fn quitar_marcas(texto: &str) -> String {
     let mut out = String::with_capacity(texto.len());
     let mut resto = texto;
     while let Some(i) = resto.find(['/', '(']) {
@@ -147,6 +147,11 @@ fn largo_marca(texto: &str) -> Option<usize> {
 /// Si dos claves normalizadas son el mismo cargo en otro genero o numero.
 pub(crate) fn misma_clave(a: &str, b: &str) -> bool {
     a == b || Texto::nuevo(a).nombra(b) && Texto::nuevo(b).nombra(a)
+}
+
+/// Si son la misma palabra en otro genero o numero. Van normalizadas.
+pub(crate) fn misma_palabra(a: &str, b: &str) -> bool {
+    raiz(a) == raiz(b)
 }
 
 /// La palabra sin el plural ni la vocal del genero: «contadoras» y «contador», «asistentes» y

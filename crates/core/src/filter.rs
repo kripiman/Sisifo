@@ -9,7 +9,7 @@ mod puntaje;
 mod requisitos;
 mod rubro;
 
-pub(crate) use palabras::{Texto, misma_clave};
+pub(crate) use palabras::{Texto, misma_clave, misma_palabra, quitar_marcas};
 pub use puntaje::{puntaje, sueldo_ref_clp};
 pub(crate) use requisitos::take_last_chars;
 pub use requisitos::{detect_requirements, detect_shift};

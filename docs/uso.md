@@ -249,7 +249,7 @@ Son dos listas con funciones distintas:
 | Cargos a los que postulas | Tu perfil | Es lo que se pide a los portales. También cuentan como palabras que buscas |
 | Palabras que busco | Ajustes, Filtros | Deja visibles más ofertas de las que llegaron. No se piden a los portales |
 
-Si hay palabras, una oferta queda visible cuando su título o descripción nombra al menos una, o uno de tus cargos. Sin ninguna palabra no se filtra por palabras, aunque haya cargos.
+Una oferta queda visible cuando su título o descripción nombra uno de tus cargos o una de esas palabras.
 
 ## Ajustes
 
@@ -282,10 +282,10 @@ La pestaña **Claves** agrega, cambia y quita las de los proveedores de IA, Apif
 
 En **Tu perfil** → **Tu CV**, elige un PDF o DOCX (hasta 5 MB) o pega el texto. **Guardar CV** lo deja en la base, para el asistente de cada oferta y para no volver a cargarlo; proponer cargos no lo guarda. Otro archivo se agrega al final: para reemplazar el CV, borra antes el texto. RUT, correo y teléfono se borran del texto al guardarlo.
 
-- **Proponer cargos en este equipo:** busca cargos TI conocidos. Nada sale del equipo.
+- **Proponer cargos en este equipo:** propone los cargos que nombra tu CV, de cualquier rubro. Nada sale del equipo.
 - **Proponer cargos con IA** (el botón la nombra): aparece si hay Claude, Codex o un [proveedor por API](instalacion.md#con-una-clave). El texto del cuadro se envía, [anonimizado](#qué-recibe-la-ia), al proveedor que nombra el panel.
 
-La propuesta agrega cargos a los que ya tienes y completa los filtros, sin guardar: quita los que no quieras y pulsa **Guardar**, o **Descartar cambios**. Los años de experiencia cuentan solo empleos TI con fecha, también cuando los propone la IA. Si tu CV los declara («6 años en soporte TI»), la IA puede usar esa cifra. La propuesta nunca baja tu límite actual. Si no tenías palabras clave, siguen vacías para no esconder ofertas. Si falta tu comuna y el CV nombra una sola, la completa, y con eso fija tu [zona](#zona-de-búsqueda); si nombra varias, te pide elegirla.
+La propuesta agrega cargos a los que ya tienes y completa los filtros, sin guardar: quita los que no quieras y pulsa **Guardar**, o **Descartar cambios**. Los años de experiencia cuentan solo empleos con fecha del rubro de esos cargos, también cuando los propone la IA. Si tu CV los declara («6 años en contabilidad»), la IA puede usar esa cifra. La propuesta nunca baja tu límite actual. Si no tenías palabras clave, siguen vacías para no esconder ofertas. Si falta tu comuna y el CV nombra una sola, la completa, y con eso fija tu [zona](#zona-de-búsqueda); si nombra varias, te pide elegirla.
 
 ### Qué recibe la IA
 

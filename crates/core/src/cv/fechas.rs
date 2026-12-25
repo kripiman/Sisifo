@@ -63,7 +63,7 @@ pub(super) fn tokenizar(norm: &str) -> Vec<Token<'_>> {
     tokens
 }
 
-fn parse_mes(s: &str) -> Option<u32> {
+pub(super) fn parse_mes(s: &str) -> Option<u32> {
     match s {
         "ene" | "enero" | "jan" | "january" => Some(1),
         "feb" | "febrero" | "february" => Some(2),
