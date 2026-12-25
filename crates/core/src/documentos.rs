@@ -5,7 +5,7 @@ use anyhow::{Result, anyhow};
 use serde::Serialize;
 
 /// Tope por archivo: un CV o una carta pesan mucho menos.
-const MAX_BYTES: u64 = 20 * 1024 * 1024;
+pub(crate) const MAX_BYTES: u64 = 20 * 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Documento {
@@ -15,13 +15,16 @@ pub struct Documento {
     pub bytes: u64,
 }
 
-/// `documentos/<id>` junto a la base; `None` con una base en memoria.
-fn carpeta(db_path: &str, id: i64) -> Option<PathBuf> {
+/// `documentos` junto a la base; `None` con una base en memoria.
+pub(crate) fn raiz(db_path: &str) -> Option<PathBuf> {
     if db_path == ":memory:" {
         return None;
     }
-    let base = Path::new(db_path).parent()?;
-    Some(base.join("documentos").join(id.to_string()))
+    Some(Path::new(db_path).parent()?.join("documentos"))
+}
+
+fn carpeta(db_path: &str, id: i64) -> Option<PathBuf> {
+    Some(raiz(db_path)?.join(id.to_string()))
 }
 
 /// Un solo componente ASCII, visible y terminado en `.pdf` o `.docx`.
@@ -39,7 +42,7 @@ fn tamano(ruta: &Path) -> Option<u64> {
     (meta.is_file() && meta.len() <= MAX_BYTES).then_some(meta.len())
 }
 
-fn es_carpeta(ruta: &Path) -> bool {
+pub(crate) fn es_carpeta(ruta: &Path) -> bool {
     std::fs::symlink_metadata(ruta).is_ok_and(|m| m.is_dir())
 }
 
@@ -71,6 +74,33 @@ pub fn listar(db_path: &str, ids: &[i64]) -> Result<Vec<Documento>> {
         docs.append(&mut propios);
     }
     Ok(docs)
+}
+
+/// Los de todas las ofertas.
+pub(crate) fn todos(db_path: &str) -> Result<Vec<Documento>> {
+    // La carpeta puede ser un enlace a otro disco; las de cada oferta, no.
+    let Some(raiz) = raiz(db_path).filter(|d| d.is_dir()) else {
+        return Ok(Vec::new());
+    };
+    let mut ids = Vec::new();
+    for entrada in std::fs::read_dir(raiz)? {
+        let nombre = entrada?.file_name();
+        ids.extend(nombre.to_str().and_then(id_de));
+    }
+    ids.sort_unstable();
+    listar(db_path, &ids)
+}
+
+/// El id de una carpeta. Solo como lo escribe radar: `7`, no `07`.
+fn id_de(nombre: &str) -> Option<i64> {
+    let id: i64 = nombre.parse().ok()?;
+    (id > 0 && id.to_string() == nombre).then_some(id)
+}
+
+/// `<id>/<nombre>`, si es la ruta de un documento dentro de `documentos/`.
+pub(crate) fn separar_ruta(ruta: &str) -> Option<(i64, &str)> {
+    let (id, nombre) = ruta.split_once('/')?;
+    Some((id_de(id)?, nombre)).filter(|(_, n)| nombre_valido(n))
 }
 
 /// Pasa los documentos de `de` a `a`, que la reemplaza al fusionar copias. No pisa ninguno: si el

@@ -103,6 +103,7 @@ test('las pestañas de Ajustes comparten el borrador y se recorren con flechas',
 		'Fuentes',
 		'Avisos y límites',
 		'Idioma (Language)',
+		'Copia de datos',
 		'Claves'
 	]);
 	const guardar = ajustes.getByRole('button', { name: 'Guardar', exact: true });

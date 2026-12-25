@@ -210,6 +210,16 @@ pub(super) fn registrar_funciones(conn: &Connection) -> Result<()> {
 
 /// Pasar a WAL necesita un bloqueo exclusivo y SQLite responde BUSY sin llamar a
 /// `busy_timeout` si otra conexion abre la misma base nueva al mismo tiempo.
+/// Una base como la dejaba la version `version` del esquema.
+#[cfg(test)]
+pub(crate) fn crear_version(conn: &Connection, version: usize) -> Result<()> {
+    registrar_funciones(conn)?;
+    for sql in &MIGRACIONES[..version] {
+        conn.execute_batch(sql)?;
+    }
+    Ok(())
+}
+
 pub(super) fn activar_wal(conn: &Connection) -> Result<()> {
     let limite = std::time::Instant::now() + std::time::Duration::from_secs(10);
     loop {

@@ -24,14 +24,9 @@ pub fn respaldar(db_path: &str, max: usize) -> Result<(PathBuf, bool)> {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
         _ => {}
     }
-    let tmp_str = tmp
-        .to_str()
-        .ok_or_else(|| anyhow!("ruta de respaldo no es UTF-8"))?;
     let copiado = db
-        .conn
-        .execute("VACUUM INTO ?1", params![tmp_str])
-        .map_err(anyhow::Error::from)
-        .and_then(|_| Ok(std::fs::rename(&tmp, &destino)?));
+        .copiar_en(&tmp)
+        .and_then(|()| Ok(std::fs::rename(&tmp, &destino)?));
     if let Err(err) = copiado {
         let _ = std::fs::remove_file(&tmp);
         return Err(err);

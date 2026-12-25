@@ -3,6 +3,7 @@
 	import { SECCIONES } from './ajustes.ts';
 	import CampoAjuste from './CampoAjuste.svelte';
 	import { Claves, clavesGuardadas } from './claves.svelte.ts';
+	import CopiaDatos from './CopiaDatos.svelte';
 	import Desplegable from './Desplegable.svelte';
 	import { enfocar } from './foco.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
@@ -22,6 +23,7 @@
 		oncerrar: () => void;
 	} = $props();
 
+	const COPIA = 'copia';
 	const CLAVES = 'claves';
 
 	const claves = new Claves();
@@ -29,7 +31,7 @@
 	let contenido: HTMLDivElement | null = $state(null);
 	let botonGuardar: HTMLButtonElement | null = $state(null);
 
-	const { ajustes: t, comun } = $derived(textos());
+	const { ajustes: t, comun, copia } = $derived(textos());
 	const seccion = $derived(SECCIONES.find((s) => s.id === pestana));
 	const normales = $derived(seccion ? seccion.campos.filter((d) => !d.avanzado) : []);
 	const avanzados = $derived(seccion ? seccion.campos.filter((d) => d.avanzado) : []);
@@ -38,6 +40,7 @@
 	);
 	const titulos = $derived([
 		...SECCIONES.map(({ id }) => ({ id, titulo: t.secciones[id] })),
+		{ id: COPIA, titulo: copia.pestana },
 		{ id: CLAVES, titulo: t.claves }
 	]);
 
@@ -62,7 +65,7 @@
 		void form.abrir();
 	}
 
-	/** En Claves el pie se va al quedar sin cambios: el foco pasa a la pestaña. */
+	/** Fuera de las secciones el pie se va al quedar sin cambios: el foco pasa a la pestaña. */
 	function descartar(): void {
 		form.descartar();
 		if (!seccion) void enfocar(`ajustes-tab-${pestana}`);
@@ -81,11 +84,15 @@
 
 	{#if !seccion}
 		<div class="seccion" role="tabpanel" aria-labelledby="ajustes-tab-{pestana}">
-			{#if abierto}<PanelClaves {claves} />{/if}
+			{#if pestana === COPIA}
+				<CopiaDatos />
+			{:else if abierto}
+				<PanelClaves {claves} />
+			{/if}
 		</div>
 	{/if}
 
-	<!-- En Claves queda solo el pie, y solo si otra pestaña tiene cambios: cada clave se guarda sola. -->
+	<!-- En Copia y Claves queda solo el pie, y solo si otra pestaña tiene cambios. -->
 	{#if seccion || form.hayCambios || form.aviso}
 		<form class:cuerpo={seccion} onsubmit={enviar} oninput={() => (form.aviso = null)}>
 			{#if seccion}

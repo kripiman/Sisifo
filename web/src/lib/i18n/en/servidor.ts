@@ -15,7 +15,7 @@ export const servidor: Record<string, string> = {
 		'Radar is busy with a search or another change. Try again when it finishes',
 	'host no permitido': 'host not allowed',
 	'origen no permitido': 'origin not allowed',
-	'content-type debe ser application/json': 'content-type must be application/json',
+	'content-type debe ser {tipo}': 'content-type must be {tipo}',
 
 	// Ofertas y postulaciones
 	'oferta no encontrada': 'listing not found',
@@ -52,6 +52,31 @@ export const servidor: Record<string, string> = {
 	'fuera de zona: {loc}': 'It is outside your area: {loc}',
 	'sin palabras clave': 'It does not mention any of your roles',
 	'no aplica (marcada a mano)': 'You marked it “Not relevant”',
+
+	// Copia de datos
+	'la copia no llegó completa o es muy grande': 'the copy did not arrive complete or is too large',
+	'el archivo no es una copia de radar': 'the file is not a radar copy',
+	'la copia está dañada': 'the copy is damaged',
+	'la copia trae archivos que no son de radar': 'the copy contains files that are not from radar',
+	'la copia no es como la guarda radar: usa el archivo original':
+		'the copy is not the way radar saves it: use the original file',
+	'la copia no trae las ofertas': 'the copy does not contain the listings',
+	'las ofertas de la copia no se pueden usar': 'the listings in the copy cannot be used',
+	'la copia trae ofertas que no se pueden leer': 'the copy contains listings that cannot be read',
+	'la copia trae enlaces que no son de una página web':
+		'the copy contains links that are not web pages',
+	'los ajustes de la copia no se pueden leer': 'the settings in the copy cannot be read',
+	'otro programa está usando la base; prueba de nuevo en un momento':
+		'another program is using the database; try again in a moment',
+	'la carpeta de documentos es un enlace: pon la carpeta real en su lugar':
+		'the documents folder is a link: put the real folder in its place',
+	'el archivo no es una base de datos': 'the file is not a database',
+	'trae elementos que radar no usa': 'it contains items radar does not use',
+	'la base está dañada': 'the database is damaged',
+	'la base no es de radar': 'the database is not from radar',
+	'la guardó una versión más nueva de radar; actualiza este primero':
+		'a newer version of radar saved it; update this one first',
+	'le faltan o sobran tablas': 'it has missing or extra tables',
 
 	// Ajustes y datos personales
 	'ajuste no editable: {clave}': 'setting cannot be edited: {clave}',

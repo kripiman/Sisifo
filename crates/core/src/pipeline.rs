@@ -9,6 +9,7 @@ use crate::db::{Db, NO_APLICA};
 use crate::filter;
 use crate::model::{Listing, Status};
 use crate::sources::{self, Cosecha, SearchQuery};
+use crate::urls;
 use crate::zona::Zona;
 
 #[derive(Debug)]
@@ -35,8 +36,7 @@ pub fn ingest(
     // Una fuente que solo listo avisos ya guardados respondio bien: no es una corrida vacia.
     let total = listings.len() + conocidas.len();
     listings.retain(|l| {
-        let valida =
-            reqwest::Url::parse(&l.url).is_ok_and(|u| matches!(u.scheme(), "http" | "https"));
+        let valida = urls::es_web(&l.url);
         if !valida {
             eprintln!(
                 "ingest: {}: oferta descartada, url invalida: {:?}",

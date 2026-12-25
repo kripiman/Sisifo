@@ -13,6 +13,7 @@ mod ajustes;
 mod asistente;
 mod assets;
 mod carta;
+mod copia;
 mod cv;
 mod documentos;
 mod empresas;
@@ -41,8 +42,8 @@ fn test_config() -> Config {
         contacto: Default::default(),
         trabajo_fuera: false,
         desktop_notify: false,
-        idioma: None,
         buscar_al_abrir: true,
+        idioma: None,
         apify_max_items: 50,
         career_pages: Vec::new(),
         ats_pages: Vec::new(),

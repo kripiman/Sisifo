@@ -12,8 +12,8 @@ use crate::proveedores::{self, Variable};
 mod archivo;
 pub(crate) mod cifrado;
 mod validar;
-pub(crate) use archivo::problema_llave;
 pub use archivo::{cifrar_pendientes, guardar, leer, revisar_llave};
+pub(crate) use archivo::{problema_llave, ruta};
 use cifrado::es_cifrado;
 pub(crate) use validar::problema_termino;
 use validar::validar_valor;
@@ -142,6 +142,15 @@ pub fn combinar(actuales: &Ajustes, cambios: &Cambios) -> Result<Ajustes> {
 fn es_secreto(clave: &str) -> bool {
     campo(clave).is_some_and(|c| c.tipo == Tipo::Secreto)
         || proveedores::variable(clave) == Some(Variable::Clave)
+}
+
+/// Los secretos (`true`) o el resto (`false`).
+pub(crate) fn solo_secretos(ajustes: &Ajustes, secretos: bool) -> Ajustes {
+    ajustes
+        .iter()
+        .filter(|(c, _)| es_secreto(c) == secretos)
+        .map(|(c, v)| (c.clone(), v.clone()))
+        .collect()
 }
 
 /// Un secreto que ninguna llave a mano abre. Conserva su valor cifrado, por si vuelve la llave.

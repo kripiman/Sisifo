@@ -16,7 +16,7 @@ fn por_cifrar(ajustes: &Ajustes) -> impl Iterator<Item = &str> {
         .map(|(c, _)| c.as_str())
 }
 
-fn ruta(db_path: &str) -> Option<PathBuf> {
+pub(crate) fn ruta(db_path: &str) -> Option<PathBuf> {
     (db_path != ":memory:").then(|| Path::new(db_path).with_file_name("ajustes.json"))
 }
 

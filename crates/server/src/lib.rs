@@ -2,8 +2,8 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 
 use axum::body::Bytes;
-use axum::extract::rejection::{PathRejection, QueryRejection};
-use axum::extract::{Path, Query, State};
+use axum::extract::rejection::{BytesRejection, PathRejection, QueryRejection};
+use axum::extract::{DefaultBodyLimit, Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
@@ -29,6 +29,7 @@ mod ajustes;
 mod asistente;
 mod assets;
 mod carta;
+mod copia;
 mod corrida;
 mod cv;
 mod documentos;
@@ -54,6 +55,7 @@ use carta::{
     get_carta_base, get_carta_base_docx, get_carta_oferta, get_carta_oferta_docx, post_carta_base,
     post_carta_base_proponer, post_carta_oferta, post_carta_oferta_proponer,
 };
+use copia::{get_copia, post_copia};
 use corrida::{post_run, tomar_bloqueo};
 use cv::{post_cv_analizar, post_cv_anonimizar};
 use documentos::{get_documento, get_documentos};
@@ -177,6 +179,12 @@ fn router_con_entorno(cfg: Arc<Config>, entorno: Entorno) -> Router {
         .route("/api/empresas/{nombre_norm}", delete(delete_empresa))
         .route("/api/ajustes", get(get_ajustes).post(post_ajustes))
         .route("/api/ajustes/probar-telegram", post(post_probar_telegram))
+        .route(
+            copia::RUTA,
+            get(get_copia)
+                .post(post_copia)
+                .layer(DefaultBodyLimit::max(radar_core::copia::MAX_BYTES)),
+        )
         .route("/api/cv/analizar", post(post_cv_analizar))
         .route("/api/cv/anonimizar", post(post_cv_anonimizar))
         .route("/api/ia/proveedores", get(get_proveedores))

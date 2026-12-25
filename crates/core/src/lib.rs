@@ -6,6 +6,7 @@ pub mod bloqueo;
 pub mod carta;
 pub mod config;
 pub mod contacto;
+pub mod copia;
 pub mod cv;
 pub mod db;
 pub mod documentos;

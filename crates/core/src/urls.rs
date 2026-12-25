@@ -17,6 +17,11 @@ fn es_param_tracking(key: &str) -> bool {
         )
 }
 
+/// La unica clase de enlace que se guarda: la interfaz lo abre con un clic.
+pub(crate) fn es_web(url: &str) -> bool {
+    reqwest::Url::parse(url).is_ok_and(|u| matches!(u.scheme(), "http" | "https"))
+}
+
 pub fn url_canonica(url: &str) -> String {
     let trimmed = url.trim();
     let Ok(mut parsed) = reqwest::Url::parse(trimmed) else {

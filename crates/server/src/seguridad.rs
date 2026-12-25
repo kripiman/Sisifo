@@ -106,7 +106,7 @@ fn trae_cuerpo(headers: &HeaderMap) -> bool {
     }
 }
 
-fn es_json(headers: &HeaderMap) -> bool {
+fn es_tipo(headers: &HeaderMap, tipo: &str) -> bool {
     let mut cts = headers.get_all(header::CONTENT_TYPE).iter();
     let (Some(val), None) = (cts.next(), cts.next()) else {
         return false;
@@ -118,7 +118,7 @@ fn es_json(headers: &HeaderMap) -> bool {
         .next()
         .unwrap_or("")
         .trim()
-        .eq_ignore_ascii_case("application/json")
+        .eq_ignore_ascii_case(tipo)
 }
 
 pub(crate) async fn cabeceras_seguridad(req: axum::extract::Request, next: Next) -> Response {
@@ -194,8 +194,14 @@ pub(crate) async fn validar_origen(
             }
         }
 
-        if *req.method() == Method::POST && trae_cuerpo(headers) && !es_json(headers) {
-            return ApiError::unsupported_media_type("content-type debe ser application/json")
+        // Ninguno de los dos se puede enviar desde otra pagina sin permiso de CORS.
+        let tipo = if req.uri().path() == copia::RUTA {
+            "application/zip"
+        } else {
+            "application/json"
+        };
+        if *req.method() == Method::POST && trae_cuerpo(headers) && !es_tipo(headers, tipo) {
+            return ApiError::unsupported_media_type(format!("content-type debe ser {tipo}"))
                 .into_response();
         }
     }

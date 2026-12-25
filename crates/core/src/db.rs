@@ -16,6 +16,7 @@ use crate::model::{Listing, MotivoDescarte, Requirements, Status};
 mod agente;
 mod cartas;
 mod consultas;
+mod copia;
 mod empresas;
 mod escritura;
 mod esquema;
@@ -30,6 +31,8 @@ pub use agente::{Conocida, FilaAgente, Reasignacion};
 pub use consultas::{CambioEstado, ListingQuery};
 use empresas::postulaste_otra;
 pub use empresas::{Empresa, ListaEmpresa, ListasEmpresas, PostulacionEmpresa};
+#[cfg(test)]
+pub(crate) use esquema::crear_version;
 use esquema::{MIGRACIONES, activar_wal, recalcular_group_keys, registrar_funciones};
 pub use estados::{MAX_NOTA_CHARS, NO_APLICA, NotaLarga};
 pub use pendientes::{Pendiente, Pendientes, SIN_VER_DIAS};
@@ -132,7 +135,11 @@ impl Db {
         {
             std::fs::create_dir_all(parent)?;
         }
-        let mut conn = Connection::open(path)?;
+        Self::preparar(Connection::open(path)?)
+    }
+
+    /// Deja la conexion lista y la base con el esquema de esta version.
+    fn preparar(mut conn: Connection) -> Result<Db> {
         conn.busy_timeout(std::time::Duration::from_secs(10))?;
         conn.execute_batch("PRAGMA foreign_keys = ON;")?;
         registrar_funciones(&conn)?;
