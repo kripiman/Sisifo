@@ -4,10 +4,12 @@ use std::ops::Range;
 use crate::model::{Listing, Requirements};
 use crate::zona::{Zona, lugar};
 
+mod palabras;
 mod puntaje;
 mod requisitos;
 mod rubro;
 
+pub(crate) use palabras::{Texto, misma_clave};
 pub use puntaje::{puntaje, sueldo_ref_clp};
 pub(crate) use requisitos::take_last_chars;
 pub use requisitos::{detect_requirements, detect_shift};
@@ -269,10 +271,13 @@ pub fn apply(
     let texto = format!("{}\n{}", listing.title, listing.description);
     let haystack = normalize(&texto);
 
-    let mut matched = Vec::new();
+    let mut matched: Vec<String> = Vec::new();
+    let titulo = normalize(&listing.title);
+    let (titulo, aviso) = (Texto::nuevo(&titulo), Texto::nuevo(&haystack));
     for raw in include {
         let kw = normalize(raw);
-        if !kw.is_empty() && contains_word(&haystack, &kw) && !matched.contains(&kw) {
+        let nombrada = titulo.nombra(&kw) || aviso.menciona(&kw);
+        if nombrada && !matched.iter().any(|m| misma_clave(m, &kw)) {
             matched.push(kw);
         }
     }

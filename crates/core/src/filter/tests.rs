@@ -399,3 +399,23 @@ fn shift_reemplaza_jornada_solo_si_texto_trae_patron() {
     probar("Jornada Completa", "sin patron", "Jornada Completa");
     probar("5x2", "turno 4x3 en el texto", "5x2");
 }
+
+#[test]
+fn un_cargo_escrito_de_varias_formas_cuenta_una_vez() {
+    let mut listing = Listing {
+        title: "Enfermeras UCI".to_string(),
+        description: "Turnos de noche en compañía minera".to_string(),
+        ..Listing::default()
+    };
+    let palabras = ["enfermera", "enfermero", "enfermeros", "uci", "minero"].map(String::from);
+    apply(
+        &mut listing,
+        &palabras,
+        &[],
+        None,
+        SZ,
+        false,
+        &HashSet::new(),
+    );
+    assert_eq!(listing.matched_keywords, ["enfermera", "uci"]);
+}
