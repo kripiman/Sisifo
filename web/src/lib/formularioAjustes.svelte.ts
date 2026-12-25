@@ -9,6 +9,7 @@ import {
 	type Borrador
 } from './ajustes.ts';
 import { elementos } from './format.ts';
+import { textos } from './i18n/idioma.svelte.ts';
 import { errorIdentidad } from './identidad.svelte.ts';
 
 type Cambios = Record<string, string | null>;
@@ -29,7 +30,7 @@ export class FormularioAjustes {
 	/** Bloquea Guardar: la respuesta del guardado borraría la propuesta recién aplicada. */
 	analisisCv = $state.raw<AbortController | null>(null);
 
-	readonly #alGuardar: () => void;
+	readonly #alGuardar: (guardado: Ajustes) => void;
 
 	cambios = $derived(
 		this.guardado && this.borrador ? calcularCambios(this.guardado, this.borrador) : {}
@@ -52,7 +53,7 @@ export class FormularioAjustes {
 		return !elementos(this.borrador.textos.SOURCES).includes('laborum');
 	});
 
-	constructor(alGuardar: () => void) {
+	constructor(alGuardar: (guardado: Ajustes) => void) {
 		this.#alGuardar = alGuardar;
 	}
 
@@ -69,7 +70,7 @@ export class FormularioAjustes {
 		try {
 			this.#fijar(await fetchAjustes());
 		} catch (err: unknown) {
-			this.error = mensajeDe(err, 'No se pudieron cargar los ajustes');
+			this.error = mensajeDe(err, textos().ajustes.sinCargar);
 		} finally {
 			this.cargando = false;
 		}
@@ -97,11 +98,12 @@ export class FormularioAjustes {
 		try {
 			const ajustes = await guardarAjustes(cambios);
 			this.#fijar(ajustes);
-			this.aviso = 'Ajustes guardados';
-			this.#alGuardar();
+			// Puede cambiar el idioma, y el aviso va en el nuevo.
+			this.#alGuardar(ajustes);
+			this.aviso = textos().ajustes.guardados;
 			return ajustes;
 		} catch (err: unknown) {
-			const mensaje = mensajeDe(err, 'No se pudieron guardar los ajustes');
+			const mensaje = mensajeDe(err, textos().ajustes.sinGuardar);
 			this.error = errorIdentidad(errorConEtiqueta(mensaje));
 			return null;
 		} finally {

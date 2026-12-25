@@ -142,6 +142,7 @@ fn combinar_rechaza_claves_y_valores_invalidos() {
         ("CAREER_PAGES", "https://pc.tailnet.ts.net/"),
         ("SEGUIMIENTO_DIAS", "9223372036854775807"),
         ("APIFY_MAX_ITEMS", "-1"),
+        ("IDIOMA", "fr"),
         ("USD_CLP", "abc"),
         ("USD_CLP", "0"),
     ] {

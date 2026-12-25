@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { NOMBRES } from './agentes.ts';
+	import { nombreDe } from './agentes.ts';
 	import type { SelectorIa } from './selectorIa.svelte.ts';
 
 	let { selector, id, disabled }: { selector: SelectorIa; id: string; disabled: boolean } =
@@ -11,7 +11,7 @@
 	<span class="select-wrap">
 		<select {id} class="input" {disabled} bind:value={selector.elegida}>
 			{#each selector.opciones as a (a)}
-				<option value={a}>{NOMBRES[a]}</option>
+				<option value={a}>{nombreDe(a)}</option>
 			{/each}
 		</select>
 	</span>

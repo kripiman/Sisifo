@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { destino, NOMBRES, notaEnvio } from './agentes.ts';
+	import { destino, nombreDe, notaEnvio } from './agentes.ts';
 	import { fetchAgentes } from './agentesApi.ts';
 	import { bytes, fetchPerfil, guardarPerfil, MAX_PERFIL_BYTES } from './asistenteApi.ts';
 	import { clavesGuardadas } from './claves.svelte.ts';
@@ -256,7 +256,7 @@
 							aria-describedby="cv-ia"
 							onclick={() => void proponer(ia)}
 						>
-							{ocupado === ia ? 'Analizando…' : `Proponer cargos con ${NOMBRES[ia]}`}
+							{ocupado === ia ? 'Analizando…' : `Proponer cargos con ${nombreDe(ia)}`}
 						</button>
 					{/if}
 					<SelectIa {selector} id="cv-ia-elegida" disabled={ocupado !== null} />
@@ -264,9 +264,9 @@
 				{#if ia}
 					<p class="ayuda" id="cv-ia">
 						{#if !nombre}
-							Escribe tu nombre para usar {NOMBRES[ia]}.
+							Escribe tu nombre para usar {nombreDe(ia)}.
 						{:else}
-							Con {NOMBRES[ia]}, el texto del cuadro se envía anonimizado a {destino(
+							Con {nombreDe(ia)}, el texto del cuadro se envía anonimizado a {destino(
 								ia,
 								selector.api
 							)}.

@@ -4,7 +4,7 @@
 	import { fade, fly } from 'svelte/transition';
 	import type { ListingStatus } from './api.ts';
 	import { textoDescarte, type Descarte } from './descarte.ts';
-	import { STATUS_LABELS } from './format.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	let {
 		runMessage,
@@ -52,7 +52,7 @@
 		const descartada = textoDescarte(estado, descarte);
 		if (descartada) return descartada;
 		if (estado === 'nueva') return 'Devuelta a Nuevas';
-		return `Marcada como ${STATUS_LABELS[estado].toLowerCase()}`;
+		return `Marcada como ${textos().comun.estados[estado].toLowerCase()}`;
 	}
 </script>
 

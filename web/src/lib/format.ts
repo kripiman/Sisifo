@@ -1,14 +1,23 @@
 import type { Listing, ListingStatus, SourceRunResult } from './api.ts';
+import { locale, textos } from './i18n/idioma.svelte.ts';
 
-const intFormatter = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 });
-const relativeFormatter = new Intl.RelativeTimeFormat('es-CL', { numeric: 'auto' });
-const absoluteFormatter = new Intl.DateTimeFormat('es-CL', {
-	dateStyle: 'medium',
-	timeStyle: 'short'
+const crearFormatos = (idioma: string) => ({
+	entero: new Intl.NumberFormat(idioma, { maximumFractionDigits: 0 }),
+	relativo: new Intl.RelativeTimeFormat(idioma, { numeric: 'auto' }),
+	fechaHora: new Intl.DateTimeFormat(idioma, { dateStyle: 'medium', timeStyle: 'short' }),
+	fecha: new Intl.DateTimeFormat(idioma, { dateStyle: 'medium' })
 });
-const absoluteDateFormatter = new Intl.DateTimeFormat('es-CL', {
-	dateStyle: 'medium'
-});
+
+/** Crear un `Intl` es caro y cada fila usa varios. */
+const formatosPorIdioma = new Map<string, ReturnType<typeof crearFormatos>>();
+
+function formatos(): ReturnType<typeof crearFormatos> {
+	const idioma = locale();
+	const listos = formatosPorIdioma.get(idioma) ?? crearFormatos(idioma);
+	formatosPorIdioma.set(idioma, listos);
+	return listos;
+}
+
 const SOLO_FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export const STATUS_ORDER: readonly ListingStatus[] = [
@@ -23,20 +32,8 @@ export const STATUS_ORDER: readonly ListingStatus[] = [
 	'cerrada'
 ];
 
-export const STATUS_LABELS: Record<ListingStatus, string> = {
-	nueva: 'Nueva',
-	vista: 'Vista',
-	postulada: 'Postulada',
-	entrevista: 'Entrevista',
-	oferta: 'Oferta',
-	aceptada: 'Aceptada',
-	descartada: 'Descartada',
-	rechazada: 'Rechazada',
-	cerrada: 'Cerrada'
-};
-
 export function formatNumber(value: number): string {
-	return intFormatter.format(Math.round(value));
+	return formatos().entero.format(Math.round(value));
 }
 
 export function hasSalary(listing: Pick<Listing, 'salary_min' | 'salary_max'>): boolean {
@@ -52,26 +49,27 @@ export function formatSalary(
 		salary_currency: currency,
 		salary_kind: kind
 	} = listing;
-	if (min === null && max === null) return 'Sueldo no informado';
+	const t = textos().comun.sueldo;
+	if (min === null && max === null) return t.noInformado;
 
 	const isClp = !currency || currency.toUpperCase() === 'CLP';
-	const prefix = isClp ? '$' : `${currency.toUpperCase()} `;
+	const monto = (rango: string): string =>
+		isClp ? t.clp(rango) : `${currency.toUpperCase()} ${rango}`;
+	const { entero } = formatos();
 
 	let amount: string;
 	if (min !== null && max !== null) {
-		amount =
-			min === max
-				? `${prefix}${intFormatter.format(min)}`
-				: `${prefix}${intFormatter.format(min)}\u2013${intFormatter.format(max)}`;
+		amount = monto(
+			min === max ? entero.format(min) : `${entero.format(min)}\u2013${entero.format(max)}`
+		);
 	} else if (min !== null) {
-		amount = `${prefix}${intFormatter.format(min)}`;
+		amount = monto(entero.format(min));
 	} else {
-		amount = `Hasta ${prefix}${intFormatter.format(max!)}`;
+		amount = t.hasta(monto(entero.format(max!)));
 	}
 
-	const kindLabel = kind === 'liquido' ? 'líquido' : kind === 'bruto' ? 'bruto' : '';
-
-	return kindLabel ? `${amount} ${kindLabel}` : amount;
+	if (kind !== 'liquido' && kind !== 'bruto') return amount;
+	return `${amount} ${t[kind]}`;
 }
 
 export function formatSalaryRefClp(
@@ -80,7 +78,7 @@ export function formatSalaryRefClp(
 	if (listing.salary_currency?.toUpperCase() !== 'USD' || listing.salary_ref_clp === null) {
 		return null;
 	}
-	return `≈ $${intFormatter.format(listing.salary_ref_clp)} CLP`;
+	return textos().comun.sueldo.referencia(formatos().entero.format(listing.salary_ref_clp));
 }
 
 function parseSoloFecha(iso: string): Date | null {
@@ -97,8 +95,9 @@ function parseSoloFecha(iso: string): Date | null {
 
 export function formatRelativeDate(
 	iso: string | null | undefined,
-	emptyLabel = 'Sin fecha'
+	emptyLabel = textos().comun.sinFecha
 ): string {
+	const { relativo } = formatos();
 	if (!iso) return emptyLabel;
 	if (SOLO_FECHA.test(iso)) {
 		const fecha = parseSoloFecha(iso);
@@ -110,47 +109,41 @@ export function formatRelativeDate(
 				86400000
 		);
 		const absDias = Math.abs(dias);
-		if (absDias < 30) return relativeFormatter.format(dias, 'day');
-		if (absDias < 365) return relativeFormatter.format(Math.round(dias / 30), 'month');
-		return relativeFormatter.format(Math.round(dias / 365), 'year');
+		if (absDias < 30) return relativo.format(dias, 'day');
+		if (absDias < 365) return relativo.format(Math.round(dias / 30), 'month');
+		return relativo.format(Math.round(dias / 365), 'year');
 	}
 	const ms = Date.parse(iso);
 	if (Number.isNaN(ms)) return emptyLabel;
 
 	const diffSec = Math.round((ms - Date.now()) / 1000);
 	const abs = Math.abs(diffSec);
-	if (abs < 45) return 'hace un momento';
-	if (abs < 3600) return relativeFormatter.format(Math.round(diffSec / 60), 'minute');
-	if (abs < 86400) return relativeFormatter.format(Math.round(diffSec / 3600), 'hour');
-	if (abs < 86400 * 30) return relativeFormatter.format(Math.round(diffSec / 86400), 'day');
-	if (abs < 86400 * 365)
-		return relativeFormatter.format(Math.round(diffSec / (86400 * 30)), 'month');
-	return relativeFormatter.format(Math.round(diffSec / (86400 * 365)), 'year');
+	if (abs < 45) return textos().comun.haceUnMomento;
+	if (abs < 3600) return relativo.format(Math.round(diffSec / 60), 'minute');
+	if (abs < 86400) return relativo.format(Math.round(diffSec / 3600), 'hour');
+	if (abs < 86400 * 30) return relativo.format(Math.round(diffSec / 86400), 'day');
+	if (abs < 86400 * 365) return relativo.format(Math.round(diffSec / (86400 * 30)), 'month');
+	return relativo.format(Math.round(diffSec / (86400 * 365)), 'year');
 }
 
 export function formatAbsoluteDate(iso: string | null | undefined): string {
 	if (!iso) return '';
 	if (SOLO_FECHA.test(iso)) {
 		const fecha = parseSoloFecha(iso);
-		return fecha ? absoluteDateFormatter.format(fecha) : iso;
+		return fecha ? formatos().fecha.format(fecha) : iso;
 	}
 	const ms = Date.parse(iso);
 	if (Number.isNaN(ms)) return iso;
-	return absoluteFormatter.format(new Date(ms));
+	return formatos().fechaHora.format(new Date(ms));
 }
 
 export function formatModality(modality: string | null | undefined): string | null {
 	if (!modality) return null;
-	switch (modality.toLowerCase()) {
-		case 'remoto':
-			return 'Remoto';
-		case 'hibrido':
-			return 'Híbrido';
-		case 'presencial':
-			return 'Presencial';
-		default:
-			return modality;
-	}
+	const { modalidades } = textos().comun;
+	const clave = modality.toLowerCase();
+	return Object.hasOwn(modalidades, clave)
+		? modalidades[clave as keyof typeof modalidades]
+		: modality;
 }
 
 export function formatLocation(
@@ -166,18 +159,12 @@ export function formatLocation(
 }
 
 export function formatDriverLicense(kind: string): string {
-	switch (kind) {
-		case 'excluyente':
-			return 'Licencia B excluyente';
-		case 'deseable':
-			return 'Licencia B deseable';
-		default:
-			return 'Licencia B';
-	}
+	const { licencia } = textos().comun;
+	return kind === 'excluyente' || kind === 'deseable' ? licencia[kind] : licencia.mencionada;
 }
 
 export function formatYears(years: number): string {
-	return years === 1 ? '1 año exp.' : `${years} años exp.`;
+	return textos().comun.experiencia(years);
 }
 
 export function normalizarTexto(nombre: string): string {
@@ -189,8 +176,7 @@ export function normalizarTexto(nombre: string): string {
 		.replace(/\s+/g, ' ');
 }
 
-const PRESENTATION_LABELS: Record<string, string> = {
-	ats: 'Portales ATS',
+const NOMBRES_PROPIOS: Record<string, string> = {
 	linkedinjobs: 'LinkedIn',
 	getonboard: 'Get on Board',
 	chiletrabajos: 'Chiletrabajos',
@@ -199,17 +185,15 @@ const PRESENTATION_LABELS: Record<string, string> = {
 	empleospublicos: 'Empleos Públicos',
 	laborum: 'Laborum',
 	bne: 'BNE',
-	ucn: 'Bolsa UCN',
-	career: 'Página de empresa',
-	indeed: 'Indeed',
-	'agente-claude': 'Agente Claude',
-	'agente-agy': 'Agente agy',
-	'agente-codex': 'Agente Codex',
-	'agente-kimi': 'Agente Kimi Code',
-	'agente-api': 'Agente por API',
-	manual: 'Manual',
-	timer: 'Automática'
+	indeed: 'Indeed'
 };
+
+function etiquetaDe(clave: string): string | undefined {
+	const { fuentes } = textos().comun;
+	return Object.hasOwn(fuentes, clave)
+		? fuentes[clave as keyof typeof fuentes]
+		: NOMBRES_PROPIOS[clave];
+}
 
 function formatAtsHost(host: string): string | null {
 	const parts = host.trim().toLowerCase().split('.').filter(Boolean);
@@ -234,14 +218,14 @@ export function formatSource(raw: string): string {
 	const trimmed = raw.trim();
 	if (!trimmed) return raw;
 	const key = trimmed.toLowerCase();
-	const known = PRESENTATION_LABELS[key];
+	const known = etiquetaDe(key);
 	if (known) return known;
 	if (key.startsWith('ats:')) {
 		return formatAtsHost(key.slice(4)) ?? raw;
 	}
 	if (key.startsWith('career:')) {
 		const host = key.slice(7).replace(/^www\./, '');
-		return host ? `Página de ${host}` : raw;
+		return host ? textos().comun.paginaDe(host) : raw;
 	}
 	return raw;
 }
@@ -249,7 +233,7 @@ export function formatSource(raw: string): string {
 export function formatOrigin(raw: string): string {
 	const trimmed = raw.trim();
 	if (!trimmed) return raw;
-	return PRESENTATION_LABELS[trimmed.toLowerCase()] ?? raw;
+	return etiquetaDe(trimmed.toLowerCase()) ?? raw;
 }
 
 export function isoALocalInput(iso: string | null | undefined): string {
@@ -263,9 +247,10 @@ export function isoALocalInput(iso: string | null | undefined): string {
 
 /** Con ofertas, el error es parcial: la fuente respondió, pero no todo. */
 export function resultadoFuente({ fuente, ofertas, nuevas, error }: SourceRunResult): string {
-	if (error && ofertas === 0) return `${fuente}: error (${error})`;
-	const conteo = `${fuente}: ${ofertas} ofertas, ${nuevas} nuevas`;
-	return error ? `${conteo} (error: ${error})` : conteo;
+	const t = textos().comun.resultadoFuente;
+	if (error && ofertas === 0) return t.error(fuente, error);
+	const conteo = t.conteo(fuente, ofertas, nuevas);
+	return error ? t.conError(conteo, error) : conteo;
 }
 
 /** Lista separada por comas o saltos de línea, como en los ajustes. */

@@ -1,3 +1,5 @@
+import { textos } from './i18n/idioma.svelte.ts';
+
 export type ListingStatus =
 	| 'nueva'
 	| 'vista'
@@ -220,7 +222,6 @@ export interface ListingQuery {
 	offset?: number;
 }
 
-const SIN_CONEXION = 'No se pudo conectar con radar. Revisa que radar serve esté corriendo.';
 /** Los responde el intermediario, como `tailscale serve`, cuando radar no contesta. */
 const DE_INTERMEDIARIO: readonly number[] = [502, 503, 504];
 
@@ -230,14 +231,15 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
 		res = await fetch(url, init);
 	} catch (err: unknown) {
 		if (err instanceof TypeError) {
-			throw new Error(SIN_CONEXION, { cause: err });
+			throw new Error(textos().comun.sinConexion, { cause: err });
 		}
 		throw err;
 	}
 	const text = await res.text();
 	if (!res.ok) {
 		const cortado = DE_INTERMEDIARIO.includes(res.status);
-		let message = cortado ? SIN_CONEXION : `Error ${res.status}`;
+		const t = textos().comun;
+		let message = cortado ? t.sinConexion : t.errorHttp(res.status);
 		if (text) {
 			try {
 				const parsed = JSON.parse(text) as { error?: string };

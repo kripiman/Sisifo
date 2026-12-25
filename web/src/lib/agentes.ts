@@ -1,4 +1,5 @@
 import type { Agente, AgentesInfo, ApiIa } from './agentesApi.ts';
+import { textos } from './i18n/idioma.svelte.ts';
 
 export const AGENTES: readonly Agente[] = ['claude', 'agy', 'codex', 'kimi', 'api'];
 
@@ -7,13 +8,15 @@ export type AgenteTexto = Exclude<Agente, 'agy' | 'kimi'>;
 
 export const AGENTES_TEXTO: readonly AgenteTexto[] = ['claude', 'codex', 'api'];
 
-export const NOMBRES: Record<Agente, string> = {
+const NOMBRES: Record<Exclude<Agente, 'api'>, string> = {
 	claude: 'Claude',
 	agy: 'agy',
 	codex: 'Codex',
-	kimi: 'Kimi Code',
-	api: 'IA por API'
+	kimi: 'Kimi Code'
 };
+
+export const nombreDe = (agente: Agente): string =>
+	agente === 'api' ? textos().comun.iaPorApi : NOMBRES[agente];
 
 export function disponibles<T extends Agente>(info: AgentesInfo, lista: readonly T[]): T[] {
 	return lista.filter((a) => (a === 'api' ? info.api.length > 0 : info[a as Exclude<T, 'api'>]));

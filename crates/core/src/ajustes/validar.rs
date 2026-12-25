@@ -3,6 +3,7 @@ use anyhow::{Result, bail};
 use super::{Tipo, campo, elementos, es_cifrado, es_secreto, nombre_perfil_valido};
 use crate::anonimo;
 use crate::contacto;
+use crate::idioma;
 use crate::proveedores::{self, Variable};
 use crate::red::url_publica;
 use crate::sources::FUENTES;
@@ -117,6 +118,9 @@ pub(super) fn validar_valor(clave: &str, valor: &str) -> Result<()> {
             if let Some(problema) = proveedores::problema_orden(valor) {
                 bail!("IA_ORDEN invalido: {problema}");
             }
+        }
+        "IDIOMA" => {
+            idioma::leer(valor)?;
         }
         "MI_NOMBRE" => {
             if let Some(problema) = anonimo::problema_nombre(valor) {

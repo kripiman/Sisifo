@@ -2,13 +2,8 @@
 	import type { Listing, OtherSource, PostulacionEmpresa } from './api.ts';
 	import { abrirExterno } from './externo.ts';
 	import { esTurno } from './filaDatos.ts';
-	import {
-		formatAbsoluteDate,
-		formatDriverLicense,
-		formatSource,
-		formatYears,
-		STATUS_LABELS
-	} from './format.ts';
+	import { formatAbsoluteDate, formatDriverLicense, formatSource, formatYears } from './format.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	let {
 		oferta,
@@ -110,7 +105,7 @@
 						{previa.title}
 					</button>
 					<span class="aviso-meta">
-						{STATUS_LABELS[previa.status] ?? previa.status}, {formatSource(previa.source)},
+						{textos().comun.estados[previa.status] ?? previa.status}, {formatSource(previa.source)},
 						<span class="num">{formatAbsoluteDate(previa.applied_at)}</span>
 					</span>
 				</li>

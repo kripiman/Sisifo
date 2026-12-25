@@ -12,6 +12,7 @@ pub mod documentos;
 pub mod exportar;
 pub mod filter;
 pub mod ia_api;
+pub mod idioma;
 pub mod model;
 pub mod notify;
 pub mod pipeline;

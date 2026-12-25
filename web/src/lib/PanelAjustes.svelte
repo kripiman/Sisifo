@@ -5,6 +5,7 @@
 	import { Claves, clavesGuardadas } from './claves.svelte.ts';
 	import { enfocar } from './foco.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 	import PanelClaves from './PanelClaves.svelte';
 	import PestanasAjustes from './PestanasAjustes.svelte';
 	import PieAjustes from './PieAjustes.svelte';
@@ -20,14 +21,19 @@
 		oncerrar: () => void;
 	} = $props();
 
-	const CLAVES = { id: 'claves', titulo: 'Claves' };
+	const CLAVES = 'claves';
 
 	const claves = new Claves();
-	let pestana = $state(CLAVES.id);
+	let pestana = $state<string>(CLAVES);
 	let contenido: HTMLDivElement | null = $state(null);
 	let botonGuardar: HTMLButtonElement | null = $state(null);
 
+	const { ajustes: t, comun } = $derived(textos());
 	const seccion = $derived(SECCIONES.find((s) => s.id === pestana));
+	const titulos = $derived([
+		{ id: CLAVES, titulo: t.claves },
+		...SECCIONES.map(({ id }) => ({ id, titulo: t.secciones[id] }))
+	]);
 
 	$effect(() => {
 		void clavesGuardadas.veces;
@@ -62,9 +68,9 @@
 	}
 </script>
 
-<Ventana id="ajustes" titulo="Ajustes" abierta={abierto} bind:contenido {oncerrar}>
+<Ventana id="ajustes" titulo={comun.ajustes} abierta={abierto} bind:contenido {oncerrar}>
 	{#snippet pestanas()}
-		<PestanasAjustes pestanas={[CLAVES, ...SECCIONES]} activa={pestana} onelegir={elegir} />
+		<PestanasAjustes pestanas={titulos} activa={pestana} onelegir={elegir} />
 	{/snippet}
 
 	{#if !seccion}
@@ -79,32 +85,29 @@
 			{#if seccion}
 				<div class="seccion" role="tabpanel" aria-labelledby="ajustes-tab-{pestana}">
 					<p class="nota">
-						Lo que cambies aquí tiene prioridad sobre .env. Cualquiera que pueda abrir esta interfaz
-						puede cambiarlo.
+						{t.prioridad}
 					</p>
 					{#if form.borrador}
 						<fieldset disabled={form.ocupado}>
-							<legend class="sr-only">{seccion.titulo}</legend>
+							<legend class="sr-only">{t.secciones[seccion.id]}</legend>
 							{#each seccion.campos as def (def.clave)}
 								<CampoAjuste {def} {form} />
 								{#if def.clave === 'SOURCES' && form.faltaLaborum}
 									<div class="aviso-laborum">
-										<p class="nota">
-											Hay token de Apify, pero Laborum no está entre las fuentes activas.
-										</p>
+										<p class="nota">{t.laborumApagada}</p>
 										<button type="button" class="btn btn-secondary" onclick={activarLaborum}>
-											Activar Laborum
+											{t.activarLaborum}
 										</button>
 									</div>
 								{/if}
 							{/each}
 						</fieldset>
 					{:else if form.cargando}
-						<p class="nota" role="status">Cargando ajustes…</p>
+						<p class="nota" role="status">{t.cargando}</p>
 					{:else}
 						<div>
 							<button type="button" class="btn btn-secondary" onclick={reintentar}>
-								Reintentar
+								{comun.reintentar}
 							</button>
 						</div>
 					{/if}
@@ -117,7 +120,7 @@
 				guardando={form.guardando}
 				bloqueado={form.analisisCv !== null}
 				cargosConError={form.errorCargos !== null}
-				otroPanel={form.cambiosEnCargos ? '«Tu perfil»' : null}
+				otroPanel={form.cambiosEnCargos ? t.enTuPerfil : null}
 				error={form.error}
 				aviso={form.aviso}
 				ondescartar={descartar}

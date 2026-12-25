@@ -1,118 +1,58 @@
 import type { Ajuste, Ajustes } from './api.ts';
 import { agregarCargos } from './cargos.ts';
 import { elementos } from './format.ts';
+import type { Textos } from './i18n/es/index.ts';
+import { textos } from './i18n/idioma.svelte.ts';
 
-export type TipoCampo = 'si-no' | 'entero' | 'decimal' | 'lista' | 'palabras' | 'fuentes';
+export type TipoCampo =
+	'si-no' | 'entero' | 'decimal' | 'lista' | 'palabras' | 'fuentes' | 'idioma';
 
+type TextosAjustes = Textos['ajustes'];
+
+/** La etiqueta y la ayuda de cada campo están en `i18n`, por su clave. */
 export interface DefCampo {
-	clave: string;
-	etiqueta: string;
+	clave: keyof TextosAjustes['campos'];
 	tipo: TipoCampo;
-	ayuda?: string;
 }
 
 export interface Seccion {
-	id: string;
-	titulo: string;
+	id: keyof TextosAjustes['secciones'];
 	campos: DefCampo[];
 }
 
 export const SECCIONES: Seccion[] = [
 	{
 		id: 'filtros',
-		titulo: 'Filtros',
 		campos: [
-			{
-				clave: 'INCLUDE_KEYWORDS',
-				etiqueta: 'Palabras que busco',
-				tipo: 'palabras',
-				ayuda:
-					'Coma o Enter para agregar. La oferta debe tener al menos una; tus cargos de «Tu perfil» también cuentan. Sin ninguna, no se filtra por palabras.'
-			},
-			{
-				clave: 'EXCLUDE_KEYWORDS',
-				etiqueta: 'Palabras que descartan',
-				tipo: 'palabras',
-				ayuda: 'Coma o Enter para agregar. Basta una para descartar la oferta.'
-			},
-			{
-				clave: 'EXCLUDE_DRIVER_LICENSE',
-				etiqueta: 'Descartar si exige licencia de conducir',
-				tipo: 'si-no'
-			},
-			{
-				clave: 'MAX_YEARS_EXPERIENCE',
-				etiqueta: 'Máximo de años de experiencia',
-				tipo: 'entero',
-				ayuda: 'Vacío: sin límite.'
-			},
-			{
-				clave: 'SALARY_MIN_CLP',
-				etiqueta: 'Sueldo mínimo de referencia (CLP)',
-				tipo: 'entero',
-				ayuda: 'Las ofertas que lo alcanzan suben en prioridad. No descarta.'
-			},
-			{ clave: 'USD_CLP', etiqueta: 'Valor del dólar (CLP)', tipo: 'decimal' }
+			{ clave: 'INCLUDE_KEYWORDS', tipo: 'palabras' },
+			{ clave: 'EXCLUDE_KEYWORDS', tipo: 'palabras' },
+			{ clave: 'EXCLUDE_DRIVER_LICENSE', tipo: 'si-no' },
+			{ clave: 'MAX_YEARS_EXPERIENCE', tipo: 'entero' },
+			{ clave: 'SALARY_MIN_CLP', tipo: 'entero' },
+			{ clave: 'USD_CLP', tipo: 'decimal' }
 		]
 	},
 	{
 		id: 'fuentes',
-		titulo: 'Fuentes',
 		campos: [
-			{
-				clave: 'SOURCES',
-				etiqueta: 'Fuentes activas',
-				tipo: 'fuentes',
-				ayuda: 'Sin ninguna marcada se usa Get on Board.'
-			},
-			{
-				clave: 'CAREER_PAGES',
-				etiqueta: 'Páginas de empleo de empresas',
-				tipo: 'lista',
-				ayuda: 'Una URL por línea, para la fuente «Página de empresa».'
-			},
-			{
-				clave: 'ATS_PAGES',
-				etiqueta: 'Portales Teamtailor, Workday o HiringRoom',
-				tipo: 'lista',
-				ayuda: 'Una URL por línea, para la fuente «Portales ATS».'
-			},
-			{
-				clave: 'APIFY_MAX_ITEMS',
-				etiqueta: 'Avisos por consulta en Laborum',
-				tipo: 'entero',
-				ayuda: 'Más avisos cuestan más en Apify.'
-			}
+			{ clave: 'SOURCES', tipo: 'fuentes' },
+			{ clave: 'CAREER_PAGES', tipo: 'lista' },
+			{ clave: 'ATS_PAGES', tipo: 'lista' },
+			{ clave: 'APIFY_MAX_ITEMS', tipo: 'entero' }
 		]
 	},
 	{
 		id: 'avisos',
-		titulo: 'Avisos y límites',
 		campos: [
-			{ clave: 'DESKTOP_NOTIFY', etiqueta: 'Notificaciones de escritorio', tipo: 'si-no' },
-			{
-				clave: 'SEGUIMIENTO_DIAS',
-				etiqueta: 'Días sin respuesta para recordar una postulación',
-				tipo: 'entero'
-			},
-			{
-				clave: 'CIERRE_AVISO_DIAS',
-				etiqueta: 'Días antes del cierre para avisar',
-				tipo: 'entero'
-			},
-			{
-				clave: 'FUENTE_ALERTA_CORRIDAS',
-				etiqueta: 'Búsquedas fallidas para alertar por una fuente',
-				tipo: 'entero'
-			},
-			{
-				clave: 'AGENTE_TIMEOUT_MIN',
-				etiqueta: 'Minutos máximos de la búsqueda con agente',
-				tipo: 'entero'
-			},
-			{ clave: 'RESPALDOS_MAX', etiqueta: 'Respaldos diarios que se conservan', tipo: 'entero' }
+			{ clave: 'DESKTOP_NOTIFY', tipo: 'si-no' },
+			{ clave: 'SEGUIMIENTO_DIAS', tipo: 'entero' },
+			{ clave: 'CIERRE_AVISO_DIAS', tipo: 'entero' },
+			{ clave: 'FUENTE_ALERTA_CORRIDAS', tipo: 'entero' },
+			{ clave: 'AGENTE_TIMEOUT_MIN', tipo: 'entero' },
+			{ clave: 'RESPALDOS_MAX', tipo: 'entero' }
 		]
-	}
+	},
+	{ id: 'idioma', campos: [{ clave: 'IDIOMA', tipo: 'idioma' }] }
 ];
 
 const EDITABLES = SECCIONES.flatMap((s) => s.campos);
@@ -223,7 +163,7 @@ const MAX_CARGOS = 20;
 /** Las demás reglas las aplica la API. */
 export function errorCargos(cargos: string): string | null {
 	const n = elementos(cargos).length;
-	return n > MAX_CARGOS ? `Son ${n} cargos: deja ${MAX_CARGOS} o menos para guardar.` : null;
+	return n > MAX_CARGOS ? textos().ajustes.demasiadosCargos(n, MAX_CARGOS) : null;
 }
 
 export function alternarFuente(texto: string, fuente: string, fuentes: string[]): string {
@@ -233,23 +173,17 @@ export function alternarFuente(texto: string, fuente: string, fuentes: string[])
 }
 
 export function origenTexto(a: Ajuste | undefined): string {
-	if (a?.origen === 'ajustes') return 'Cambiado aquí';
-	return a?.origen === 'env' ? 'Desde .env' : '';
+	const { origen } = textos().ajustes;
+	return a && a.origen !== 'defecto' ? origen[a.origen] : '';
 }
 
 /** La API nombra la variable (`USD_CLP invalido…`); el panel muestra la etiqueta del campo. */
 export function errorConEtiqueta(mensaje: string): string {
-	if (/^PROFILE_\w+_QUERIES invalido/.test(mensaje)) {
-		return mensaje.replace(/^\w+ invalido/, 'Cargos a los que postulas: valor inválido');
-	}
-	if (/^PROFILE_\w+_LOCATIONS invalido/.test(mensaje)) {
-		return mensaje.replace(
-			/^\w+ invalido/,
-			'Ubicaciones de PROFILE_*_LOCATIONS, que se corrigen en .env: valor inválido'
-		);
-	}
-	return mensaje.replace(/^([A-Z_]+) invalido/, (todo, clave: string) => {
+	const t = textos().ajustes;
+	return mensaje.replace(/^([A-Z0-9_]+) invalido/, (todo, clave: string) => {
+		if (/^PROFILE_\w+_QUERIES$/.test(clave)) return `${t.cargos}: ${t.valorInvalido}`;
+		if (/^PROFILE_\w+_LOCATIONS$/.test(clave)) return `${t.ubicaciones}: ${t.valorInvalido}`;
 		const def = EDITABLES.find((d) => d.clave === clave);
-		return def ? `${def.etiqueta}: valor inválido` : todo;
+		return def ? `${t.campos[def.clave].etiqueta}: ${t.valorInvalido}` : todo;
 	});
 }

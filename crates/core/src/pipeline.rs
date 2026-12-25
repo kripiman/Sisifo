@@ -236,6 +236,7 @@ mod tests {
             contacto: Default::default(),
             trabajo_fuera: false,
             desktop_notify: false,
+            idioma: None,
             apify_max_items: 0,
             career_pages: Vec::new(),
             ats_pages: Vec::new(),

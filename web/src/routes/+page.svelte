@@ -19,6 +19,7 @@
 	import Filters from '#lib/Filters.svelte';
 	import { recuperarFoco } from '#lib/foco.ts';
 	import { FormularioAjustes } from '#lib/formularioAjustes.svelte.ts';
+	import { fijarIdioma } from '#lib/i18n/idioma.svelte.ts';
 	import { capaMientras, vigilarHistorial, vigilarSalida } from '#lib/historial.svelte.ts';
 	import { Identidad } from '#lib/identidad.svelte.ts';
 	import ListaOfertas from '#lib/ListaOfertas.svelte';
@@ -44,7 +45,10 @@
 	const enEspera = $derived(espera.avisar && !aviso.breve);
 	const mensaje = $derived(enEspera ? SIN_RESPUESTA : aviso.texto);
 	/** Compartido por Ajustes y Tu perfil: la propuesta del CV cambia filtros y perfiles. */
-	const form = new FormularioAjustes(t.handleAjustesGuardados);
+	const form = new FormularioAjustes(({ campos }) => {
+		fijarIdioma(campos.IDIOMA?.valor);
+		t.handleAjustesGuardados();
+	});
 	const identidad = new Identidad(t.handleAjustesGuardados);
 	const movil = new MediaQuery(MOVIL, false);
 	const reduced = $derived(prefersReducedMotion.current);
@@ -120,6 +124,10 @@
 	$effect(() => {
 		void conexion.recuperada;
 		untrack(() => void identidad.cargar().catch(() => undefined));
+	});
+	// Al abrir y cada vez que se releen: el idioma pudo cambiar en otro equipo.
+	$effect(() => {
+		if (identidad.campos) fijarIdioma(identidad.campos.IDIOMA?.valor);
 	});
 </script>
 

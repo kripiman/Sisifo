@@ -5,19 +5,13 @@ import {
 	type ListingStatus,
 	type MotivoDescarte
 } from './api.ts';
+import { textos } from './i18n/idioma.svelte.ts';
 
 /** Cómo se descarta: con un motivo (queda en Cerradas) o «No aplica» (va a Filtradas). */
 export type Descarte = MotivoDescarte | 'no-aplica';
 
 /** Mismo texto que `NO_APLICA` en `crates/core/src/db/estados.rs`. */
 export const NO_APLICA = 'no aplica (marcada a mano)';
-
-export const MOTIVO_LABELS: Record<MotivoDescarte, string> = {
-	'fuera-de-zona': 'Fuera de zona',
-	licencia: 'Requiere licencia',
-	experiencia: 'Pide más experiencia',
-	otro: 'Otro motivo'
-};
 
 /** Motivos que ofrecen el menú de la fila y el detalle; «Descartar» a secas va sin motivo. */
 export const MOTIVOS_MENU: readonly MotivoDescarte[] = ['fuera-de-zona', 'licencia', 'experiencia'];
@@ -91,5 +85,5 @@ export function cambiosLocales(
 export function textoDescarte(estado: ListingStatus, descarte?: Descarte): string | null {
 	if (descarte === 'no-aplica') return 'Movida a Filtradas, en Otros rubros';
 	if (estado !== 'descartada') return null;
-	return descarte ? `Descartada: ${MOTIVO_LABELS[descarte].toLowerCase()}` : 'Descartada';
+	return descarte ? `Descartada: ${textos().comun.motivos[descarte].toLowerCase()}` : 'Descartada';
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { AGENTES, destinosApi, disponibles, NOMBRES } from './agentes.ts';
+	import { AGENTES, destinosApi, disponibles, nombreDe } from './agentes.ts';
 	import {
 		buscarConAgente,
 		cancelarTrabajo,
@@ -256,7 +256,7 @@
 							disabled={busy}
 							onchange={() => (agente = a)}
 						/>
-						<span>{NOMBRES[a]}</span>
+						<span>{nombreDe(a)}</span>
 					</label>
 				{/each}
 			</fieldset>
@@ -284,7 +284,7 @@
 							<span class="status-dot dot-running" aria-hidden="true"></span>
 							<span>
 								Buscando ofertas con
-								{NOMBRES[trabajo.agente]}
+								{nombreDe(trabajo.agente)}
 							</span>
 							<span class="elapsed num">{elapsedText}</span>
 						</span>

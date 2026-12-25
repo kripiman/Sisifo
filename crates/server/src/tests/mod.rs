@@ -40,6 +40,7 @@ fn test_config() -> Config {
         contacto: Default::default(),
         trabajo_fuera: false,
         desktop_notify: false,
+        idioma: None,
         apify_max_items: 50,
         career_pages: Vec::new(),
         ats_pages: Vec::new(),

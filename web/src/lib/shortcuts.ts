@@ -1,6 +1,6 @@
 import type { Listing, ListingStatus } from './api.ts';
 import type { Descarte } from './descarte.ts';
-import { STATUS_LABELS } from './format.ts';
+import { textos } from './i18n/idioma.svelte.ts';
 
 export type AccionTecla =
 	| { tipo: 'nada' }
@@ -60,7 +60,7 @@ export function accionTecla(c: ContextoTecla): AccionTecla {
 	if ((estado !== 'descartada' || noAplica) && c.avanzados.includes(c.actual.status)) {
 		return {
 			tipo: 'aviso',
-			texto: `Ya está en ${STATUS_LABELS[c.actual.status]}. Cambia el estado desde el detalle.`
+			texto: `Ya está en ${textos().comun.estados[c.actual.status]}. Cambia el estado desde el detalle.`
 		};
 	}
 	return noAplica ? { tipo: 'estado', estado, descarte: 'no-aplica' } : { tipo: 'estado', estado };

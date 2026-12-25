@@ -2,13 +2,16 @@
 	import '@fontsource-variable/overpass/wght.css';
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
+	import { iniciarIdioma, textos } from '#lib/i18n/idioma.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	iniciarIdioma();
 </script>
 
 <svelte:head>
-	<title>Radar de empleo</title>
+	<title>{textos().comun.app}</title>
 	<link rel="icon" href={favicon} />
 </svelte:head>
 

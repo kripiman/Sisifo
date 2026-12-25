@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ListingStatus, MotivoDescarte } from './api.ts';
-	import { MOTIVO_LABELS, MOTIVOS_MENU, type Descarte } from './descarte.ts';
-	import { STATUS_LABELS } from './format.ts';
+	import { MOTIVOS_MENU, type Descarte } from './descarte.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
 
 	interface Props {
 		status: ListingStatus;
@@ -75,7 +75,7 @@
 			<option value="" disabled>Descartar por…</option>
 			{#each MOTIVOS_MENU as m (m)}
 				{#if m !== motivo}
-					<option value={m}>{MOTIVO_LABELS[m]}</option>
+					<option value={m}>{textos().comun.motivos[m]}</option>
 				{/if}
 			{/each}
 			<option value="no-aplica">No aplica (fuera del rubro)</option>
@@ -88,7 +88,7 @@
 		<h3 id="estado-titulo" tabindex="-1">Estado</h3>
 		<span class="actual">
 			<span class="punto" aria-hidden="true"></span>
-			{STATUS_LABELS[status]}{#if status === 'descartada' && motivo}: {MOTIVO_LABELS[
+			{textos().comun.estados[status]}{#if status === 'descartada' && motivo}: {textos().comun.motivos[
 					motivo
 				].toLowerCase()}{/if}
 		</span>
@@ -110,7 +110,7 @@
 						onclick={() => onChange(paso)}
 					>
 						<span class="marca" aria-hidden="true"></span>
-						{STATUS_LABELS[paso]}
+						{textos().comun.estados[paso]}
 					</button>
 				</li>
 			{/each}

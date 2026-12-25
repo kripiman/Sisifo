@@ -4,6 +4,7 @@ use crate::ajustes;
 use crate::anonimo;
 use crate::contacto::Contacto;
 use crate::ia_api::IaApi;
+use crate::idioma::{self, Idioma};
 use crate::proveedores;
 use crate::sources::{SearchQuery, ats};
 use crate::zona::Zona;
@@ -36,6 +37,8 @@ pub struct Config {
     /// Acepta trabajar fuera de su region.
     pub trabajo_fuera: bool,
     pub desktop_notify: bool,
+    /// `None`: la interfaz usa el del equipo y las notificaciones van en español.
+    pub idioma: Option<Idioma>,
     pub apify_max_items: u32,
     pub career_pages: Vec<String>,
     pub ats_pages: Vec<String>,
@@ -243,6 +246,9 @@ impl Config {
             contacto: Contacto::desde(get)?,
             trabajo_fuera: env_bool(get, "TRABAJO_FUERA", false)?,
             desktop_notify: env_bool(get, "DESKTOP_NOTIFY", true)?,
+            idioma: env_opt(get, "IDIOMA")
+                .map(|v| idioma::leer(&v))
+                .transpose()?,
             apify_max_items: env_parse(get, "APIFY_MAX_ITEMS", 5)?,
             career_pages,
             ats_pages,

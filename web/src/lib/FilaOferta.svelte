@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Listing, ListingStatus } from './api.ts';
-	import { STATUS_LABELS } from './format.ts';
-	import { MOTIVO_LABELS, MOTIVOS_MENU, type Descarte } from './descarte.ts';
+	import { textos } from './i18n/idioma.svelte.ts';
+	import { MOTIVOS_MENU, type Descarte } from './descarte.ts';
 	import { deslizar, estadoDeslizar } from './deslizar.ts';
 	import { esApagada, SIGUIENTE, tintaEstado, tintaPunto } from './filaDatos.ts';
 	import FilaDatos from './FilaDatos.svelte';
@@ -43,8 +43,12 @@
 
 	const filtrada = $derived(listing.filtered);
 	const apagada = $derived(esApagada(listing));
-	const estadoTexto = $derived(filtrada ? 'Descartada por filtro' : STATUS_LABELS[listing.status]);
-	const rotulo = $derived(mostrarEstado && !filtrada ? STATUS_LABELS[listing.status] : null);
+	const estadoTexto = $derived(
+		filtrada ? 'Descartada por filtro' : textos().comun.estados[listing.status]
+	);
+	const rotulo = $derived(
+		mostrarEstado && !filtrada ? textos().comun.estados[listing.status] : null
+	);
 	const siguiente = $derived(filtrada ? undefined : SIGUIENTE[listing.status]);
 
 	const opcionesDeslizar = $derived({
@@ -64,7 +68,7 @@
 	const motivoTexto = $derived(
 		showFilterReason && listing.filter_reason
 			? listing.filter_reason
-			: listing.motivo_descarte && MOTIVO_LABELS[listing.motivo_descarte]
+			: listing.motivo_descarte && textos().comun.motivos[listing.motivo_descarte]
 	);
 
 	const grupos = $derived.by((): ItemMenu[][] => {
@@ -87,7 +91,7 @@
 			for (const m of MOTIVOS_MENU) {
 				if (m === listing.motivo_descarte) continue;
 				salir.push({
-					etiqueta: `Descartar: ${MOTIVO_LABELS[m].toLowerCase()}`,
+					etiqueta: `Descartar: ${textos().comun.motivos[m].toLowerCase()}`,
 					peligro: true,
 					alElegir: () => cambiar('descartada', m)
 				});

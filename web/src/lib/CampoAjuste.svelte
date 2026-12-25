@@ -4,9 +4,13 @@
 	import { elementos } from './format.ts';
 	import { formatSource } from './format.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
+	import { idiomaDelEquipo, textos } from './i18n/idioma.svelte.ts';
+	import { IDIOMAS, IDS } from './i18n/idiomas.ts';
 
 	let { def, form }: { def: DefCampo; form: FormularioAjustes } = $props();
 
+	const t = $derived(textos().ajustes);
+	const { etiqueta, ayuda } = $derived(t.campos[def.clave]);
 	const id = $derived(`aj-${def.clave}`);
 	const ajuste = $derived(form.campo(def.clave));
 	const restaurando = $derived(form.borrador?.restaurar.includes(def.clave) ?? false);
@@ -26,17 +30,17 @@
 {#snippet pie()}
 	<div class="pie">
 		<span id="{id}-ayuda">
-			{def.ayuda}
-			{restaurando ? 'Al guardar vuelve al valor de .env.' : origenTexto(ajuste)}
+			{ayuda}
+			{restaurando ? t.alGuardarVuelve : origenTexto(ajuste)}
 		</span>
 		{#if ajuste?.origen === 'ajustes'}
 			<button
 				type="button"
 				class="btn btn-ghost restaurar"
-				aria-label="{restaurando ? 'No restaurar' : 'Restaurar'}: {def.etiqueta}"
+				aria-label="{restaurando ? t.noRestaurar : t.restaurar}: {etiqueta}"
 				onclick={alternarRestaurar}
 			>
-				{restaurando ? 'No restaurar' : 'Restaurar'}
+				{restaurando ? t.noRestaurar : t.restaurar}
 			</button>
 		{/if}
 	</div>
@@ -45,7 +49,7 @@
 {#if form.borrador}
 	{#if def.tipo === 'fuentes'}
 		<fieldset class="campo" disabled={restaurando} aria-describedby="{id}-ayuda">
-			<legend>{def.etiqueta}</legend>
+			<legend>{etiqueta}</legend>
 			<div class="fuentes">
 				{#each form.guardado?.fuentes ?? [] as fuente (fuente)}
 					<label class="check">
@@ -74,7 +78,7 @@
 						}
 					}
 				/>
-				{def.etiqueta}
+				{etiqueta}
 			</label>
 			{@render pie()}
 		</div>
@@ -82,7 +86,7 @@
 		<div class="campo">
 			<CampoLista
 				{id}
-				etiqueta={def.etiqueta}
+				{etiqueta}
 				disabled={restaurando}
 				bind:valor={form.borrador.textos[def.clave]}
 			/>
@@ -90,7 +94,7 @@
 		</div>
 	{:else}
 		<div class="campo">
-			<label for={id}>{def.etiqueta}</label>
+			<label for={id}>{etiqueta}</label>
 			{#if def.tipo === 'lista'}
 				<textarea
 					{id}
@@ -101,6 +105,19 @@
 					disabled={restaurando}
 					aria-describedby="{id}-ayuda"
 					bind:value={form.borrador.textos[def.clave]}></textarea>
+			{:else if def.tipo === 'idioma'}
+				<select
+					{id}
+					class="input numero"
+					disabled={restaurando}
+					aria-describedby="{id}-ayuda"
+					bind:value={form.borrador.textos[def.clave]}
+				>
+					<option value="">{t.idiomaAutomatico(IDIOMAS[idiomaDelEquipo()].nombre)}</option>
+					{#each IDS as codigo (codigo)}
+						<option value={codigo} lang={codigo}>{IDIOMAS[codigo].nombre}</option>
+					{/each}
+				</select>
 			{:else}
 				<input
 					{id}

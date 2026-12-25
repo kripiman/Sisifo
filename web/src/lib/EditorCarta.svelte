@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { destino, NOMBRES, notaEnvio } from './agentes.ts';
+	import { destino, nombreDe, notaEnvio } from './agentes.ts';
 	import { fetchAgentes } from './agentesApi.ts';
 	import { cartaDe } from './carta.svelte.ts';
 	import type { OfertaCarta } from './cartaApi.ts';
@@ -88,7 +88,7 @@
 						aria-describedby="{uid}-envio"
 						onclick={() => void carta.redactar(ia, identidad?.guardar)}
 					>
-						{carta.ocupada === 'redactar' ? 'Redactando…' : `Redactar con ${NOMBRES[ia]}`}
+						{carta.ocupada === 'redactar' ? 'Redactando…' : `Redactar con ${nombreDe(ia)}`}
 					</button>
 					<SelectIa {selector} id="{uid}-ia" disabled={carta.ocupada !== null} />
 					{#if carta.puedeDeshacer}
@@ -104,7 +104,7 @@
 				</div>
 				<p class="ayuda" id="{uid}-envio">
 					{#if sinNombre}
-						Escribe tu nombre en «Tu perfil» para usar {NOMBRES[ia]}: radar lo oculta en lo que
+						Escribe tu nombre en «Tu perfil» para usar {nombreDe(ia)}: radar lo oculta en lo que
 						envía.
 					{:else}
 						{oferta === null ? 'Tu CV y este texto guardado' : 'El aviso, tu CV y tu carta base'} se envían
