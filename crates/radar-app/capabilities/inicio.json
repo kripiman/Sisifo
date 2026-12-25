@@ -1,0 +1,23 @@
+{
+  "identifier": "inicio",
+  "description": "Buscar con radar cerrado: solo la ventana del computador, nunca una página remota",
+  "windows": [
+    "main"
+  ],
+  "platforms": [
+    "linux",
+    "windows"
+  ],
+  "local": false,
+  "remote": {
+    "urls": [
+      "http://127.0.0.1:*/*",
+      "http://localhost:*/*"
+    ]
+  },
+  "permissions": [
+    "autostart:allow-enable",
+    "autostart:allow-disable",
+    "autostart:allow-is-enabled"
+  ]
+}

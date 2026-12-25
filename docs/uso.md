@@ -19,7 +19,7 @@ radar run --notify
 radar run --notify --origin timer
 ```
 
-`--origin` acepta `manual` (por defecto) o `timer` y se guarda en `origin` de las ofertas nuevas. La unidad `radar.service` usa `timer`.
+`--origin` acepta `manual` (por defecto) o `timer` y se guarda en `origin` de las ofertas nuevas. La unidad `radar.service` y la [búsqueda con radar cerrado](#con-radar-cerrado) usan `timer`.
 
 Solo corre una búsqueda a la vez sobre la misma base. `radar run`, `radar refiltrar`, `radar canonicalizar`, `POST /api/run` y la herramienta MCP `ejecutar_busqueda` toman el bloqueo `<DB_PATH>.lock`; si otra corrida lo tiene, el comando falla con `ya hay una busqueda corriendo` y la API responde HTTP `409`.
 
@@ -32,6 +32,18 @@ radar refiltrar
 Imprime cuántas ofertas cambiaron. El veredicto del filtro (`filtered` y `filter_reason`) solo se actualiza en ofertas en estado `nueva`; las que ya marcaste conservan el suyo. El sueldo de referencia, el puntaje y la modalidad que falte se recalculan en todas las ofertas, también las ya marcadas; así un cambio de `USD_CLP` o `SALARY_MIN_CLP` se aplica con este mismo comando.
 
 Al actualizar a esta versión la base migra sola (`user_version = 11`), pero las ofertas existentes quedan con puntaje `0` y sin sueldo de referencia hasta que corras `radar refiltrar` una vez (el timer lo hace al final de cada corrida).
+
+### Con radar cerrado
+
+En la app de escritorio, marca **Ajustes** → **Fuentes** → **Buscar todos los días aunque radar esté cerrado**. Vale desde que vuelvas a encender el equipo o a iniciar sesión.
+
+Radar parte entonces sin ventana ni ícono, y busca si han pasado más de 20 horas desde la última búsqueda que respondió. Si trae ofertas nuevas, te avisa con una notificación. También hace el respaldo del día y, si configuraste Telegram, manda los recordatorios, aunque ya hayas buscado desde la ventana. Sin internet espera. Usa unos 60 MB de memoria.
+
+- Al desmarcarla, radar termina solo dentro de media hora.
+- La casilla no aparece si la ventana muestra el radar de otro programa, como Docker o `radar serve`: sus datos pueden ser otros. Para esos casos está la [ejecución diaria](instalacion.md#ejecución-diaria-con-systemd).
+- Desmárcala antes de desinstalar en Linux: el registro queda en `~/.config/autostart/radar-empleo.desktop`.
+- Un escritorio de Linux que no siga los programas de inicio de XDG no la abre. Ahí sirve [systemd](instalacion.md#ejecución-diaria-con-systemd).
+- Los cambios hechos a mano en `.env` valen desde el próximo inicio de sesión; los de Ajustes, de inmediato.
 
 ## Prioridad, sueldo y puntaje
 

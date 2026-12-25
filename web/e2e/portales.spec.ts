@@ -60,3 +60,48 @@ test('donde no hay complemento lo dice y no ofrece el botón', async ({ page }) 
 	await expect(page.getByText('no hay un complemento para su sistema')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Agregar más portales' })).toHaveCount(0);
 });
+
+test('la app de escritorio ofrece buscar con radar cerrado y muestra lo que quedó', async ({
+	page
+}) => {
+	await page.addInitScript(() => {
+		let activo = false;
+		let falla = false;
+		Object.assign(window, {
+			__RADAR_ESCRITORIO__: true,
+			__RADAR_INICIO__: true,
+			fallar: () => (falla = true),
+			__TAURI_INTERNALS__: {
+				metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main' } },
+				transformCallback: () => 1,
+				invoke: async (comando: string) => {
+					if (comando === 'plugin:autostart|is_enabled') return activo;
+					if (!comando.startsWith('plugin:autostart|')) return null;
+					if (falla) throw new Error('acceso denegado');
+					activo = comando === 'plugin:autostart|enable';
+					return null;
+				}
+			}
+		});
+	});
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Ajustes' }).click();
+	await page.getByRole('tab', { name: 'Fuentes' }).click();
+	const casilla = page.getByRole('checkbox', { name: /aunque radar esté cerrado/ });
+	await expect(casilla).not.toBeChecked();
+	await casilla.click();
+	await expect(casilla).toBeChecked();
+
+	await page.evaluate(() => (window as unknown as { fallar: () => void }).fallar());
+	await casilla.click();
+	await expect(page.getByRole('alert').filter({ hasText: 'No se pudo cambiar' })).toBeVisible();
+	await expect(casilla).toBeChecked();
+});
+
+test('en el navegador no aparece la casilla de buscar con radar cerrado', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Ajustes' }).click();
+	await page.getByRole('tab', { name: 'Fuentes' }).click();
+	await expect(page.getByRole('checkbox', { name: /al abrir radar/ })).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: /aunque radar esté cerrado/ })).toHaveCount(0);
+});

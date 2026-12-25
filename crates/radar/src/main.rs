@@ -9,13 +9,13 @@ use mcp::RadarMcp;
 use radar_core::bloqueo;
 use radar_core::config::Config;
 use radar_core::db::{Db, Reasignacion, respaldar};
+use radar_core::diaria;
 use radar_core::documentos;
 use radar_core::exportar;
 use radar_core::model::Listing;
 use radar_core::notify;
 use radar_core::pipeline;
 use radar_core::red;
-use radar_core::sources;
 use radar_core::urls;
 use rmcp::{ServiceExt, transport::stdio};
 
@@ -130,10 +130,8 @@ async fn cmd_run(
         for err in notify::notify(cfg, &summary.new_unfiltered).await {
             eprintln!("aviso: {err}");
         }
-        let alertas = db.alertas_fuentes(&sources::activas(cfg), cfg.fuente_alerta_corridas)?;
-        match notify::avisar_fuentes(cfg, &alertas).await {
-            Ok(avisadas) => db.marcar_alertas_avisadas(&avisadas)?,
-            Err(err) => eprintln!("aviso: {err}"),
+        if let Err(err) = diaria::avisar_fuentes(cfg, &db).await {
+            eprintln!("aviso: {err:#}");
         }
     }
 
@@ -212,13 +210,7 @@ fn cmd_exportar(cfg: &Config, ruta: &str) -> Result<ExitCode> {
 
 async fn cmd_recordar(cfg: &Config) -> Result<ExitCode> {
     let db = Db::open(&cfg.db_path)?;
-    let pendientes = db.pendientes(cfg.seguimiento_dias, cfg.cierre_aviso_dias)?;
-    let Some(texto) = notify::recordatorio_texto(
-        &pendientes,
-        cfg.seguimiento_dias,
-        cfg.cierre_aviso_dias,
-        cfg.idioma,
-    ) else {
+    let Some(texto) = diaria::recordatorio(cfg, &db)? else {
         println!("sin recordatorios");
         return Ok(ExitCode::SUCCESS);
     };

@@ -16,7 +16,7 @@ Descarga el archivo de tu sistema desde la [última versión](https://github.com
 
 **En Windows aparece «Windows protegió su PC».** Sale con cualquier programa sin firma pagada, y radar todavía no la tiene. Si lo bajaste de esa página, pulsa **Más información** y después **Ejecutar de todas formas**.
 
-Abre **radar-empleo** desde el menú de aplicaciones. Responde qué trabajo buscas y pulsa **Guardar y buscar**: no hay que editar archivos ni crear cuentas. Desde entonces busca una vez al día, cuando lo abres. Se cambia en **Ajustes** → **Fuentes**.
+Abre **radar-empleo** desde el menú de aplicaciones. Responde qué trabajo buscas y pulsa **Guardar y buscar**: no hay que editar archivos ni crear cuentas. Desde entonces busca una vez al día, cuando lo abres. En **Ajustes** → **Fuentes** puedes pedirle que busque aunque esté cerrado.
 
 Tus datos quedan solo en tu equipo, en `~/.config/radar-empleo/data` (`%APPDATA%\radar-empleo\data` en Windows), y desinstalar no los borra. Para llevarlos a otro equipo usa [Copia de datos](uso.md#copia-de-datos).
 
@@ -182,6 +182,8 @@ Nota de seguridad: la API no tiene autenticación; cualquiera en tu tailnet pued
 5. Verifica con `radar notify-test`.
 
 ## Ejecución diaria con systemd
+
+Con la app de escritorio basta la casilla [Buscar todos los días aunque radar esté cerrado](uso.md#con-radar-cerrado). Esto es para un servidor o para elegir la hora.
 
 Los archivos en `contrib/systemd/` ejecutan `radar run --notify --origin timer` todos los días a las 08:00 con un retardo aleatorio de hasta 10 minutos. Antes de cada corrida, `radar.service` ejecuta `radar respaldar` (`ExecStartPre` con prefijo `-`); si el respaldo falla, la corrida se ejecuta igual. Al terminar ejecuta `radar recordar` (`ExecStopPost` con prefijo `-`), también si la corrida falla: un fallo del recordatorio no marca la unidad como fallida.
 

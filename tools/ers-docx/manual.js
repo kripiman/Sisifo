@@ -210,7 +210,7 @@ add(tabla(['ID', 'Caso de uso', 'Actores', 'Requisitos'], [
   ['CU-16', 'Enviar recordatorio por Telegram', 'Telegram', 'RF-38'],
   ['CU-17', 'Ejecutar agente y verificar URLs', 'Agente IA', 'RF-23, RF-43'],
   ['CU-18', 'Operar por MCP', 'Asistente IA', 'RF-20'],
-  ['CU-19', 'Cambiar ajustes', 'Usuario', 'RF-45, RF-46, RF-48, RF-50, RF-51, RF-59'],
+  ['CU-19', 'Cambiar ajustes', 'Usuario', 'RF-45, RF-46, RF-48, RF-50, RF-51, RF-59, RF-60'],
   ['CU-20', 'Pasar los datos a otro equipo', 'Usuario', 'RF-56'],
 ], [900, 3300, 2260, 2900], { size: 17 }), vacio());
 

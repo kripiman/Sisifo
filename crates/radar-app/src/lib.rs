@@ -1,22 +1,31 @@
+#[cfg(desktop)]
+pub mod fondo;
+
 use tauri::window::Color;
 
 const ESMALTE: Color = Color(7, 18, 44, 255);
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
-        .setup(|app| {
-            #[cfg(desktop)]
-            desktop::setup(app)?;
+    let app = tauri::Builder::default().plugin(tauri_plugin_opener::init());
+    #[cfg(desktop)]
+    let app = app.plugin(
+        tauri_plugin_autostart::Builder::new()
+            .app_name(fondo::NOMBRE)
+            .args([fondo::OPCION])
+            .build(),
+    );
+    app.setup(|app| {
+        #[cfg(desktop)]
+        desktop::setup(app)?;
 
-            #[cfg(mobile)]
-            mobile::setup(app)?;
+        #[cfg(mobile)]
+        mobile::setup(app)?;
 
-            Ok(())
-        })
-        .run(tauri::generate_context!())
-        .expect("error al iniciar radar-empleo");
+        Ok(())
+    })
+    .run(tauri::generate_context!())
+    .expect("error al iniciar radar-empleo");
 }
 
 #[cfg(mobile)]
@@ -41,24 +50,30 @@ mod desktop {
 
     use radar_core::config::Config;
     use tauri::{WebviewUrl, WebviewWindowBuilder};
+    use tauri_plugin_autostart::ManagerExt as _;
     use url::Url;
 
+    /// Una de las `fallas` de `shell/textos.js` y sus datos.
+    type Falla = (&'static str, Vec<String>);
+
     const MARCA_ESCRITORIO: &str = "window.__RADAR_ESCRITORIO__ = true;";
+    /// La ventana muestra los datos de este equipo, los mismos que usa `--fondo`.
+    const MARCA_INICIO: &str = "window.__RADAR_INICIO__ = true;";
+
+    /// Crea la carpeta de datos y se cambia a ella: ahi viven `.env` y la base.
+    pub(super) fn entrar_en_carpeta() -> Result<(), Falla> {
+        let dir = config_dir().map_err(|variables| ("sin-carpeta", vec![variables.to_string()]))?;
+        let falla = |codigo, err: std::io::Error| {
+            (codigo, vec![dir.display().to_string(), err.to_string()])
+        };
+        std::fs::create_dir_all(&dir).map_err(|e| falla("crear", e))?;
+        std::env::set_current_dir(&dir).map_err(|e| falla("abrir", e))
+    }
 
     pub(super) fn setup(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-        let dir = match config_dir() {
-            Ok(dir) => dir,
-            Err(variables) => {
-                open_error_window(app, "sin-carpeta", &[variables])?;
-                return Ok(());
-            }
-        };
-        if let Err(err) = std::fs::create_dir_all(&dir) {
-            open_error_window(app, "crear", &[&dir.to_string_lossy(), &err.to_string()])?;
-            return Ok(());
-        }
-        if let Err(err) = std::env::set_current_dir(&dir) {
-            open_error_window(app, "abrir", &[&dir.to_string_lossy(), &err.to_string()])?;
+        if let Err((codigo, datos)) = entrar_en_carpeta() {
+            let datos: Vec<&str> = datos.iter().map(String::as_str).collect();
+            open_error_window(app, codigo, &datos)?;
             return Ok(());
         }
 
@@ -70,8 +85,10 @@ mod desktop {
             }
         };
 
+        let mut servidor_propio = false;
         match TcpListener::bind(&cfg.http_bind) {
             Ok(std_listener) => {
+                servidor_propio = true;
                 if let Err(err) = std_listener.set_nonblocking(true) {
                     open_error_window(app, "socket", &[&err.to_string()])?;
                     return Ok(());
@@ -106,6 +123,8 @@ mod desktop {
             return Ok(());
         }
 
+        renovar_inicio(app);
+
         let url = Url::parse(&format!("http://{}", cfg.http_bind))?;
         WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
             .title("radar-empleo")
@@ -114,9 +133,27 @@ mod desktop {
             .background_color(super::ESMALTE)
             .decorations(false)
             .initialization_script(MARCA_ESCRITORIO)
+            .initialization_script(if servidor_propio { MARCA_INICIO } else { "" })
             .build()?;
 
         Ok(())
+    }
+
+    /// El inicio de sesion guarda la ruta del programa, y un AppImage cambia de nombre con cada version.
+    fn renovar_inicio(app: &tauri::App) {
+        let inicio = app.autolaunch();
+        if !inicio.is_enabled().unwrap_or(false) {
+            return;
+        }
+        // Si lo apagaron en el escritorio, se borra: asi la casilla tambien queda apagada.
+        let hecho = if crate::fondo::encendido() {
+            inicio.enable()
+        } else {
+            inicio.disable()
+        };
+        if let Err(err) = hecho {
+            eprintln!("inicio de sesion: {err}");
+        }
     }
 
     /// Si falla, las variables de entorno que faltan.
@@ -235,10 +272,10 @@ mod desktop {
             let textos = include_str!("../shell/textos.js");
             let fuente = include_str!("lib.rs");
             let idiomas = textos.matches("fallas: {").count();
-            let codigos: Vec<_> = fuente
-                .split("open_error_window(app, \"")
-                .skip(1)
-                .filter_map(|resto| resto.split_once("\", &[").map(|(codigo, _)| codigo))
+            let codigos: Vec<_> = ["open_error_window(app, \"", "falla(\"", "|variables| (\""]
+                .iter()
+                .flat_map(|antes| fuente.split(antes).skip(1))
+                .filter_map(|resto| resto.split_once('"').map(|(codigo, _)| codigo))
                 .collect();
             assert_eq!((idiomas, codigos.len()), (2, 8));
             for codigo in codigos {

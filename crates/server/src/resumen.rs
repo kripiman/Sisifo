@@ -23,7 +23,7 @@ pub(crate) async fn get_stats(
                 cfg.fuente_alerta_corridas,
                 cfg.busca_ti(),
             )?,
-            toca_buscar: pipeline::toca_buscar(&cfg, db, Utc::now())?,
+            toca_buscar: cfg.buscar_al_abrir && pipeline::toca_buscar(&cfg, db, Utc::now())?,
         })
     })
     .await?;

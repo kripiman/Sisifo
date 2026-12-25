@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { SECCIONES } from './ajustes.ts';
+	import BuscarCerrado from './BuscarCerrado.svelte';
 	import CampoAjuste from './CampoAjuste.svelte';
 	import { Claves, clavesGuardadas } from './claves.svelte.ts';
 	import CopiaDatos from './CopiaDatos.svelte';
@@ -124,6 +125,8 @@
 											</button>
 										</div>
 									{/if}
+								{:else if def.clave === 'BUSCAR_AL_ABRIR'}
+									<BuscarCerrado />
 								{/if}
 							{/each}
 							{#if avanzados.length > 0}

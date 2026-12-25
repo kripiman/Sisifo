@@ -46,7 +46,7 @@ pub struct Config {
     /// Acepta trabajar fuera de su region.
     pub trabajo_fuera: bool,
     pub desktop_notify: bool,
-    /// La interfaz busca sola al abrirla: ver `pipeline::toca_buscar`.
+    /// La interfaz busca sola al abrirla, si `pipeline::toca_buscar`.
     pub buscar_al_abrir: bool,
     /// `None`: la interfaz usa el del equipo y las notificaciones van en español.
     pub idioma: Option<Idioma>,

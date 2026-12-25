@@ -70,10 +70,16 @@ export class Tablero {
 	readonly aviso = new Aviso();
 	readonly deshacer = new Deshacer();
 	readonly #sola = new BusquedaSola();
+	/** La última búsqueda que ya se ve en la lista. */
+	#corrida: string | null | undefined;
 	readonly meta = new Meta(
 		(mensaje) => (this.errorMessage = mensaje),
 		(stats) => {
-			if (!this.running && this.#sola.toca(stats)) void this.handleRunNow(true);
+			const buscoOtro = this.#corrida !== undefined && this.#corrida !== stats.ultima_ejecucion;
+			this.#corrida = stats.ultima_ejecucion;
+			if (this.running) return;
+			if (this.#sola.toca(stats)) void this.handleRunNow(true);
+			else if (buscoOtro && this.listado.enPrimeraPagina) void this.#traerNuevas();
 		}
 	);
 	readonly listado = new Listado({
@@ -135,10 +141,11 @@ export class Tablero {
 		if (!this.sinCarga) this.errorMessage = null;
 	};
 
-	#recuperar = (): void => {
+	#recuperar = (e?: Event): void => {
 		if (document.visibilityState !== 'visible') return;
 		if (!this.sinCarga) {
-			if (this.#sola.vencido()) this.meta.refrescar();
+			// Al volver a la ventana, otro proceso pudo haber buscado y avisado.
+			if (e?.type === 'visibilitychange' || this.#sola.vencido()) this.meta.refrescar();
 		} else if (!this.listado.cargando) {
 			void this.reintentar();
 		}
@@ -155,6 +162,11 @@ export class Tablero {
 		f = this.filters,
 		options?: { highlightNewFrom?: ReadonlySet<number> }
 	): Promise<void> => this.listado.cargar(tab, estacion, f, options);
+
+	#traerNuevas = (): Promise<void> =>
+		this.loadListings(this.activeTab, this.activeEstacion, this.filters, {
+			highlightNewFrom: new Set(this.listado.listings.map((item) => item.id))
+		});
 
 	loadMore = (): Promise<void> =>
 		this.listado.cargarMas(this.activeTab, this.activeEstacion, this.filters);
@@ -324,10 +336,7 @@ export class Tablero {
 			);
 			await Promise.all([
 				// Quien ya cargó más páginas no vuelve a la primera por una búsqueda que no pidió.
-				(!sola || this.listado.enPrimeraPagina) &&
-					this.loadListings(this.activeTab, this.activeEstacion, this.filters, {
-						highlightNewFrom: new Set(this.listado.listings.map((item) => item.id))
-					}),
+				(!sola || this.listado.enPrimeraPagina) && this.#traerNuevas(),
 				this.meta.cargar()
 			]);
 		} catch (err: unknown) {

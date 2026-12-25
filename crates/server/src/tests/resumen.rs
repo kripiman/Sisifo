@@ -102,3 +102,20 @@ async fn stats_trae_los_estados_avanzados() {
         serde_json::json!(["postulada", "entrevista", "oferta", "aceptada", "rechazada"])
     );
 }
+
+#[tokio::test]
+async fn la_interfaz_busca_sola_solo_si_se_pidio_al_abrir() {
+    for (al_abrir, toca) in [(true, true), (false, false)] {
+        let api = Api::con("toca_buscar", |cfg| {
+            cfg.buscar_al_abrir = al_abrir;
+            cfg.sources = vec!["bne".to_string()];
+            cfg.profiles = vec![radar_core::config::Profile {
+                name: "a".to_string(),
+                queries: vec!["chofer".to_string()],
+                locations: Vec::new(),
+            }];
+        });
+        let (_, stats) = api.pedir("GET", "/api/stats", None).await;
+        assert_eq!(stats["toca_buscar"], toca);
+    }
+}

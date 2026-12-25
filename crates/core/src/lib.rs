@@ -10,6 +10,7 @@ pub mod contacto;
 pub mod copia;
 pub mod cv;
 pub mod db;
+pub mod diaria;
 pub mod documentos;
 pub mod exportar;
 pub mod filter;

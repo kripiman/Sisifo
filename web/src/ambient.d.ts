@@ -3,6 +3,8 @@ export {};
 declare global {
 	interface Window {
 		__RADAR_ESCRITORIO__?: boolean;
+		/** La ventana muestra los datos de este equipo: puede registrarse en su inicio. */
+		__RADAR_INICIO__?: boolean;
 	}
 }
 

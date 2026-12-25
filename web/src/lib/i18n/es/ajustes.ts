@@ -76,6 +76,12 @@ export const ajustes = {
 		sinVersion:
 			'El equipo donde corre radar no puede leer LinkedIn con IA ni páginas de empresas: no hay un complemento para su sistema.'
 	},
+	cerrado: {
+		etiqueta: 'Buscar todos los días aunque radar esté cerrado',
+		ayuda:
+			'Se guarda al marcarla y vale desde que vuelvas a encender el equipo. Busca una vez al día y te avisa si hay ofertas nuevas.',
+		sinCambiar: 'No se pudo cambiar: el equipo no dejó modificar los programas de inicio.'
+	},
 	cargando: 'Cargando ajustes…',
 	guardados: 'Ajustes guardados',
 	sinCargar: 'No se pudieron cargar los ajustes',

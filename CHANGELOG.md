@@ -13,6 +13,7 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Ajustes en palabras simples: abre en `Filtros`, lo menos usado queda en `Opciones avanzadas` y cada oferta filtrada dice por qué se ocultó sin términos técnicos.
 - Copia de datos en Ajustes: un archivo con ofertas, postulaciones, documentos y ajustes para pasar a otro equipo, sin claves ni RUT. Recuperarlo aparta lo que había.
 - Radar busca solo al abrirlo, una vez al día (`BUSCAR_AL_ABRIR`).
+- «Buscar todos los días aunque radar esté cerrado», en la app de escritorio: parte con el equipo, sin ventana, busca una vez al día y avisa si hay ofertas nuevas.
 - Instaladores para Fedora (`.rpm`) y Arch (`.pkg.tar.zst`). Cada versión se prueba instalada en Debian, Ubuntu, Fedora y Arch.
 - Filtro por cargos y palabras clave completas, sin tildes y en cualquier género o número («enfermera» encuentra «Enfermero/a»), zona, años de experiencia, licencia de conducir excluyente y lista negra de empresas; las descartadas quedan visibles con su motivo y se pueden rescatar.
 - Orden por prioridad con puntaje y sueldo de referencia en CLP (conversión desde USD).

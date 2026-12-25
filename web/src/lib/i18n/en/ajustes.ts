@@ -76,6 +76,12 @@ export const ajustes: Textos['ajustes'] = {
 		sinVersion:
 			'The computer running radar cannot read LinkedIn with AI or company pages: there is no add-on for its system.'
 	},
+	cerrado: {
+		etiqueta: 'Search every day even when radar is closed',
+		ayuda:
+			'Saved as soon as you check it and active from the next time you turn on the computer. It searches once a day and notifies you if there are new listings.',
+		sinCambiar: 'It could not be changed: the computer did not allow editing the startup programs.'
+	},
 	cargando: 'Loading settings…',
 	guardados: 'Settings saved',
 	sinCargar: 'Could not load the settings',

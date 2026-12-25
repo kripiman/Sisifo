@@ -178,10 +178,11 @@ const HORAS_ENTRE_BUSQUEDAS: i64 = 20;
 /// Si ningun portal respondio: sin esto, cada recarga de la pagina buscaria otra vez.
 const HORAS_TRAS_FALLAR: i64 = 1;
 
-/// Si la interfaz debe buscar sola: hay cargos y fuentes, y ningun portal ha respondido hace poco.
+/// Si corresponde buscar sin que lo pidan: hay cargos y fuentes, y ningun portal ha respondido hace
+/// poco.
 pub fn toca_buscar(cfg: &Config, db: &Db, ahora: DateTime<Utc>) -> Result<bool> {
     let hay_cargos = cfg.query_de_perfil(None)?.exigir_cargos().is_ok();
-    if !cfg.buscar_al_abrir || !hay_cargos || sources::activas(cfg).is_empty() {
+    if !hay_cargos || sources::activas(cfg).is_empty() {
         return Ok(false);
     }
     let (ultima, con_respuesta) = db.ultimas_busquedas()?;
@@ -444,9 +445,6 @@ mod tests {
         assert!(toca_buscar(&cfg, &db, luego).unwrap());
         cfg.sources = vec!["laborum".to_string()];
         assert!(!toca_buscar(&cfg, &db, luego).unwrap(), "falta su clave");
-        cfg.sources = vec!["bne".to_string()];
-        cfg.buscar_al_abrir = false;
-        assert!(!toca_buscar(&cfg, &db, ahora + TimeDelta::hours(48)).unwrap());
     }
 
     #[test]

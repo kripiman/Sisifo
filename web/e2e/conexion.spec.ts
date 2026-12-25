@@ -208,3 +208,34 @@ test('busca al abrir cuando toca: espera si radar está ocupado y no repite', as
 	await expect.poll(() => contadores).toBeGreaterThan(antes);
 	expect(busquedas).toBe(2);
 });
+
+test('al volver a la ventana trae lo que encontró una búsqueda de otro proceso', async ({
+	page
+}) => {
+	let corrida = '2026-01-01T08:00:00+00:00';
+	await page.route('**/api/stats', async (ruta) => {
+		const res = await ruta.fetch();
+		await ruta.fulfill({
+			response: res,
+			json: { ...(await res.json()), toca_buscar: false, ultima_ejecucion: corrida }
+		});
+	});
+	let listas = 0;
+	page.on('request', (r) => void (r.url().includes('/api/listings?') && listas++));
+	const volver = async (): Promise<void> => {
+		const leida = page.waitForResponse('**/api/pendientes');
+		await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+		await leida;
+	};
+	await page.goto('/');
+	await expect(page.getByRole('article').first()).toBeVisible();
+	const alAbrir = listas;
+
+	await volver();
+	await page.waitForTimeout(300);
+	expect(listas).toBe(alAbrir);
+
+	corrida = '2026-01-02T08:00:00+00:00';
+	await volver();
+	await expect.poll(() => listas).toBe(alAbrir + 1);
+});
