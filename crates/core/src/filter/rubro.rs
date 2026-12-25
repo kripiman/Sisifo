@@ -94,13 +94,21 @@ pub(crate) fn palabra_del_rubro(palabras: &[&str], i: usize) -> bool {
     TITULOS_TI.iter().any(|t| cubre(t, palabras, i).is_some())
 }
 
+/// Si un titulo o un cargo es de TI.
+pub fn es_de_ti(titulo: &str) -> bool {
+    let titulo = sin_redes_sociales(titulo).replace('-', " ");
+    TITULOS_TI.iter().any(|p| contains_word(&titulo, p))
+}
+
+fn sin_redes_sociales(titulo: &str) -> String {
+    normalize(titulo).replace("redes sociales", "")
+}
+
 /// Si el titulo es de TI o trae una de las palabras clave que calzaron (ya normalizadas). La
 /// descripcion no sirve: casi cualquier aviso menciona «soporte» o «monitoreo».
 pub fn titulo_del_rubro(titulo: &str, calzadas: &[String]) -> bool {
-    let titulo = normalize(titulo).replace("redes sociales", "");
-    let sin_guiones = titulo.replace('-', " ");
-    TITULOS_TI.iter().any(|p| contains_word(&sin_guiones, p))
-        || calzadas.iter().any(|p| contains_word(&titulo, p))
+    let propio = sin_redes_sociales(titulo);
+    es_de_ti(titulo) || calzadas.iter().any(|p| contains_word(&propio, p))
 }
 
 #[cfg(test)]
@@ -150,6 +158,16 @@ mod tests {
                 !del_rubro(titulo, &["soporte", "mesa de ayuda"]),
                 "{titulo}"
             );
+        }
+    }
+
+    #[test]
+    fn distingue_un_cargo_de_ti() {
+        for cargo in ["soporte ti", "Help-Desk", "analista de datos"] {
+            assert!(es_de_ti(cargo), "{cargo}");
+        }
+        for cargo in ["enfermera", "asistente contable", "redes sociales"] {
+            assert!(!es_de_ti(cargo), "{cargo}");
         }
     }
 

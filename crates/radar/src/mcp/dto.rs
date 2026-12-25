@@ -39,7 +39,7 @@ pub(super) struct ListingIdParams {
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(super) struct RunSearchParams {
-    /// Consultas de busqueda; reemplazan las del perfil
+    /// Consultas de busqueda; reemplazan las del perfil. El filtro no cambia: lo que no nombra un cargo de «Tu perfil» ni una palabra del filtro queda con las filtradas
     pub(super) queries: Option<Vec<String>>,
     /// Fuentes a consultar; reemplazan la configuracion
     pub(super) sources: Option<Vec<String>>,

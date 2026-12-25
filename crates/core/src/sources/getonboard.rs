@@ -4,31 +4,36 @@ use anyhow::{Error, Result};
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 
+use crate::filter;
 use crate::model::Listing;
 use crate::sources::{Consultas, Cosecha, SearchQuery, html_a_texto};
 
 const BASE_URL: &str = "https://www.getonbrd.com/api/v0";
 const MAX_PAGES: u64 = 5;
+/// La busqueda del portal no trae todo lo de TI. A otros rubros no les sirven.
+const CATEGORIAS_TI: [&str; 2] = ["technical-support", "sysadmin-devops-qa"];
 
 pub async fn fetch(q: &SearchQuery, http: &reqwest::Client) -> Result<Cosecha> {
     let mut seen = HashSet::new();
     let mut all = Vec::new();
     let mut consultas = Consultas::default();
 
-    for category in ["technical-support", "sysadmin-devops-qa"] {
+    let consultadas = q.consultas();
+    let categorias: &[&str] = if consultadas.iter().any(|c| filter::es_de_ti(c)) {
+        &CATEGORIAS_TI
+    } else {
+        &[]
+    };
+    for category in categorias {
         let url = format!("{BASE_URL}/categories/{category}/jobs");
         let res = fetch_paginated(http, &url, None).await;
         push_unique(&mut all, &mut seen, anotar(&mut consultas, category, res));
     }
 
     let search_url = format!("{BASE_URL}/search/jobs");
-    for query in &q.queries {
-        let trimmed = query.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        let res = fetch_paginated(http, &search_url, Some(("query", trimmed))).await;
-        push_unique(&mut all, &mut seen, anotar(&mut consultas, trimmed, res));
+    for query in consultadas {
+        let res = fetch_paginated(http, &search_url, Some(("query", query))).await;
+        push_unique(&mut all, &mut seen, anotar(&mut consultas, query, res));
     }
 
     consultas.cerrar(Cosecha {

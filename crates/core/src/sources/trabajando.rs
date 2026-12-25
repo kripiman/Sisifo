@@ -6,7 +6,7 @@ use crate::config::Config;
 use crate::model::Listing;
 use crate::red::url_con_segmento;
 use crate::sources::obscura::{clean_description, run_obscura};
-use crate::sources::{Cosecha, DEFAULT_QUERY, DetalleCaido, SearchQuery};
+use crate::sources::{Cosecha, DetalleCaido, SearchQuery};
 use crate::urls;
 
 const LINKS_TIMEOUT_SECS: u64 = 90;
@@ -14,7 +14,7 @@ const PAGE_TIMEOUT_SECS: u64 = 60;
 const MAX_NEW: usize = 20;
 
 pub async fn fetch(cfg: &Config, q: &SearchQuery, known: &HashSet<String>) -> Result<Cosecha> {
-    let queries = q.consultas(DEFAULT_QUERY);
+    let queries = q.consultas();
 
     let mut cosecha = Cosecha::default();
     let mut seen_new = HashSet::new();

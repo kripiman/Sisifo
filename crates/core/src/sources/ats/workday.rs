@@ -7,8 +7,8 @@ use serde_json::{Value, json};
 use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
-    Consultas, Cosecha, DEFAULT_QUERY, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS,
-    MAX_TITLE_CHARS, SearchQuery, detalle_reintentable, html_a_texto, str_field, truncate_chars,
+    Consultas, Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, MAX_TITLE_CHARS,
+    SearchQuery, detalle_reintentable, html_a_texto, str_field, truncate_chars,
 };
 
 const SUFIJO_HOST: &str = ".myworkdayjobs.com";
@@ -78,7 +78,7 @@ pub async fn fetch(
         FacetPais::Id(id) => json!({ "locationCountry": [id] }),
     };
 
-    let queries = q.consultas(DEFAULT_QUERY);
+    let queries = q.consultas();
 
     let mut seen = HashSet::new();
     let mut cosecha = Cosecha::default();

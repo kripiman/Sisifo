@@ -191,6 +191,8 @@ export const servidor: Record<string, string> = {
 	'No entrena con lo que envías por API.': 'It does not train on what you send through the API.',
 
 	// Búsqueda con agente
+	'escribe en «Tu perfil» al menos un cargo para buscar':
+		'enter at least one role in “Your profile” to search',
 	'ya hay un trabajo corriendo': 'a search is already running',
 	'no hay trabajo corriendo': 'no search is running',
 	'{total} ofertas, {nuevas} nuevas, {sin_verificar} sin verificar':

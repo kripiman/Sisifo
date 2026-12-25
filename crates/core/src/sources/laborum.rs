@@ -8,8 +8,7 @@ use crate::config::Config;
 use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
-    Consultas, Cosecha, DEFAULT_QUERY, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, SearchQuery, str_field,
-    truncate_chars,
+    Consultas, Cosecha, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, SearchQuery, str_field, truncate_chars,
 };
 use crate::urls;
 
@@ -22,7 +21,7 @@ pub async fn fetch(cfg: &Config, q: &SearchQuery, http: &reqwest::Client) -> Res
         .as_deref()
         .ok_or_else(|| anyhow!("laborum: falta APIFY_TOKEN"))?;
 
-    let queries = q.consultas(DEFAULT_QUERY);
+    let queries = q.consultas();
 
     let mut seen = HashSet::new();
     let mut listings = Vec::new();

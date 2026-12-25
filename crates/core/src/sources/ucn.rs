@@ -6,9 +6,8 @@ use serde_json::Value;
 use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
-    Consultas, Cosecha, DEFAULT_QUERY, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS,
-    MAX_TITLE_CHARS, SearchQuery, collapse_ws, detalle_reintentable, html_a_texto, str_field,
-    truncate_chars,
+    Consultas, Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, MAX_TITLE_CHARS,
+    SearchQuery, collapse_ws, detalle_reintentable, html_a_texto, str_field, truncate_chars,
 };
 
 const SEARCH_URL: &str = "https://egresadosucn.trabajando.cl/api/searchjob";
@@ -24,7 +23,7 @@ pub async fn fetch(
     http: &reqwest::Client,
     known: &HashSet<String>,
 ) -> Result<Cosecha> {
-    let queries = q.consultas(DEFAULT_QUERY);
+    let queries = q.consultas();
 
     let mut seen = HashSet::new();
     let mut cosecha = Cosecha::default();

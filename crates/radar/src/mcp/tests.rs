@@ -238,7 +238,7 @@ async fn resumen_usa_los_ajustes_guardados_despues_de_partir() {
 #[tokio::test(flavor = "multi_thread")]
 async fn ejecutar_busqueda_sin_fuentes_y_con_bloqueo_ocupado() {
     let t = Temporal::nueva("ejecutar");
-    let sin_fuentes = || params(serde_json::json!({"sources": []}));
+    let sin_fuentes = || params(serde_json::json!({"queries": ["soporte"], "sources": []}));
 
     let r = json(t.mcp.ejecutar_busqueda(sin_fuentes()).await);
     assert_eq!(r["por_fuente"], serde_json::json!([]));
@@ -252,13 +252,26 @@ async fn ejecutar_busqueda_sin_fuentes_y_con_bloqueo_ocupado() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn ejecutar_busqueda_sin_cargos_ni_consultas_es_error() {
+    let t = Temporal::nueva("sin-cargos");
+    let err = t
+        .mcp
+        .ejecutar_busqueda(params(serde_json::json!({"sources": ["bne"]})))
+        .await
+        .unwrap_err();
+    assert!(err.contains("al menos un cargo"), "{err}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn ejecutar_busqueda_usa_los_ajustes_guardados_despues_de_partir() {
     let t = Temporal::nueva("ajustes");
     let id = t.oferta("bne", "camioneta", "g1", false);
     t.guardar_ajustes(r#"{"EXCLUDE_KEYWORDS": "camioneta"}"#);
     json(
         t.mcp
-            .ejecutar_busqueda(params(serde_json::json!({"sources": []})))
+            .ejecutar_busqueda(params(
+                serde_json::json!({"queries": ["soporte"], "sources": []}),
+            ))
             .await,
     );
     assert!(t.db().get_listing(id).unwrap().unwrap().filtered);

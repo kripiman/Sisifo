@@ -117,17 +117,12 @@ async fn juntar_avisos(
     conocidas: &[Conocida],
     log: &Log,
 ) -> Result<Vec<String>> {
-    let consultas = if q.queries.is_empty() {
-        vec!["soporte TI".to_string()]
-    } else {
-        q.queries.clone()
-    };
     let ubicaciones = if q.locations.is_empty() {
         vec!["Chile".to_string()]
     } else {
         q.locations.clone()
     };
-    let claves = keywords_or(&consultas);
+    let claves = keywords_or(&q.queries);
     let mut listas = Vec::new();
     let mut ultimo_error = None;
     for ubicacion in &ubicaciones {

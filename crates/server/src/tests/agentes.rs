@@ -1,4 +1,5 @@
 use super::*;
+use radar_core::config::Profile;
 
 #[test]
 fn bin_existe_busca_en_path_y_por_ruta() {
@@ -41,8 +42,30 @@ fn append_log_conserva_las_ultimas_lineas_y_las_acorta() {
 }
 
 #[tokio::test]
+async fn sin_cargos_ninguna_busqueda_parte() {
+    let api = Api::nueva("sin_cargos");
+    for (ruta, cuerpo) in [
+        ("/api/run", None),
+        ("/api/agentes/buscar", Some(r#"{"agente":"claude"}"#)),
+    ] {
+        let (status, json) = api.pedir("POST", ruta, cuerpo).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{ruta}");
+        assert_eq!(
+            json["error"], "escribe en «Tu perfil» al menos un cargo para buscar",
+            "{ruta}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn trabajo_corriendo_devuelve_409() {
-    let state = AppState::new(Arc::new(test_config()), |_| None);
+    let mut cfg = test_config();
+    cfg.profiles = vec![Profile {
+        name: "a".to_string(),
+        queries: vec!["soporte".to_string()],
+        locations: Vec::new(),
+    }];
+    let state = AppState::new(Arc::new(cfg), |_| None);
     {
         state.slot().actual = Some(Trabajo {
             tipo: "buscar".to_string(),

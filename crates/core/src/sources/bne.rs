@@ -7,8 +7,8 @@ use serde_json::{Value, json};
 use crate::filter::normalizar_empresa;
 use crate::model::Listing;
 use crate::sources::{
-    Consultas, Cosecha, DEFAULT_QUERY, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS,
-    SearchQuery, detalle_reintentable, str_field, truncate_chars,
+    Consultas, Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, SearchQuery,
+    detalle_reintentable, str_field, truncate_chars,
 };
 use crate::urls;
 
@@ -24,7 +24,7 @@ pub async fn fetch(
     http: &reqwest::Client,
     known: &HashSet<String>,
 ) -> Result<Cosecha> {
-    let queries = q.consultas(DEFAULT_QUERY);
+    let queries = q.consultas();
 
     let mut seen = HashSet::new();
     let mut cosecha = Cosecha::default();

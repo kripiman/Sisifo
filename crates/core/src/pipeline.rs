@@ -103,8 +103,14 @@ fn valorar(cfg: &Config, l: &mut Listing, zona: &Zona, lista_blanca: &HashSet<St
     );
 }
 
+/// Sin cargos no consulta ninguna fuente, pero igual pone al dia lo guardado antes de fallar.
 pub async fn run(cfg: &Config, db: &Db, origin: &str, q: &SearchQuery) -> Result<RunSummary> {
     let zona = cfg.zona();
+    if let Err(sin_cargos) = q.exigir_cargos() {
+        refiltrar(cfg, db, &zona)?;
+        db.cerrar_vencidas(Local::now().date_naive())?;
+        return Err(sin_cargos);
+    }
     let http = reqwest::Client::builder()
         .timeout(Duration::from_secs(30))
         .user_agent("radar-empleo-cl/0.1")
@@ -213,6 +219,13 @@ mod tests {
     use super::*;
     use crate::config::Profile;
     use crate::db::Empresa;
+
+    fn de_soporte() -> SearchQuery {
+        SearchQuery {
+            queries: vec!["soporte".to_string()],
+            ..SearchQuery::default()
+        }
+    }
 
     fn config(include: &[&str]) -> Config {
         Config {
@@ -650,6 +663,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn sin_cargos_no_se_busca() {
+        let db = Db::open(":memory:").unwrap();
+        for queries in [Vec::new(), vec!["  ".to_string()]] {
+            let q = SearchQuery {
+                queries,
+                locations: vec!["Santiago".to_string()],
+            };
+            let err = run(&config(&[]), &db, "timer", &q).await.unwrap_err();
+            assert!(err.to_string().contains("al menos un cargo"), "{err}");
+        }
+        assert!(db.stats(&[], 3).unwrap().ultima_ejecucion.is_none());
+    }
+
+    #[tokio::test]
+    async fn sin_cargos_igual_se_reaplica_el_filtro_a_lo_guardado() {
+        let db = Db::open(":memory:").unwrap();
+        db.upsert_listing(&oferta("bne", "1", "Acme")).unwrap();
+        let mut cfg = config(&[]);
+        cfg.exclude_keywords = vec!["soporte".to_string()];
+        assert!(
+            run(&cfg, &db, "timer", &SearchQuery::default())
+                .await
+                .is_err()
+        );
+        assert!(db.todas().unwrap()[0].filtered);
+    }
+
+    #[tokio::test]
     async fn run_cierra_avisos_vencidos_al_final() {
         let path =
             std::env::temp_dir().join(format!("radar_pipeline_cierre_{}.db", std::process::id()));
@@ -668,9 +709,7 @@ mod tests {
             )
             .unwrap();
         let cfg = config(&["soporte"]);
-        let resumen = run(&cfg, &db, "manual", &SearchQuery::from_profiles(&[]))
-            .await
-            .unwrap();
+        let resumen = run(&cfg, &db, "manual", &de_soporte()).await.unwrap();
         assert!(resumen.per_source.is_empty());
         assert_eq!(db.todas().unwrap()[0].status, Status::Cerrada);
         drop(db);
@@ -721,7 +760,7 @@ mod tests {
         cfg.career_pages = vec!["https://a.cl/".to_string()];
         cfg.obscura_bin = bin.display().to_string();
         let db = Db::open(":memory:").unwrap();
-        let resumen = run(&cfg, &db, "timer", &SearchQuery::default()).await;
+        let resumen = run(&cfg, &db, "timer", &de_soporte()).await;
         let _ = std::fs::remove_dir_all(&dir);
 
         let (_, ofertas, nuevas, error) = &resumen.unwrap().per_source[0];
@@ -745,9 +784,7 @@ mod tests {
             db.insert_run("t", "t", "laborum", 0, 0, None).unwrap();
         }
 
-        let resumen = run(&cfg, &db, "timer", &SearchQuery::default())
-            .await
-            .unwrap();
+        let resumen = run(&cfg, &db, "timer", &de_soporte()).await.unwrap();
         assert!(resumen.per_source.is_empty());
         assert_eq!(db.alertas_fuentes(&cfg.sources, 1).unwrap().len(), 1);
         assert!(sources::activas(&cfg).is_empty());
@@ -779,8 +816,8 @@ mod tests {
         ingest(&cfg, &db, "manual", "bne", &cfg.zona(), "t", ofertas).unwrap();
 
         let q = SearchQuery {
-            queries: Vec::new(),
             locations: vec!["Santiago".to_string()],
+            ..de_soporte()
         };
         run(&cfg, &db, "manual", &q).await.unwrap();
 

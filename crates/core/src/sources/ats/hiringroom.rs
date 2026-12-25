@@ -34,7 +34,7 @@ pub async fn fetch(
     let source = format!("ats:{host}");
     let etiqueta = host.trim_end_matches(SUFIJO_HOST).to_string();
 
-    let queries = q.consultas("");
+    let queries = q.consultas();
 
     let mut seen = HashSet::new();
     let mut cosecha = Cosecha::default();

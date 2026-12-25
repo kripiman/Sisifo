@@ -6,8 +6,8 @@ use scraper::{Html, Node, Selector};
 
 use crate::model::Listing;
 use crate::sources::{
-    Consultas, Cosecha, DEFAULT_QUERY, DetalleCaido, MAX_DESC_CHARS, SearchQuery, collapse_ws,
-    collect_text, truncate_chars,
+    Consultas, Cosecha, DetalleCaido, MAX_DESC_CHARS, SearchQuery, collapse_ws, collect_text,
+    truncate_chars,
 };
 use crate::urls;
 
@@ -28,7 +28,7 @@ pub async fn fetch(
     http: &reqwest::Client,
     known: &HashSet<String>,
 ) -> Result<Cosecha> {
-    let queries = q.consultas(DEFAULT_QUERY);
+    let queries = q.consultas();
 
     let mut seen = HashSet::new();
     let mut cosecha = Cosecha::default();

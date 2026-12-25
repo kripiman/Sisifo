@@ -165,6 +165,9 @@ pub async fn buscar(
     desde: Option<&str>,
     log: Log,
 ) -> (Result<Vec<Listing>>, Consumo) {
+    if let Err(err) = q.exigir_cargos() {
+        return (Err(err), Consumo::default());
+    }
     log(&format!(
         "{} ofertas conocidas; desde {}",
         conocidas.len(),
@@ -278,7 +281,7 @@ mod tests {
         cfg.claude_bin.clone_from(&bin);
         cfg.codex_bin = bin;
         let q = SearchQuery {
-            queries: vec![],
+            queries: vec!["soporte".to_string()],
             locations: vec![],
         };
         let log: Log = std::sync::Arc::new(|_: &str| {});

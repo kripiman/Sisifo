@@ -71,15 +71,12 @@ pub(super) fn url_linkedin(keywords: &str, ubicacion: &str) -> String {
 /// Da las busquedas de LinkedIn ya armadas: un modelo que adivina la URL cae en paginas 404.
 /// Devuelve las palabras clave y las ubicaciones usadas.
 fn abrir_linkedin(prompt: &mut String, q: &SearchQuery) -> (String, Vec<String>) {
-    let o_defecto = |lista: &[String], defecto: &str| {
-        if lista.is_empty() {
-            vec![defecto.to_string()]
-        } else {
-            lista.to_vec()
-        }
+    let kw = keywords_or(&q.queries);
+    let ubicaciones = if q.locations.is_empty() {
+        vec!["Chile".to_string()]
+    } else {
+        q.locations.clone()
     };
-    let kw = keywords_or(&o_defecto(&q.queries, "soporte TI"));
-    let ubicaciones = o_defecto(&q.locations, "Chile");
     prompt.push_str(
         "\nLinkedIn: abre cada URL con las herramientas MCP de obscura \
 (browser_navigate, browser_markdown, browser_links; al terminar browser_close) \
@@ -100,11 +97,7 @@ pub fn prompt_buscar(
     conocidas: &[Conocida],
     desde: Option<&str>,
 ) -> String {
-    let consultas = if q.queries.is_empty() {
-        "soporte TI".to_string()
-    } else {
-        q.queries.join(", ")
-    };
+    let consultas = q.queries.join(", ");
     let ubicaciones = if q.locations.is_empty() {
         "Chile".to_string()
     } else {

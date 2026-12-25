@@ -93,23 +93,24 @@ impl SearchQuery {
         Self { queries, locations }
     }
 
-    /// Consultas sin espacios sobrantes ni vacias; `defecto` si no queda ninguna.
-    pub(crate) fn consultas(&self, defecto: &'static str) -> Vec<&str> {
-        let queries: Vec<&str> = self
-            .queries
+    /// Consultas sin espacios sobrantes ni vacias.
+    pub(crate) fn consultas(&self) -> Vec<&str> {
+        self.queries
             .iter()
             .map(|s| s.trim())
             .filter(|s| !s.is_empty())
-            .collect();
-        if queries.is_empty() {
-            vec![defecto]
-        } else {
-            queries
+            .collect()
+    }
+
+    /// radar no supone un rubro: sin cargos no hay que buscar.
+    pub fn exigir_cargos(&self) -> Result<()> {
+        if self.consultas().is_empty() {
+            bail!("escribe en «Tu perfil» al menos un cargo para buscar");
         }
+        Ok(())
     }
 }
 
-pub(crate) const DEFAULT_QUERY: &str = "soporte ti";
 pub(crate) const MAX_ERR_BODY_CHARS: usize = 300;
 
 pub(crate) fn str_field(v: &Value, key: &str) -> Option<String> {

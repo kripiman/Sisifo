@@ -12,7 +12,7 @@ pub use puntaje::{puntaje, sueldo_ref_clp};
 pub(crate) use requisitos::take_last_chars;
 pub use requisitos::{detect_requirements, detect_shift};
 pub(crate) use rubro::palabra_del_rubro;
-pub use rubro::titulo_del_rubro;
+pub use rubro::{es_de_ti, titulo_del_rubro};
 
 pub fn normalize(s: &str) -> String {
     let mut out = String::with_capacity(s.len());

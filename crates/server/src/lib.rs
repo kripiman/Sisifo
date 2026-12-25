@@ -205,6 +205,8 @@ fn router_con_entorno(cfg: Arc<Config>, entorno: Entorno) -> Router {
 }
 
 fn resolver_query(cfg: &Config, profile: Option<&str>) -> Result<SearchQuery, ApiError> {
-    cfg.query_de_perfil(profile)
-        .map_err(|e| ApiError::bad_request(e.to_string()))
+    let query = cfg
+        .query_de_perfil(profile)
+        .and_then(|q| q.exigir_cargos().map(|()| q));
+    query.map_err(|e| ApiError::bad_request(e.to_string()))
 }
