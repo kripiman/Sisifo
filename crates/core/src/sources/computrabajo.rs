@@ -3,8 +3,9 @@ use std::sync::LazyLock;
 
 use anyhow::{Result, bail};
 use reqwest::header::USER_AGENT;
-use scraper::{Html, Node, Selector};
+use scraper::{ElementRef, Html, Node, Selector};
 
+use crate::filter::modalidad;
 use crate::model::Listing;
 use crate::red::url_con_segmento;
 use crate::sources::{
@@ -22,6 +23,7 @@ pub struct Aviso {
     pub title: String,
     pub company: Option<String>,
     pub city: Option<String>,
+    pub modality: Option<String>,
 }
 
 pub async fn fetch(
@@ -79,6 +81,7 @@ pub async fn fetch(
                 title: aviso.title,
                 company: aviso.company,
                 city: aviso.city,
+                modality: aviso.modality,
                 description,
                 raw_json,
                 ..Listing::default()
@@ -114,6 +117,8 @@ pub fn parse_listado(html: &str) -> Vec<Aviso> {
         LazyLock::new(|| Selector::parse("p.dFlex").unwrap());
     static CITY_SEL: LazyLock<Selector> =
         LazyLock::new(|| Selector::parse("p.fs16:not(.dFlex)").unwrap());
+    static MODALIDAD_SEL: LazyLock<Selector> =
+        LazyLock::new(|| Selector::parse(".i_home, .i_home_office").unwrap());
 
     let mut out = Vec::new();
     for item in doc.select(&ITEM_SEL) {
@@ -160,11 +165,20 @@ pub fn parse_listado(html: &str) -> Vec<Aviso> {
             .map(collect_text)
             .filter(|s| !s.is_empty());
 
+        // El icono va vacio: el texto es el de la etiqueta que lo contiene.
+        let modality = item
+            .select(&MODALIDAD_SEL)
+            .next()
+            .and_then(|icono| icono.parent().and_then(ElementRef::wrap))
+            .and_then(|etiqueta| modalidad(&collect_text(etiqueta)))
+            .map(str::to_string);
+
         out.push(Aviso {
             url,
             title,
             company,
             city,
+            modality,
         });
     }
     out
@@ -221,6 +235,26 @@ mod tests {
             first.city.as_deref(),
             Some("Santiago - Las condes, R.Metropolitana")
         );
+    }
+
+    #[test]
+    fn la_tarjeta_informa_la_modalidad() {
+        let html = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../tests/fixtures/computrabajo_listado.html"
+        ));
+        let informadas: Vec<_> = parse_listado(html)
+            .into_iter()
+            .filter_map(|a| a.modality)
+            .collect();
+        assert_eq!(informadas, ["hibrido"]);
+
+        let remota = r#"<article class="box_offer">
+            <h2><a class="js-o-link" href="/ofertas-de-trabajo/x">Soporte TI</a></h2>
+            <p class="fs16">Santiago, R.Metropolitana</p>
+            <div><span><span class="icon i_home"></span> Remoto</span></div>
+        </article>"#;
+        assert_eq!(parse_listado(remota)[0].modality.as_deref(), Some("remoto"));
     }
 
     #[test]

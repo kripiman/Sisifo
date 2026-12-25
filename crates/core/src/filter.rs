@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::ops::Range;
 
 use crate::model::{Listing, Requirements};
-use crate::zona::Zona;
+use crate::zona::{Zona, lugar};
 
 mod puntaje;
 mod requisitos;
@@ -47,10 +47,14 @@ pub fn normalize(s: &str) -> String {
     out
 }
 
+pub(crate) fn nombra_remoto(norm: &str) -> bool {
+    norm.contains("remot") || norm.contains("teletrabajo")
+}
+
 /// Clasifica el texto de modalidad de un aviso en `remoto`, `hibrido` o `presencial`.
 pub fn modalidad(texto: &str) -> Option<&'static str> {
     let norm = normalize(texto);
-    let remoto = norm.contains("remot") || norm.contains("teletrabajo");
+    let remoto = nombra_remoto(&norm);
     let presencial = ["presencial", "on site", "onsite", "on-site"]
         .iter()
         .any(|p| norm.contains(p));
@@ -204,6 +208,13 @@ pub(crate) fn find_word(haystack: &str, needle: &str) -> Option<usize> {
     None
 }
 
+/// Si la fuente no informa la modalidad, vale la que diga la ciudad o la region.
+fn completar_modalidad(l: &mut Listing) {
+    if l.modality.as_deref().is_none_or(str::is_empty) {
+        l.modality = modalidad(&lugar(l)).map(str::to_string);
+    }
+}
+
 pub fn apply(
     listing: &mut Listing,
     include: &[String],
@@ -230,6 +241,8 @@ pub fn apply(
     {
         listing.shift = Some(shift);
     }
+
+    completar_modalidad(listing);
 
     listing.filtered = false;
     listing.filter_reason = None;

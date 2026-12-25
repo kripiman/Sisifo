@@ -166,8 +166,8 @@ impl Db {
         Ok(total)
     }
 
-    /// Guarda el resultado de volver a filtrar. `group_key`, `salary_ref_clp` y `score` se
-    /// actualizan siempre; el veredicto del filtro solo en ofertas aun en estado `nueva`.
+    /// Guarda el resultado de volver a filtrar. El veredicto del filtro cambia solo en ofertas aun
+    /// en estado `nueva`; el resto se actualiza siempre.
     pub fn guardar_refiltro(&self, listings: &[Listing]) -> Result<()> {
         let tx = self.escritura()?;
         {
@@ -181,8 +181,9 @@ impl Db {
                     requirements = ?5,
                     shift = ?6,
                     salary_ref_clp = ?7,
-                    score = ?8
-                 WHERE id = ?9",
+                    score = ?8,
+                    modality = ?9
+                 WHERE id = ?10",
             )?;
             for l in listings {
                 let Some(id) = l.id else { continue };
@@ -195,6 +196,7 @@ impl Db {
                     l.shift,
                     l.salary_ref_clp,
                     l.score,
+                    l.modality,
                     id,
                 ])?;
             }

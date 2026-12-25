@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::LazyLock;
 
-use crate::filter::{contains_word, cubre, find_word, normalize};
+use crate::filter::{contains_word, cubre, find_word, nombra_remoto, normalize};
 use crate::model::Listing;
 
 mod regiones;
@@ -102,12 +102,17 @@ fn normalizados(lugares: &[String]) -> Vec<String> {
         .collect()
 }
 
-fn calza_lugares(l: &Listing, norm_locs: &[String]) -> bool {
-    let place = normalize(&format!(
+/// Ciudad y region del aviso, normalizadas.
+pub(crate) fn lugar(l: &Listing) -> String {
+    normalize(&format!(
         "{} {}",
         l.city.as_deref().unwrap_or(""),
         l.region.as_deref().unwrap_or("")
-    ));
+    ))
+}
+
+fn calza_lugares(l: &Listing, norm_locs: &[String]) -> bool {
+    let place = lugar(l);
     norm_locs.iter().any(|loc| contains_word(&place, loc))
 }
 
@@ -123,7 +128,8 @@ fn calza_region(l: &Listing, casa: usize) -> bool {
     if es_region(&informada, &REGIONES[casa]) {
         return true;
     }
-    let nombradas = regiones_nombradas(l.city.as_deref().unwrap_or(""));
+    // Sin ciudad, la comuna puede venir como region. Con una desconocida no: "Miami, Florida".
+    let nombradas = regiones_nombradas(presente(l.city.as_deref()).unwrap_or(&informada));
     // "Puerto Montt, Los Lagos": Puerto Montt aclara cual de los dos Los Lagos es.
     let clara =
         |i: &usize| es_region(&informada, &REGIONES[*i]) || nombradas.iter().any(|n| *n == [*i]);
@@ -132,15 +138,12 @@ fn calza_region(l: &Listing, casa: usize) -> bool {
         .any(|n| n.contains(&casa) && (n.len() == 1 || !n.iter().any(clara)))
 }
 
-/// Chiletrabajos y Computrabajo no informan la modalidad: escriben "Remoto" como ciudad.
+/// Hay avisos que no informan la modalidad y escriben "Remoto" como ciudad.
 fn es_remoto(l: &Listing) -> bool {
     l.modality
         .as_deref()
         .is_some_and(|m| normalize(m) == "remoto")
-        || [&l.city, &l.region]
-            .into_iter()
-            .flatten()
-            .any(|lugar| contains_word(&normalize(lugar), "remoto"))
+        || nombra_remoto(&lugar(l))
 }
 
 fn presente(campo: Option<&str>) -> Option<&str> {

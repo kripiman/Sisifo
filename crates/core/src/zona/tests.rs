@@ -125,6 +125,25 @@ fn reconoce_como_escriben_los_avisos() {
         ("Concepción", ciudad("Santiago-Concepción"), true),
         ("Viña del Mar", region("Región V"), true),
         ("Viña del Mar", region("Región VII"), false),
+        ("Antofagasta", region("Calama"), true),
+        ("Antofagasta", region("San Pedro de Atacama"), true),
+        ("Puerto Montt", region("Osorno"), true),
+        ("Valdivia", region("Región de Los Lagos"), false),
+        ("Santiago", region("RM"), true),
+        ("Santiago", region("R.M."), true),
+        ("Santiago", ciudad("RM"), true),
+        ("Santiago", ciudad("Pudahuel, R.M."), true),
+        ("Antofagasta", region("RM"), false),
+        (
+            "Antofagasta",
+            aviso(Some("Santiago"), Some("Calama"), "presencial"),
+            false,
+        ),
+        (
+            "Concepción",
+            aviso(Some("Miami"), Some("Florida"), "presencial"),
+            false,
+        ),
     ];
     for (comuna, l, dentro) in casos {
         let zona = casa(comuna, false);
@@ -148,6 +167,45 @@ fn remoto_escrito_como_ciudad_es_remoto() {
     let mut l = aviso(Some("Remoto"), None, "");
     l.modality = None;
     assert_eq!(casa("Calama", false).descarta(&l), None);
+}
+
+fn filtrar(l: &mut Listing, zona: &Zona) {
+    crate::filter::apply(l, &[], &[], None, zona, false, &HashSet::new());
+}
+
+#[test]
+fn el_lugar_completa_la_modalidad_que_falta() {
+    let zona = casa("Calama", false);
+    for (city, region, modalidad, puntos) in [
+        (Some("Remoto"), None, "remoto", 10),
+        (None, Some("Remoto"), "remoto", 10),
+        (Some("Santiago (remoto)"), None, "remoto", 10),
+        (Some("Remote, Chile"), None, "remoto", 10),
+        (Some("Santiago (teletrabajo)"), None, "remoto", 10),
+        (Some("Santiago (híbrido / remoto)"), None, "hibrido", 0),
+    ] {
+        for vacia in [None, Some(String::new())] {
+            let mut l = aviso(city, region, "");
+            l.modality = vacia;
+            filtrar(&mut l, &zona);
+            assert!(!l.filtered, "{city:?} {region:?}");
+            assert_eq!(l.modality.as_deref(), Some(modalidad), "{city:?}");
+            assert_eq!(crate::filter::puntaje(&l, &zona, None, false), puntos);
+        }
+    }
+}
+
+#[test]
+fn la_modalidad_informada_no_cambia() {
+    let zona = casa("Calama", false);
+    let mut hibrida = aviso(Some("Santiago / Remoto"), None, "hibrido");
+    filtrar(&mut hibrida, &zona);
+    assert_eq!(hibrida.modality.as_deref(), Some("hibrido"));
+
+    let mut sin_dato = aviso(Some("Calama"), None, "");
+    sin_dato.modality = None;
+    filtrar(&mut sin_dato, &zona);
+    assert_eq!(sin_dato.modality, None);
 }
 
 #[test]

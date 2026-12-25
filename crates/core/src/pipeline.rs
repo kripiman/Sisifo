@@ -194,6 +194,7 @@ pub fn refiltrar(cfg: &Config, db: &Db, zona: &Zona) -> Result<usize> {
                 || l.matched_keywords != original.matched_keywords
                 || l.requirements != original.requirements
                 || l.shift != original.shift
+                || l.modality != original.modality
                 || l.salary_ref_clp != original.salary_ref_clp
                 || l.score != original.score
             {
@@ -399,6 +400,21 @@ mod tests {
         let post = db.get_listing(id_post).unwrap().unwrap();
         assert!(!post.filtered);
         assert!(post.matched_keywords.is_empty());
+        assert_eq!(refiltrar(&cfg, &db, &Zona::default()).unwrap(), 0);
+    }
+
+    #[test]
+    fn refiltrar_guarda_la_modalidad_que_dice_el_lugar() {
+        let db = Db::open(":memory:").unwrap();
+        db.upsert_listing(&Listing {
+            city: Some("Remoto".to_string()),
+            modality: None,
+            ..oferta("chiletrabajos", "1", "Acme")
+        })
+        .unwrap();
+        let cfg = config(&["soporte"]);
+        assert_eq!(refiltrar(&cfg, &db, &Zona::default()).unwrap(), 1);
+        assert_eq!(db.todas().unwrap()[0].modality.as_deref(), Some("remoto"));
         assert_eq!(refiltrar(&cfg, &db, &Zona::default()).unwrap(), 0);
     }
 

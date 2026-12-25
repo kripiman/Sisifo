@@ -72,7 +72,7 @@ pub(super) static REGIONES: [Region; 16] = [
     Region {
         nombre: "Metropolitana de Santiago",
         busqueda: "Santiago",
-        claves: &["metropolitana"],
+        claves: &["metropolitana", "rm", "r.m"],
         romano: "xiii",
         comunas: "Santiago,Cerrillos,Cerro Navia,Conchalí,El Bosque,Estación Central,Huechuraba,\
             Independencia,La Cisterna,La Florida,La Granja,La Pintana,La Reina,Las Condes,\
