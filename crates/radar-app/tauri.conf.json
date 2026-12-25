@@ -24,7 +24,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["deb", "appimage"],
+    "targets": ["deb", "rpm", "pacman", "appimage"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -32,6 +32,11 @@
       "icons/icon.png"
     ],
     "category": "Utility",
-    "shortDescription": "Ofertas de soporte TI en Chile"
+    "shortDescription": "Ofertas de soporte TI en Chile",
+    "linux": {
+      "pacman": {
+        "pkgname": "radar-empleo"
+      }
+    }
   }
 }
