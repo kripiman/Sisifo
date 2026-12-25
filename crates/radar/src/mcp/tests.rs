@@ -225,7 +225,7 @@ async fn resumen_usa_los_ajustes_guardados_despues_de_partir() {
     let t = Temporal::nueva("resumen-ajustes");
     let (inicio, fin) = ("2026-12-01T10:00:00Z", "2026-12-01T10:01:00Z");
     t.db()
-        .insert_run(inicio, fin, "getonboard", 0, 0, None)
+        .insert_run(inicio, fin, "getonboard", 0, 0, Some("HTTP 503"))
         .unwrap();
     let r = json(t.mcp.resumen().await);
     assert_eq!(r["alertas_fuentes"], serde_json::json!([]));

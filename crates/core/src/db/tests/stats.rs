@@ -107,7 +107,12 @@ fn alertas_ultimo_error_es_el_de_la_corrida_mas_reciente() {
     insert_corridas(
         &db,
         "bne",
-        &[(0, Some("viejo")), (0, None), (0, Some("timeout"))],
+        &[
+            (1, None),
+            (0, Some("viejo")),
+            (0, None),
+            (0, Some("timeout")),
+        ],
     );
     let alertas = db.alertas_fuentes(&["bne".to_string()], 3).unwrap();
     assert_eq!(alertas[0].ultimo_error.as_deref(), Some("timeout"));
@@ -134,8 +139,12 @@ fn alerta_avisada_dura_hasta_que_la_racha_se_corta() {
     let avisada = |db: &Db| db.alertas_fuentes(&fuentes, 3).unwrap()[0].avisada;
 
     // La tercera falla fue en una busqueda manual, que no avisa: la cuarta sigue pendiente.
-    insert_corridas(&db, "bne", &[(0, None), (0, None), (0, None), (0, None)]);
-    insert_corridas(&db, "ucn", &[(0, None)]);
+    insert_corridas(
+        &db,
+        "bne",
+        &[(1, None), (0, None), (0, None), (0, None), (0, None)],
+    );
+    insert_corridas(&db, "ucn", &[(1, None), (0, None)]);
     assert!(!avisada(&db));
 
     db.marcar_alertas_avisadas(&fuentes).unwrap();
@@ -169,10 +178,24 @@ fn caida_total_se_avisa_aunque_ya_se_avisara_de_errores_parciales() {
 }
 
 #[test]
+fn en_una_fuente_que_nunca_trajo_nada_solo_cuentan_los_errores() {
+    let db = Db::open(":memory:").unwrap();
+    let fuentes = vec!["getonboard".to_string()];
+    let (vacia, falla) = ((0, None), (0, Some("HTTP 503")));
+    insert_corridas(&db, "getonboard", &[falla, vacia, vacia, vacia]);
+    assert!(db.alertas_fuentes(&fuentes, 3).unwrap().is_empty());
+
+    insert_corridas(&db, "getonboard", &[falla, falla]);
+    assert!(db.alertas_fuentes(&fuentes, 3).unwrap().is_empty());
+    insert_corridas(&db, "getonboard", &[falla]);
+    assert_eq!(db.alertas_fuentes(&fuentes, 3).unwrap()[0].corridas, 3);
+}
+
+#[test]
 fn alertas_ignora_fuentes_fuera_de_la_lista_y_sin_corridas() {
     let db = Db::open(":memory:").unwrap();
     insert_corridas(&db, "refiltrar", &[(0, None), (0, None), (0, None)]);
-    insert_corridas(&db, "bne", &[(0, None), (0, None), (0, None)]);
+    insert_corridas(&db, "bne", &[(1, None), (0, None), (0, None), (0, None)]);
     let fuentes = vec!["getonboard".to_string()];
     assert!(db.alertas_fuentes(&fuentes, 3).unwrap().is_empty());
     let st = db.stats(&["bne".to_string()], 3).unwrap();

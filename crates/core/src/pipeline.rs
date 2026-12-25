@@ -739,7 +739,8 @@ mod tests {
         let db = Db::open(":memory:").unwrap();
         let mut cfg = config(&["soporte"]);
         cfg.sources = ["laborum", "career", "ats"].map(String::from).to_vec();
-        // Corridas vacias que dejaron versiones anteriores.
+        // Corridas de versiones anteriores, que no la omitian.
+        db.insert_run("t", "t", "laborum", 1, 1, None).unwrap();
         for _ in 0..3 {
             db.insert_run("t", "t", "laborum", 0, 0, None).unwrap();
         }

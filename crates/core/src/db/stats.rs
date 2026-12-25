@@ -135,10 +135,13 @@ impl Db {
         })
     }
 
-    /// Fuentes cuyas corridas mas recientes, seguidas, trajeron 0 ofertas o error.
+    /// Fuentes cuyas corridas mas recientes, seguidas, trajeron 0 ofertas o error. En una que nunca
+    /// trajo nada cuentan solo los errores: puede no tener avisos de lo que se busca.
     pub fn alertas_fuentes(&self, fuentes: &[String], n: u32) -> Result<Vec<AlertaFuente>> {
         let mut stmt = self.conn.prepare(
-            "SELECT items, error, alerta_avisada, id FROM runs WHERE source = ?1 ORDER BY id DESC",
+            "SELECT items, error, alerta_avisada, id,
+                    EXISTS (SELECT 1 FROM runs WHERE source = ?1 AND items > 0)
+             FROM runs WHERE source = ?1 ORDER BY id DESC",
         )?;
         let mut alertas = Vec::new();
         for fuente in fuentes {
@@ -151,7 +154,8 @@ impl Db {
             while let Some(row) = rows.next()? {
                 let items: i64 = row.get(0)?;
                 let error: Option<String> = row.get(1)?;
-                if items != 0 && error.is_none() {
+                let trajo_alguna_vez: bool = row.get(4)?;
+                if error.is_none() && (items != 0 || !trajo_alguna_vez) {
                     break;
                 }
                 if corridas == 0 {
