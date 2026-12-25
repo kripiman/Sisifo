@@ -7,12 +7,14 @@
 		filtrosActivos,
 		vistaClave,
 		otrosRubros,
+		buscando,
 		ultimaEjecucion,
 		onlimpiar
 	}: {
 		filtrosActivos: number;
 		vistaClave: TabId;
 		otrosRubros: boolean;
+		buscando: boolean;
 		ultimaEjecucion: string | null;
 		onlimpiar: () => void;
 	} = $props();
@@ -29,9 +31,14 @@
 			</p>
 		{/if}
 		<button type="button" class="btn btn-secondary" onclick={onlimpiar}>{t.filtros.limpiar}</button>
+	{:else if vistaClave === 'nuevas' && buscando}
+		<p class="empty-title">{t.vacia.buscando}</p>
+		<p class="empty-meta">{t.vacia.buscandoNota}</p>
 	{:else if vistaClave === 'nuevas'}
 		<p class="empty-title">{t.vacia.sinNuevas}</p>
-		<p class="empty-meta">{t.vacia.proximasBusquedas}</p>
+		<p class="empty-meta">
+			{ultimaEjecucion ? t.vacia.proximasBusquedas : t.vacia.buscarAhoraNota}
+		</p>
 		{#if ultimaEjecucion}
 			<p class="empty-meta num" title={formatAbsoluteDate(ultimaEjecucion)}>
 				{t.vacia.ultimaBusqueda(formatRelativeDate(ultimaEjecucion))}

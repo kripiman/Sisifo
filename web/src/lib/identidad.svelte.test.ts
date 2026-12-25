@@ -148,6 +148,22 @@ describe('Identidad', () => {
 		expect(identidad.datos.nombre).toBe('Ana Prueba');
 	});
 
+	it('lo que guarda otro panel se ve aquí sin borrar lo escrito', async () => {
+		servidor({ MI_NOMBRE: campo('Ana Prueba') });
+		const identidad = new Identidad();
+		await identidad.cargar();
+		const cargos = { PROFILE_BUSQUEDA_QUERIES: campo('chofer') };
+		const guardado = {
+			campos: { MI_NOMBRE: campo('Ana Prueba'), ...cargos },
+			fuentes: [],
+			regiones: REGIONES
+		};
+		identidad.datos.comuna = 'Calama';
+		identidad.actualizar(guardado);
+		expect(identidad.campos).toBe(guardado.campos);
+		expect(identidad.cambios).toEqual({ MI_COMUNA: 'Calama' });
+	});
+
 	it('no traduce errores de otras variables', () => {
 		expect(errorIdentidad('SOURCES invalido: x')).toBe('SOURCES invalido: x');
 	});

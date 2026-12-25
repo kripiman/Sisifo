@@ -3,6 +3,7 @@ import {
 	abrirAjustes,
 	abrirPerfil,
 	agentes,
+	CARGOS_DE_PRUEBA,
 	declararNombre,
 	esperarPanel,
 	SIN_CARGOS
@@ -146,6 +147,7 @@ async function abrirCv(page: Page): Promise<Locator> {
 }
 
 test('un CV guardado una vez sirve para proponer los cargos al volver', async ({ page }) => {
+	await page.request.post('/api/ajustes', { data: { cambios: SIN_CARGOS } });
 	await page.goto('/');
 	const texto = await abrirCv(page);
 	await texto.fill('Ana Prueba, RUT 12.345.678-5\nMesa de Ayuda\nAntofagasta, Chile');
@@ -156,11 +158,13 @@ test('un CV guardado una vez sirve para proponer los cargos al volver', async ({
 	await abrirCv(page);
 	await expect(texto).toHaveValue('Ana Prueba, RUT [RUT]\nMesa de Ayuda\nAntofagasta, Chile');
 	await page.getByRole('button', { name: 'Proponer cargos en este equipo' }).click();
-	const cargos = page
+	// La portada también tiene el campo mientras no hay cargos.
+	const perfil = page.getByRole('dialog', { name: 'Tu perfil' });
+	const cargos = perfil
 		.getByRole('list', { name: 'Cargos a los que postulas' })
 		.getByRole('listitem');
 	await expect(cargos).toHaveText(['mesa de ayuda']);
-	await expect(page.getByLabel('Comuna o ciudad')).toHaveValue('Antofagasta');
+	await expect(perfil.getByLabel('Comuna o ciudad')).toHaveValue('Antofagasta');
 	await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 	await expect(page.getByRole('status').getByText('Ajustes guardados')).toBeVisible();
 
@@ -174,7 +178,7 @@ test('un CV guardado una vez sirve para proponer los cargos al volver', async ({
 	await page.reload();
 	await abrirCv(page);
 	await expect(texto).toHaveValue('');
-	await page.request.post('/api/ajustes', { data: { cambios: SIN_CARGOS } });
+	await page.request.post('/api/ajustes', { data: { cambios: CARGOS_DE_PRUEBA } });
 });
 
 test('la IA recibe el CV anonimizado, y sin nombre no recibe nada', async ({ page }) => {

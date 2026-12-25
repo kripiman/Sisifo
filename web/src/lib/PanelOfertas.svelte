@@ -1,0 +1,94 @@
+<script lang="ts">
+	import { prefersReducedMotion } from 'svelte/motion';
+	import AvisoOcultas from './AvisoOcultas.svelte';
+	import { recuperarFoco } from './foco.ts';
+	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
+	import type { Identidad } from './identidad.svelte.ts';
+	import ListaOfertas from './ListaOfertas.svelte';
+	import ListaVacia from './ListaVacia.svelte';
+	import PrimerosPasos from './PrimerosPasos.svelte';
+	import type { Tablero } from './tablero.svelte.ts';
+
+	let {
+		t,
+		form,
+		identidad,
+		movil,
+		sinCargos,
+		pedirCargo = $bindable(),
+		onbuscar
+	}: {
+		t: Tablero;
+		form: FormularioAjustes;
+		identidad: Identidad;
+		movil: boolean;
+		sinCargos: boolean;
+		/** Se pidió buscar sin cargos. */
+		pedirCargo: boolean;
+		onbuscar: () => void;
+	} = $props();
+
+	const { listado, meta } = $derived(t);
+	const vistaClave = $derived(listado.vistaClave);
+	const primeros = $derived(sinCargos && vistaClave === 'nuevas');
+	const vacia = $derived(
+		listado.cargadaUnaVez &&
+			listado.listings.length === 0 &&
+			!listado.fallo &&
+			!listado.agotada &&
+			!primeros
+	);
+	const alFinal = $derived(
+		vistaClave === 'nuevas' && listado.cargadaUnaVez && !listado.hayMas && !sinCargos
+	);
+
+	function buscarPrimeras(): void {
+		onbuscar();
+		void recuperarFoco('tab-nuevas');
+	}
+</script>
+
+{#if primeros}
+	<PrimerosPasos
+		{form}
+		{identidad}
+		bind:pedirCargo
+		onbuscar={buscarPrimeras}
+		onperfil={() => (t.perfilAbierto = true)}
+	/>
+{/if}
+{#if vacia}
+	<ListaVacia
+		filtrosActivos={t.activeFilterCount}
+		{vistaClave}
+		otrosRubros={t.activeEstacion === 'otros'}
+		buscando={t.running}
+		ultimaEjecucion={meta.stats?.ultima_ejecucion ?? null}
+		onlimpiar={t.clearFilters}
+	/>
+{:else if listado.listings.length > 0}
+	<ListaOfertas
+		listings={listado.listings}
+		{vistaClave}
+		busyIds={t.busyIds}
+		abierta={t.openListingId}
+		ultimaAbierta={t.ultimaAbierta}
+		{movil}
+		hayMas={listado.hayMas}
+		cargandoMas={listado.cargandoMas}
+		vuelo={(id, i) => listado.vuelo(id, i, prefersReducedMotion.current)}
+		onOpen={t.openDrawerFor}
+		onStatusChange={t.handleStatusChange}
+		onRescatar={t.handleRescatar}
+		onFocusCard={(i) => (t.focusedIndex = i)}
+		registerFocusTarget={t.registerCardTarget}
+		onCargarMas={t.loadMore}
+	/>
+{/if}
+{#if alFinal && meta.stats}
+	{@const soloOtras = meta.stats.filtradas_rubro === 0}
+	<AvisoOcultas
+		stats={meta.stats}
+		onver={() => t.selectTab('filtradas', soloOtras ? 'otros' : '')}
+	/>
+{/if}

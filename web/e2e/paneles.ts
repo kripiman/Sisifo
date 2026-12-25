@@ -10,8 +10,8 @@ export const agentes = {
 	trabajo: null
 };
 
-/** Los cargos filtran: los que guarde una prueba ocultan las ofertas de las siguientes. */
-export const SIN_CARGOS = {
+/** Vuelve a los de `correr.sh`. Los que guarde una prueba ocultan las ofertas de las siguientes. */
+export const CARGOS_DE_PRUEBA = {
 	PROFILES: null,
 	PROFILE_NORTE_QUERIES: null,
 	PROFILE_NORTE_LOCATIONS: null,
@@ -20,6 +20,8 @@ export const SIN_CARGOS = {
 	PROFILE_BUSQUEDA_QUERIES: null,
 	PROFILE_BUSQUEDA_LOCATIONS: null
 };
+
+export const SIN_CARGOS = { ...CARGOS_DE_PRUEBA, PROFILE_BUSQUEDA_QUERIES: '' };
 
 export async function declararNombre(page: Page): Promise<void> {
 	const res = await page.request.post('/api/ajustes', {

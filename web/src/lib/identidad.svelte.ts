@@ -116,6 +116,13 @@ export class Identidad {
 		this.#llenar(campos);
 	}
 
+	/** Lo que guardó otro panel: lo escrito aquí sin guardar se conserva. */
+	actualizar = (ajustes: Ajustes): void => {
+		if (!this.hayCambios) return this.fijar(ajustes);
+		this.campos = ajustes.campos;
+		this.regiones = ajustes.regiones;
+	};
+
 	#llenar(campos: Campos): void {
 		this.datos = {
 			nombre: campos.MI_NOMBRE?.valor ?? '',

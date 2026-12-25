@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CampoComuna from './CampoComuna.svelte';
 	import { textos } from './i18n/idioma.svelte.ts';
 	import type { Identidad } from './identidad.svelte.ts';
 
@@ -53,26 +54,7 @@
 			bind:value={datos.telefono}
 		/>
 	</div>
-	<div class="campo">
-		<label for="perfil-comuna">{t.comuna}</label>
-		<input
-			id="perfil-comuna"
-			class="input"
-			autocomplete="address-level2"
-			spellcheck="false"
-			list="perfil-comunas"
-			aria-describedby="perfil-comuna-ayuda"
-			bind:value={datos.comuna}
-		/>
-		<datalist id="perfil-comunas">
-			{#each identidad.regiones as region (region.nombre)}
-				{#each region.comunas as comuna (comuna)}
-					<option value={comuna}>{region.nombre}</option>
-				{/each}
-			{/each}
-		</datalist>
-		<p class="ayuda" id="perfil-comuna-ayuda">{t.comunaAyuda}</p>
-	</div>
+	<CampoComuna {identidad} id="perfil-comuna" />
 	<div class="campo">
 		<label for="perfil-rut">{etiquetas.MI_RUT}</label>
 		<div class="con-boton">

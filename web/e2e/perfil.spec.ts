@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { abrirPerfil, SIN_CARGOS } from './paneles';
+import { abrirPerfil, CARGOS_DE_PRUEBA, SIN_CARGOS } from './paneles';
 
 const guardarCambios = (page: Page, cambios: Record<string, string | null>) =>
 	page.request.post('/api/ajustes', { data: { cambios } });
@@ -28,7 +28,7 @@ test('los cargos quedan en óvalos y se quitan con el teclado', async ({ page })
 	await expect(panel.getByText('Ajustes guardados')).toBeVisible();
 	const { campos } = await (await page.request.get('/api/ajustes')).json();
 	expect(campos.PROFILE_BUSQUEDA_QUERIES.valor).toBe('mesa de ayuda');
-	await guardarCambios(page, SIN_CARGOS);
+	await guardarCambios(page, CARGOS_DE_PRUEBA);
 });
 
 test('los perfiles guardados se ven como una lista y quedan en uno al editarla', async ({
@@ -65,7 +65,7 @@ test('los perfiles guardados se ven como una lista y quedan en uno al editarla',
 	expect(campos.PROFILE_NORTE_QUERIES.valor.split(',')).toHaveLength(20);
 	expect(campos.PROFILE_NORTE_LOCATIONS.valor).toBe('Calama,remoto');
 	expect(campos.PROFILE_SUR_QUERIES).toBeUndefined();
-	await guardarCambios(page, SIN_CARGOS);
+	await guardarCambios(page, CARGOS_DE_PRUEBA);
 });
 
 test('la comuna fija la zona y se puede aceptar trabajo fuera', async ({ page }) => {

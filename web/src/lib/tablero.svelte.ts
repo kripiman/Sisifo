@@ -155,14 +155,14 @@ export class Tablero {
 		}
 	};
 
-	selectTab = (tab: TabId): void => {
+	selectTab = (tab: TabId, estacion: Estacion = ''): void => {
 		if (this.activeTab === tab) return;
 		this.deshacer.limpiar();
 		this.activeTab = tab;
-		this.activeEstacion = '';
+		this.activeEstacion = estacion;
 		this.focusedIndex = -1;
-		this.#syncUrl(tab, '', this.filters);
-		void this.loadListings(tab, '', this.filters);
+		this.#syncUrl(tab, estacion, this.filters);
+		void this.loadListings(tab, estacion, this.filters);
 	};
 
 	irAlInicio = (): void => {

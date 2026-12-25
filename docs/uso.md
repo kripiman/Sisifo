@@ -2,6 +2,12 @@
 
 Comandos de `radar`, la interfaz web, la API HTTP y el servidor MCP. La instalación está en el [README](../README.md#inicio-rápido) y las variables en [Configuración](configuracion.md).
 
+## Primera vez
+
+Mientras no haya cargos guardados, `Nuevas` muestra **Empieza por aquí**, con tres preguntas: qué trabajo buscas, dónde vives, y tu experiencia y licencia. Solo la primera es obligatoria. **Guardar y buscar** guarda las respuestas y lanza la primera búsqueda, que puede tardar unos minutos. Los mismos datos quedan en **Tu perfil**. Si la comuna no está entre las de Chile, la tarjeta lo avisa antes de guardar.
+
+Sin cargos, **Buscar ahora** lleva a esa pregunta.
+
 ## Búsqueda
 
 Ejecutar búsqueda y guardar ofertas en la base local:
@@ -120,6 +126,8 @@ Descartar tiene dos formas:
 
 `Filtradas` abre con `De tu rubro`: las que nombran uno de tus cargos o palabras clave **en el título**. Si buscas en TI, también cuentan los demás cargos de TI. El resto, y lo que marcas «No aplica», está en `Otros rubros`. La descripción no cuenta, porque casi cualquier aviso menciona «soporte». Nada se borra: si un cargo tuyo con título poco común cae en `Otros rubros`, se rescata igual. En la API, `GET /api/listings?filtered=true&rubro=true` (o `false`).
 
+Al final de `Nuevas`, un aviso dice cuántas ofertas ocultó el filtro y por qué («32 ofertas de lo tuyo están ocultas: 20 fuera de tu zona, 12 piden más experiencia»). **Ver ocultas** abre `Filtradas`.
+
 `POST /api/listings/{id}/rescatar` saca una oferta de las descartadas por filtro (falso positivo); conserva su estado, así que una `nueva` vuelve a `Nuevas`. Queda marcada `rescatada`: ni `radar refiltrar` ni una nueva corrida la vuelven a descartar. Una marcada «No aplica» vuelve además a `nueva`. Responde `204`, `404` si la oferta no existe y `409` si no está filtrada.
 
 ## Ficha de postulación
@@ -201,6 +209,7 @@ radar recordar
 - `ofertas`: ofertas en `oferta` o `aceptada`.
 - `cerradas`: ofertas en `rechazada`, `cerrada` o `descartada`, sin las filtradas (las «No aplica» cuentan en `filtradas`).
 - `tasa_respuesta`: de los grupos a los que postulaste alguna vez (`applied_at`), la fracción (entre 0 y 1) que está o estuvo en `entrevista`, `oferta`, `aceptada` o `rechazada`. `null` si aún no postulas a ninguno.
+- `filtradas_motivos`: las filtradas de tu rubro por motivo (`zona`, `experiencia`, `licencia`, `palabra`, `empresa` o `cargo`), de más a menos.
 - `postulaciones` y `respondidas`: la base y el numerador de `tasa_respuesta`, en grupos.
 
 `ofertas` y `cerradas` cuentan filas, igual que la lista de su pestaña. `tasa_respuesta` cuenta grupos de duplicados: una postulación publicada en tres portales cuenta una vez. Un grupo que recibió respuesta sigue contando aunque después lo descartes, por ejemplo al declinar una oferta.
@@ -237,6 +246,8 @@ En **Tu perfil**, tu comuna fija la zona:
 A LinkedIn y a los agentes llega el nombre de tu región, nunca la comuna. Si la comuna falta o no está entre las de Chile, valen las ubicaciones guardadas en `PROFILE_<NOMBRE>_LOCATIONS`, y el panel las muestra.
 
 Debajo va **Cargos a los que postulas**: hasta 20, en una sola lista. Si `.env` define varios perfiles, la lista junta sus cargos sin repetir y, al guardarla, quedan en uno solo. «Restaurar los de .env» vuelve a los originales.
+
+Los portales buscan el cargo como se escribe. Si el tuyo se publica también con otro nombre («chofer» y «conductor»), aparece bajo el campo en **También se publica como** y se agrega con un clic.
 
 Un aviso sin modalidad toma la que diga su ciudad o región: «Remoto» o «Remote, Chile» es remoto.
 

@@ -103,7 +103,7 @@ const nombresGuardados = (campos: Ajustes['campos']): string[] =>
 const guardados = (campos: Ajustes['campos'], lista: 0 | 1): string[] =>
 	nombresGuardados(campos).flatMap((n) => elementos(campos[clavesPerfil(n)[lista]]?.valor ?? ''));
 
-const cargosGuardados = (campos: Ajustes['campos']): string[] =>
+export const cargosGuardados = (campos: Ajustes['campos']): string[] =>
 	agregarCargos([], guardados(campos, 0).join('\n'));
 
 /** Las de antes de usar la comuna: valen mientras no haya una reconocida. */

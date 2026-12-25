@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { prefersReducedMotion } from 'svelte/motion';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { Ssgoi } from '@ssgoi/svelte';
 	import { SSGOI_CONFIG } from '#lib/ssgoi.ts';
+	import { cargosGuardados } from '#lib/ajustes.ts';
 	import { fijarAvisosCajon } from '#lib/avisosCajon.ts';
 	import AvisosInferiores from '#lib/AvisosInferiores.svelte';
 	import BarraInferior from '#lib/BarraInferior.svelte';
@@ -22,11 +22,10 @@
 	import { fijarIdioma, textos } from '#lib/i18n/idioma.svelte.ts';
 	import { capaMientras, vigilarHistorial, vigilarSalida } from '#lib/historial.svelte.ts';
 	import { Identidad } from '#lib/identidad.svelte.ts';
-	import ListaOfertas from '#lib/ListaOfertas.svelte';
-	import ListaVacia from '#lib/ListaVacia.svelte';
 	import ListToolbar from '#lib/ListToolbar.svelte';
 	import { MOVIL } from '#lib/movil.ts';
 	import PanelAjustes from '#lib/PanelAjustes.svelte';
+	import PanelOfertas from '#lib/PanelOfertas.svelte';
 	import PanelPerfil from '#lib/PanelPerfil.svelte';
 	import SubirArriba from '#lib/SubirArriba.svelte';
 	import TabsBar from '#lib/TabsBar.svelte';
@@ -46,13 +45,13 @@
 	const enEspera = $derived(espera.avisar && !aviso.breve);
 	const mensaje = $derived(enEspera ? barra.pagina.sinRespuesta : aviso.texto);
 	/** Compartido por Ajustes y Tu perfil: la propuesta del CV cambia filtros y perfiles. */
-	const form = new FormularioAjustes(({ campos }) => {
-		fijarIdioma(campos.IDIOMA?.valor);
+	const form = new FormularioAjustes((guardado) => {
+		fijarIdioma(guardado.campos.IDIOMA?.valor);
+		identidad.actualizar(guardado);
 		t.handleAjustesGuardados();
 	});
 	const identidad = new Identidad(t.handleAjustesGuardados);
 	const movil = new MediaQuery(MOVIL, false);
-	const reduced = $derived(prefersReducedMotion.current);
 	const vistaClave = $derived(listado.vistaClave);
 	const showQuickStatusShortcuts = $derived(vistaClave === 'nuevas');
 	const showDiscardShortcut = $derived(vistaClave === 'nuevas' || vistaClave === 'en-viaje');
@@ -61,9 +60,13 @@
 	let detalle: DetailDrawer | undefined = $state();
 	let altoBarra = $state(0);
 	let cvSinGuardar = $state(false);
+	let pedirCargo = $state(false);
 
 	const sinDatos = $derived(listado.fallo && listado.listings.length === 0);
 	const trayendoMas = $derived(listado.agotada && !listado.fallo);
+	const sinCargos = $derived(
+		identidad.campos !== null && cargosGuardados(identidad.campos).length === 0
+	);
 
 	// Fuera del `$derived`: Svelte no sigue el estado que se crea dentro.
 	const cartaBase = cartaDe(null);
@@ -94,6 +97,13 @@
 	async function reintentar(): Promise<void> {
 		await t.reintentar();
 		if (!t.sinCarga) await recuperarFoco(`tab-${t.activeTab}`);
+	}
+
+	/** Sin cargos el servidor no busca: lleva a la pregunta. */
+	function buscar(): void {
+		if (!sinCargos) return void t.handleRunNow();
+		t.selectTab('nuevas');
+		pedirCargo = true;
 	}
 
 	function alSalir(): boolean {
@@ -160,7 +170,7 @@
 		ontoggleBarra={t.toggleBarra}
 		onperfil={() => (t.perfilAbierto = true)}
 		onajustes={() => (t.ajustesAbiertos = true)}
-		onrun={t.handleRunNow}
+		onrun={buscar}
 		onbusquedaTerminada={() => Promise.all([t.loadListings(), meta.cargar()])}
 		onabrir={t.openDrawerById}
 	/>
@@ -229,41 +239,19 @@
 			aria-labelledby={`tab-${t.activeTab}`}
 			aria-busy={listado.cargando}
 		>
-			{#snippet listPanel()}
-				{#if listado.cargadaUnaVez && listado.listings.length === 0 && !sinDatos && !trayendoMas}
-					<ListaVacia
-						filtrosActivos={t.activeFilterCount}
-						{vistaClave}
-						otrosRubros={t.activeEstacion === 'otros'}
-						ultimaEjecucion={meta.stats?.ultima_ejecucion ?? null}
-						onlimpiar={t.clearFilters}
-					/>
-				{:else if listado.listings.length > 0}
-					<ListaOfertas
-						listings={listado.listings}
-						{vistaClave}
-						busyIds={t.busyIds}
-						abierta={t.openListingId}
-						ultimaAbierta={t.ultimaAbierta}
-						movil={movil.current}
-						hayMas={listado.hayMas}
-						cargandoMas={listado.cargandoMas}
-						vuelo={(id, i) => listado.vuelo(id, i, reduced)}
-						onOpen={t.openDrawerFor}
-						onStatusChange={t.handleStatusChange}
-						onRescatar={t.handleRescatar}
-						onFocusCard={(i) => (t.focusedIndex = i)}
-						registerFocusTarget={t.registerCardTarget}
-						onCargarMas={t.loadMore}
-					/>
-				{/if}
-			{/snippet}
-
 			<div class="list-stage">
 				<Ssgoi config={SSGOI_CONFIG}>
 					{#key vistaClave}
 						<div class="list-view" data-ssgoi-transition={`/${vistaClave}`}>
-							{@render listPanel()}
+							<PanelOfertas
+								{t}
+								{form}
+								{identidad}
+								movil={movil.current}
+								{sinCargos}
+								bind:pedirCargo
+								onbuscar={buscar}
+							/>
 						</div>
 					{/key}
 				</Ssgoi>
@@ -280,7 +268,7 @@
 			nombre={identidad.nombreGuardado}
 			oninicio={t.irAlInicio}
 			onfiltrar={t.enfocarBusqueda}
-			onbuscar={t.handleRunNow}
+			onbuscar={buscar}
 			onpendientes={() => (t.pendientesAbiertos = true)}
 			onperfil={() => (t.perfilAbierto = true)}
 		/>
