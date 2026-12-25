@@ -182,13 +182,18 @@ fn el_lugar_completa_la_modalidad_que_falta() {
         (Some("Santiago (remoto)"), None, "remoto", 10),
         (Some("Remote, Chile"), None, "remoto", 10),
         (Some("Santiago (teletrabajo)"), None, "remoto", 10),
-        (Some("Santiago (híbrido / remoto)"), None, "hibrido", 0),
+        (
+            Some("Santiago (híbrido, 2 días remoto)"),
+            None,
+            "hibrido",
+            0,
+        ),
     ] {
         for vacia in [None, Some(String::new())] {
             let mut l = aviso(city, region, "");
             l.modality = vacia;
             filtrar(&mut l, &zona);
-            assert!(!l.filtered, "{city:?} {region:?}");
+            assert_eq!(l.filtered, modalidad == "hibrido", "{city:?} {region:?}");
             assert_eq!(l.modality.as_deref(), Some(modalidad), "{city:?}");
             assert_eq!(crate::filter::puntaje(&l, &zona, None, false), puntos);
         }
@@ -201,6 +206,7 @@ fn la_modalidad_informada_no_cambia() {
     let mut hibrida = aviso(Some("Santiago / Remoto"), None, "hibrido");
     filtrar(&mut hibrida, &zona);
     assert_eq!(hibrida.modality.as_deref(), Some("hibrido"));
+    assert!(hibrida.filtered);
 
     let mut sin_dato = aviso(Some("Calama"), None, "");
     sin_dato.modality = None;

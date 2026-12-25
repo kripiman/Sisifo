@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::LazyLock;
 
-use crate::filter::{contains_word, cubre, find_word, nombra_remoto, normalize};
+use crate::filter::{contains_word, cubre, find_word, modalidad, normalize};
 use crate::model::Listing;
 
 mod regiones;
@@ -140,10 +140,10 @@ fn calza_region(l: &Listing, casa: usize) -> bool {
 
 /// Hay avisos que no informan la modalidad y escriben "Remoto" como ciudad.
 fn es_remoto(l: &Listing) -> bool {
-    l.modality
-        .as_deref()
-        .is_some_and(|m| normalize(m) == "remoto")
-        || nombra_remoto(&lugar(l))
+    match presente(l.modality.as_deref()) {
+        Some(informada) => normalize(informada) == "remoto",
+        None => modalidad(&lugar(l)) == Some("remoto"),
+    }
 }
 
 fn presente(campo: Option<&str>) -> Option<&str> {

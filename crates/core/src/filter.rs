@@ -47,14 +47,10 @@ pub fn normalize(s: &str) -> String {
     out
 }
 
-pub(crate) fn nombra_remoto(norm: &str) -> bool {
-    norm.contains("remot") || norm.contains("teletrabajo")
-}
-
 /// Clasifica el texto de modalidad de un aviso en `remoto`, `hibrido` o `presencial`.
 pub fn modalidad(texto: &str) -> Option<&'static str> {
     let norm = normalize(texto);
-    let remoto = nombra_remoto(&norm);
+    let remoto = norm.contains("remot") || norm.contains("teletrabajo");
     let presencial = ["presencial", "on site", "onsite", "on-site"]
         .iter()
         .any(|p| norm.contains(p));
