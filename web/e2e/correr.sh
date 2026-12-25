@@ -21,7 +21,9 @@ usuario=$(id -u):$(id -g)
 docker run --rm --user "$usuario" -v "$datos:/data" "$imagen" exportar - >/dev/null
 node e2e/sembrar.mjs "$datos/radar.db"
 
+# Lo que nombran las ofertas de sembrar.mjs: sin esto, guardar ajustes las filtra.
 id=$(docker run -d --rm --user "$usuario" -v "$datos:/data" \
+	-e INCLUDE_KEYWORDS="soporte,Técnico de prueba" \
 	-e HTTP_BIND="0.0.0.0:$puerto" -p "127.0.0.1:$puerto:$puerto" "$imagen")
 export E2E_URL="http://127.0.0.1:$puerto"
 curl -fsS --retry 20 --retry-delay 1 --retry-all-errors "$E2E_URL/api/salud" >/dev/null
