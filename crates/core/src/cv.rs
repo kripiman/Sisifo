@@ -100,6 +100,36 @@ const RELLENO_ENCABEZADO: &[&str] = &[
     "adicionales",
 ];
 
+/// «Work Experience», «Technical Skills»: en ingles el sustantivo va al final.
+fn encabezado_en_ingles(palabras: &[&str]) -> Option<Seccion> {
+    const RELLENO: [&str; 14] = [
+        "work",
+        "professional",
+        "relevant",
+        "previous",
+        "employment",
+        "career",
+        "technical",
+        "key",
+        "soft",
+        "personal",
+        "contact",
+        "and",
+        "&",
+        "education",
+    ];
+    let (ultima, resto) = palabras.split_last()?;
+    let seccion = match *ultima {
+        "summary" | "profile" | "objective" => Seccion::Perfil,
+        "contact" | "information" | "details" => Seccion::Ubicacion,
+        "experience" | "history" | "employment" => Seccion::Experiencia,
+        "education" | "training" | "skills" | "projects" | "certifications" | "languages"
+        | "courses" | "references" | "interests" => Seccion::Otra,
+        _ => return None,
+    };
+    resto.iter().all(|p| RELLENO.contains(p)).then_some(seccion)
+}
+
 fn detectar_encabezado(linea: &str) -> Option<Seccion> {
     let raw = linea.trim();
     if raw.is_empty() || raw.ends_with('.') {
@@ -127,7 +157,7 @@ fn detectar_encabezado(linea: &str) -> Option<Seccion> {
                 "educacion" | "formacion" | "estudios" | "habilidades" | "competencias"
                 | "conocimientos" | "proyectos" | "cursos" | "certificaciones" | "idiomas"
                 | "referencias" | "otros" => Seccion::Otra,
-                _ => return None,
+                _ => return encabezado_en_ingles(&palabras),
             };
             (sec, resto)
         }

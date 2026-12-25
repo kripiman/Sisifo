@@ -83,11 +83,13 @@ async fn el_asistente_valida_antes_de_lanzar_un_proceso() {
         r#"{"agente":"kimi","mensajes":[{"rol":"usuario","texto":"hola"}]}"#,
         r#"{"agente":"claude","mensajes":[{"rol":"asistente","texto":"hola"}]}"#,
         r#"{"agente":"claude","mensajes":[{"rol":"usuario","texto":"hola","x":1}]}"#,
+        r#"{"agente":"claude","mensajes":[{"rol":"usuario","texto":"hola"}],"idioma":"fr"}"#,
     ] {
         let (st, _) = api.pedir("POST", &uri, Some(cuerpo)).await;
         assert_eq!(st, StatusCode::BAD_REQUEST, "{cuerpo}");
     }
-    let valido = r#"{"agente":"claude","mensajes":[{"rol":"usuario","texto":"hola"}]}"#;
+    let valido =
+        r#"{"agente":"claude","mensajes":[{"rol":"usuario","texto":"hola"}],"idioma":"en"}"#;
     let (st, _) = api
         .pedir("POST", "/api/listings/999/asistente", Some(valido))
         .await;

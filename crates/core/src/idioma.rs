@@ -17,11 +17,11 @@ pub enum Idioma {
 /// Palabras que casi toda frase trae y el otro idioma no tiene, en la forma que deja `normalize`.
 const ESPANOL: &[&str] = &[
     "el", "la", "los", "las", "de", "del", "y", "para", "con", "en", "que", "un", "una", "por",
-    "se", "su", "tu", "mi",
+    "se", "su", "tu", "mi", "es", "al", "como",
 ];
 const INGLES: &[&str] = &[
     "the", "and", "with", "for", "you", "your", "our", "we", "will", "are", "is", "of", "to",
-    "this", "that", "have", "my",
+    "this", "that", "have", "my", "i", "am", "in", "at", "from", "by", "an",
 ];
 
 /// Con menos, un cargo como «Head of IT for Chile» pasaria por un texto en ingles.
@@ -75,6 +75,9 @@ mod tests {
             "We are looking for an IT Support Analyst to join our team in Santiago. You will help \
 users with their devices.",
             "About the role: you will be part of the platform team and work with Python.",
+            "I led support at Banco de Chile in Las Condes. I am an analyst from Viña del Mar.",
+            "IT analyst\n- Led support for users in Calama\n- Trained by Banco de Chile\n- Worked at \
+the help desk of Universidad de Chile and in the field",
         ] {
             assert_eq!(Idioma::del_texto(texto), Idioma::En, "{texto}");
         }

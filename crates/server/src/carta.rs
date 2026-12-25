@@ -174,7 +174,7 @@ async fn descargar_docx(
     let carta = radar_core::carta::componer(&cfg, &cuerpo, oferta.as_ref(), hoy, incluir_rut)
         .map_err(|e| ApiError::bad_request(e.to_string()))?;
     let bytes = radar_core::carta::docx(&carta)?;
-    let nombre = radar_core::carta::nombre_archivo(oferta.as_ref());
+    let nombre = radar_core::carta::nombre_archivo(oferta.as_ref(), carta.idioma);
     Ok((
         [
             (header::CONTENT_TYPE, DOCX_MIME.to_string()),

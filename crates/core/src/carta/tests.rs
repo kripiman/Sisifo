@@ -303,14 +303,24 @@ fn el_rut_va_solo_si_se_pide() {
 
 #[test]
 fn el_nombre_del_archivo_es_ascii() {
-    assert_eq!(nombre_archivo(None), "carta-presentacion.docx");
-    assert_eq!(nombre_archivo(Some(&oferta())), "carta-nandu-cia-ltda.docx");
+    assert_eq!(nombre_archivo(None, Idioma::Es), "carta-presentacion.docx");
+    assert_eq!(
+        nombre_archivo(Some(&oferta()), Idioma::Es),
+        "carta-nandu-cia-ltda.docx"
+    );
     let rara = Listing {
         title: "«»\r\n\"".to_string(),
         ..Listing::default()
     };
-    assert_eq!(nombre_archivo(Some(&rara)), "carta.docx");
+    assert_eq!(nombre_archivo(Some(&rara), Idioma::Es), "carta.docx");
+    assert_eq!(nombre_archivo(None, Idioma::En), "cover-letter.docx");
+    assert_eq!(
+        nombre_archivo(Some(&oferta()), Idioma::En),
+        "cover-letter-nandu-cia-ltda.docx"
+    );
 }
+
+mod ingles;
 
 #[cfg(unix)]
 mod con_ejecutable_falso {

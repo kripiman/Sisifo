@@ -6,6 +6,12 @@ const LICENCIA_POSITIVOS: &[&str] = &[
     "licencia de conducir",
     "licencia de conduccion",
     "licencia clase",
+    "driver's license",
+    "driver’s license",
+    "drivers license",
+    "driver license",
+    "driving license",
+    "driving licence",
 ];
 
 /// Niegan lo que sigue, que puede ser otra cosa: «licencia clase B, no tengo vehículo».
@@ -16,6 +22,10 @@ const NIEGAN: &[&str] = &[
     "no poseo",
     "no cuento con",
     "no dispongo de",
+    "do not have",
+    "don't have",
+    "don’t have",
+    "without",
 ];
 
 const LICENCIA_NEGATIVOS: &[&str] = &[
@@ -23,6 +33,13 @@ const LICENCIA_NEGATIVOS: &[&str] = &[
     "conducir: no",
     "conducir no",
     "conduccion: no",
+    "no driver's",
+    "no driver’s",
+    "no driver",
+    "no drivers",
+    "no driving",
+    "license: no",
+    "licence: no",
 ];
 
 /// Lo que puede seguir a «licencia: no tengo» sin que la negacion sea de otra cosa.
@@ -61,4 +78,28 @@ pub(super) fn tiene_licencia(todas_norm: &[String]) -> bool {
             .split([';', '.'])
             .any(declara_licencia)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::filter::normalize;
+
+    #[test]
+    fn licencia_en_un_cv_en_ingles() {
+        let tiene = |linea: &str| tiene_licencia(&[normalize(linea)]);
+        for si in [
+            "Driver's license class B",
+            "I don't have a car, driver’s license class B",
+        ] {
+            assert!(tiene(si), "{si}");
+        }
+        for no in [
+            "No driver's license",
+            "I don't have a driver's license",
+            "Driver's license: no",
+        ] {
+            assert!(!tiene(no), "{no}");
+        }
+    }
 }

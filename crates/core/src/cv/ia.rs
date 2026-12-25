@@ -4,6 +4,7 @@ use anyhow::{Result, anyhow};
 use chrono::NaiveDate;
 use serde::Deserialize;
 
+use super::anios_en;
 use super::experiencia::{es_texto_ti, primer_mes};
 use super::fechas::hoy_a_mes_idx;
 use super::{
@@ -130,7 +131,7 @@ fn trae_algun_anio(texto: &str) -> bool {
 }
 
 fn dice_anios(anios: u32, todo: &str) -> bool {
-    contains_word(todo, &format!("{anios} anos")) || contains_word(todo, &format!("{anios} ano"))
+    anios_en(todo).contains(&anios)
 }
 
 /// El CV dice «N años», o N cabe entre el primer empleo con fecha y hoy. `todo`: `texto` normalizado.

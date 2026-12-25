@@ -164,7 +164,7 @@ fn es_abierto(tokens: &[Token<'_>], i: usize) -> Option<usize> {
 fn es_separador(tokens: &[Token<'_>], i: usize) -> bool {
     tokens
         .get(i)
-        .is_some_and(|t| matches!(t.texto, "-" | "–" | "—" | "a" | "al" | "hasta"))
+        .is_some_and(|t| matches!(t.texto, "-" | "–" | "—" | "a" | "al" | "hasta" | "to"))
 }
 
 /// Un rango con fin no anterior al inicio. No mira mas alla: encadenar años no lo alarga.
@@ -203,7 +203,7 @@ fn desde_al_final(tokens: &[Token<'_>], i: usize, hoy_idx: u32) -> Option<RangoE
 }
 
 pub(super) fn parse_rango_en(tokens: &[Token<'_>], i: usize, hoy_idx: u32) -> Option<RangoEn> {
-    if tokens[i].texto == "desde" {
+    if matches!(tokens[i].texto, "desde" | "since") {
         return desde_al_final(tokens, i, hoy_idx);
     }
     let (inicio, j) = parse_punto(tokens, i, false).or_else(|| mes_sin_anio(tokens, i))?;

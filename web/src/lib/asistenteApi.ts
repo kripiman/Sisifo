@@ -1,6 +1,7 @@
 import type { AgenteTexto } from './agentes.ts';
 import { request } from './api.ts';
 import { ocultarDatos } from './cv.ts';
+import { idiomaActual } from './i18n/idioma.svelte.ts';
 
 export interface Respuesta {
 	id: number;
@@ -111,6 +112,6 @@ export function preguntar(
 ): Promise<TurnoIa> {
 	return request<TurnoIa>(
 		`/api/listings/${id}/asistente`,
-		enviar({ agente, mensajes: mensajesPara(turnos) }, signal)
+		enviar({ agente, mensajes: mensajesPara(turnos), idioma: idiomaActual() }, signal)
 	);
 }

@@ -1,7 +1,8 @@
 use radar_core::asistente::{
-    self, MAX_PERFIL_BYTES, MAX_PREGUNTA_BYTES, MAX_RESPUESTA_BYTES, Mensaje, Turno,
+    self, Consulta, MAX_PERFIL_BYTES, MAX_PREGUNTA_BYTES, MAX_RESPUESTA_BYTES, Mensaje, Turno,
 };
 use radar_core::db::Respuesta;
+use radar_core::idioma::Idioma;
 use serde::de::DeserializeOwned;
 
 use super::*;
@@ -29,6 +30,8 @@ struct RespuestaBody {
 struct AsistenteBody {
     agente: Agente,
     mensajes: Vec<Mensaje>,
+    /// El que la interfaz tiene puesto. Sin el, el guardado.
+    idioma: Option<Idioma>,
 }
 
 /// El error de serde puede citar el cuerpo, que trae datos personales.
@@ -135,7 +138,11 @@ pub(crate) async fn post_asistente(
     body: Bytes,
 ) -> Result<Json<Turno>, ApiError> {
     let id = id_de(path)?;
-    let AsistenteBody { agente, mensajes } = leer_cuerpo(&body)?;
+    let AsistenteBody {
+        agente,
+        mensajes,
+        idioma,
+    } = leer_cuerpo(&body)?;
     if !agente.admite_datos_personales() {
         return Err(ApiError::bad_request(format!(
             "{} no sirve para el asistente",
@@ -154,13 +161,18 @@ pub(crate) async fn post_asistente(
     })
     .await?;
     let oferta = oferta.ok_or_else(sin_oferta)?;
-    asistente::responder(
-        &cfg, &identidad, agente, &oferta, &perfil, &banco, &mensajes,
-    )
-    .await
-    .map(Json)
-    .map_err(|e| ApiError {
-        status: StatusCode::BAD_GATEWAY,
-        message: e.to_string(),
-    })
+    let consulta = Consulta {
+        oferta: &oferta,
+        perfil: &perfil,
+        banco: &banco,
+        mensajes: &mensajes,
+        idioma: idioma.or(cfg.idioma).unwrap_or_default(),
+    };
+    asistente::responder(&cfg, &identidad, agente, &consulta)
+        .await
+        .map(Json)
+        .map_err(|e| ApiError {
+            status: StatusCode::BAD_GATEWAY,
+            message: e.to_string(),
+        })
 }

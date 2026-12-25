@@ -6,7 +6,7 @@ use anyhow::Result;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
-use super::Carta;
+use super::{Carta, piezas};
 
 const CONTENT_TYPES: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -34,7 +34,7 @@ const STYLES: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
         <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>
         <w:sz w:val="22"/>
         <w:szCs w:val="22"/>
-        <w:lang w:val="es-CL"/>
+        <w:lang w:val="{idioma}"/>
       </w:rPr>
     </w:rPrDefault>
     <w:pPrDefault>
@@ -140,7 +140,7 @@ fn documento(carta: &Carta) -> String {
     for parrafo in &carta.parrafos {
         agregar_parrafo(&mut out, parrafo, normal);
     }
-    agregar_parrafo(&mut out, &carta.despedida, normal);
+    agregar_parrafo(&mut out, carta.despedida, normal);
     agregar_parrafo(&mut out, &carta.firma, normal);
     out.push_str(DOC_FIN);
     out
@@ -148,6 +148,7 @@ fn documento(carta: &Carta) -> String {
 
 pub fn generar(carta: &Carta) -> Result<Vec<u8>> {
     let doc = documento(carta);
+    let estilos = STYLES.replace("{idioma}", piezas::locale(carta.idioma));
     let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
     let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
     for (nombre, contenido) in [
@@ -155,7 +156,7 @@ pub fn generar(carta: &Carta) -> Result<Vec<u8>> {
         ("_rels/.rels", RELS),
         ("word/document.xml", doc.as_str()),
         ("word/_rels/document.xml.rels", DOCUMENT_RELS),
-        ("word/styles.xml", STYLES),
+        ("word/styles.xml", estilos.as_str()),
     ] {
         zip.start_file(nombre, opts)?;
         zip.write_all(contenido.as_bytes())?;
@@ -170,6 +171,7 @@ mod tests {
     use zip::ZipArchive;
 
     use super::*;
+    use crate::idioma::Idioma;
 
     fn muestra(asunto: Option<&str>) -> Carta {
         Carta {
@@ -181,8 +183,9 @@ mod tests {
             asunto: asunto.map(str::to_string),
             saludo: "Estimado equipo de Ñandú & Cía. <x>:".to_string(),
             parrafos: vec!["Primera\nsegunda\u{b} línea \"a\" 'b'\u{fffe}\u{ffff}.".to_string()],
-            despedida: "Atentamente,".to_string(),
+            despedida: "Atentamente,",
             firma: "Ana Prueba".to_string(),
+            idioma: Idioma::Es,
         }
     }
 
@@ -224,6 +227,18 @@ mod tests {
         assert_eq!(xml.matches("<w:br/>").count(), 1);
         assert!(xml.contains(r#"<w:t xml:space="preserve">"#));
         assert!(xml.contains(r#"<w:b/><w:sz w:val="28"/><w:szCs w:val="28"/>"#));
+    }
+
+    #[test]
+    fn word_revisa_la_ortografia_en_el_idioma_de_la_carta() {
+        for (idioma, locale) in [(Idioma::Es, "es-CL"), (Idioma::En, "en-US")] {
+            let carta = Carta {
+                idioma,
+                ..muestra(None)
+            };
+            let estilos = leer_parte(&generar(&carta).unwrap(), "word/styles.xml");
+            assert!(estilos.contains(&format!(r#"<w:lang w:val="{locale}"/>"#)));
+        }
     }
 
     #[test]
