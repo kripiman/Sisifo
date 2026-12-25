@@ -9,7 +9,6 @@ mod requisitos;
 mod rubro;
 
 pub use puntaje::{puntaje, sueldo_ref_clp};
-use requisitos::detect_requirements_norm;
 pub(crate) use requisitos::take_last_chars;
 pub use requisitos::{detect_requirements, detect_shift};
 pub(crate) use rubro::palabra_del_rubro;
@@ -90,12 +89,57 @@ const REMOTO_AJENO: &[&str] = &[
     "zona remota",
     "zonas remotas",
     "instalaciones remotas",
+    "remote support",
+    "remote technical support",
+    "remote it support",
+    "remote desktop",
+    "remote access",
+    "remote control",
+    "remote monitoring",
+    "remote assistance",
+    "remote management",
+    "remote administration",
+    "remote connection",
+    "remote troubleshooting",
+    "remote tools",
+    "remote site",
+    "remote office",
+    "remote location",
+    "remote user",
+];
+
+/// «Remote support specialist» es un cargo, y remoto.
+const CARGO_REMOTO: &[&str] = &[
+    "specialist",
+    "engineer",
+    "analyst",
+    "technician",
+    "agent",
+    "representative",
+    "associate",
+    "consultant",
+    "administrator",
+    "position",
+    "role",
+    "job",
 ];
 
 pub(crate) fn sin_remoto_ajeno(norm: &str) -> String {
-    REMOTO_AJENO
-        .iter()
-        .fold(norm.to_string(), |t, frase| t.replace(frase, ""))
+    let es_cargo = |resto: &str| {
+        let resto = resto.trim_start_matches(' ');
+        CARGO_REMOTO.iter().any(|c| resto.starts_with(c))
+    };
+    REMOTO_AJENO.iter().fold(norm.to_string(), |texto, frase| {
+        let mut partes = texto.split(frase);
+        let mut limpio = partes.next().unwrap_or_default().to_string();
+        for parte in partes {
+            if es_cargo(parte) {
+                limpio.push_str(frase);
+            }
+            limpio.push_str(parte);
+        }
+        limpio
+    })
 }
 
 const DESDE_CASA: &[&str] = &[
@@ -104,6 +148,8 @@ const DESDE_CASA: &[&str] = &[
     "desde casa",
     "desde el hogar",
     "trabajo a distancia",
+    "work from home",
+    "working from home",
 ];
 
 /// Como `modalidad`, para el texto completo de un aviso, que tambien describe las tareas.
@@ -220,7 +266,8 @@ pub fn apply(
     exclude_driver_license: bool,
     lista_negra: &HashSet<String>,
 ) {
-    let haystack = normalize(&format!("{} {}", listing.title, listing.description));
+    let texto = format!("{}\n{}", listing.title, listing.description);
+    let haystack = normalize(&texto);
 
     let mut matched = Vec::new();
     for raw in include {
@@ -231,7 +278,7 @@ pub fn apply(
     }
     listing.matched_keywords = matched;
 
-    listing.requirements = detect_requirements_norm(&haystack);
+    listing.requirements = detect_requirements(&texto);
     if listing.shift.as_deref().and_then(detect_shift).is_none()
         && let Some(shift) = detect_shift(&haystack)
     {

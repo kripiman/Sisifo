@@ -1,22 +1,24 @@
 use super::*;
 
-pub fn detect_requirements(text: &str) -> Requirements {
-    let norm = normalize(text);
-    detect_requirements_norm(&norm)
-}
+mod ingles;
 
-pub(super) fn detect_requirements_norm(norm: &str) -> Requirements {
+pub fn detect_requirements(text: &str) -> Requirements {
+    let norm = &normalize(text);
+    let frases = ingles::frases(text);
     Requirements {
-        driver_license: detect_driver_license(norm),
+        driver_license: detect_driver_license(norm, &frases),
         years_experience: detect_years_experience(norm),
-        english: contains_word(norm, "ingles"),
-        degree_required: norm.contains("titulo")
+        english: contains_word(norm, "ingles") || ingles::pide_ingles(norm),
+        degree_required: (norm.contains("titulo")
             && (norm.contains("tecnico")
                 || norm.contains("profesional")
-                || norm.contains("ingenier")),
+                || norm.contains("ingenier")))
+            || ingles::pide_titulo(&frases),
         high_altitude: norm.contains("altura geografica")
             || norm.contains("gran altura")
-            || norm.contains("examen de altura"),
+            || norm.contains("examen de altura")
+            || norm.contains("high altitude")
+            || norm.contains("high-altitude"),
     }
 }
 
@@ -34,7 +36,7 @@ pub(crate) fn take_last_chars(s: &str, max_chars: usize) -> &str {
     }
 }
 
-fn detect_driver_license(norm: &str) -> Option<String> {
+fn detect_driver_license(norm: &str, frases: &[String]) -> Option<String> {
     let needle = "licencia";
     let mut offset = 0;
     let mut best: Option<u8> = None;
@@ -70,7 +72,7 @@ fn detect_driver_license(norm: &str) -> Option<String> {
         }
     }
 
-    best.map(|r| match r {
+    best.max(ingles::licencia(frases)).map(|r| match r {
         3 => "excluyente".to_string(),
         2 => "deseable".to_string(),
         _ => "mencionada".to_string(),
@@ -105,22 +107,21 @@ const BUSCA: &[&str] = &[
     "solicitamos",
 ];
 
-/// Si el «N años» de `tokens[i]` es un requisito, y no la edad, la antigüedad de la empresa o la
-/// vigencia de un curso. Mira solo su frase. En la duda cuenta como requisito.
-fn es_exigencia(tokens: &[&str], i: usize) -> bool {
+/// Las palabras de la misma frase que rodean al «N años» de `tokens[i]`. Las de antes van desde la
+/// mas cercana al numero hacia atras.
+fn alrededor(tokens: &[&str], i: usize) -> (Vec<String>, Vec<String>) {
     let cierra = |t: &str| t.ends_with(['.', ';']);
     let limpio = |t: &str| {
         t.trim_matches(|c: char| !c.is_ascii_alphanumeric())
             .to_string()
     };
-    // De la palabra mas cercana al numero hacia atras.
-    let antes: Vec<String> = tokens[i.saturating_sub(11)..i - 1]
+    let antes = tokens[i.saturating_sub(11)..i - 1]
         .iter()
         .rev()
         .take_while(|t| !cierra(t))
         .map(|t| limpio(t))
         .collect();
-    let mut despues: Vec<String> = Vec::new();
+    let mut despues = Vec::new();
     if !cierra(tokens[i]) {
         for t in tokens[i + 1..].iter().take(4) {
             despues.push(limpio(t));
@@ -129,30 +130,43 @@ fn es_exigencia(tokens: &[&str], i: usize) -> bool {
             }
         }
     }
+    (antes, despues)
+}
+
+/// Si el «N años» de `tokens[i]` es un requisito, y no la edad, la antigüedad de la empresa o la
+/// vigencia de un curso. Mira solo su frase. En la duda cuenta como requisito.
+fn es_exigencia(tokens: &[&str], i: usize) -> bool {
+    let (antes, despues) = alrededor(tokens, i);
     let hay = |palabras: &[String], n: usize, buscadas: &[&str]| {
         palabras
             .iter()
             .take(n)
             .any(|p| buscadas.contains(&p.as_str()))
     };
-    let experiencia = |p: &String| p.contains("experiencia");
-    let minimo = hay(&antes, 3, &["minimo", "minima", "menos"]);
+    let experiencia = |p: &String| p.contains("experiencia") || p == "experience";
+    let minimo = hay(
+        &antes,
+        3,
+        &["minimo", "minima", "menos", "minimum", "min", "least"],
+    );
 
     let edad = parse_year_token(tokens[i - 1]).is_some_and(|n| n >= 18)
-        && (hay(&antes, 4, &["edad", "mayor", "mayores"])
-            || hay(&despues, 2, &["edad"])
+        && (hay(&antes, 4, &["edad", "mayor", "mayores", "aged", "age"])
+            || hay(&despues, 2, &["edad", "age", "older"])
             || hay(&despues, 1, &["cumplidos"]));
-    if edad {
+    // «18 years old», «founded 12 years ago», «20 years of combined experience».
+    if edad || hay(&despues, 2, &["old", "ago", "combined", "collective"]) {
         return false;
     }
     if antes.iter().take(3).any(experiencia) {
         return true;
     }
     // «Empresa busca técnico con 5 años»: lo que va despues del verbo ya es del cargo.
-    let de_la_empresa = antes
-        .iter()
-        .take_while(|p| !BUSCA.contains(&p.as_str()))
-        .any(|p| matches!(p.as_str(), "empresa" | "somos" | "llevamos"));
+    let de_la_empresa = ingles::habla_la_empresa(&antes)
+        || antes
+            .iter()
+            .take_while(|p| !BUSCA.contains(&p.as_str()))
+            .any(|p| matches!(p.as_str(), "empresa" | "somos" | "llevamos"));
     if !minimo && de_la_empresa {
         return false;
     }
@@ -163,8 +177,15 @@ fn es_exigencia(tokens: &[&str], i: usize) -> bool {
         return false;
     }
     minimo
-        || !(hay(&antes, 4, &["ultimos", "cumplir", "hijos", "hijos/as"])
-            || hay(&despues, 4, &["mercado", "compania", "trayectoria"]))
+        || !(hay(
+            &antes,
+            4,
+            &["ultimos", "cumplir", "hijos", "hijos/as", "last", "past"],
+        ) || hay(
+            &despues,
+            4,
+            &["mercado", "compania", "trayectoria", "market", "business"],
+        ))
 }
 
 fn detect_years_experience(norm: &str) -> Option<u32> {
@@ -173,12 +194,14 @@ fn detect_years_experience(norm: &str) -> Option<u32> {
 
     for (i, tok) in tokens.iter().enumerate() {
         let word = tok.trim_matches(|c: char| !c.is_ascii_alphanumeric());
-        let matches_year = if word == "anos" {
+        let matches_year = if matches!(word, "anos" | "years" | "yrs") {
             true
-        } else if word == "ano" {
+        } else if matches!(word, "ano" | "year" | "yr") {
             let start = i.saturating_sub(4);
             let end = (i + 4).min(tokens.len());
-            tokens[start..end].iter().any(|t| t.contains("experiencia"))
+            tokens[start..end]
+                .iter()
+                .any(|t| t.contains("experiencia") || t.contains("experience"))
         } else {
             false
         };
@@ -193,7 +216,7 @@ fn detect_years_experience(norm: &str) -> Option<u32> {
 
         if i >= 3 {
             let sep = tokens[i - 2].trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '-');
-            if matches!(sep, "a" | "y" | "o" | "-")
+            if matches!(sep, "a" | "y" | "o" | "-" | "to" | "and" | "or")
                 && let Some(low) = parse_year_token(tokens[i - 3])
             {
                 val = val.min(low);
