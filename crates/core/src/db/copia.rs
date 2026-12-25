@@ -1,6 +1,6 @@
 //! La base entera en memoria, para llevarla en la copia de datos (`crate::copia`).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
 use rusqlite::MAIN_DB;
@@ -37,14 +37,20 @@ fn version_datos(conn: &Connection) -> Result<i64> {
     Ok(conn.query_row("PRAGMA data_version", [], |r| r.get(0))?)
 }
 
-/// Tabla y columna de todo el esquema.
-fn columnas(conn: &Connection) -> Result<BTreeSet<(String, String)>> {
+/// Las columnas de cada tabla.
+type Columnas = BTreeMap<String, BTreeSet<String>>;
+
+fn columnas(conn: &Connection) -> Result<Columnas> {
     let mut stmt = conn.prepare(
         "SELECT t.name, c.name FROM sqlite_schema t, pragma_table_info(t.name) c
          WHERE t.type = 'table' AND t.name NOT LIKE 'sqlite\\_%' ESCAPE '\\'",
     )?;
-    let filas = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
-    Ok(filas.collect::<rusqlite::Result<_>>()?)
+    let mut tablas = Columnas::new();
+    for fila in stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))? {
+        let (tabla, columna) = fila?;
+        tablas.entry(tabla).or_default().insert(columna);
+    }
+    Ok(tablas)
 }
 
 impl Db {
@@ -90,11 +96,42 @@ impl Db {
             bail!("la guardó una versión más nueva de radar; actualiza este primero");
         }
 
-        let db = Self::preparar(conn)?;
-        if columnas(&db.conn)? != columnas(&Self::open(":memory:")?.conn)? {
+        let ajena = Self::preparar(conn)?;
+        let mut propia = Self::open(":memory:")?;
+        let tablas = columnas(&propia.conn)?;
+        if columnas(&ajena.conn)? != tablas {
             bail!("le faltan o sobran tablas");
         }
-        Ok(db)
+        propia
+            .recibir(ajena, &tablas)
+            .map_err(|_| anyhow!("trae datos que radar no acepta"))?;
+        Ok(propia)
+    }
+
+    /// Trae solo las filas de `ajena`: el esquema queda el de radar, con sus claves y reglas.
+    fn recibir(&mut self, mut ajena: Db, tablas: &Columnas) -> Result<()> {
+        let bytes = ajena.conn.serialize(MAIN_DB)?;
+        self.conn
+            .set_db_config(DbConfig::SQLITE_DBCONFIG_TRUSTED_SCHEMA, false)?;
+        self.conn.execute_batch("ATTACH ':memory:' AS ajena")?;
+        self.conn
+            .deserialize_read_exact("ajena", &bytes[..], bytes.len(), true)?;
+        let tx = self.conn.transaction()?;
+        // Las tablas no vienen en el orden en que se necesitan unas a otras.
+        tx.execute_batch("PRAGMA defer_foreign_keys = ON")?;
+        for (tabla, columnas) in tablas {
+            let columnas = Vec::from_iter(columnas.iter().map(String::as_str)).join(", ");
+            tx.execute_batch(&format!(
+                "INSERT INTO main.{tabla} ({columnas}) SELECT {columnas} FROM ajena.{tabla}"
+            ))?;
+        }
+        // Un id borrado no se vuelve a usar: sus documentos pasarian a otra oferta.
+        tx.execute_batch(
+            "DELETE FROM main.sqlite_sequence;
+             INSERT INTO main.sqlite_sequence SELECT name, seq FROM ajena.sqlite_sequence",
+        )?;
+        tx.commit()?;
+        Ok(self.conn.execute_batch("DETACH ajena")?)
     }
 
     /// Cambia todo el contenido por el de `otra`, en una sola escritura. Antes deja lo de ahora en

@@ -7,7 +7,7 @@ use super::*;
 
 pub(crate) const RUTA: &str = "/api/copia";
 /// De a una: guardar mientras se recupera mezclaria datos de antes y despues, y cada una ocupa en
-/// memoria hasta `copia::MAX_BYTES`.
+/// memoria varias veces el tamano de la copia.
 static TURNO: Mutex<()> = Mutex::new(());
 
 pub(crate) async fn get_copia(State(state): State<AppState>) -> Result<Response, ApiError> {
@@ -52,6 +52,7 @@ pub(crate) async fn post_copia(
         let copia = Copia::leer(&datos).map_err(invalida)?;
         let actual = state.cfg();
         let nuevos = copia.ajustes(&ajustes::leer(&actual.db_path)?);
+        ajustes::revisar_llave(&actual.db_path, &nuevos).map_err(invalida)?;
         let cfg = actual
             .con_ajustes(&nuevos, state.entorno)
             .map_err(invalida)?;

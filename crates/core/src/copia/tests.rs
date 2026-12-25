@@ -5,6 +5,8 @@ use rusqlite::Connection;
 use super::*;
 use crate::model::Listing;
 
+mod base;
+
 struct Equipo(PathBuf);
 
 impl Equipo {
@@ -93,18 +95,6 @@ fn empacar(archivos: &[(&str, &[u8])]) -> Vec<u8> {
 
 fn base_valida() -> Vec<u8> {
     Db::open(":memory:").unwrap().volcar().unwrap()
-}
-
-/// Una base de radar a la que se le agrega algo con SQL.
-fn base_con(sql: &str) -> Vec<u8> {
-    let e = Equipo::nuevo(&format!("sql_{}", sql.len()));
-    let ruta = e.db_path();
-    drop(Db::open(&ruta).unwrap());
-    let conn = Connection::open(&ruta).unwrap();
-    conn.execute_batch(sql).unwrap();
-    conn.execute_batch("PRAGMA journal_mode = DELETE").unwrap();
-    drop(conn);
-    std::fs::read(&ruta).unwrap()
 }
 
 fn error(datos: &[u8]) -> String {
@@ -213,56 +203,6 @@ fn rechaza_archivos_ajenos() {
     let mut danado = empacar(&[(BASE, base)]);
     danado[2000] ^= 0xff;
     assert_eq!(error(&danado), "la copia está dañada");
-}
-
-#[test]
-fn rechaza_bases_que_no_son_de_radar() {
-    let casos: [(&str, Vec<u8>); 7] = [
-        ("el archivo no es una base de datos", b"x".repeat(200)),
-        (
-            "trae elementos que radar no usa",
-            base_con("CREATE VIEW v AS SELECT 1;"),
-        ),
-        (
-            "trae elementos que radar no usa",
-            base_con("CREATE TRIGGER t AFTER INSERT ON runs BEGIN DELETE FROM listings; END;"),
-        ),
-        (
-            "trae elementos que radar no usa",
-            base_con("CREATE VIRTUAL TABLE v USING fts5(x);"),
-        ),
-        (
-            "la guardó una versión más nueva",
-            base_con("PRAGMA user_version = 999;"),
-        ),
-        (
-            "le faltan o sobran tablas",
-            base_con("CREATE TABLE ajena (x TEXT);"),
-        ),
-        (
-            "la base no es de radar",
-            base_con("PRAGMA user_version = 0;"),
-        ),
-    ];
-    for (motivo, base) in casos {
-        let err = error(&empacar(&[(BASE, &base)]));
-        assert!(
-            err.starts_with("las ofertas de la copia no se pueden usar"),
-            "{err}"
-        );
-        assert!(err.contains(motivo), "{motivo}: {err}");
-    }
-    let fila = "INSERT INTO listings (source, source_job_id, url, is_original, title, salary_kind,
-        description, requirements, matched_keywords, filtered, status, origin, group_key,
-        first_seen, last_seen, raw_json) VALUES ('x','1','u',1,'t','desconocido','','{}','[]',0,
-        'inventado','o','g','t','t','{}')";
-    let err = error(&empacar(&[(BASE, &base_con(fila))]));
-    assert_eq!(err, "la copia trae ofertas que no se pueden leer");
-    let script = fila
-        .replace("'inventado'", "'nueva'")
-        .replace("'u'", "'javascript:alert(1)'");
-    let err = error(&empacar(&[(BASE, &base_con(&script))]));
-    assert_eq!(err, "la copia trae enlaces que no son de una página web");
 }
 
 #[test]

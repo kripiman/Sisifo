@@ -248,7 +248,14 @@ impl Cambio {
         for (id, nombre, datos) in docs {
             let carpeta = self.nuevos.join(id.to_string());
             std::fs::create_dir_all(&carpeta)?;
-            std::fs::write(carpeta.join(nombre), datos)?;
+            // En Windows, `CV.pdf` y `cv.pdf` son el mismo archivo.
+            let mut ruta = carpeta.join(nombre);
+            let mut n = 1;
+            while ruta.exists() {
+                n += 1;
+                ruta = carpeta.join(format!("{n}-{nombre}"));
+            }
+            std::fs::write(ruta, datos)?;
         }
         Ok(())
     }

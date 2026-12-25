@@ -76,6 +76,7 @@ export const servidor: Record<string, string> = {
 	'la base no es de radar': 'the database is not from radar',
 	'la guardó una versión más nueva de radar; actualiza este primero':
 		'a newer version of radar saved it; update this one first',
+	'trae datos que radar no acepta': 'it contains data radar does not accept',
 	'le faltan o sobran tablas': 'it has missing or extra tables',
 
 	// Ajustes y datos personales

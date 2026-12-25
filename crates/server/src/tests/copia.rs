@@ -102,6 +102,21 @@ async fn rechaza_lo_que_no_es_una_copia_sin_tocar_nada() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+#[tokio::test]
+async fn con_la_llave_danada_avisa_antes_de_cambiar_algo() {
+    let (api, dir) = api("copia_llave");
+    api.oferta("a", "Acme", "Chofer");
+    guardar(&api, r#"{"cambios":{"APIFY_TOKEN":"ficticio"}}"#).await;
+    let datos = bajar(&api).await;
+    std::fs::write(dir.join("ajustes.json"), r#"{"APIFY_TOKEN":"sin cifrar"}"#).unwrap();
+    std::fs::write(dir.join(".clave-cifrado"), "danada").unwrap();
+    let (st, body) = subir(&api, "application/zip", datos).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST, "{body}");
+    assert!(body.contains(".clave-cifrado"), "{body}");
+    assert!(!dir.join("respaldos").exists());
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 #[cfg(unix)]
 #[tokio::test]
 async fn dice_que_impide_recuperar_y_no_cambia_nada() {
