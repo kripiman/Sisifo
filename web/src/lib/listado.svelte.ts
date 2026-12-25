@@ -18,8 +18,8 @@ export interface VueloTarjeta {
 interface Opciones {
 	inicial: TabId;
 	setError: (mensaje: string | null) => void;
-	/** Con la lista que se reemplaza. `llegaron`: se trajo el resultado de una búsqueda. */
-	alCargar: (previas: Listing[], llegaron: boolean) => void;
+	/** Con la lista que se reemplaza. */
+	alCargar: (previas: Listing[]) => void;
 }
 
 type Pedir = (offset: number, limit: number) => Promise<Listing[]>;
@@ -89,7 +89,7 @@ export class Listado {
 			this.#estacion = estacion;
 			this.cargadaUnaVez = true;
 			this.fallo = false;
-			this.#opciones.alCargar(previas, options?.highlightNewFrom !== undefined);
+			this.#opciones.alCargar(previas);
 			this.#opciones.setError(null);
 		} catch (err: unknown) {
 			if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -171,7 +171,7 @@ export class Listado {
 			// Una fila cambiada durante el pedido puede venir como estaba antes.
 		} while (this.listings !== antes);
 		this.#poner(data.slice(0, cuantas), data.length > cuantas);
-		this.#opciones.alCargar(antes, false);
+		this.#opciones.alCargar(antes);
 	}
 
 	#poner(listings: Listing[], hayMas: boolean): void {

@@ -79,15 +79,13 @@ export class Tablero {
 	readonly listado = new Listado({
 		inicial: this.activeTab,
 		setError: (mensaje) => (this.errorMessage = mensaje),
-		alCargar: (previas, llegaron) => {
-			// Las nuevas corren las filas: sin seguir a la enfocada, las teclas actuarían sobre otra.
-			if (llegaron) {
-				const enfocada = previas[this.focusedIndex];
-				this.focusedIndex = enfocada ? this.listado.indice(enfocada.id) : -1;
-			}
-			if (this.focusedIndex >= this.listado.listings.length) {
-				this.focusedIndex = this.listado.listings.length - 1;
-			}
+		alCargar: (previas) => {
+			// Las filas se corren: sin seguir a la enfocada, las teclas actuarían sobre otra.
+			const enfocada = previas[this.focusedIndex];
+			const donde = enfocada ? this.listado.indice(enfocada.id) : -1;
+			if (donde !== -1) this.focusedIndex = donde;
+			// Si ya no está, queda la que tomó su lugar.
+			else this.focusedIndex = Math.min(this.focusedIndex, this.listado.listings.length - 1);
 		}
 	});
 
