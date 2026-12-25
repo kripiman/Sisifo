@@ -60,6 +60,7 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 
 ### Corregido
 
+- «Licencia clase B (no excluyente)» ya no se lee como exigida, ni cuando lo excluyente es otro requisito.
 - Zona y modalidad: se lee «Remoto» de las tarjetas de Computrabajo, vale la modalidad escrita como ciudad, la comuna que viene solo en la región y «RM».
 - Los cargos que buscas cuentan como palabras del filtro: una oferta que nombra uno ya no se oculta con «sin palabras clave».
 - Ingesta atómica y migraciones seguras ante aperturas concurrentes; un solo bloqueo de corrida por base.

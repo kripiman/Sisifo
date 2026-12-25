@@ -1,12 +1,13 @@
 use super::*;
 
 mod ingles;
+mod licencia;
 
 pub fn detect_requirements(text: &str) -> Requirements {
     let norm = &normalize(text);
     let frases = ingles::frases(text);
     Requirements {
-        driver_license: detect_driver_license(norm, &frases),
+        driver_license: detect_driver_license(&frases),
         years_experience: detect_years_experience(norm),
         english: contains_word(norm, "ingles") || ingles::pide_ingles(norm),
         degree_required: (norm.contains("titulo")
@@ -22,13 +23,6 @@ pub fn detect_requirements(text: &str) -> Requirements {
     }
 }
 
-fn take_chars(s: &str, max_chars: usize) -> &str {
-    match s.char_indices().nth(max_chars) {
-        Some((idx, _)) => &s[..idx],
-        None => s,
-    }
-}
-
 pub(crate) fn take_last_chars(s: &str, max_chars: usize) -> &str {
     match s.char_indices().rev().nth(max_chars) {
         Some((idx, ch)) => &s[idx + ch.len_utf8()..],
@@ -36,43 +30,9 @@ pub(crate) fn take_last_chars(s: &str, max_chars: usize) -> &str {
     }
 }
 
-fn detect_driver_license(norm: &str, frases: &[String]) -> Option<String> {
-    let needle = "licencia";
-    let mut offset = 0;
-    let mut best: Option<u8> = None;
-
-    while let Some(rel) = norm[offset..].find(needle) {
-        let start = offset + rel;
-        let after_start = start + needle.len();
-        offset = after_start;
-
-        let after40 = take_chars(&norm[after_start..], 40);
-        let match_end = ["clase b", " b ", "de conducir"]
-            .into_iter()
-            .filter_map(|pat| after40.find(pat).map(|p| p + pat.len()))
-            .min();
-        let Some(rel_end) = match_end else {
-            continue;
-        };
-
-        let rel_chars = norm[after_start..after_start + rel_end].chars().count();
-        let after80 = take_chars(&norm[after_start..], rel_chars + 80);
-        let before80 = take_last_chars(&norm[..start], 80);
-
-        let rank = if after80.contains("excluyente") || after80.contains("requisito") {
-            3
-        } else if after80.contains("deseable") || before80.contains("deseable") {
-            2
-        } else {
-            1
-        };
-
-        if best.is_none_or(|b| rank > b) {
-            best = Some(rank);
-        }
-    }
-
-    best.max(ingles::licencia(frases)).map(|r| match r {
+fn detect_driver_license(frases: &[String]) -> Option<String> {
+    let rango = licencia::rango(frases).max(ingles::licencia(frases));
+    rango.map(|r| match r {
         3 => "excluyente".to_string(),
         2 => "deseable".to_string(),
         _ => "mencionada".to_string(),
@@ -314,8 +274,42 @@ mod tests {
         let r2 = detect_requirements("mínimo 2 a 3 años de experiencia");
         assert_eq!(r2.years_experience, Some(2));
 
-        let r3 = detect_requirements("deseable licencia clase B");
-        assert_eq!(r3.driver_license.as_deref(), Some("deseable"));
+        for (texto, licencia) in [
+            ("deseable licencia clase B", "deseable"),
+            ("Requisitos deseables:\n- Licencia clase B", "deseable"),
+            ("Licencia de conducir clase B (no excluyente)", "deseable"),
+            ("Licencia clase B. (no excluyente)", "deseable"),
+            (
+                "Licencia clase B vigente (deseable, no excluyente)",
+                "deseable",
+            ),
+            (
+                "Licencia clase B: no es un requisito excluyente",
+                "deseable",
+            ),
+            (
+                "Licencia clase B. Movilización propia (excluyente)",
+                "mencionada",
+            ),
+            (
+                "Licencia clase B\nRequisitos deseables:\nInglés",
+                "mencionada",
+            ),
+            ("Licencia clase B. (excluyente)", "excluyente"),
+            ("Licencia clase B\n(excluyente)", "excluyente"),
+            ("Licencia clase B\nExcluyente", "excluyente"),
+            ("Licencia clase B\nDeseable:\nInglés", "mencionada"),
+            ("Licencia de conducir:\nClase B (excluyente)", "excluyente"),
+            ("Driver's license\n(English required)", "mencionada"),
+            ("Licencia clase B (requisito)", "excluyente"),
+            (
+                "Licencia clase B (excluyente), clase C (no excluyente)",
+                "excluyente",
+            ),
+        ] {
+            let leida = detect_requirements(texto).driver_license;
+            assert_eq!(leida.as_deref(), Some(licencia), "{texto}");
+        }
     }
 
     #[test]
