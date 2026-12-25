@@ -129,6 +129,8 @@ export interface Stats {
 	filtradas: number;
 	/** Parte de `filtradas` que es del rubro. */
 	filtradas_rubro: number;
+	/** Las de `filtradas_rubro` por motivo, de más a menos. */
+	filtradas_motivos: [string, number][];
 	postuladas: number;
 	vistas: number;
 	entrevistas: number;

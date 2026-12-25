@@ -64,6 +64,8 @@ export const listado: Textos['listado'] = {
 	vacia: {
 		sinCoincidencias: 'No listings match the filters',
 		revisaTambien: (otra) => `Also check ${otra}.`,
+		buscando: 'Searching for listings…',
+		buscandoNota: 'It can take a few minutes. New ones show up here when it finishes.',
 		sinNuevas: 'No new listings',
 		proximasBusquedas: 'The next searches will bring more.',
 		ultimaBusqueda: (cuando) => `Last search: ${cuando}`,
@@ -77,6 +79,27 @@ export const listado: Textos['listado'] = {
 		buscarAhoraNota: 'Use Search now to fetch the first ones.',
 		sinEnEstado: 'No listings in this status',
 		cambiarEstadoNota: "Change a listing's status from the list or details."
+	},
+	ocultas: {
+		tuyas: (n, motivos) =>
+			n === 1
+				? `1 listing in your field is hidden: ${motivos}.`
+				: `${num(n)} listings in your field are hidden: ${motivos}.`,
+		otras: (n) =>
+			n === 1 ? 'There is 1 more for another job.' : `There are ${num(n)} more for other jobs.`,
+		soloOtras: (n) =>
+			n === 1
+				? '1 listing is hidden because it is for another job.'
+				: `${num(n)} listings are hidden because they are for other jobs.`,
+		motivos: {
+			zona: (n) => `${num(n)} outside your area`,
+			experiencia: (n) => `${num(n)} ${n === 1 ? 'asks' : 'ask'} for more experience`,
+			licencia: (n) => `${num(n)} ${n === 1 ? 'requires' : 'require'} a driver's license`,
+			palabra: (n) => `${num(n)} with words you rule out`,
+			empresa: (n) => `${num(n)} from companies you hid`,
+			cargo: (n) => `${num(n)} without your roles or words`
+		},
+		ver: 'See hidden'
 	},
 	fila: {
 		descartadaPorFiltro: 'Filtered out',

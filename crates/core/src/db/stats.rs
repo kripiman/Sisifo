@@ -1,6 +1,15 @@
 use super::consultas::COND_RUBRO;
 use super::*;
 
+/// `filter_reason` en una palabra. Los textos los escribe `filter::apply`.
+const MOTIVO: &str = "CASE
+    WHEN filter_reason LIKE 'fuera de zona:%' THEN 'zona'
+    WHEN filter_reason LIKE 'experiencia:%' THEN 'experiencia'
+    WHEN filter_reason LIKE 'excluye:%' THEN 'palabra'
+    WHEN filter_reason = 'licencia de conducir excluyente' THEN 'licencia'
+    WHEN filter_reason = 'empresa en lista negra' THEN 'empresa'
+    ELSE 'cargo' END";
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Stats {
     pub total: i64,
@@ -8,6 +17,8 @@ pub struct Stats {
     pub filtradas: i64,
     /// Parte de `filtradas` que es del rubro (`ListingQuery::rubro`).
     pub filtradas_rubro: i64,
+    /// Las de `filtradas_rubro` por motivo, de mas a menos.
+    pub filtradas_motivos: Vec<(String, i64)>,
     pub postuladas: i64,
     pub vistas: i64,
     pub entrevistas: i64,
@@ -79,11 +90,17 @@ impl Db {
             },
         )?;
 
-        let filtradas_rubro: i64 = self.conn.query_row(
-            &format!("SELECT COUNT(*) FROM listings WHERE filtered != 0 AND {COND_RUBRO}"),
-            params![NO_APLICA, busca_ti, true],
-            |r| r.get(0),
-        )?;
+        let filtradas_motivos = self
+            .conn
+            .prepare(&format!(
+                "SELECT {MOTIVO}, COUNT(*) FROM listings WHERE filtered != 0 AND {COND_RUBRO}
+                 GROUP BY 1 ORDER BY 2 DESC, 1"
+            ))?
+            .query_map(params![NO_APLICA, busca_ti, true], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })?
+            .collect::<rusqlite::Result<Vec<(String, i64)>>>()?;
+        let filtradas_rubro = filtradas_motivos.iter().map(|(_, n)| n).sum();
 
         // Por grupo y no por fila: una postulacion repetida en tres portales es una sola. Un
         // grupo respondido lo sigue siendo aunque despues se descarte (p. ej. oferta declinada).
@@ -118,6 +135,7 @@ impl Db {
             nuevas,
             filtradas,
             filtradas_rubro,
+            filtradas_motivos,
             postuladas,
             vistas,
             entrevistas,

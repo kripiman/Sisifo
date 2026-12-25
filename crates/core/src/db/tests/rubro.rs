@@ -1,4 +1,5 @@
 use super::*;
+use crate::zona::Zona;
 
 fn filtrada(db: &Db, job: &str, titulo: &str, calzadas: &[&str]) -> i64 {
     let mut l = sample_listing(job, true);
@@ -73,4 +74,66 @@ fn palabras_calzadas_ilegibles_no_impiden_listar() {
 
     assert_eq!(filtradas(&db, Some(true)), [id]);
     assert_eq!(db.stats(&[], 3, true).unwrap().filtradas_rubro, 1);
+}
+
+#[test]
+fn las_del_rubro_se_cuentan_por_el_motivo_que_escribe_el_filtro() {
+    let db = Db::open(":memory:").unwrap();
+    let zona = Zona::Lugares(vec!["antofagasta".to_string()]);
+    let negra = HashSet::from(["mala".to_string()]);
+    let casos = [
+        ("lejos", "Santiago", "Acme", ""),
+        ("lejos2", "Santiago", "Acme", ""),
+        (
+            "anios",
+            "Antofagasta",
+            "Acme",
+            "Experiencia mínima de 8 años",
+        ),
+        (
+            "licencia",
+            "Antofagasta",
+            "Acme",
+            "Licencia clase B excluyente",
+        ),
+        ("palabra", "Antofagasta", "Acme", "Trabajo en faena"),
+        ("empresa", "Antofagasta", "Mala", ""),
+        ("visible", "Antofagasta", "Acme", ""),
+    ];
+    for (id, ciudad, empresa, texto) in casos {
+        let mut l = sample_listing(id, false);
+        l.title = "Enfermera".to_string();
+        l.city = Some(ciudad.to_string());
+        l.region = None;
+        l.modality = None;
+        l.company = Some(empresa.to_string());
+        l.description = texto.to_string();
+        filter::apply(
+            &mut l,
+            &["enfermera".to_string()],
+            &["faena".to_string()],
+            Some(3),
+            &zona,
+            true,
+            &negra,
+        );
+        db.upsert_listing(&l).unwrap();
+    }
+    let stats = db.stats(&[], 3, false).unwrap();
+    let motivos: Vec<(&str, i64)> = stats
+        .filtradas_motivos
+        .iter()
+        .map(|(m, n)| (m.as_str(), *n))
+        .collect();
+    assert_eq!(
+        motivos,
+        [
+            ("zona", 2),
+            ("empresa", 1),
+            ("experiencia", 1),
+            ("licencia", 1),
+            ("palabra", 1)
+        ]
+    );
+    assert_eq!(stats.filtradas_rubro, 6);
 }

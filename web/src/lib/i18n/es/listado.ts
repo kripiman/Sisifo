@@ -64,6 +64,8 @@ export const listado = {
 	vacia: {
 		sinCoincidencias: 'Ninguna oferta coincide con los filtros',
 		revisaTambien: (otra: string) => `Revisa también ${otra}.`,
+		buscando: 'Buscando ofertas…',
+		buscandoNota: 'Puede tardar unos minutos. Las nuevas aparecen aquí al terminar.',
 		sinNuevas: 'Sin ofertas nuevas',
 		proximasBusquedas: 'Las próximas búsquedas traerán más.',
 		ultimaBusqueda: (cuando: string) => `Última búsqueda: ${cuando}`,
@@ -77,6 +79,27 @@ export const listado = {
 		buscarAhoraNota: 'Usa Buscar ahora para traer las primeras.',
 		sinEnEstado: 'No hay ofertas en este estado',
 		cambiarEstadoNota: 'Cambia el estado de una oferta desde la lista o el detalle.'
+	},
+	ocultas: {
+		tuyas: (n: number, motivos: string) =>
+			n === 1
+				? `1 oferta de lo tuyo está oculta: ${motivos}.`
+				: `${num(n)} ofertas de lo tuyo están ocultas: ${motivos}.`,
+		otras: (n: number) =>
+			n === 1 ? 'Hay 1 más de otros trabajos.' : `Hay ${num(n)} más de otros trabajos.`,
+		soloOtras: (n: number) =>
+			n === 1
+				? '1 oferta está oculta porque es de otro trabajo.'
+				: `${num(n)} ofertas están ocultas porque son de otros trabajos.`,
+		motivos: {
+			zona: (n: number) => `${num(n)} fuera de tu zona`,
+			experiencia: (n: number) => `${num(n)} ${n === 1 ? 'pide' : 'piden'} más experiencia`,
+			licencia: (n: number) => `${num(n)} ${n === 1 ? 'exige' : 'exigen'} licencia de conducir`,
+			palabra: (n: number) => `${num(n)} con palabras que descartas`,
+			empresa: (n: number) => `${num(n)} de empresas que ocultaste`,
+			cargo: (n: number) => `${num(n)} sin tus cargos ni palabras`
+		},
+		ver: 'Ver ocultas'
 	},
 	fila: {
 		descartadaPorFiltro: 'Descartada por filtro',
