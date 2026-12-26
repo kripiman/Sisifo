@@ -69,6 +69,9 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 
 ### Corregido
 
+- Una copia de una oferta ya postulada entra con la fecha de postulación original, y no toma la del día en que cambia de estado.
+- Los avisos nuevos de Workday con varias sedes guardan todas las de Chile: ya no se ocultan por la sede principal.
+- Empleos Públicos, en pausa, ya no se puede marcar en Ajustes ni se consulta aunque esté en `SOURCES`.
 - «Licencia clase B (no excluyente)» ya no se lee como exigida, ni cuando lo excluyente es otro requisito.
 - Zona y modalidad: se lee «Remoto» de las tarjetas de Computrabajo, vale la modalidad escrita como ciudad, la comuna que viene solo en la región y «RM».
 - Los cargos que buscas cuentan como palabras del filtro: una oferta que nombra uno ya no se oculta con «sin palabras clave».
