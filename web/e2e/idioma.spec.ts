@@ -8,7 +8,7 @@ test.afterEach(({ page }) => fijar(page, null));
 
 /** Datos de las ofertas de prueba, nombres propios y el nombre de cada idioma, que va en el suyo. */
 const DATOS =
-	/(Técnico|Soporte|Geomensor) de prueba( uno| dos| filtrado)?|Aviso ficticio para las pruebas|Empresa Ficticia|Conceição Serviços|Empleos Públicos|Español|Idioma/g;
+	/(Técnico|Soporte|Geomensor) de prueba( uno| dos| filtrado)?|Aviso ficticio para las pruebas|Empresa Ficticia|Conceição Serviços|Español|Idioma/g;
 const ESPANOL =
 	/[áéíóúñ¿¡«»]|\b(el|los|las|del|para|con|sin|tu|tus|una|que|por|oferta|ofertas|cargo|buscar|guardar|ajustes)\b/i;
 

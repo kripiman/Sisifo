@@ -7,7 +7,7 @@ use crate::filter;
 use crate::ia_api::IaApi;
 use crate::idioma::{self, Idioma};
 use crate::proveedores;
-use crate::sources::{SearchQuery, ats};
+use crate::sources::{EN_PAUSA, SearchQuery, ats};
 use crate::zona::Zona;
 
 pub(crate) const OBSCURA_DE_FABRICA: &str = "obscura";
@@ -163,6 +163,7 @@ impl Config {
             .collect();
 
         let mut sources = env_list(get, "SOURCES");
+        sources.retain(|f| !EN_PAUSA.contains(&f.as_str()));
         if sources.is_empty() {
             sources = lista(FUENTES_DE_FABRICA);
         }
@@ -431,6 +432,13 @@ mod tests {
             .map(|(k, v)| (k.to_string(), v.to_string()))
             .collect();
         Config::from_lookup(|k| vars.get(k).cloned())
+    }
+
+    #[test]
+    fn una_fuente_en_pausa_no_se_consulta_aunque_este_en_sources() {
+        let fuentes = |valor| desde(&[("SOURCES", valor)]).unwrap().sources;
+        assert_eq!(fuentes("empleospublicos,bne"), ["bne"]);
+        assert_eq!(fuentes("empleospublicos"), fuentes(""));
     }
 
     #[test]

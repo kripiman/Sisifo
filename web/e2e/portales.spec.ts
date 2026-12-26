@@ -98,10 +98,14 @@ test('la app de escritorio ofrece buscar con radar cerrado y muestra lo que qued
 	await expect(casilla).toBeChecked();
 });
 
-test('en el navegador no aparece la casilla de buscar con radar cerrado', async ({ page }) => {
+test('Fuentes no ofrece buscar con radar cerrado en el navegador ni la fuente en pausa', async ({
+	page
+}) => {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Ajustes' }).click();
 	await page.getByRole('tab', { name: 'Fuentes' }).click();
 	await expect(page.getByRole('checkbox', { name: /al abrir radar/ })).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: 'BNE' })).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: 'Empleos Públicos' })).toHaveCount(0);
 	await expect(page.getByRole('checkbox', { name: /aunque radar esté cerrado/ })).toHaveCount(0);
 });

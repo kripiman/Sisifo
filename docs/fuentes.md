@@ -24,9 +24,9 @@ Portales que `radar` consulta por sí mismo y los que quedan para la búsqueda c
 - `firstjob` reúne prácticas y primeros trabajos. Si no quieres prácticas, agrega «práctica» a las palabras que descartas, en `Ajustes` → `Filtros`.
 - `ucn` consulta sin sesión la búsqueda del portal de egresados UCN. Los avisos exclusivos para egresados requieren sesión para ver el detalle: se guardan con el resumen del listado y la marca "Oferta exclusiva UCN (requiere sesion en el portal)."
 - `ats` recorre `ATS_PAGES` y elige el proveedor por el host de cada URL. Para Teamtailor hay que usar el subdominio `.teamtailor.com` de la empresa; un dominio propio que corra Teamtailor no se detecta. Ejemplo: `ATS_PAGES="https://tinet.teamtailor.com/jobs,https://accenture.wd103.myworkdayjobs.com/AccentureCareers,https://tatachile.hiringroom.com/jobs"`.
-- En Workday sirve la dirección tal como sale en el navegador, con idioma (`/es/Sitio`, `/es-ES/Sitio`) o sin él. Solo se guardan avisos de Chile. Un portal caído no detiene a los demás; la fuente falla solo si fallan todos.
+- En Workday sirve la dirección tal como sale en el navegador, con idioma (`/es/Sitio`, `/es-ES/Sitio`) o sin él. Solo se guardan avisos de Chile; si el aviso tiene varias sedes, se guardan las de Chile y basta una en tu región. Un portal caído no detiene a los demás; la fuente falla solo si fallan todos.
 - No se soporta Buk: su `robots.txt` prohíbe el acceso automatizado.
-- `empleospublicos` está en pausa y fuera de los valores por defecto. El `robots.txt` del portal solo permite `/pub/` y `/documentos/`, y el listado vigente está en la portada. Sus términos piden autorización escrita para usar los contenidos. Se activa en `SOURCES` solo si el portal la da; si no, corresponde retirar el código y sus muestras de prueba.
+- `empleospublicos` está en pausa y fuera de los valores por defecto. El `robots.txt` del portal solo permite `/pub/` y `/documentos/`, y el listado vigente está en la portada. Sus términos piden autorización escrita para usar los contenidos. Mientras tanto no aparece en Ajustes, y radar la quita de `SOURCES` sin consultarla. Si el portal autoriza, se reactiva pasándola de `EN_PAUSA` a `FUENTES` en `crates/core/src/sources/mod.rs`; si no, corresponde retirar el código y sus muestras de prueba.
 
 ## Términos de los portales
 

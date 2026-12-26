@@ -136,6 +136,7 @@ fn combinar_rechaza_claves_y_valores_invalidos() {
         ("PROFILES", "a,b,c,d,e,f,g,h,i,j,k"),
         ("CAREER_PAGES", "http://nas/empleos"),
         ("SOURCES", "getonboard,linkedin"),
+        ("SOURCES", "getonboard,empleospublicos"),
         ("PROFILES", "soporte,área"),
         ("PROFILES", "noc,NOC"),
         ("CAREER_PAGES", "http://127.0.0.1:8787/"),

@@ -12,6 +12,7 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter};
 use crate::ajustes::{self, Ajustes, Cambios};
 use crate::config::Config;
 use crate::db::Db;
+use crate::sources::EN_PAUSA;
 use crate::{documentos, pipeline, urls};
 
 /// Tope del `.zip`, y por separado de lo que trae dentro.
@@ -188,9 +189,21 @@ fn revisar_ajustes(datos: &[u8]) -> Result<Ajustes> {
         .map_err(|_| anyhow!("los ajustes de la copia no se pueden leer"))?;
     let cambios: Cambios = ajustes::solo_secretos(&leidos, false)
         .into_iter()
-        .map(|(c, v)| (c, Some(v)))
+        .map(|(c, v)| {
+            let valor = if c == "SOURCES" { sin_pausadas(&v) } else { v };
+            (c, Some(valor))
+        })
         .collect();
     ajustes::combinar(&Ajustes::new(), &cambios)
+}
+
+/// Una copia anterior a la pausa puede traer esas fuentes, que hoy no se aceptan.
+fn sin_pausadas(fuentes: &str) -> String {
+    fuentes
+        .split(',')
+        .filter(|f| !EN_PAUSA.contains(&f.trim()))
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 /// Los archivos de antes y los de la copia, mientras se cambian unos por otros.

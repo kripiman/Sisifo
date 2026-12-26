@@ -136,14 +136,17 @@ pub(crate) fn collapse_ws(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Nombres que acepta `fetch`.
+/// `fetch` sabe leerlas, pero no se ofrecen, y la configuracion las quita de `SOURCES`: los terminos
+/// de Empleos Publicos piden una autorizacion escrita (`docs/fuentes.md`).
+pub(crate) const EN_PAUSA: &[&str] = &["empleospublicos"];
+
+/// Las que se pueden elegir.
 pub const FUENTES: &[&str] = &[
     "getonboard",
     "career",
     "chiletrabajos",
     "computrabajo",
     "trabajandocl",
-    "empleospublicos",
     "laborum",
     "bne",
     "ats",
@@ -164,12 +167,12 @@ pub async fn fetch(
         "chiletrabajos" => chiletrabajos::fetch(q, http, known_urls).await,
         "computrabajo" => computrabajo::fetch(q, http, known_urls).await,
         "trabajandocl" => trabajando::fetch(&trabajando::GENERAL, q, http, known_urls).await,
-        "empleospublicos" => empleospublicos::fetch(cfg, http, known_urls).await,
         "laborum" => laborum::fetch(cfg, q, http).await,
         "bne" => bne::fetch(q, http, known_urls).await,
         "ats" => ats::fetch(cfg, q, http, known_urls).await,
         "ucn" => trabajando::fetch(&trabajando::UCN, q, http, known_urls).await,
         "firstjob" => firstjob::fetch(q, http, known_urls).await,
+        "empleospublicos" => empleospublicos::fetch(cfg, http, known_urls).await,
         other => bail!("fuente desconocida: {other}"),
     }
 }
@@ -310,7 +313,7 @@ mod tests {
             .lines()
             .filter_map(|l| l.trim().strip_prefix('"')?.split_once('"').map(|(n, _)| n))
             .collect();
-        assert_eq!(brazos, FUENTES);
+        assert_eq!(brazos, [FUENTES, EN_PAUSA].concat());
     }
 
     #[test]

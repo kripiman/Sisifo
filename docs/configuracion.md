@@ -25,7 +25,7 @@ Si usas `.env`, edítalo antes de ejecutar `radar`. Los valores que contengan es
 | `EXCLUDE_DRIVER_LICENSE` | `true` descarta ofertas con licencia de conducir excluyente (`false` por defecto); si es deseable o solo mencionada queda visible. En «Tu perfil» es la pregunta «¿Tienes licencia de conducir?». |
 | `MIS_ANIOS` | Tus años de experiencia (opcional). Se descartan las ofertas que piden más de uno sobre los tuyos: con `3`, las de 5 o más. |
 | `MAX_YEARS_EXPERIENCE` | Máximo fijo de años que puede pedir una oferta (opcional). Si está, manda sobre `MIS_ANIOS` y no suma el año de margen. |
-| `SOURCES` | Fuentes activas separadas por coma; vacía usa `getonboard,chiletrabajos,computrabajo,bne,firstjob` (todas: `getonboard`, `career`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `laborum`, `bne`, `ats`, `ucn`, `firstjob`). `empleospublicos` está [en pausa](fuentes.md). |
+| `SOURCES` | Fuentes activas separadas por coma; vacía usa `getonboard,chiletrabajos,computrabajo,bne,firstjob` (todas: `getonboard`, `career`, `chiletrabajos`, `computrabajo`, `trabajandocl`, `laborum`, `bne`, `ats`, `ucn`, `firstjob`). `empleospublicos` está [en pausa](fuentes.md): se quita aunque figure aquí. |
 | `APIFY_MAX_ITEMS` | Avisos por consulta en `laborum` vía Apify (≈US$0,003 c/u; `5` por defecto). |
 | `CAREER_PAGES` | URLs de páginas de empleo de empresas separadas por coma para la fuente `career`. Solo `http` o `https`; se validan al cargar. |
 | `ATS_PAGES` | URLs de páginas de empleo separadas por coma para la fuente `ats`. Cada host debe ser de Teamtailor (`*.teamtailor.com`), Workday (`*.myworkdayjobs.com`) o HiringRoom (`*.hiringroom.com`); otro host o una URL inválida impide arrancar. |

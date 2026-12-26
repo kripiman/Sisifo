@@ -327,6 +327,14 @@ fn una_variable_retirada_no_impide_recuperar_la_copia() {
     assert_eq!(quedan.keys().collect::<Vec<_>>(), ["USD_CLP"]);
 }
 
+#[test]
+fn una_fuente_en_pausa_no_impide_recuperar_la_copia() {
+    let ajustes = br#"{"SOURCES": "bne,empleospublicos"}"#;
+    let base = base_valida();
+    let copia = Copia::leer(&empacar(&[("radar.db", &base), ("ajustes.json", ajustes)])).unwrap();
+    assert_eq!(copia.ajustes(&Ajustes::new())["SOURCES"], "bne");
+}
+
 #[cfg(unix)]
 #[test]
 fn lleva_los_documentos_aunque_la_carpeta_sea_un_enlace() {
