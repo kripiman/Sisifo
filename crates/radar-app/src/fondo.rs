@@ -87,9 +87,10 @@ pub(crate) fn encendido() -> bool {
 /// inicio con una marca adentro.
 fn apagado_en_el_escritorio() -> bool {
     cfg!(target_os = "linux")
-        && std::env::home_dir()
-            .map(|casa| casa.join(format!(".config/autostart/{NOMBRE}.desktop")))
-            .and_then(|ruta| std::fs::read_to_string(ruta).ok())
+        && crate::desktop::config_dir()
+            .map(|dir| dir.with_file_name("autostart"))
+            .ok()
+            .and_then(|dir| std::fs::read_to_string(dir.join(format!("{NOMBRE}.desktop"))).ok())
             .is_some_and(|texto| tiene_marca_de_apagado(&texto))
 }
 

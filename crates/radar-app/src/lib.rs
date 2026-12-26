@@ -160,7 +160,7 @@ mod desktop {
     }
 
     /// Si falla, las variables de entorno que faltan.
-    fn config_dir() -> Result<PathBuf, &'static str> {
+    pub(super) fn config_dir() -> Result<PathBuf, &'static str> {
         config_dir_desde(|clave| std::env::var_os(clave).filter(|v| !v.is_empty()))
     }
 
