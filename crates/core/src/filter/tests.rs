@@ -327,6 +327,19 @@ fn empresa_de_relleno_no_identifica_pero_se_conserva() {
 }
 
 #[test]
+fn group_key_con_varias_sedes_usa_la_principal() {
+    let aviso = |ciudad: &str| Listing {
+        title: "Analista".to_string(),
+        company: Some("Acme".to_string()),
+        city: Some(ciudad.to_string()),
+        ..Listing::default()
+    };
+    let una = group_key(&aviso("Santiago"));
+    assert_eq!(group_key(&aviso("Santiago / Antofagasta")), una);
+    assert_ne!(group_key(&aviso("Antofagasta / Santiago")), una);
+}
+
+#[test]
 fn group_key_sin_empresa_no_agrupa() {
     let a = Listing {
         source: "bne".to_string(),

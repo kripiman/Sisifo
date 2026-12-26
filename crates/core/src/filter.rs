@@ -195,7 +195,8 @@ pub fn empresa_norm(empresa: Option<&str>) -> Option<String> {
     (!anonima(&norm)).then_some(norm)
 }
 
-/// Sin empresa no hay forma de saber si dos avisos son el mismo: cada uno queda en su grupo.
+/// Sin empresa no hay forma de saber si dos avisos son el mismo: cada uno queda en su grupo. De varias
+/// ciudades («Santiago / Calama») cuenta la primera: otro portal puede traer solo la principal.
 pub fn group_key(l: &Listing) -> String {
     let Some(empresa) = empresa_norm(l.company.as_deref()) else {
         return format!("{SIN_EMPRESA}{}:{}", l.source, l.source_job_id);
@@ -204,7 +205,7 @@ pub fn group_key(l: &Listing) -> String {
         .region
         .as_deref()
         .filter(|s| !s.trim().is_empty())
-        .or(l.city.as_deref());
+        .or(l.city.as_deref().and_then(|c| c.split(" / ").next()));
     format!(
         "{empresa}|{}|{}",
         normalize(&l.title),

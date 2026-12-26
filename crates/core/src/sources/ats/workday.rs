@@ -10,6 +10,7 @@ use crate::sources::{
     Consultas, Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, MAX_TITLE_CHARS,
     SearchQuery, html_a_texto, str_field, truncate_chars,
 };
+use crate::zona;
 
 const SUFIJO_HOST: &str = ".myworkdayjobs.com";
 const PAIS: &str = "Chile";
@@ -72,10 +73,10 @@ pub async fn fetch(
 
     // El id del pais cambia por tenant y no se puede fijar: se descubre en el portal.
     let descubrimiento = buscar(http, &portal, &json!({}), "", 1, 0).await?;
-    let facets = match parse_facet_pais(&descubrimiento)? {
+    let (facets, en_chile) = match parse_facet_pais(&descubrimiento)? {
         FacetPais::SinChile => return Ok(Cosecha::default()),
-        FacetPais::Sin => json!({}),
-        FacetPais::Id(id) => json!({ "locationCountry": [id] }),
+        FacetPais::Sin => (json!({}), false),
+        FacetPais::Id(id) => (json!({ "locationCountry": [id] }), true),
     };
 
     let queries = q.consultas();
@@ -103,7 +104,7 @@ pub async fn fetch(
 
                 let res = fetch_detalle(http, &portal, &aviso.external_path)
                     .await
-                    .and_then(|d| aplicar_detalle(&mut listing, &d));
+                    .and_then(|d| aplicar_detalle(&mut listing, &d, en_chile));
                 // Sin el detalle no hay descripcion ni ciudad: el listado no las trae.
                 if let Err(err) = res {
                     caidas.saltar("workday", &listing.url, &err);
@@ -322,7 +323,7 @@ fn nuevo(portal: &Portal, aviso: &Aviso, hoy: NaiveDate) -> Listing {
     }
 }
 
-pub fn aplicar_detalle(listing: &mut Listing, detalle: &Value) -> Result<()> {
+pub fn aplicar_detalle(listing: &mut Listing, detalle: &Value, en_chile: bool) -> Result<()> {
     let info = detalle
         .get("jobPostingInfo")
         .ok_or_else(|| anyhow!("workday: detalle sin jobPostingInfo"))?;
@@ -336,7 +337,7 @@ pub fn aplicar_detalle(listing: &mut Listing, detalle: &Value) -> Result<()> {
     {
         listing.company = normalizar_empresa(Some(limpiar_empresa(&nombre).to_string()));
     }
-    listing.city = ciudad(info);
+    listing.city = ciudad(info, en_chile);
     if let Some(fecha) = str_field(info, "startDate") {
         listing.posted_at = Some(fecha);
     }
@@ -356,17 +357,36 @@ pub fn aplicar_detalle(listing: &mut Listing, detalle: &Value) -> Result<()> {
     Ok(())
 }
 
-/// Con varias sedes `location` dice "2 Locations": se usa la sede principal.
-fn ciudad(info: &Value) -> Option<String> {
-    let location = str_field(info, "location")?;
-    if !location.to_ascii_lowercase().ends_with("locations") {
-        return Some(location);
+/// `location` es la sede principal. Con otras, las que estan en Chile: al filtro de zona le basta
+/// una de la region. `en_chile`: el portal ya confirmo que el aviso tiene una sede en Chile.
+fn ciudad(info: &Value, en_chile: bool) -> Option<String> {
+    let principal = str_field(info, "location")?;
+    let otras: Vec<&str> = info
+        .get("additionalLocations")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    if otras.is_empty() {
+        return Some(principal);
     }
-    let principal = info
-        .get("jobRequisitionLocation")
-        .and_then(|l| str_field(l, "descriptor"))?;
-    let ciudad = principal.split(',').next()?.trim();
-    (!ciudad.is_empty()).then(|| ciudad.to_string())
+    // El aviso solo informa el pais de la principal.
+    let pais = info.get("country").and_then(|p| str_field(p, "descriptor"));
+    let principal_en_chile = pais.map_or_else(
+        || zona::nombra_chile(&principal),
+        |pais| pais.eq_ignore_ascii_case(PAIS),
+    );
+    let sedes: Vec<&str> = principal_en_chile
+        .then_some(principal.as_str())
+        .into_iter()
+        .chain(otras.into_iter().filter(|s| zona::nombra_chile(s)))
+        .map(str::trim)
+        .collect();
+    if sedes.is_empty() {
+        return (!en_chile).then_some(principal);
+    }
+    Some(sedes.join(" / "))
 }
 
 /// Workday antepone el codigo de la sociedad: "1600 Accenture Chile Asesorias Company".
@@ -408,6 +428,7 @@ fn posted_relativo(texto: &str, hoy: NaiveDate) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::zona::Zona;
 
     const BUSQUEDA: &str = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -570,7 +591,7 @@ mod tests {
         let (avisos, _) = parse_busqueda(BUSQUEDA).unwrap();
         let mut l = nuevo(&portal(), &avisos[0], hoy());
         let detalle: Value = serde_json::from_str(DETALLE).unwrap();
-        aplicar_detalle(&mut l, &detalle).unwrap();
+        aplicar_detalle(&mut l, &detalle, true).unwrap();
 
         assert_eq!(l.source_job_id, "14927106");
         assert_eq!(
@@ -597,27 +618,83 @@ mod tests {
             source_job_id: "14927106".to_string(),
             ..Listing::default()
         };
-        aplicar_detalle(&mut l, &json!({ "jobPostingInfo": { "jobReqId": "R99" } })).unwrap();
+        let detalle = json!({ "jobPostingInfo": { "jobReqId": "R99" } });
+        aplicar_detalle(&mut l, &detalle, true).unwrap();
         assert_eq!(l.source_job_id, "14927106");
     }
 
     #[test]
     fn aplicar_detalle_sin_info_falla() {
         let mut l = Listing::default();
-        assert!(aplicar_detalle(&mut l, &json!({})).is_err());
+        assert!(aplicar_detalle(&mut l, &json!({}), true).is_err());
     }
 
     #[test]
-    fn ciudad_con_varias_sedes() {
-        let info = json!({
-            "location": "2 Locations",
-            "jobRequisitionLocation": { "descriptor": "Valparaiso, Centro" }
-        });
-        assert_eq!(ciudad(&info).as_deref(), Some("Valparaiso"));
-        assert_eq!(
-            ciudad(&json!({ "location": "Santiago" })).as_deref(),
-            Some("Santiago")
-        );
+    fn ciudad_reune_las_sedes_de_chile() {
+        let caso = |pais: Option<&str>, sedes: &[&str], en_chile: bool| {
+            let mut info = json!({ "location": sedes[0] });
+            if let Some(pais) = pais {
+                info["country"] = json!({ "descriptor": pais });
+            }
+            if sedes.len() > 1 {
+                info["additionalLocations"] = json!(sedes[1..]);
+            }
+            ciudad(&info, en_chile)
+        };
+        let (chile, eeuu) = (Some("Chile"), Some("United States of America"));
+        for (pais, sedes, en_chile, esperada) in [
+            (chile, &["Santiago"][..], true, Some("Santiago")),
+            (eeuu, &["US, CA, Remote"], false, Some("US, CA, Remote")),
+            (
+                chile,
+                &["Santiago", "Antofagasta"],
+                true,
+                Some("Santiago / Antofagasta"),
+            ),
+            // El pais vale aunque el nombre de la sede no diga nada.
+            (
+                chile,
+                &["Oficina Andina", "Lima", "Antofagasta"],
+                true,
+                Some("Oficina Andina / Antofagasta"),
+            ),
+            (
+                eeuu,
+                &["Florida - Miami", "Chile - Remote"],
+                true,
+                Some("Chile - Remote"),
+            ),
+            (None, &["Bogota", "Calama"], false, Some("Calama")),
+            (eeuu, &["Virginia - Mclean", "CL01"], true, None),
+            (
+                eeuu,
+                &["Virginia - Mclean", "Texas"],
+                false,
+                Some("Virginia - Mclean"),
+            ),
+        ] {
+            assert_eq!(
+                caso(pais, sedes, en_chile).as_deref(),
+                esperada,
+                "{sedes:?}"
+            );
+        }
+        assert_eq!(ciudad(&json!({}), true), None);
+    }
+
+    #[test]
+    fn un_aviso_con_otra_sede_en_la_region_no_se_descarta() {
+        let mut l = Listing::default();
+        let detalle = json!({ "jobPostingInfo": {
+            "location": "Santiago",
+            "additionalLocations": ["Calama"],
+            "country": { "descriptor": "Chile" }
+        } });
+        aplicar_detalle(&mut l, &detalle, true).unwrap();
+        let zona = |comuna| Zona::desde(Some(comuna), false, Vec::new());
+        assert_eq!(zona("Antofagasta").descarta(&l), None);
+        assert_eq!(zona("Providencia").descarta(&l), None);
+        assert!(zona("Temuco").descarta(&l).is_some());
     }
 
     #[test]

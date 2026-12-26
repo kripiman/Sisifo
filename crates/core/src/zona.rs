@@ -89,6 +89,11 @@ fn regiones_nombradas(ciudad: &str) -> Vec<&'static [usize]> {
     nombradas
 }
 
+/// Si `lugar` dice «Chile» o nombra una comuna o region.
+pub(crate) fn nombra_chile(lugar: &str) -> bool {
+    contains_word(&normalize(lugar), "chile") || !regiones_nombradas(lugar).is_empty()
+}
+
 /// Las palabras, ya normalizadas, del nombre de comuna o region que abarca la `i`. El mas largo:
 /// «San Pedro de Atacama», no «San Pedro».
 pub(crate) fn lugar_en(palabras: &[&str], i: usize) -> Option<Range<usize>> {
