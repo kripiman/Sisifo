@@ -16,7 +16,7 @@ Descarga el archivo de tu sistema desde la [última versión](https://github.com
 
 **En Windows aparece «Windows protegió su PC».** Sale con cualquier programa sin firma pagada, y radar todavía no la tiene. Si lo bajaste de esa página, pulsa **Más información** y después **Ejecutar de todas formas**.
 
-Abre **radar-empleo** desde el menú de aplicaciones. Responde qué trabajo buscas y pulsa **Guardar y buscar**: no hay que editar archivos ni crear cuentas. Desde entonces busca una vez al día, cuando lo abres. En **Ajustes** → **Fuentes** puedes pedirle que busque aunque esté cerrado.
+Abre **Sísifo** desde el menú de aplicaciones (en Windows, **radar-empleo**). Responde qué trabajo buscas y pulsa **Guardar y buscar**: no hay que editar archivos ni crear cuentas. Desde entonces busca una vez al día, cuando lo abres. En **Ajustes** → **Fuentes** puedes pedirle que busque aunque esté cerrado.
 
 Tus datos quedan solo en tu equipo, en `~/.config/radar-empleo/data` (`%APPDATA%\radar-empleo\data` en Windows), y desinstalar no los borra. Para llevarlos a otro equipo usa [Copia de datos](uso.md#copia-de-datos).
 
@@ -124,18 +124,20 @@ cargo install tauri-cli --version '^2' --locked
 Compilación e instalación local (ejecutar los `install` desde la raíz del repositorio):
 
 ```bash
-cd crates/radar-app && cargo tauri icon app-icon.svg && cargo tauri build --no-bundle
+cd crates/radar-app && cargo tauri build --no-bundle
 cd ../..
 install -Dm755 target/release/radar-app ~/.local/bin/radar-app
 install -Dm644 crates/radar-app/icons/128x128@2x.png ~/.local/share/icons/hicolor/256x256/apps/radar-empleo.png
 install -Dm644 contrib/radar-empleo.desktop ~/.local/share/applications/radar-empleo.desktop
 ```
 
+Los iconos vienen en el repositorio. No correr `cargo tauri icon` a mano: borra las versiones de 32 px o menos y el fondo de Android. Para cambiarlos, `contrib/marca/iconos.py`.
+
 Al abrirse, `radar-app` lee `~/.config/radar-empleo/.env`, inicia el servidor web dentro de la aplicación o reutiliza un `radar serve` que ya esté corriendo.
 
 ### Android
 
-Al abrir la app por primera vez eliges dónde usar radar. Se cambia después en **Ajustes → Copia de datos → Dónde funciona radar**.
+Al abrir la app por primera vez eliges dónde usar Sísifo. Se cambia después en **Ajustes → Copia de datos → Dónde funciona Sísifo**.
 
 - **En este teléfono:** busca y guarda todo ahí, sin computador. No hay que configurar nada más. Requiere Android 7 o posterior de 64 bits.
 - **Conectar con mi computador:** muestra el radar del PC a través de Tailscale. Los datos son los del PC.

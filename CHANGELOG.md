@@ -13,7 +13,7 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Ajustes en palabras simples: abre en `Filtros`, lo menos usado queda en `Opciones avanzadas` y cada oferta filtrada dice por qué se ocultó sin términos técnicos.
 - Copia de datos en Ajustes: un archivo con ofertas, postulaciones, documentos y ajustes para pasar a otro equipo, sin claves ni RUT. Recuperarlo aparta lo que había.
 - Radar busca solo al abrirlo, una vez al día (`BUSCAR_AL_ABRIR`).
-- «Buscar todos los días aunque radar esté cerrado», en la app de escritorio: parte con el equipo, sin ventana, busca una vez al día y avisa si hay ofertas nuevas.
+- «Buscar todos los días aunque Sísifo esté cerrado», en la app de escritorio: parte con el equipo, sin ventana, busca una vez al día y avisa si hay ofertas nuevas.
 - Instaladores para Fedora (`.rpm`) y Arch (`.pkg.tar.zst`). Cada versión se prueba instalada en Debian, Ubuntu, Fedora y Arch.
 - Filtro por cargos y palabras clave completas, sin tildes y en cualquier género o número («enfermera» encuentra «Enfermero/a»), zona, años de experiencia, licencia de conducir excluyente y lista negra de empresas; las descartadas quedan visibles con su motivo y se pueden rescatar.
 - Orden por prioridad con puntaje y sueldo de referencia en CLP (conversión desde USD).
@@ -60,6 +60,7 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - SQLite corre fuera de los hilos async; lecturas sin `raw_json`, índices nuevos y búsqueda sin tildes.
 - La paleta de colores vive en `web/src/tokens.css` y la comparten la SPA y el shell de Tauri.
 - La barra superior sigue al tema claro u oscuro, y trae a la vista el interruptor de tema, el enlace a GitHub, tu perfil y la tuerca de Ajustes. Sale el menú «Más opciones».
+- Nombre y marca nuevos: la app se llama «Sísifo». Interfaz en papel hueso, tinta y cobalto, logotipo e iconos propios y un grabado en primeros pasos, lista vacía y error de carga. El comando, las carpetas y los instaladores siguen siendo `radar` y `radar-empleo`: no hay que reinstalar ni mover datos.
 - Ajustes y «Tu perfil» se abren en una ventana centrada con el fondo difuminado; Ajustes reparte sus campos en pestañas.
 - En el detalle, volver a la izquierda, título al centro y aviso original a la derecha, siempre a la vista. La última oferta abierta queda iluminada en la lista.
 

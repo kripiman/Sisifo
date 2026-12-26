@@ -35,7 +35,7 @@ Al actualizar a esta versión la base migra sola (`user_version = 11`), pero las
 
 ### Con radar cerrado
 
-En la app de escritorio, marca **Ajustes** → **Fuentes** → **Buscar todos los días aunque radar esté cerrado**. Vale desde que vuelvas a encender el equipo o a iniciar sesión.
+En la app de escritorio, marca **Ajustes** → **Fuentes** → **Buscar todos los días aunque Sísifo esté cerrado**. Vale desde que vuelvas a encender el equipo o a iniciar sesión.
 
 Radar parte entonces sin ventana ni ícono, y busca si han pasado más de 20 horas desde la última búsqueda que respondió. Si trae ofertas nuevas, te avisa con una notificación. También hace el respaldo del día y, si configuraste Telegram, manda los recordatorios, aunque ya hayas buscado desde la ventana. Sin internet espera. Usa unos 60 MB de memoria.
 
@@ -308,7 +308,7 @@ La pestaña **Copia de datos** sirve para cambiar de equipo o guardar todo en un
 
 - **Guardar copia** descarga `radar-copia-AAAAMMDD.zip` con las ofertas, postulaciones, notas, cartas, CV guardado, documentos y ajustes. Trae datos personales y no va cifrado. No incluye claves ni el RUT de «Tu perfil», que se escriben de nuevo en el otro equipo, ni lo que hayas puesto en `.env`.
 - **Recuperar** cambia todo lo de este radar por lo de la copia y vuelve a aplicar tus filtros. Lo anterior queda en `respaldos/antes-de-recuperar-<fecha>/`, junto a la base, y las claves de este equipo se conservan. En un teléfono nadie puede abrir esa carpeta: guarda antes una copia. Si el archivo está dañado, no es de radar o lo guardó una versión más nueva, no cambia nada. Antes, cierra radar en tus otras ventanas y teléfonos: seguirían mostrando las ofertas viejas.
-- **Dónde funciona radar** aparece en la app de Android: cambia entre usarlo [solo en el teléfono](instalacion.md#android) y ver el de tu computador. Son datos separados; para pasarlos, guarda una copia en uno y recupérala en el otro.
+- **Dónde funciona Sísifo** aparece en la app de Android: cambia entre usarlo [solo en el teléfono](instalacion.md#android) y ver el de tu computador. Son datos separados; para pasarlos, guarda una copia en uno y recupérala en el otro.
 
 Por API:
 
