@@ -74,7 +74,7 @@ describe('un corte', () => {
 	it('el 502 del intermediario se explica como falta de conexión', async () => {
 		for (const cuerpo of ['', '<html>Bad Gateway</html>']) {
 			responder(502, cuerpo);
-			await expect(fetchListings({})).rejects.toThrow('No se pudo conectar con radar');
+			await expect(fetchListings({})).rejects.toThrow('No se pudo conectar con Sísifo');
 		}
 	});
 

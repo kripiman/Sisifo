@@ -22,7 +22,7 @@ test('guarda una copia de los datos y la recupera', async ({ page }) => {
 	await archivo.setInputFiles('e2e/correr.sh');
 	await recuperar.click();
 	await si.click();
-	await expect(ajustes.getByRole('alert')).toHaveText('el archivo no es una copia de radar');
+	await expect(ajustes.getByRole('alert')).toHaveText('el archivo no es una copia de Sísifo');
 
 	await archivo.setInputFiles(await descarga.path());
 	await expect(ajustes.getByRole('alert')).toHaveCount(0);

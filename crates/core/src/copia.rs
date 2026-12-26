@@ -79,7 +79,7 @@ pub struct Copia {
 impl Copia {
     pub fn leer(datos: &[u8]) -> Result<Copia> {
         let mut zip = ZipArchive::new(Cursor::new(datos))
-            .map_err(|_| anyhow!("el archivo no es una copia de radar"))?;
+            .map_err(|_| anyhow!("el archivo no es una copia de Sísifo"))?;
         let (mut base, mut propios, mut docs) = (None, None, Vec::new());
         let mut total = 0;
         for i in 0..zip.len() {
@@ -97,7 +97,7 @@ impl Copia {
                 BASE => MAX_BYTES as u64,
                 AJUSTES => MAX_AJUSTES,
                 _ if doc.is_some() => documentos::MAX_BYTES,
-                _ => bail!("la copia trae archivos que no son de radar"),
+                _ => bail!("la copia trae archivos que no son de Sísifo"),
             };
             total = archivo.size().saturating_add(total);
             if archivo.compression() != CompressionMethod::Stored
@@ -106,7 +106,7 @@ impl Copia {
                 || archivo.size() > tope
                 || total > MAX_BYTES as u64
             {
-                bail!("la copia no es como la guarda radar: usa el archivo original");
+                bail!("la copia no es como la guarda Sísifo: usa el archivo original");
             }
             drop(archivo);
             let datos = contenido(&mut zip, i)?;

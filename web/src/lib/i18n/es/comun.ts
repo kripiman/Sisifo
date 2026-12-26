@@ -1,5 +1,5 @@
 export const comun = {
-	app: 'Radar de empleo',
+	app: 'Sísifo',
 	ajustes: 'Ajustes',
 	perfil: 'Tu perfil',
 	cerrar: 'Cerrar',
@@ -11,7 +11,7 @@ export const comun = {
 	volver: 'Volver',
 	quitar: 'Quitar',
 	copiar: 'Copiar',
-	sinConexion: 'No se pudo conectar con radar. Revisa que radar serve esté corriendo.',
+	sinConexion: 'No se pudo conectar con Sísifo. Revisa que radar serve esté corriendo.',
 	errorHttp: (codigo: number) => `Error ${codigo}`,
 	estados: {
 		nueva: 'Nueva',

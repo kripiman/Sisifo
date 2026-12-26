@@ -34,8 +34,15 @@
     "category": "Utility",
     "shortDescription": "Ofertas de trabajo en Chile en una sola lista",
     "linux": {
+      "deb": {
+        "desktopTemplate": "menu.desktop"
+      },
+      "rpm": {
+        "desktopTemplate": "menu.desktop"
+      },
       "pacman": {
-        "pkgname": "radar-empleo"
+        "pkgname": "radar-empleo",
+        "desktopTemplate": "menu.desktop"
       }
     }
   }

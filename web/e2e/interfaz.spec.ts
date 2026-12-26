@@ -73,7 +73,7 @@ test('Filtradas separa los otros rubros y permite rescatar', async ({ page }) =>
 	await expect(soporte).toBeVisible();
 	await page.route('**/api/listings?*rubro=true*', (ruta) => ruta.abort());
 	await rubros.getByRole('button', { name: 'De tu rubro 0' }).click();
-	await expect(page.getByText('No se pudo conectar con radar')).toBeVisible();
+	await expect(page.getByText('No se pudo conectar con Sísifo')).toBeVisible();
 	await expect(soporte).toHaveCount(0);
 });
 

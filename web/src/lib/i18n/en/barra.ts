@@ -85,7 +85,7 @@ export const barra: Textos['barra'] = {
 		siFalla: (primero, respaldo) => `${primero}; if it fails, ${respaldo}`,
 		usaTuCuota: 'Uses your quota.',
 		servicioPropio:
-			'The custom service is on the computer or network running radar, but it may forward the text to other providers.',
+			'The custom service is on the computer or network running Sísifo, but it may forward the text to other providers.',
 		puedeTenerCosto: 'It may cost money, depending on your account.'
 	},
 	ventana: {
@@ -100,7 +100,7 @@ export const barra: Textos['barra'] = {
 		aOscuro: 'Switch to dark theme'
 	},
 	pagina: {
-		sinRespuesta: 'No response from radar. Your change is still pending; do not close the app.',
+		sinRespuesta: 'No response from Sísifo. Your change is still pending; do not close the app.',
 		sinGuardarEn: (donde) => `You have unsaved changes in ${donde}`,
 		cambiosAqui: 'You have unsaved changes here',
 		atrasParaSalir: 'Press back again to exit',

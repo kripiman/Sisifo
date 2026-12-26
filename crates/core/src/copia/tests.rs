@@ -160,7 +160,7 @@ fn guarda_y_recupera_todo_menos_los_secretos() {
 #[test]
 fn una_copia_comprimida_se_rechaza_sin_abrirla() {
     let datos = empacar_con(CompressionMethod::Deflated, &[("radar.db", &base_valida())]);
-    assert!(error(&datos).contains("como la guarda radar"));
+    assert!(error(&datos).contains("como la guarda Sísifo"));
 }
 
 #[test]
@@ -189,7 +189,7 @@ fn la_copia_no_arrastra_lo_borrado() {
 fn rechaza_archivos_ajenos() {
     let base = base_valida();
     let base = base.as_slice();
-    assert_eq!(error(b"nada"), "el archivo no es una copia de radar");
+    assert_eq!(error(b"nada"), "el archivo no es una copia de Sísifo");
     assert_eq!(error(&empacar(&[])), "la copia no trae las ofertas");
     for ajeno in [
         "../radar.db",
@@ -206,7 +206,7 @@ fn rechaza_archivos_ajenos() {
         let zip = empacar(&[(BASE, base), (ajeno, b"x")]);
         assert_eq!(
             error(&zip),
-            "la copia trae archivos que no son de radar",
+            "la copia trae archivos que no son de Sísifo",
             "{ajeno}"
         );
     }

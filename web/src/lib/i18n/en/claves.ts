@@ -53,13 +53,13 @@ export const claves: Textos['claves'] = {
 		proveedores: 'AI providers',
 		probarTodas: 'Test all',
 		notaProveedores:
-			'Radar uses the first one and, if it fails, the next one. Each test uses a little of your quota. Before sending your CV, radar hides your personal details.',
+			'Sísifo uses the first one and, if it fails, the next one. Each test uses a little of your quota. Before sending your CV, Sísifo hides your personal details.',
 		sinClaves: 'No keys yet. One is enough to start.',
 		agregarProveedor: 'Add a provider',
 		otrasClaves: 'Advanced options: Apify and Telegram',
 		otrasClavesTelefono: 'Advanced options: Apify',
 		notaSeguridad:
-			'Keys are stored encrypted on the computer running radar and are never shown again. Anyone who can open this page can change them.',
+			'Keys are stored encrypted on the computer running Sísifo and are never shown again. Anyone who can open this page can change them.',
 		cargando: 'Loading keys…',
 		configurada: 'Configured',
 		sinConfigurar: 'Not configured',

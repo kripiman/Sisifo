@@ -23,7 +23,7 @@ test('sin el complemento, la IA lo ofrece y al agregarlo se puede buscar', async
 	await panel.getByRole('button', { name: 'Agregar más portales' }).click();
 	await expect(panel.getByRole('button', { name: 'Descargando…' })).toBeDisabled();
 	terminar();
-	await expect(panel.getByText('Listo: radar ya puede leer LinkedIn')).toBeFocused();
+	await expect(panel.getByText('Listo: Sísifo ya puede leer LinkedIn')).toBeFocused();
 	await expect(buscar).toBeEnabled();
 });
 
@@ -47,7 +47,7 @@ test('en Ajustes muestra por qué no se pudo agregar, y al reintentar no pierde 
 	await expect(agregar).toBeFocused();
 	falla = false;
 	await agregar.click();
-	await expect(page.getByRole('dialog').getByText('Listo: radar ya puede leer')).toBeFocused();
+	await expect(page.getByRole('dialog').getByText('Listo: Sísifo ya puede leer')).toBeFocused();
 });
 
 test('donde no hay complemento lo dice y no ofrece el botón', async ({ page }) => {
@@ -87,7 +87,7 @@ test('la app de escritorio ofrece buscar con radar cerrado y muestra lo que qued
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Ajustes' }).click();
 	await page.getByRole('tab', { name: 'Fuentes' }).click();
-	const casilla = page.getByRole('checkbox', { name: /aunque radar esté cerrado/ });
+	const casilla = page.getByRole('checkbox', { name: /aunque Sísifo esté cerrado/ });
 	await expect(casilla).not.toBeChecked();
 	await casilla.click();
 	await expect(casilla).toBeChecked();
@@ -104,8 +104,8 @@ test('Fuentes no ofrece buscar con radar cerrado en el navegador ni la fuente en
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Ajustes' }).click();
 	await page.getByRole('tab', { name: 'Fuentes' }).click();
-	await expect(page.getByRole('checkbox', { name: /al abrir radar/ })).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: /al abrir Sísifo/ })).toBeVisible();
 	await expect(page.getByRole('checkbox', { name: 'BNE' })).toBeVisible();
 	await expect(page.getByRole('checkbox', { name: 'Empleos Públicos' })).toHaveCount(0);
-	await expect(page.getByRole('checkbox', { name: /aunque radar esté cerrado/ })).toHaveCount(0);
+	await expect(page.getByRole('checkbox', { name: /aunque Sísifo esté cerrado/ })).toHaveCount(0);
 });

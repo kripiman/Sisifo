@@ -5,7 +5,7 @@ mod telefono;
 
 use tauri::window::Color;
 
-const ESMALTE: Color = Color(7, 18, 44, 255);
+const TINTA: Color = Color(14, 13, 11, 255);
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -130,10 +130,10 @@ mod desktop {
 
         let url = Url::parse(&format!("http://{}", cfg.http_bind))?;
         WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
-            .title("radar-empleo")
+            .title("Sísifo")
             .inner_size(1280.0, 860.0)
             .min_inner_size(900.0, 600.0)
-            .background_color(super::ESMALTE)
+            .background_color(super::TINTA)
             .decorations(false)
             .initialization_script(MARCA_ESCRITORIO)
             .initialization_script(if servidor_propio { MARCA_INICIO } else { "" })
@@ -189,10 +189,10 @@ mod desktop {
             .extend_pairs(datos.iter().map(|dato| ("dato", dato)));
         let path = format!("index.html?{}", query_url.query().unwrap_or_default());
         WebviewWindowBuilder::new(app, "main", WebviewUrl::App(path.into()))
-            .title("radar-empleo")
+            .title("Sísifo")
             .inner_size(640.0, 420.0)
             .min_inner_size(480.0, 320.0)
-            .background_color(super::ESMALTE)
+            .background_color(super::TINTA)
             .build()?;
         Ok(())
     }

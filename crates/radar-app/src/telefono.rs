@@ -168,7 +168,7 @@ pub(crate) fn setup(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> 
     }
     app.manage(Local::new(motor));
     WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-        .background_color(super::ESMALTE)
+        .background_color(super::TINTA)
         .build()?;
     Ok(())
 }

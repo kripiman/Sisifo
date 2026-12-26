@@ -13,7 +13,7 @@ export const postular = {
 		volverAquiAria: (texto: string) => `Volver aquí: ${texto}`,
 		autor: (ia: string | null) => (ia ? `Asistente · ${ia}` : 'Asistente'),
 		sinNombre:
-			'Antes de usarlo, escribe tu nombre en «Tu perfil»: radar lo oculta en todo lo que envía a la IA.',
+			'Antes de usarlo, escribe tu nombre en «Tu perfil»: Sísifo lo oculta en todo lo que envía a la IA.',
 		sinPerfil:
 			'Aún no has guardado tu CV: agrégalo en «Tu perfil». Sin él, la IA solo usa lo que escribas aquí.',
 		etiquetaInicio: 'Preguntas del formulario',
@@ -24,7 +24,7 @@ export const postular = {
 		avisoEnvio: (destino: string, nota: string) =>
 			`El aviso, tu CV, respuestas guardadas parecidas y este chat se envían a ${destino}. ${nota} Antes se ocultan tu nombre, RUT, correo, teléfono, dirección, enlaces y lo que agregaste en «Tu perfil». Revisa cada respuesta antes de enviarla.`,
 		sinIa:
-			'Para redactar respuestas, agrega la clave de un proveedor en Ajustes, «Claves», o instala Claude o Codex en el equipo que corre radar.',
+			'Para redactar respuestas, agrega la clave de un proveedor en Ajustes, «Claves», o instala Claude o Codex en el equipo que corre Sísifo.',
 		sinIaTelefono:
 			'Para redactar respuestas, agrega la clave de un proveedor en Ajustes, «Claves».',
 		sinCargar: 'No se pudieron cargar las respuestas guardadas',
@@ -48,18 +48,18 @@ export const postular = {
 		presentacion: 'Carta de presentación',
 		sinGuardarEstado: 'Sin guardar',
 		ayudaBase:
-			'Escribe solo el texto. radar agrega tu nombre, contacto, fecha, saludo y firma. Cada oferta puede tener su propia versión a partir de esta.',
+			'Escribe solo el texto. Sísifo agrega tu nombre, contacto, fecha, saludo y firma. Cada oferta puede tener su propia versión a partir de esta.',
 		ayudaOferta:
-			'Escribe solo el texto. radar agrega tu nombre, contacto, fecha, saludo a la empresa y firma.',
+			'Escribe solo el texto. Sísifo agrega tu nombre, contacto, fecha, saludo a la empresa y firma.',
 		redactarCon: (ia: string) => `Redactar con ${ia}`,
 		sinNombreIa: (ia: string) =>
-			`Escribe tu nombre en «Tu perfil» para usar ${ia}: radar lo oculta en lo que envía.`,
+			`Escribe tu nombre en «Tu perfil» para usar ${ia}: Sísifo lo oculta en lo que envía.`,
 		envioBase: (destino: string, nota: string) =>
 			`Tu CV y este texto guardado se envían a ${destino} sin tu nombre, RUT, correo, teléfono, comuna, dirección ni enlaces. ${nota}`,
 		envioOferta: (destino: string, nota: string) =>
 			`El aviso, tu CV y tu carta base se envían a ${destino} sin tu nombre, RUT, correo, teléfono, comuna, dirección ni enlaces. ${nota}`,
 		sinIa:
-			'Para que una IA la redacte, agrega la clave de un proveedor en Ajustes, «Claves», o instala Claude o Codex en el equipo que corre radar.',
+			'Para que una IA la redacte, agrega la clave de un proveedor en Ajustes, «Claves», o instala Claude o Codex en el equipo que corre Sísifo.',
 		sinIaTelefono:
 			'Para que una IA la redacte, agrega la clave de un proveedor en Ajustes, «Claves».',
 		textoEtiqueta: 'Texto de la carta',

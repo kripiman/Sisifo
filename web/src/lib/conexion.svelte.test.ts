@@ -3,7 +3,7 @@ import type { FilterState } from './api.ts';
 import { Listado } from './listado.svelte.ts';
 import { Meta } from './meta.svelte.ts';
 
-const SIN_CONEXION = 'No se pudo conectar con radar. Revisa que radar serve esté corriendo.';
+const SIN_CONEXION = 'No se pudo conectar con Sísifo. Revisa que radar serve esté corriendo.';
 const filtros = { text: '', sort: 'recientes' } as FilterState;
 const pendientes = { sin_respuesta: [], entrevistas: [], por_cerrar: [], sin_ver: [] };
 

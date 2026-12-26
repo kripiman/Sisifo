@@ -12,7 +12,7 @@ test('un corte no se muestra como lista vacía y se puede reintentar', async ({ 
 	// Lo que responde `tailscale serve` con radar apagado.
 	await page.route('**/api/**', (ruta) => ruta.fulfill({ status: 502, body: '' }));
 	await page.getByRole('tab', { name: /^Todas/ }).click();
-	await expect(page.getByRole('alert')).toContainText('No se pudo conectar con radar');
+	await expect(page.getByRole('alert')).toContainText('No se pudo conectar con Sísifo');
 	await expect(page.getByText(/Todavía no hay ofertas|0 ofertas/)).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Cerrar' })).toHaveCount(0);
 	await reintentar.click();
@@ -29,7 +29,7 @@ test('al volver la conexión se recupera sin tocar nada', async ({ page }) => {
 	await page.clock.install();
 	await page.route('**/api/**', (ruta) => ruta.abort());
 	await page.goto('/');
-	await expect(page.getByRole('alert')).toContainText('No se pudo conectar con radar');
+	await expect(page.getByRole('alert')).toContainText('No se pudo conectar con Sísifo');
 	await page.unroute('**/api/**');
 	await page.clock.runFor(16_000);
 	await expect(page.getByRole('article').first()).toBeVisible();
@@ -47,7 +47,7 @@ test('al volver la conexión aparecen también el agente y las iniciales', async
 		} else await ruta.continue();
 	});
 	await page.goto('/');
-	await expect(page.getByRole('alert')).toContainText('No se pudo conectar con radar');
+	await expect(page.getByRole('alert')).toContainText('No se pudo conectar con Sísifo');
 	const agente = page.getByRole('button', { name: /^IA\b/ });
 	const perfil = page.getByRole('button', { name: 'Tu perfil' });
 	await expect(agente).toHaveCount(0);
@@ -85,7 +85,7 @@ test('el detalle abierto durante un corte se puede reintentar', async ({ page })
 	await esperarPanel(detalle);
 	const reintentar = detalle.getByRole('button', { name: 'Reintentar' });
 	const documentos = detalle.getByText('No se pudieron cargar los documentos');
-	await expect(detalle.getByText('No se pudo conectar con radar')).toBeVisible();
+	await expect(detalle.getByText('No se pudo conectar con Sísifo')).toBeVisible();
 	await expect(documentos).toBeVisible();
 	await expect(detalle.getByText('No se pudo buscar en otras fuentes.')).toBeVisible();
 	await reintentar.click();
@@ -145,7 +145,7 @@ test('un cambio que no llega a radar avisa mientras espera', async ({ page, requ
 	});
 	await page.route('**/api/run', (ruta) => ruta.fulfill({ json: { por_fuente: [], nuevas: 0 } }));
 	await page.goto('/');
-	const aviso = page.getByText('Sin respuesta de radar');
+	const aviso = page.getByText('Sin respuesta de Sísifo');
 	const resultado = page.getByText('Búsqueda completada');
 	await page.getByRole('button', { name: 'Buscar ahora' }).click();
 	await expect(resultado).toBeVisible();

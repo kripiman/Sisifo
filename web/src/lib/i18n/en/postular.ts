@@ -15,7 +15,7 @@ export const postular: Textos['postular'] = {
 		volverAquiAria: (texto) => `Go back here: ${texto}`,
 		autor: (ia) => (ia ? `Assistant · ${ia}` : 'Assistant'),
 		sinNombre:
-			'Before using it, enter your name in “Your profile”: radar hides it in everything it sends to the AI.',
+			'Before using it, enter your name in “Your profile”: Sísifo hides it in everything it sends to the AI.',
 		sinPerfil:
 			"You haven't saved your CV yet: add it in “Your profile”. Without it, the AI only uses what you write here.",
 		etiquetaInicio: 'Form questions',
@@ -26,7 +26,7 @@ export const postular: Textos['postular'] = {
 		avisoEnvio: (destino, nota) =>
 			`The posting, your CV, similar saved answers, and this chat are sent to ${destino}. ${nota} Your name, RUT, email, phone, address, links, and anything you added in “Your profile” are hidden first. Review each answer before sending it.`,
 		sinIa:
-			'To draft answers, add a provider key in Settings, “Keys”, or install Claude or Codex on the computer running radar.',
+			'To draft answers, add a provider key in Settings, “Keys”, or install Claude or Codex on the computer running Sísifo.',
 		sinIaTelefono: 'To draft answers, add a provider key in Settings, “Keys”.',
 		sinCargar: 'Could not load the saved answers',
 		sinPreparar: 'Could not set up the assistant',
@@ -49,18 +49,18 @@ export const postular: Textos['postular'] = {
 		presentacion: 'Cover letter',
 		sinGuardarEstado: 'Unsaved',
 		ayudaBase:
-			'Write only the body. radar adds your name, contact info, date, greeting, and signature. Each listing can have its own version based on this one.',
+			'Write only the body. Sísifo adds your name, contact info, date, greeting, and signature. Each listing can have its own version based on this one.',
 		ayudaOferta:
-			'Write only the body. radar adds your name, contact info, date, greeting to the company, and signature.',
+			'Write only the body. Sísifo adds your name, contact info, date, greeting to the company, and signature.',
 		redactarCon: (ia) => `Draft with ${ia}`,
 		sinNombreIa: (ia) =>
-			`Enter your name in “Your profile” to use ${ia}: radar hides it in what it sends.`,
+			`Enter your name in “Your profile” to use ${ia}: Sísifo hides it in what it sends.`,
 		envioBase: (destino, nota) =>
 			`Your CV and this saved text are sent to ${destino} without your name, RUT, email, phone, comuna, address, or links. ${nota}`,
 		envioOferta: (destino, nota) =>
 			`The posting, your CV, and your base letter are sent to ${destino} without your name, RUT, email, phone, comuna, address, or links. ${nota}`,
 		sinIa:
-			'To have an AI draft it, add a provider key in Settings, “Keys”, or install Claude or Codex on the computer running radar.',
+			'To have an AI draft it, add a provider key in Settings, “Keys”, or install Claude or Codex on the computer running Sísifo.',
 		sinIaTelefono: 'To have an AI draft it, add a provider key in Settings, “Keys”.',
 		textoEtiqueta: 'Letter text',
 		revisar: (ia) =>

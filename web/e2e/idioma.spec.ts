@@ -8,7 +8,7 @@ test.afterEach(({ page }) => fijar(page, null));
 
 /** Datos de las ofertas de prueba, nombres propios y el nombre de cada idioma, que va en el suyo. */
 const DATOS =
-	/(Técnico|Soporte|Geomensor) de prueba( uno| dos| filtrado)?|Aviso ficticio para las pruebas|Empresa Ficticia|Conceição Serviços|Español|Idioma/g;
+	/(Técnico|Soporte|Geomensor) de prueba( uno| dos| filtrado)?|Aviso ficticio para las pruebas|Empresa Ficticia|Conceição Serviços|Sísifo|Español|Idioma/g;
 const ESPANOL =
 	/[áéíóúñ¿¡«»]|\b(el|los|las|del|para|con|sin|tu|tus|una|que|por|oferta|ofertas|cargo|buscar|guardar|ajustes)\b/i;
 
@@ -44,7 +44,9 @@ async function abrir(page: Page, boton: string | RegExp, dialogo: string): Promi
 }
 
 const elegir = (ajustes: Locator, idioma: string) =>
-	ajustes.getByRole('combobox', { name: /^(Radar language|Idioma de radar)/ }).selectOption(idioma);
+	ajustes
+		.getByRole('combobox', { name: /^(Sísifo language|Idioma de Sísifo)/ })
+		.selectOption(idioma);
 
 test.describe('con el navegador en inglés', () => {
 	test.use({ locale: 'en-US' });

@@ -82,7 +82,7 @@ impl Db {
             |r| r.get(0),
         )?;
         if ajenos > 0 {
-            bail!("trae elementos que radar no usa");
+            bail!("trae elementos que Sísifo no usa");
         }
         let estado: String = conn.query_row("PRAGMA integrity_check(1)", [], |r| r.get(0))?;
         if estado != "ok" {
@@ -90,10 +90,10 @@ impl Db {
         }
         let version: usize = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
         if version == 0 {
-            bail!("la base no es de radar");
+            bail!("la base no es de Sísifo");
         }
         if version > MIGRACIONES.len() {
-            bail!("la guardó una versión más nueva de radar; actualiza este primero");
+            bail!("la guardó una versión más nueva de Sísifo; actualiza este primero");
         }
 
         let ajena = Self::preparar(conn)?;
@@ -104,7 +104,7 @@ impl Db {
         }
         propia
             .recibir(ajena, &tablas)
-            .map_err(|_| anyhow!("trae datos que radar no acepta"))?;
+            .map_err(|_| anyhow!("trae datos que Sísifo no acepta"))?;
         Ok(propia)
     }
 

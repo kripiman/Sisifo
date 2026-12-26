@@ -29,7 +29,7 @@ pub(super) const ES: Textos = Textos {
     ofertas_nuevas: |n| format!("{n} ofertas nuevas"),
     y_mas: |n| format!("…y {n} más"),
     tambien_en: |fuentes| format!("también en {fuentes}"),
-    recordatorios: "Recordatorios de radar",
+    recordatorios: "Recordatorios de Sísifo",
     entrevistas: "Entrevistas",
     por_cerrar: "Por cerrar",
     sin_respuesta: "Sin respuesta",
@@ -48,14 +48,14 @@ pub(super) const ES: Textos = Textos {
         format!("Fuente {fuente} sin ofertas o con errores en las últimas {corridas} corridas")
     },
     ultimo_error: "Último error",
-    prueba: "Prueba de radar-empleo",
+    prueba: "Prueba de Sísifo",
 };
 
 pub(super) const EN: Textos = Textos {
     ofertas_nuevas: |n| format!("{n} new {}", plural(n == 1, "listing", "listings")),
     y_mas: |n| format!("…and {n} more"),
     tambien_en: |fuentes| format!("also on {fuentes}"),
-    recordatorios: "Radar reminders",
+    recordatorios: "Sísifo reminders",
     entrevistas: "Interviews",
     por_cerrar: "Closing soon",
     sin_respuesta: "No reply",
@@ -77,7 +77,7 @@ pub(super) const EN: Textos = Textos {
         )
     },
     ultimo_error: "Last error",
-    prueba: "radar-empleo test",
+    prueba: "Sísifo test",
 };
 
 /// El mensaje con que se prueban las notificaciones.

@@ -24,11 +24,11 @@ export const perfil = {
 	},
 	datos: {
 		privacidad:
-			'La IA nunca los recibe: ve marcas como [nombre] o [correo]. Radar pone los datos reales en tu carta, en el equipo que lo corre.',
+			'La IA nunca los recibe: ve marcas como [nombre] o [correo]. Sísifo pone los datos reales en tu carta, en el equipo que lo corre.',
 		nombre: 'Tu nombre',
 		nombreEjemplo: 'Nombres y apellidos',
 		nombreAyuda:
-			'Al menos un nombre y un apellido: sin él, radar no le envía nada a la IA. También oculta el segundo nombre y apellido que tu CV traiga junto a este; compruébalo en «Tu CV» → «Ver qué se envía».',
+			'Al menos un nombre y un apellido: sin él, Sísifo no le envía nada a la IA. También oculta el segundo nombre y apellido que tu CV traiga junto a este; compruébalo en «Tu CV» → «Ver qué se envía».',
 		comuna: 'Comuna o ciudad',
 		comunaAyuda: 'Define tu zona de búsqueda. A LinkedIn y a la IA llega solo tu región.',
 		rutGuardado: 'Guardado',
@@ -57,7 +57,7 @@ export const perfil = {
 		alGuardarVuelven: 'Al guardar vuelven los cargos originales.',
 		etiqueta: 'Cargos a los que postulas',
 		ayuda:
-			'Hasta 20, de 6 palabras cada uno. Coma o Enter para agregar; Retroceso, Supr o la × para quitar. Sin ninguno, radar no busca.',
+			'Hasta 20, de 6 palabras cada uno. Coma o Enter para agregar; Retroceso, Supr o la × para quitar. Sin ninguno, Sísifo no busca.',
 		noRestaurar: 'Dejar los míos',
 		restaurar: 'Volver a los originales',
 		parecidos: 'También se publica como',
@@ -65,14 +65,15 @@ export const perfil = {
 	},
 	primeros: {
 		titulo: 'Empieza por aquí',
-		intro: 'Responde estas preguntas y radar busca ofertas por ti. Solo la primera es obligatoria.',
+		intro:
+			'Responde estas preguntas y Sísifo busca ofertas por ti. Solo la primera es obligatoria.',
 		trabajo: '¿Qué trabajo buscas?',
 		cargosAyuda: 'Escribe uno, como «cajera», y pulsa Enter. Puedes agregar varios.',
 		vives: '¿Dónde vives?',
 		comunaDesconocida: (comuna: string) =>
 			`«${comuna}» no está entre las comunas de Chile. Elige una de la lista o verás ofertas de todo el país.`,
 		experiencia: 'Tu experiencia',
-		cv: '¿Tienes un CV? Radar puede leerlo y proponer los cargos.',
+		cv: '¿Tienes un CV? Sísifo puede leerlo y proponer los cargos.',
 		usarCv: 'Usar mi CV',
 		faltaCargo: 'Escribe al menos un cargo para buscar.',
 		buscar: 'Guardar y buscar',
@@ -107,7 +108,7 @@ export const perfil = {
 		leyendo: 'Leyendo el archivo…',
 		muyLargo: 'El texto pasa de 30 KB: acórtalo para guardarlo.',
 		privacidad:
-			'Queda en la base de radar. La IA lo recibe anonimizado, solo cuando le pides algo.',
+			'Queda en la base de Sísifo. La IA lo recibe anonimizado, solo cuando le pides algo.',
 		avisoEnvio:
 			'Esto es lo que recibe la IA. Si queda algún dato tuyo, agrégalo en «Otros datos por ocultar».',
 		proponerLocal: 'Proponer cargos en este equipo',

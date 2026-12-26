@@ -86,7 +86,7 @@ async fn rechaza_lo_que_no_es_una_copia_sin_tocar_nada() {
     let (st, cuerpo) = subir(&api, "application/zip", b"nada".to_vec()).await;
     assert_eq!(st, StatusCode::BAD_REQUEST);
     assert!(
-        cuerpo.contains("el archivo no es una copia de radar"),
+        cuerpo.contains("el archivo no es una copia de Sísifo"),
         "{cuerpo}"
     );
 

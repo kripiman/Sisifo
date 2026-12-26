@@ -8,5 +8,5 @@ export const servidor: Record<string, string> = {
 	'sin palabras clave': 'No nombra ninguno de tus cargos',
 	'no aplica (marcada a mano)': 'La marcaste «No aplica»',
 	'ya hay una busqueda corriendo':
-		'Radar está ocupado con una búsqueda u otro cambio. Inténtalo de nuevo cuando termine'
+		'Sísifo está ocupado con una búsqueda u otro cambio. Inténtalo de nuevo cuando termine'
 };

@@ -26,11 +26,11 @@ export const perfil: Textos['perfil'] = {
 	},
 	datos: {
 		privacidad:
-			'The AI never receives them: it sees placeholders like [nombre] or [correo]. Radar puts the real details in your cover letter, on the computer running it.',
+			'The AI never receives them: it sees placeholders like [nombre] or [correo]. Sísifo puts the real details in your cover letter, on the computer running it.',
 		nombre: 'Your name',
 		nombreEjemplo: 'First and last name',
 		nombreAyuda:
-			"At least a first and last name: without it, radar sends nothing to the AI. It also hides any middle name or second last name next to it in your CV; check it in “Your CV” → “See what's sent”.",
+			"At least a first and last name: without it, Sísifo sends nothing to the AI. It also hides any middle name or second last name next to it in your CV; check it in “Your CV” → “See what's sent”.",
 		comuna: 'Comuna or city',
 		comunaAyuda: 'Sets your search area. Only your region is sent to LinkedIn and the AI.',
 		rutGuardado: 'Saved',
@@ -60,7 +60,7 @@ export const perfil: Textos['perfil'] = {
 		alGuardarVuelven: 'Saving restores the original roles.',
 		etiqueta: 'Roles you apply for',
 		ayuda:
-			'Up to 20, 6 words each. Comma or Enter to add; Backspace, Delete, or × to remove. With none, radar does not search.',
+			'Up to 20, 6 words each. Comma or Enter to add; Backspace, Delete, or × to remove. With none, Sísifo does not search.',
 		noRestaurar: 'Keep mine',
 		restaurar: 'Back to the originals',
 		parecidos: 'Also listed as',
@@ -69,14 +69,14 @@ export const perfil: Textos['perfil'] = {
 	primeros: {
 		titulo: 'Start here',
 		intro:
-			'Answer these questions and radar will look for listings for you. Only the first is required.',
+			'Answer these questions and Sísifo will look for listings for you. Only the first is required.',
 		trabajo: 'What kind of work are you looking for?',
 		cargosAyuda: 'Type one, such as “cashier”, and press Enter. You can add several.',
 		vives: 'Where do you live?',
 		comunaDesconocida: (comuna) =>
 			`“${comuna}” is not a Chilean comuna. Pick one from the list, or you will see listings from the whole country.`,
 		experiencia: 'Your experience',
-		cv: 'Have a CV? Radar can read it and suggest roles.',
+		cv: 'Have a CV? Sísifo can read it and suggest roles.',
 		usarCv: 'Use my CV',
 		faltaCargo: 'Enter at least one role to search.',
 		buscar: 'Save and search',
@@ -111,7 +111,7 @@ export const perfil: Textos['perfil'] = {
 		leyendo: 'Reading the file…',
 		muyLargo: 'The text is over 30 KB: shorten it to save.',
 		privacidad:
-			"Saved in radar's database. The AI receives it anonymized, only when you ask it for something.",
+			"Saved in Sísifo's database. The AI receives it anonymized, only when you ask it for something.",
 		avisoEnvio:
 			'This is what the AI receives. If any of your details remain, add them to “Other details to hide”.',
 		proponerLocal: 'Suggest roles on this computer',

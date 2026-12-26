@@ -12,7 +12,7 @@ export const servidor: Record<string, string> = {
 	'parametro invalido': 'invalid parameter',
 	'ruta no encontrada': 'path not found',
 	'ya hay una busqueda corriendo':
-		'Radar is busy with a search or another change. Try again when it finishes',
+		'Sísifo is busy with a search or another change. Try again when it finishes',
 	'host no permitido': 'host not allowed',
 	'origen no permitido': 'origin not allowed',
 	'content-type debe ser {tipo}': 'content-type must be {tipo}',
@@ -57,11 +57,11 @@ export const servidor: Record<string, string> = {
 	'la copia no llegó completa o es muy grande': 'the copy did not arrive complete or is too large',
 	'no se pudo guardar el archivo': 'the file could not be saved',
 	'no se pudo abrir el archivo': 'the file could not be opened',
-	'el archivo no es una copia de radar': 'the file is not a radar copy',
+	'el archivo no es una copia de Sísifo': 'the file is not a Sísifo copy',
 	'la copia está dañada': 'the copy is damaged',
-	'la copia trae archivos que no son de radar': 'the copy contains files that are not from radar',
-	'la copia no es como la guarda radar: usa el archivo original':
-		'the copy is not the way radar saves it: use the original file',
+	'la copia trae archivos que no son de Sísifo': 'the copy contains files that are not from Sísifo',
+	'la copia no es como la guarda Sísifo: usa el archivo original':
+		'the copy is not the way Sísifo saves it: use the original file',
 	'la copia no trae las ofertas': 'the copy does not contain the listings',
 	'las ofertas de la copia no se pueden usar': 'the listings in the copy cannot be used',
 	'la copia trae ofertas que no se pueden leer': 'the copy contains listings that cannot be read',
@@ -75,12 +75,12 @@ export const servidor: Record<string, string> = {
 	'la carpeta de documentos es un enlace: pon la carpeta real en su lugar':
 		'the documents folder is a link: put the real folder in its place',
 	'el archivo no es una base de datos': 'the file is not a database',
-	'trae elementos que radar no usa': 'it contains items radar does not use',
+	'trae elementos que Sísifo no usa': 'it contains items Sísifo does not use',
 	'la base está dañada': 'the database is damaged',
-	'la base no es de radar': 'the database is not from radar',
-	'la guardó una versión más nueva de radar; actualiza este primero':
-		'a newer version of radar saved it; update this one first',
-	'trae datos que radar no acepta': 'it contains data radar does not accept',
+	'la base no es de Sísifo': 'the database is not from Sísifo',
+	'la guardó una versión más nueva de Sísifo; actualiza este primero':
+		'a newer version of Sísifo saved it; update this one first',
+	'trae datos que Sísifo no acepta': 'it contains data Sísifo does not accept',
 	'le faltan o sobran tablas': 'it has missing or extra tables',
 
 	// Ajustes y datos personales
@@ -124,8 +124,8 @@ export const servidor: Record<string, string> = {
 	'escríbelo con guion y dígito verificador, como 12.345.678-5':
 		'write it with the hyphen and check digit, like 12.345.678-5',
 	'el dígito verificador no corresponde': 'the check digit does not match',
-	'falta tu nombre: escríbelo en «Tu perfil» para que radar lo oculte antes de consultar a la IA':
-		'your name is missing: enter it in “Your profile” so radar can hide it before asking the AI',
+	'falta tu nombre: escríbelo en «Tu perfil» para que Sísifo lo oculte antes de consultar a la IA':
+		'your name is missing: enter it in “Your profile” so Sísifo can hide it before asking the AI',
 	'tu nombre no sirve para ocultarlo: {problema}': 'your name cannot be hidden: {problema}',
 
 	// CV, carta y asistente
@@ -186,8 +186,8 @@ export const servidor: Record<string, string> = {
 	'no se pudo preparar la conexión': 'could not set up the connection',
 	'respondió algo que no es de una API compatible con OpenAI':
 		'the reply does not come from an OpenAI-compatible API',
-	'el modelo no respondió en el formato que radar necesita; elige otro':
-		'the model did not reply in the format radar needs; choose another one',
+	'el modelo no respondió en el formato que Sísifo necesita; elige otro':
+		'the model did not reply in the format Sísifo needs; choose another one',
 	'la dirección del servicio no es válida': 'the service address is not valid',
 	'no se pudo conectar': 'could not connect',
 	'se cortó la conexión': 'the connection was cut off',

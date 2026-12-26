@@ -165,8 +165,8 @@ test('la primera vez pregunta dónde usar radar y recuerda el teléfono', async 
 	await abrirCopia(page);
 	await page.getByRole('link', { name: 'Cambiar' }).click();
 	await page.getByRole('button', { name: 'Conectar con mi computador' }).click();
-	await expect(page.getByLabel('Dirección de radar en tu PC')).toBeFocused();
-	await page.getByRole('button', { name: 'Usar radar en este teléfono' }).click();
+	await expect(page.getByLabel('Dirección de Sísifo en tu PC')).toBeFocused();
+	await page.getByRole('button', { name: 'Usar Sísifo en este teléfono' }).click();
 	await expect(page).toHaveURL(APP);
 });
 
@@ -194,6 +194,6 @@ test.describe('en Android', () => {
 		await page.goto(`${INICIAL}?error=configuracion&dato=ajustes+dañados`);
 		await expect(page.getByRole('alert')).toHaveText('ajustes dañados');
 		await page.getByRole('button', { name: 'Conectar con mi computador' }).click();
-		await expect(page.getByLabel('Dirección de radar en tu PC')).toBeFocused();
+		await expect(page.getByLabel('Dirección de Sísifo en tu PC')).toBeFocused();
 	});
 });

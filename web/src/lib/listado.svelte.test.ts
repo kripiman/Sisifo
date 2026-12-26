@@ -117,7 +117,7 @@ describe('cargar más', () => {
 		vi.stubGlobal('fetch', async () => new Response('', { status: 502 }));
 		await p.mas();
 		expect(p.ids()).toHaveLength(50);
-		expect(p.setError).toHaveBeenLastCalledWith(expect.stringContaining('radar'));
+		expect(p.setError).toHaveBeenLastCalledWith(expect.stringContaining('Sísifo'));
 		vi.stubGlobal('fetch', responde);
 		await p.mas();
 		expect(p.ids()).toEqual(p.enServidor());

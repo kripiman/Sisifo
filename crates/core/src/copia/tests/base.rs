@@ -58,15 +58,15 @@ fn rechaza_bases_que_no_son_de_radar() {
     let casos: [(&str, Vec<u8>); 9] = [
         ("el archivo no es una base de datos", b"x".repeat(200)),
         (
-            "trae elementos que radar no usa",
+            "trae elementos que Sísifo no usa",
             base_con("CREATE VIEW v AS SELECT 1;"),
         ),
         (
-            "trae elementos que radar no usa",
+            "trae elementos que Sísifo no usa",
             base_con("CREATE TRIGGER t AFTER INSERT ON runs BEGIN DELETE FROM listings; END;"),
         ),
         (
-            "trae elementos que radar no usa",
+            "trae elementos que Sísifo no usa",
             base_con("CREATE VIRTUAL TABLE v USING fts5(x);"),
         ),
         (
@@ -79,21 +79,21 @@ fn rechaza_bases_que_no_son_de_radar() {
         ),
         // Sin la clave de la tabla, guardar una empresa fallaria despues.
         (
-            "trae datos que radar no acepta",
+            "trae datos que Sísifo no acepta",
             base_con(
                 "DROP TABLE empresas; CREATE TABLE empresas (nombre_norm, nombre, lista);
                  INSERT INTO empresas VALUES ('a', 'A', 'negra'), ('a', 'A', 'negra');",
             ),
         ),
         (
-            "trae datos que radar no acepta",
+            "trae datos que Sísifo no acepta",
             base_con(
                 "PRAGMA foreign_keys = OFF;
                  INSERT INTO status_history (listing_id, de, a, at) VALUES (9, 'a', 'b', 'c');",
             ),
         ),
         (
-            "la base no es de radar",
+            "la base no es de Sísifo",
             base_con("PRAGMA user_version = 0;"),
         ),
     ];

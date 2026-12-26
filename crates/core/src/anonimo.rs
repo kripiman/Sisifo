@@ -114,7 +114,7 @@ impl Identidad {
     pub fn de(cfg: &Config) -> Result<Self> {
         let Some(nombre) = &cfg.mi_nombre else {
             bail!(
-                "falta tu nombre: escríbelo en «Tu perfil» para que radar lo oculte antes de consultar a la IA"
+                "falta tu nombre: escríbelo en «Tu perfil» para que Sísifo lo oculte antes de consultar a la IA"
             );
         };
         if let Some(problema) = problema_nombre(nombre) {

@@ -44,7 +44,7 @@ export const ajustes: Textos['ajustes'] = {
 		),
 		APIFY_MAX_ITEMS: campo('Listings per Laborum query', 'More listings cost more on Apify.'),
 		BUSCAR_AL_ABRIR: campo(
-			'Search automatically when radar opens',
+			'Search automatically when Sísifo opens',
 			'Once a day. When off, it searches when you press “Search now”.'
 		),
 		DESKTOP_NOTIFY: campo('Desktop notifications'),
@@ -56,28 +56,28 @@ export const ajustes: Textos['ajustes'] = {
 		AGENTE_TIMEOUT_MIN: campo('Maximum minutes for an AI search'),
 		RESPALDOS_MAX: campo('Daily backups to keep'),
 		IDIOMA: campo(
-			'Radar language',
+			'Sísifo language',
 			'Automatic follows your browser or phone, but notifications are sent in Spanish until you pick a language. Listings appear as each site published them.'
 		)
 	},
 	claves: 'Keys',
 	avanzadas: 'Advanced options',
 	prioridad:
-		'What you change here takes effect as soon as you save. Anyone who can open radar can change it.',
+		'What you change here takes effect as soon as you save. Anyone who can open Sísifo can change it.',
 	laborumApagada: 'There is already an Apify key, but Laborum is not among the active sources.',
 	activarLaborum: 'Turn on Laborum',
 	portales: {
 		falta:
-			'To read LinkedIn with AI and company job pages, radar needs a free add-on. It is about 48 MB and is downloaded once, to the computer running radar.',
+			'To read LinkedIn with AI and company job pages, Sísifo needs a free add-on. It is about 48 MB and is downloaded once, to the computer running Sísifo.',
 		agregar: 'Add more job sites',
 		agregando: 'Downloading…',
-		agregado: 'Done: radar can now read LinkedIn with AI and company pages.',
+		agregado: 'Done: Sísifo can now read LinkedIn with AI and company pages.',
 		sinAgregar: 'The add-on could not be added',
 		sinVersion:
-			'The computer running radar cannot read LinkedIn with AI or company pages: there is no add-on for its system.'
+			'The computer running Sísifo cannot read LinkedIn with AI or company pages: there is no add-on for its system.'
 	},
 	cerrado: {
-		etiqueta: 'Search every day even when radar is closed',
+		etiqueta: 'Search every day even when Sísifo is closed',
 		ayuda:
 			'Saved as soon as you check it and active from the next time you turn on the computer. It searches once a day and notifies you if there are new listings.',
 		sinCambiar: 'It could not be changed: the computer did not allow editing the startup programs.'

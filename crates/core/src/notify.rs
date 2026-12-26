@@ -228,7 +228,7 @@ fn agrupar(new: &[Listing], t: &Textos) -> Vec<Listing> {
 }
 
 fn desktop_text(grupos: &[Listing], t: &Textos) -> (String, String) {
-    let summary = format!("radar-empleo: {}", (t.ofertas_nuevas)(grupos.len()));
+    let summary = format!("Sísifo: {}", (t.ofertas_nuevas)(grupos.len()));
     let mut lines: Vec<String> = grupos
         .iter()
         .take(DESKTOP_MAX_LINES)
@@ -470,7 +470,7 @@ mod tests {
             .collect();
         new.push(con_grupo("Oferta 0", "laborum", "g0"));
         let (summary, body) = desktop_text(&agrupar(&new, ES), ES);
-        assert_eq!(summary, "radar-empleo: 7 ofertas nuevas");
+        assert_eq!(summary, "Sísifo: 7 ofertas nuevas");
         let lines: Vec<&str> = body.lines().collect();
         assert_eq!(lines.len(), DESKTOP_MAX_LINES + 1);
         assert_eq!(
@@ -580,7 +580,7 @@ mod tests {
         };
         assert_eq!(
             recordatorio_texto(&p, 10, 3, None).unwrap(),
-            "<b>Recordatorios de radar</b>\n\n<b>Entrevistas</b>\n• Mesa (hoy)\n• NOC (en 2 días)\n\n<b>Por cerrar</b>\n• Help desk — Beta (cierra en 3 días)\n\n<b>Sin respuesta</b>\n• Soporte &lt;N1&gt; — Acme &amp; Co (11 días sin respuesta)"
+            "<b>Recordatorios de Sísifo</b>\n\n<b>Entrevistas</b>\n• Mesa (hoy)\n• NOC (en 2 días)\n\n<b>Por cerrar</b>\n• Help desk — Beta (cierra en 3 días)\n\n<b>Sin respuesta</b>\n• Soporte &lt;N1&gt; — Acme &amp; Co (11 días sin respuesta)"
         );
     }
 
@@ -640,7 +640,7 @@ mod tests {
         };
         assert_eq!(
             recordatorio_texto(&p, 10, 3, None).unwrap(),
-            "<b>Recordatorios de radar</b>\n\n<b>Entrevistas</b>\n• Mesa (hoy)\n…y 1 más"
+            "<b>Recordatorios de Sísifo</b>\n\n<b>Entrevistas</b>\n• Mesa (hoy)\n…y 1 más"
         );
     }
 
@@ -673,7 +673,7 @@ mod tests {
             .collect();
         new.push(con_grupo("Job 0", "laborum", "g0"));
         let (summary, body) = desktop_text(&agrupar(&new, EN), EN);
-        assert_eq!(summary, "radar-empleo: 7 new listings");
+        assert_eq!(summary, "Sísifo: 7 new listings");
         assert!(body.starts_with("Job 0 (also on laborum) — Acme"));
         assert!(body.ends_with("\n…and 2 more"));
         assert!(telegram_text(&new[..1], EN).starts_with("<b>1 new listing</b>"));
@@ -691,7 +691,7 @@ mod tests {
         };
         assert_eq!(
             recordatorio_texto(&p, 10, 3, Some(Idioma::En)).unwrap(),
-            "<b>Radar reminders</b>\n\n<b>Interviews</b>\n• Mesa (tomorrow)\n\n<b>Closing soon</b>\n• NOC (closes in 3 days)\n\n<b>No reply</b>\n• Redes (11 days without a reply)"
+            "<b>Sísifo reminders</b>\n\n<b>Interviews</b>\n• Mesa (tomorrow)\n\n<b>Closing soon</b>\n• NOC (closes in 3 days)\n\n<b>No reply</b>\n• Redes (11 days without a reply)"
         );
     }
 }

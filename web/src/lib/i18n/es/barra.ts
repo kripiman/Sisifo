@@ -84,7 +84,7 @@ export const barra = {
 		siFalla: (primero: string, respaldo: string) => `${primero}; si falla, ${respaldo}`,
 		usaTuCuota: 'Usa tu cuota.',
 		servicioPropio:
-			'El servicio propio está en el equipo o la red de radar, pero puede reenviar el texto a otros proveedores.',
+			'El servicio propio está en el equipo o la red de Sísifo, pero puede reenviar el texto a otros proveedores.',
 		puedeTenerCosto: 'Puede tener costo según tu cuenta.'
 	},
 	ventana: {
@@ -99,7 +99,7 @@ export const barra = {
 		aOscuro: 'Cambiar a tema oscuro'
 	},
 	pagina: {
-		sinRespuesta: 'Sin respuesta de radar. El cambio sigue pendiente; no cierres la app.',
+		sinRespuesta: 'Sin respuesta de Sísifo. El cambio sigue pendiente; no cierres la app.',
 		sinGuardarEn: (donde: string) => `Quedan cambios sin guardar en ${donde}`,
 		cambiosAqui: 'Aquí quedan cambios sin guardar',
 		atrasParaSalir: 'Atrás otra vez para salir',

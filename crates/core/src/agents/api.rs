@@ -190,7 +190,7 @@ async fn consultar(
     if lista_exigida(esquema).is_some_and(|lista| objeto_con(&salida, lista).is_none()) {
         return Err(falla(
             Motivo::Modelo,
-            "el modelo no respondió en el formato que radar necesita; elige otro",
+            "el modelo no respondió en el formato que Sísifo necesita; elige otro",
         ));
     }
     Ok(salida)

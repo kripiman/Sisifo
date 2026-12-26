@@ -1,7 +1,7 @@
 import type { Textos } from '../es/index.ts';
 
 export const comun: Textos['comun'] = {
-	app: 'Job Radar',
+	app: 'Sísifo',
 	ajustes: 'Settings',
 	perfil: 'Your profile',
 	cerrar: 'Close',
@@ -13,7 +13,7 @@ export const comun: Textos['comun'] = {
 	volver: 'Back',
 	quitar: 'Remove',
 	copiar: 'Copy',
-	sinConexion: 'Could not connect to radar. Check that radar serve is running.',
+	sinConexion: 'Could not connect to Sísifo. Check that radar serve is running.',
 	errorHttp: (codigo) => `Error ${codigo}`,
 	estados: {
 		nueva: 'New',

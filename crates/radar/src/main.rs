@@ -150,7 +150,7 @@ async fn cmd_run(
 async fn cmd_notify_test(cfg: &Config) -> Result<ExitCode> {
     let fake = Listing {
         title: notify::texto_prueba(cfg.idioma).to_string(),
-        company: Some("radar".to_string()),
+        company: Some("Sísifo".to_string()),
         url: "https://github.com".to_string(),
         ..Listing::default()
     };
