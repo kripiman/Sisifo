@@ -167,7 +167,8 @@ jobs:
         run: |
           curl -fsSL -o tauri.zip "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v$TAURI_CLI_VERSION/cargo-tauri-x86_64-pc-windows-msvc.zip"
           echo "$TAURI_CLI_WIN_SHA256  tauri.zip" | sha256sum -c -
-          unzip -q tauri.zip -d "$HOME/.cargo/bin"
+          7z e tauri.zip cargo-tauri.exe
+          mv cargo-tauri.exe "$HOME/.cargo/bin/"
           rm tauri.zip
       - name: Binario radar
         run: |
