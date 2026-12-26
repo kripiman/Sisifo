@@ -1,18 +1,16 @@
-# radar-empleo-cl
+# Sísifo
 
 ![Sísifo: un hombre con corbata empuja cuesta arriba una bola hecha de currículos](docs/marca/portada.png)
 
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
 ![Rust 1.92+](https://img.shields.io/badge/rust-1.92%2B-orange)
-![Node 22.17+](https://img.shields.io/badge/node-22.17%2B-5fa04e)
-![SvelteKit](https://img.shields.io/badge/web-SvelteKit%20%C2%B7%20Svelte%205-ff3e00)
+![Svelte 5](https://img.shields.io/badge/web-Svelte%205-ff3e00)
 ![Tauri 2](https://img.shields.io/badge/app-Tauri%202-24c8db)
-![SQLite](https://img.shields.io/badge/base-SQLite-003b57)
-[![Docker](https://img.shields.io/badge/imagen-Docker-2496ed)](docs/instalacion.md#docker)
+![Linux, Windows y Android](https://img.shields.io/badge/sistemas-Linux%20%C2%B7%20Windows%20%C2%B7%20Android-555)
 
-Junta en una sola lista las ofertas de trabajo de varios portales chilenos. Escribes los cargos que buscas, de cualquier rubro, y radar consulta los portales, oculta lo que no calza y te dice por qué. Funciona en tu computador, sin crear cuentas, y tus datos no salen de ahí, salvo que uses una IA ([Seguridad](#seguridad)).
+Sísifo junta en una sola lista las ofertas de trabajo de varios portales chilenos. Escribes los cargos que buscas, de cualquier rubro, y la aplicación consulta los portales, aparta lo que no calza y explica por qué. Después sirve para seguir cada postulación hasta la respuesta.
 
-**Para usarlo:** [descarga e instala](docs/instalacion.md#instalar-en-tu-computador) la app en Windows o Linux, ábrela y responde qué trabajo buscas. No necesitas la terminal.
+Corre en tu computador o en tu teléfono, sin crear una cuenta. Tus ofertas, notas y documentos se guardan ahí.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/capturas/lista-oscuro.png">
@@ -21,17 +19,76 @@ Junta en una sola lista las ofertas de trabajo de varios portales chilenos. Escr
 
 <sub>Captura con datos de demostración.</sub>
 
-## Qué hace
+## Estado del proyecto
 
-- **Busca** en Get on Board, ChileTrabajos, Computrabajo, BNE y Firstjob. Puedes activar además Trabajando.cl, Laborum, el portal de egresados UCN y páginas de empleo de empresas, propias o en Teamtailor, Workday y HiringRoom. LinkedIn e Indeed, mediante agentes IA: Claude, agy, Codex, Kimi Code o un servicio compatible con OpenAI como Ollama o freellmapi (este último tipo, solo LinkedIn).
-- **Revisa lo que trae la IA:** compara título y empresa con el aviso y marca «Sin verificar» lo que no puede confirmar. Cada búsqueda con agente registra los tokens y el costo que informa la CLI.
-- **Filtra** por tus cargos y palabras clave, zona, años de experiencia, licencia de conducir excluyente y lista negra de empresas, y ordena por un puntaje de prioridad.
-- **Agrupa** la misma oferta publicada en varios portales y propaga los cambios de estado entre las copias.
-- **Sigue tus postulaciones** de `nueva` a `aceptada`, con ficha (CV enviado, carta, contacto, entrevista), los PDF y Word de cada postulación, recordatorios por Telegram y tasa de respuesta.
-- **Prepara tu perfil y tu CV:** propone cargos, comuna y años de experiencia desde un PDF o DOCX, con análisis local o con IA. Con [career-ops](docs/career-ops.md) genera CV y carta por oferta a partir de una copia anonimizada.
-- **Se usa** desde una interfaz web local, desde la app de escritorio o la de Android, que también funciona sin computador, y como servidor MCP para asistentes IA.
+En desarrollo, camino a la versión 1.0.0. Todavía no hay instaladores publicados: por ahora se instala [desde el código](#inicio-rápido-desde-el-código) o con [Docker](#docker). Cuando salga la primera versión, la [guía de instalación](docs/instalacion.md#instalar-en-tu-computador) indica qué archivo descargar para Windows, Debian, Ubuntu, Fedora o Arch.
+
+«Sísifo» es el nombre de la aplicación. El repositorio se llama `radar-empleo-cl` y el comando, `radar`.
+
+## Funciones
+
+- **Búsqueda en varios portales.** Consulta los portales de la [tabla siguiente](#portales) cuando lo pides y una vez al día al abrir la aplicación. En el escritorio también puede hacerlo a diario con la ventana cerrada.
+- **Filtro que se explica.** Revisa cargos, palabras clave, zona, años de experiencia, licencia de conducir y empresas vetadas. Lo que aparta queda en «Filtradas» con el motivo, y se puede rescatar.
+- **Ofertas repetidas en un solo grupo.** Si un aviso está en varios portales, el estado que le pones a uno pasa a sus copias.
+- **Seguimiento de postulaciones.** Guarda el CV enviado, la carta, el contacto y la fecha de entrevista, y avisa cuando una postulación lleva días sin respuesta o un aviso está por cerrar.
+- **Ayuda con el CV y la carta.** Propone cargos a partir de tu CV sin salir de tu equipo. Con una IA, opcional, redacta la carta y las respuestas a preguntas de postulación.
+- **Español e inglés**, con tema claro y oscuro.
+
+Además de la interfaz, `radar` ofrece una línea de comandos, una API HTTP local y un [servidor MCP](docs/uso.md#servidor-mcp) para asistentes de IA.
+
+## Portales
+
+| Cómo se consulta | Portales |
+| --- | --- |
+| Activos desde el inicio | Get on Board, ChileTrabajos, Computrabajo, BNE y Firstjob |
+| Se activan en Ajustes | Trabajando.cl, egresados UCN, Laborum (requiere una clave de Apify) y páginas de empleo de empresas, propias o en Teamtailor, Workday y HiringRoom |
+| Con un agente de IA, solo cuando lo pides | LinkedIn e Indeed |
+
+Los términos de Computrabajo, Firstjob y Trabajando.com (Trabajando.cl y egresados UCN) no permiten la lectura con programas. Los dos primeros vienen activos: puedes desactivarlos en **Ajustes** → **Fuentes**. El detalle está en [Fuentes](docs/fuentes.md#términos-de-los-portales).
+
+## Inicio rápido desde el código
+
+Necesitas Git, Make, Rust 1.92 o superior y Node.js 22.17 o superior. Estos comandos son para Linux; en Windows, sigue [estos pasos](docs/instalacion.md#windows).
+
+```bash
+git clone https://github.com/kripiman/radar-empleo-cl.git
+cd radar-empleo-cl
+make install            # compila la web e instala el comando radar
+radar serve             # interfaz en http://127.0.0.1:8787
+```
+
+Abre la interfaz, responde qué trabajo buscas y pulsa **Guardar y buscar**. No hace falta editar archivos; quien prefiera configurar por variables puede copiar `.env.example` a `.env` ([Configuración](docs/configuracion.md)).
+
+Para leer LinkedIn con IA y las páginas de empresas se usa [obscura](https://github.com/h4ckf0r0day/obscura), un navegador sin ventana que se agrega con un botón en **Ajustes** → **Fuentes**.
+
+### Docker
+
+Con el repositorio clonado, Docker evita instalar Rust, Node.js y obscura:
+
+```bash
+install -m 600 .env.example .env
+docker compose up -d --build        # interfaz en http://127.0.0.1:8787
+```
+
+La imagen no incluye programas de IA como `claude` o `codex`; ahí la IA funciona con [claves de proveedores](docs/instalacion.md#ia-sin-claude-ni-agy). Más en la [guía de Docker](docs/instalacion.md#docker).
+
+### Escritorio y Android
+
+Las dos aplicaciones se compilan con Tauri: [escritorio](docs/instalacion.md#escritorio-linux) y [Android](docs/instalacion.md#android). La de Android busca y guarda todo en el teléfono, o se conecta al computador por Tailscale.
+
+## Privacidad y seguridad
+
+- La búsqueda envía a los portales solo los cargos; LinkedIn y los agentes de IA reciben además tu región, nunca la comuna.
+- Tu CV y tus postulaciones no salen de tu equipo, salvo que uses una IA o actives los avisos por Telegram, que nombran las ofertas.
+- Antes de enviar tu CV a una IA, radar oculta tu nombre, RUT, correo, teléfono, comuna, dirección y enlaces, además de los datos que declares. **Ver qué se envía** muestra el texto exacto.
+- Las claves guardadas desde la interfaz quedan cifradas.
+- La API HTTP no tiene autenticación, por lo que escucha solo en `127.0.0.1`. No la expongas a la red: para entrar desde otro equipo, usa `tailscale serve`.
+
+El modelo de amenaza y la forma de reportar una vulnerabilidad están en [SECURITY.md](SECURITY.md).
 
 ## Arquitectura
+
+El motor está escrito en Rust y guarda todo en SQLite. La interfaz es una SPA en SvelteKit que va dentro del binario.
 
 ```mermaid
 flowchart LR
@@ -53,50 +110,32 @@ flowchart LR
     API --> T[App Tauri<br/>escritorio · Android]
 ```
 
-Workspace de Cargo con cuatro crates (`core`, `server`, `radar`, `radar-app`) y la SPA en `web/`, que se embebe en el binario. Detalle en [docs/arquitectura.md](docs/arquitectura.md).
+| Ruta | Contenido |
+| --- | --- |
+| `crates/core` | Fuentes, filtro, base de datos, agentes de IA y notificaciones |
+| `crates/server` | API HTTP con axum, que también entrega la interfaz |
+| `crates/radar` | Comando `radar` y servidor MCP |
+| `crates/radar-app` | Aplicaciones de escritorio y Android con Tauri |
+| `web` | Interfaz en SvelteKit |
 
-## Inicio rápido desde el código
-
-Requisitos: Rust 1.92 o superior y Node.js 22.17 o superior. Para leer LinkedIn con IA y páginas de empresas, radar usa [obscura](https://github.com/h4ckf0r0day/obscura): se agrega con un botón en **Ajustes** → **Fuentes**. La fuente `laborum` necesita un `APIFY_TOKEN`; sin él se omite.
-
-```bash
-git clone https://github.com/kripiman/radar-empleo-cl.git && cd radar-empleo-cl
-make install            # compila la web y hace cargo install del binario radar
-radar serve             # interfaz en http://127.0.0.1:8787
-```
-
-Abre la interfaz, escribe en «Tu perfil» los cargos que buscas y tu comuna, y pulsa **Buscar ahora**. Sin cargos, radar no busca. Para configurar por archivo, copia `.env.example` a `.env`.
-
-Funciona en Linux y Windows. Los comandos de arriba son para Linux; en Windows, sigue [estos pasos](docs/instalacion.md#windows).
-
-Con Docker no hace falta instalar Rust, Node ni obscura:
-
-```bash
-install -m 600 .env.example .env
-docker compose up -d --build        # interfaz en http://127.0.0.1:8787
-```
-
-La imagen no trae CLI de agentes: ahí la IA funciona solo con [proveedores por API](docs/instalacion.md#ia-sin-claude-ni-agy), que se agregan en **Ajustes** → **Claves**. El modelo y el tope de gasto de Claude se fijan en `.env` con `CLAUDE_MODEL` y `CLAUDE_MAX_USD`. Detalle en [Docker](docs/instalacion.md#docker).
+Módulos, flujo de una búsqueda y esquema de la base en [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Documentación
 
 | Documento | Contenido |
 | --- | --- |
-| [Fuentes](docs/fuentes.md) | Portales soportados, cómo se consulta cada uno y qué cubren los agentes IA |
+| [Instalación](docs/instalacion.md) | Instaladores, Docker, aplicaciones, Telegram, búsqueda diaria y publicación de versiones |
+| [Uso](docs/uso.md) | Interfaz, estados, pendientes, comandos, API HTTP y servidor MCP |
 | [Configuración](docs/configuracion.md) | Variables de `.env`, perfiles, zona y motivos de descarte |
-| [Uso](docs/uso.md) | Comandos, interfaz web, estados, pendientes, API HTTP y servidor MCP |
-| [Uso con career-ops](docs/career-ops.md) | Evaluar ofertas y preparar CV y carta con el CV anonimizado |
-| [Instalación y despliegue](docs/instalacion.md) | Instalar en tu computador, Docker, compilar las apps, Telegram, ejecución diaria y publicación de versiones |
-| [Arquitectura](docs/arquitectura.md) | Módulos, flujo de una corrida y esquema de la base |
-| [Requisitos (ERS)](docs/ERS.md) | Especificación de requisitos de software; también como [manual en Word](docs/ERS-radar-empleo.docx) |
+| [Fuentes](docs/fuentes.md) | Cómo se consulta cada portal, sus términos y qué cubre cada agente de IA |
+| [career-ops](docs/career-ops.md) | Evaluar ofertas y preparar CV y carta con el CV anonimizado |
+| [Requisitos (ERS)](docs/ERS.md) | Especificación de requisitos, también como [manual en Word](docs/ERS-radar-empleo.docx) |
 | [Diseño](DESIGN.md) | Sistema visual de la interfaz |
-| [Contribuir](CONTRIBUTING.md) | Entorno, `make ci`, estilo y convención de commits |
-| [Seguridad](SECURITY.md) | Modelo de amenaza y cómo reportar una vulnerabilidad |
 | [Cambios](CHANGELOG.md) | Historial de cambios |
 
-## Seguridad
+## Contribuir
 
-La API HTTP no tiene autenticación: escucha solo en `127.0.0.1` y el acceso remoto va por `tailscale serve`. El análisis de CV con IA es opcional y envía el texto al proveedor que elijas, anonimizado: radar oculta antes tu nombre, RUT, correo, teléfono, dirección, enlaces y los datos que declares. Ver [SECURITY.md](SECURITY.md).
+[CONTRIBUTING.md](CONTRIBUTING.md) explica cómo preparar el entorno, el estilo del código y los commits. Antes de enviar un cambio, `make ci` revisa formato, lints, tipos y pruebas.
 
 ## Licencia
 
