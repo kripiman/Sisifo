@@ -33,6 +33,8 @@ const CAMBIOS_SIN_RF = {
   '1.37': 'Segundo nombre y segundo apellido ocultos para la IA, una sola casilla de cargos y borde animado en la oferta abierta (RF-16, RF-45, RF-46, RF-51, RF-52, RNF-11).',
   '1.38': 'Los cargos cuentan como palabras del filtro, modalidad y comuna mejor reconocidas y palabras del filtro en óvalos (RF-04, RF-11, RF-35, RF-45).',
   '1.45': 'Fecha de postulación en las copias nuevas, sedes de Chile en Workday y Empleos Públicos sin consultar mientras esté en pausa (RF-09, RF-14, RF-15, RF-38, RF-42).',
+  '1.46': 'Nombre visible «Sísifo» en la interfaz, las notificaciones y las ventanas (RF-60).',
+  '1.47': 'Animación mientras se busca, carga o conecta (RF-16).',
 };
 
 const NOMBRES = {

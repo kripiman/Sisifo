@@ -1,6 +1,7 @@
 // Manual del sistema en .docx a partir de docs/ERS.md y los diagramas de diagramas.py.
 // Uso: AUTOR="Nombre" node manual.js <ERS.md> <dir-imagenes> <salida.docx> [toc.json]
 const fs = require('fs');
+const path = require('path');
 const {
   Document, Packer, Paragraph, TextRun, Table, TableRow, AlignmentType, WidthType, BorderStyle,
   LevelFormat, Header, Footer, PageNumber, TableOfContents, PageBreak, TabStopType,
@@ -281,6 +282,10 @@ add(tabla(['Herramienta', 'Versión', 'Uso'], [
   ['Git', '—', 'Control de versiones'],
 ], [3100, 1900, 4360]), vacio());
 
+add(H(2, '3.5. Interfaz'));
+add(P('La aplicación se muestra con el nombre «Sísifo»; los comandos, las carpetas y los paquetes conservan `radar`. La figura usa datos de demostración. Los colores, las letras y las reglas visuales están en `DESIGN.md`.'));
+add(imagen(path.join(__dirname, '../../docs/capturas'), 'lista-claro', 'Figura 5. Pestaña Seguimiento'));
+
 // ------------------------------------------------------------------ 4. calidad
 add(H(1, '4. Gestión de Calidad'));
 add(H(2, '4.1. Estrategia de Pruebas'));
@@ -298,11 +303,11 @@ add(H(2, '4.1. Estrategia de Pruebas'));
 add(H(2, '4.2. Resultados de Ejecución'));
 add(P(`Ejecución del ${fechaCl(fechaIso)} sobre la rama de desarrollo. \`make ci\` terminó sin errores ni advertencias.`));
 add(tabla(['Suite', 'Comando', 'Pruebas', 'Resultado'], [
-  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '585', '585 pasan, 0 fallan'],
-  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '78', '78 pasan, 0 fallan'],
+  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '604', '604 pasan, 0 fallan'],
+  ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '86', '86 pasan, 0 fallan'],
   ['`radar` (CLI y MCP)', '`cargo test --workspace --exclude radar-app`', '15', '15 pasan, 0 fallan'],
-  ['Frontend', '`cd web && npm test`', '320', '320 pasan, 0 fallan'],
-  ['Extremo a extremo', '`make e2e`', '106', '106 pasan, 0 fallan'],
+  ['Frontend', '`cd web && npm test`', '330', '330 pasan, 0 fallan'],
+  ['Extremo a extremo', '`make e2e`', '126', '126 pasan, 0 fallan'],
   ['Formato y lints', '`make ci`', '—', 'Sin errores'],
   ['Imagen Docker', '`make docker-prueba`', '—', 'Imagen OK'],
 ], [1900, 3860, 1000, 2600], { alinear: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.CENTER, AlignmentType.LEFT] }), vacio());
@@ -319,6 +324,7 @@ add(tabla(['Fecha', 'Revisión', 'Resultado'], [
   ['21-12-2026', 'Revisiones de código, de seguridad y cruzada con otro modelo sobre Docker, CI/CD y las correcciones de las versiones 1.13 a 1.16.', 'Sin hallazgos en Docker, CI/CD ni secretos. Correcciones en fuentes, alertas, filtro de zona, fechas, guardados del detalle y deshacer.'],
   ['23-12-2026', 'Auditoría de uso en el teléfono y revisión de código por etapa.', 'Diecinueve hallazgos corregidos en las versiones 1.28 y 1.31.'],
   ['25-12-2026', 'Revisión de código por etapa de la versión 1.40, y revisión de seguridad y de fallas de la copia de datos.', 'Sin vulnerabilidades explotables. Correcciones en la recuperación (escrituras simultáneas, carpetas enlazadas, respaldos sobrantes) y en la búsqueda al abrir.'],
+  ['26-12-2026', 'Revisión de código de la animación de Sísifo (versión 1.47).', 'Sin hallazgos que bloqueen. Corrección: tras una carga fallida el grabado quedaba quieto o duplicado durante la búsqueda.'],
 ], [1300, 4300, 3760]), vacio());
 
 // ------------------------------------------------------------------ 5. proyecto
