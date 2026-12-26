@@ -1,8 +1,8 @@
 # Fuentes
 
-Portales que `radar` consulta por sí mismo y los que quedan para la búsqueda con agente IA. Se activan con `SOURCES` (ver [Configuración](configuracion.md)). Sin configurar se usan cinco que sirven a cualquier rubro y no piden cuenta, token ni `obscura`: Get on Board, ChileTrabajos, Computrabajo, BNE y Firstjob.
+Portales que `radar` consulta por sí mismo y los que quedan para la búsqueda con agente IA. Se activan con `SOURCES` (ver [Configuración](configuracion.md)). Sin configurar se usan tres que sirven a cualquier rubro y no piden cuenta, token ni `obscura`: Get on Board, ChileTrabajos y BNE.
 
-## Fuentes nativas activas
+## Fuentes nativas
 
 | Fuente | Identificador | Método | Configuración |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Portales que `radar` consulta por sí mismo y los que quedan para la búsqueda c
 
 ## Términos de los portales
 
-Revisados el 2026-12-25. Hay que resolver los tres primeros antes de publicar radar.
+Revisados el 2026-12-25. Los tres primeros prohíben leerlos con programas: vienen desactivados mientras no haya una autorización, y cada persona decide si los activa en **Ajustes** → **Fuentes**. Esa lista no limita la [búsqueda con IA](#búsqueda-vía-agente-ia): con Claude, que corre solo cuando la pides, también se revisan Computrabajo y Trabajando.cl.
 
 | Portal | Qué dicen sus términos |
 | --- | --- |

@@ -352,7 +352,7 @@ add(H(2, '5.3. Problemas enfrentados y su solución'));
   '**Falsos positivos del filtro por subcadenas y tildes**: coincidencia por palabra completa y sin acentos, y rescate manual de ofertas filtradas.',
   '**La API no tiene autenticación**: escucha solo en `127.0.0.1`, se expone únicamente por `tailscale serve` y valida `Host`, `Origin` y `Content-Type`.',
   '**Riesgo de SSRF al verificar URLs de agentes**: el resolvedor DNS valida y fija IP públicas y las redirecciones a hosts internos se cortan.',
-  '**Algunos portales prohíben la lectura automatizada**: Buk no se integra, por su `robots.txt`. Los términos de Computrabajo, Trabajando.com y Firstjob también la restringen y deben resolverse antes de publicar (`docs/fuentes.md`). Empleos Públicos queda en pausa hasta tener la autorización escrita que piden sus términos.',
+  '**Algunos portales prohíben la lectura automatizada**: Buk no se integra, por su `robots.txt`. Los términos de Computrabajo, Trabajando.com y Firstjob también la restringen: vienen desactivados y cada persona decide si los activa (`docs/fuentes.md`). Empleos Públicos queda en pausa hasta tener la autorización escrita que piden sus términos.',
   '**Archivos que crecían sin control** (`+page.svelte`, `db.rs`, `server/lib.rs`): se dividieron en módulos por tema, con un límite de 400 líneas por archivo.',
 ].forEach((t) => add(vineta(t)));
 
@@ -360,8 +360,7 @@ add(H(2, '5.4. Trabajo Pendiente'));
 add(P('Todos los requisitos funcionales vigentes están implementados. Queda pendiente:'));
 [
   '**Probar la app de escritorio y el APK con la CSP nueva y la barra clara.** La IPC de Tauri y la WebView no tienen pruebas automáticas.',
-  '**Ejecutar CI/CD en GitHub**: los workflows están revisados con `actionlint`; falta comprobar su primera corrida.',
-  '**Publicar los instaladores de la 1.0.0**: cargar los secretos de firma del APK, etiquetar `v1.0.0` y probar la Release en borrador.',
+  '**Autorización de los portales** que prohíben la lectura con programas: Computrabajo, Trabajando.com, Firstjob y Empleos Públicos.',
 ].forEach((t) => add(vineta(t)));
 
 // ------------------------------------------------------------------ documento

@@ -32,7 +32,7 @@ export const ajustes: Textos['ajustes'] = {
 		USD_CLP: campo('US dollar value, in pesos', 'Used to compare salaries listed in US dollars.'),
 		SOURCES: campo(
 			'Active sources',
-			'With none selected, Get on Board, ChileTrabajos, Computrabajo, BNE, and Firstjob are used.'
+			'With none selected, Get on Board, ChileTrabajos, and BNE are used. Computrabajo, Firstjob, Trabajando.cl, and the UCN job board do not allow programs to read their listings: turn them on only if you accept that.'
 		),
 		CAREER_PAGES: campo(
 			'Company career pages',

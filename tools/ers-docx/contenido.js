@@ -37,6 +37,7 @@ const CAMBIOS_SIN_RF = {
   '1.47': 'Animación mientras se busca, carga o conecta (RF-16).',
   '1.48': 'La web usa pnpm en vez de npm (RNF-13, RNF-19).',
   '1.49': 'Versión 1.0.0 del sistema; la rama publicada es `master` (RNF-19).',
+  '1.50': 'Computrabajo y Firstjob desactivadas de fábrica (RF-26, RF-58).',
 };
 
 const NOMBRES = {

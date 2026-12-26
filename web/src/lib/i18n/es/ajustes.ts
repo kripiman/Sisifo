@@ -34,7 +34,7 @@ export const ajustes = {
 		USD_CLP: campo('Valor del dólar, en pesos', 'Para comparar los sueldos publicados en dólares.'),
 		SOURCES: campo(
 			'Fuentes activas',
-			'Sin ninguna marcada se usan Get on Board, ChileTrabajos, Computrabajo, BNE y Firstjob.'
+			'Sin ninguna marcada se usan Get on Board, ChileTrabajos y BNE. Computrabajo, Firstjob, Trabajando.cl y la Bolsa UCN no permiten que un programa lea sus avisos: actívalas solo si aceptas esa condición.'
 		),
 		CAREER_PAGES: campo(
 			'Páginas de empleo de empresas',
