@@ -64,9 +64,11 @@ impl Equipo {
         fn recorrer(dir: &Path, out: &mut BTreeMap<PathBuf, Vec<u8>>) {
             for e in std::fs::read_dir(dir).unwrap() {
                 let ruta = e.unwrap().path();
+                // SQLite bloquea ahi mientras escribe, y Windows no deja leer lo bloqueado.
+                let bloqueos = cfg!(windows) && ruta.extension().is_some_and(|x| x == "db-shm");
                 if ruta.is_dir() {
                     recorrer(&ruta, out);
-                } else {
+                } else if !bloqueos {
                     out.insert(ruta.clone(), std::fs::read(&ruta).unwrap());
                 }
             }
