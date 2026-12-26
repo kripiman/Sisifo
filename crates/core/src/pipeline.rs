@@ -64,9 +64,11 @@ pub fn ingest(
             valorar(cfg, listing, zona, &listas.blanca);
             listing.origin = origin.to_string();
             let grupo_nuevo = !db.grupo_existe(&listing.group_key)?;
-            // Una copia nueva hereda el estado del grupo; en una fila existente el upsert no pisa status.
+            // Una copia nueva hereda el estado y la fecha de postulacion del grupo; en una fila
+            // existente el upsert no los pisa.
             if let Some(estado) = db.estado_grupo(&listing.group_key)? {
                 listing.status = estado;
+                listing.applied_at = db.fecha_grupo(&listing.group_key, estado)?;
             }
             if listing.status == Status::Descartada && db.grupo_no_aplica(&listing.group_key)? {
                 listing.filtered = true;
@@ -387,6 +389,8 @@ mod tests {
         .unwrap();
         let id_a = db.todas().unwrap()[0].id.unwrap();
         db.set_status(id_a, Status::Postulada).unwrap();
+        let postulada_el = "2026-12-01T12:00:00+00:00";
+        db.restaurar_fecha(id_a, Some(postulada_el)).unwrap();
 
         let (_, nuevas, avisar) = ingest(
             &cfg,
@@ -399,13 +403,20 @@ mod tests {
         )
         .unwrap();
         assert_eq!((nuevas, avisar.len()), (1, 0));
-        let copia = db
-            .todas()
-            .unwrap()
-            .into_iter()
-            .find(|l| l.source == "laborum")
-            .unwrap();
-        assert_eq!(copia.status, Status::Postulada);
+        let copia = || {
+            let todas = db.todas().unwrap();
+            todas.into_iter().find(|l| l.source == "laborum").unwrap()
+        };
+        assert_eq!(copia().status, Status::Postulada);
+        assert_eq!(copia().applied_at.as_deref(), Some(postulada_el));
+
+        db.set_status(id_a, Status::Entrevista).unwrap();
+        assert_eq!(copia().status, Status::Entrevista);
+        assert_eq!(
+            copia().applied_at.as_deref(),
+            Some(postulada_el),
+            "sigue la misma"
+        );
     }
 
     #[test]

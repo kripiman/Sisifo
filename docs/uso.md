@@ -123,7 +123,7 @@ Estados de una oferta:
 Cambiar el estado:
 
 - Se propaga a los duplicados del grupo (`group_key`). La oferta marcada siempre cambia. Las otras copias cambian solo si su estado es menos avanzado o si tenían el mismo estado previo que la marcada, lo que permite deshacer. Nunca baja un estado más avanzado. Orden: `nueva` < `vista` < `cerrada` = `descartada` < `postulada` < `entrevista` < `rechazada` = `oferta` < `aceptada`. Los estados con el mismo rango no se pisan entre sí: una copia `oferta` no pasa a `rechazada` porque otra copia la rechazaron. Una copia `cerrada` solo cambia si la marcada también estaba `cerrada`: el aviso vencido de otra fuente no se reabre al mover esta. Las ofertas sin empresa o con empresa `Confidencial` no se agrupan y cambian solas.
-- Una copia nueva de un grupo existente entra con el estado más avanzado del grupo, no como `nueva`. `cerrada` no se hereda: el aviso vencido era el de otra fuente. Si el grupo tiene una copia en `oferta` y otra en `rechazada`, entra como `oferta`.
+- Una copia nueva de un grupo existente entra con el estado más avanzado del grupo, no como `nueva`, y con su fecha de postulación. `cerrada` no se hereda: el aviso vencido era el de otra fuente. Si el grupo tiene una copia en `oferta` y otra en `rechazada`, entra como `oferta`.
 - Deja una fila por oferta en la tabla `status_history` (`de`, `a`, `at`).
 - Fija `applied_at` la primera vez que la oferta pasa a `postulada`, `entrevista`, `oferta`, `aceptada` o `rechazada` (un salto directo, por ejemplo de `nueva` a `entrevista`, también cuenta). Se conserva en los demás estados; volver a `nueva` o `vista` lo borra. La migración V6 borra el `applied_at` que versiones anteriores dejaron en ofertas `nueva` o `vista`.
 

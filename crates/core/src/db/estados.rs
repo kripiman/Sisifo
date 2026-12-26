@@ -276,6 +276,15 @@ impl Db {
             .max_by_key(|e| (e.rango(), *e == Status::Oferta)))
     }
 
+    /// Cuando se postulo a las copias del grupo que estan en `estado`: la fecha mas antigua.
+    pub fn fecha_grupo(&self, group_key: &str, estado: Status) -> Result<Option<String>> {
+        Ok(self.conn.query_row(
+            "SELECT MIN(applied_at) FROM listings WHERE group_key = ?1 AND status = ?2",
+            params![group_key, estado],
+            |r| r.get(0),
+        )?)
+    }
+
     /// Pasa a `cerrada` los avisos `nueva`/`vista` que pasan el filtro y cuyo `expires_at` es
     /// anterior a `hoy`. No propaga al grupo: vence el aviso, no el empleo. Devuelve cuantas cerro.
     /// Respeta el aviso que la fuente siguio listando despues de vencer en los ultimos

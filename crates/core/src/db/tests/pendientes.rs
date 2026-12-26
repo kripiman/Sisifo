@@ -50,6 +50,38 @@ fn pendientes_sin_respuesta_borde_del_dia_y_un_grupo() {
 }
 
 #[test]
+fn pendientes_sin_respuesta_una_copia_nueva_sigue_a_su_grupo() {
+    let db = Db::open(":memory:").unwrap();
+    let ahora = local(2026, 12, 3, 10, 0);
+    let postulada = local(2026, 11, 1, 12, 0).to_rfc3339();
+    let con_historial = |job: &str, grupo: &str, a: &str, at: DateTime<Local>| {
+        let id = oferta_pendiente(&db, job, a, Some(grupo));
+        fijar(&db, id, "applied_at", &postulada);
+        db.conn
+            .execute(
+                "INSERT INTO status_history (listing_id, de, a, at) VALUES (?1, 'vista', ?2, ?3)",
+                params![id, a, at.with_timezone(&Utc).to_rfc3339()],
+            )
+            .unwrap();
+    };
+    let sin_historial = |job: &str, grupo: &str| {
+        let id = oferta_pendiente(&db, job, "postulada", Some(grupo));
+        fijar(&db, id, "applied_at", &postulada);
+        id
+    };
+
+    con_historial("a", "acme|movida|x", "postulada", local(2026, 11, 28, 9, 0));
+    sin_historial("b", "acme|movida|x");
+    // El cierre de otro aviso no es una respuesta.
+    con_historial("c", "acme|cerrada|x", "cerrada", local(2026, 12, 1, 9, 0));
+    let d = sin_historial("d", "acme|cerrada|x");
+
+    let p = db.pendientes_en(ahora, 10, 3).unwrap();
+    assert_eq!(ids(&p.sin_respuesta), vec![d]);
+    assert_eq!(p.sin_respuesta[0].dias, 32);
+}
+
+#[test]
 fn pendientes_entrevistas_proximos_dos_dias() {
     let db = Db::open(":memory:").unwrap();
     let ahora = local(2026, 12, 3, 10, 0);

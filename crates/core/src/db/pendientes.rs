@@ -54,7 +54,13 @@ impl Db {
 
         let mut sin_respuesta: Vec<_> = self
             .candidatas_pendiente(
-                "COALESCE((SELECT MAX(h.at) FROM status_history h WHERE h.listing_id = l.id), l.applied_at)",
+                // Una copia que entro ya postulada no tiene historial: vale el de sus hermanas.
+                "COALESCE(
+                    (SELECT MAX(h.at) FROM status_history h WHERE h.listing_id = l.id),
+                    (SELECT MAX(h.at) FROM status_history h
+                     JOIN listings o ON o.id = h.listing_id
+                     WHERE o.group_key = l.group_key AND o.status = l.status),
+                    l.applied_at)",
                 "l.status = 'postulada'",
             )?
             .into_iter()
