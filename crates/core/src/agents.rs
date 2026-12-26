@@ -259,12 +259,12 @@ fn ofertas_de(
     Ok(ofertas)
 }
 
-#[cfg(test)]
+// Usan un CLI falso en sh, que Windows no ejecuta.
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 
     /// `buscar` con un CLI falso que escribe `salida` y termina con `estado`.
-    #[cfg(unix)]
     async fn buscar_con(
         agente: Agente,
         nombre: &str,
@@ -290,7 +290,6 @@ mod tests {
         res
     }
 
-    #[cfg(unix)]
     #[tokio::test]
     async fn una_corrida_que_falla_informa_su_consumo() {
         let salida = r#"{"total_cost_usd":1.02,"usage":{"input_tokens":9,"output_tokens":1}}"#;
@@ -299,7 +298,6 @@ mod tests {
         assert_eq!(consumo.costo_usd, Some(1.02));
     }
 
-    #[cfg(unix)]
     #[test]
     fn solo_quedan_las_ofertas_con_una_url_leida() {
         use std::os::unix::process::ExitStatusExt;
@@ -339,7 +337,6 @@ mod tests {
         assert!(correr(r#"{"ofertas":[]}"#).unwrap().is_empty());
     }
 
-    #[cfg(unix)]
     #[tokio::test]
     async fn ofertas_de_un_agente_que_no_navego_no_se_guardan() {
         let salida = r#"{"type":"item.completed","item":{"type":"agent_message","text":"{\"ofertas\":[{\"fuente\":\"LinkedIn\",\"titulo\":\"Soporte\",\"url\":\"https://www.linkedin.com/jobs/view/1234567890\"}]}"}}
@@ -349,7 +346,6 @@ mod tests {
         assert_eq!(consumo.tokens_entrada, Some(10349));
     }
 
-    #[cfg(unix)]
     #[tokio::test]
     async fn un_mensaje_previo_no_tapa_el_motivo_de_la_falla() {
         let salida = r#"{"type":"item.completed","item":{"type":"agent_message","text":"Voy a buscar"}}
@@ -358,7 +354,6 @@ mod tests {
         assert!(res.unwrap_err().to_string().contains("usage limit reached"));
     }
 
-    #[cfg(unix)]
     #[tokio::test]
     async fn una_advertencia_de_codex_no_tapa_el_motivo_de_la_falla() {
         let salida = r#"FIN
@@ -371,7 +366,6 @@ cat <<'FIN'
         assert!(err.ends_with(": usage limit reached"), "{err}");
     }
 
-    #[cfg(unix)]
     #[tokio::test]
     async fn las_paginas_que_lee_codex_pueden_pasar_de_4_mib() {
         let salida = r#"FIN
