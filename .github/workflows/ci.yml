@@ -26,8 +26,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          working-directory: web
+          install: false
+          cache: true
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: stable
@@ -46,8 +49,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          working-directory: web
+          install: false
+          cache: true
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: stable
@@ -56,9 +62,9 @@ jobs:
       - name: Compilar la web
         working-directory: web
         run: |
-          npm ci
+          pnpm ci
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          npm run build
+          pnpm run build
       # Aquí radar-app sí se revisa: WebView2 no pide dependencias de compilación.
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace --exclude radar-app
@@ -118,12 +124,15 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          working-directory: web
+          install: false
+          cache: true
       - name: Pruebas E2E
         run: |
           make deps
-          (cd web && npx playwright install --with-deps --only-shell chromium)
+          (cd web && pnpm exec playwright install --with-deps --only-shell chromium)
           make e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()

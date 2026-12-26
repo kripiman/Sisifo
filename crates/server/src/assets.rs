@@ -4,7 +4,7 @@ use super::*;
 #[folder = "../../web/build"]
 pub(crate) struct Assets;
 
-/// Las copias comprimidas que `npm run build` deja junto a cada archivo, en orden de preferencia.
+/// Las copias comprimidas que `pnpm run build` deja junto a cada archivo, en orden de preferencia.
 const COPIAS: [(&str, &str); 2] = [("br", "br"), ("gzip", "gz")];
 
 /// Si el navegador acepta `codificacion`; `q=0` la rechaza.
@@ -92,7 +92,7 @@ pub(crate) async fn static_handler(uri: Uri, headers: HeaderMap) -> Response {
         .unwrap_or_else(|| {
             (
                 StatusCode::SERVICE_UNAVAILABLE,
-                "Frontend sin compilar: cd web && npm run build",
+                "Frontend sin compilar: cd web && pnpm run build",
             )
                 .into_response()
         })

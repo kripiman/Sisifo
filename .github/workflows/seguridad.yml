@@ -38,7 +38,12 @@ jobs:
       - name: Dependencias de Rust
         if: "!cancelled()"
         run: cargo-audit audit
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        if: "!cancelled()"
+        with:
+          working-directory: web
+          install: false
       - name: Dependencias de la web
         if: "!cancelled()"
         working-directory: web
-        run: npm audit --audit-level=high
+        run: pnpm audit --audit-level high

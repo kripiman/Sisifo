@@ -10,5 +10,5 @@ import { postular } from './postular.ts';
 
 export const es = { ajustes, barra, claves, comun, copia, detalle, listado, perfil, postular };
 
-/** Lo que cada idioma debe traer: si falta un texto, `npm run check` falla. */
+/** Lo que cada idioma debe traer: si falta un texto, `pnpm run check` falla. */
 export type Textos = typeof es;

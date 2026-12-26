@@ -157,7 +157,7 @@ Aplicación estática construida con Svelte 5, TypeScript y `@sveltejs/adapter-s
 - `src/lib/shortcuts.ts`: `accionTecla` decide qué hace cada tecla a partir de un contexto plano; la página ejecuta el efecto.
 - `src/lib/Topbar.svelte`, `TabsBar.svelte`, `EstacionFilter.svelte`, `ListToolbar.svelte`, `ErrorBanner.svelte`, `ListaVacia.svelte`, `ListaOfertas.svelte` y `AvisosInferiores.svelte`: piezas de `+page.svelte` con su CSS; reciben datos por props y avisan por callbacks.
 - `src/lib/PanelOfertas.svelte`: lo que va bajo los filtros: la lista o `ListaVacia`, y en `Nuevas` las primeras preguntas (`PrimerosPasos.svelte`, mientras no haya cargos) y el conteo de ocultas (`AvisoOcultas.svelte`; `ocultas.ts` arma la frase). `PrimerosPasos` usa el mismo borrador y los mismos campos que «Tu perfil».
-- Tests: Vitest (`npm test`) sobre `format.ts`, `api.ts`, `urlState.ts`, `theme.ts` y `shortcuts.ts`.
+- Tests: Vitest (`pnpm test`) sobre `format.ts`, `api.ts`, `urlState.ts`, `theme.ts` y `shortcuts.ts`.
 - `src/lib/format.ts`: formateo local (`es-CL`) de números, sueldos, fechas relativas y absolutas, modalidades, ubicaciones y requisitos.
 - `src/lib/StatsBar.svelte`: barra de telemetría con las respuestas recibidas (`respondidas` de `postulaciones`, con el porcentaje de `tasa_respuesta` en el `title`; no se muestra si es `null`) y la última búsqueda (fecha relativa, con la absoluta en el `title`). Los contadores van en las pestañas.
 - `src/lib/AlertaFuentes.svelte`: aviso plegable de `alertas_fuentes` con las fuentes sin ofertas o con error en las últimas corridas; el detalle muestra corridas seguidas y último error. No se dibuja sin alertas. `alertasOcultas.ts` guarda en `localStorage` las que la persona ocultó, por `racha`.

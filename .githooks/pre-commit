@@ -17,13 +17,13 @@ web=$(echo "$staged" | grep '^web/' | sed 's|^web/||' || true)
 if [ -n "$web" ]; then
 	cd web
 	# shellcheck disable=SC2086
-	npx prettier --check --ignore-unknown $web || {
+	pnpm exec prettier --check --ignore-unknown $web || {
 		echo "pre-commit: formato de la web. Corre: make fmt" >&2
 		exit 1
 	}
 	lintables=$(echo "$web" | grep -E '\.(ts|js|svelte)$' || true)
 	if [ -n "$lintables" ]; then
 		# shellcheck disable=SC2086
-		npx eslint $lintables
+		pnpm exec eslint $lintables
 	fi
 fi

@@ -92,6 +92,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          working-directory: web
+          install: false
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: stable
@@ -152,6 +156,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          working-directory: web
+          install: false
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: stable
@@ -163,7 +171,7 @@ jobs:
           rm tauri.zip
       - name: Binario radar
         run: |
-          (cd web && npm ci && npm run build)
+          (cd web && pnpm ci && pnpm run build)
           cargo build --locked --release -p radar
           nombre="radar-${GITHUB_REF_NAME#v}-windows-x86_64"
           mkdir -p "dist/$nombre"
@@ -205,6 +213,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          working-directory: web
+          install: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -219,7 +231,7 @@ jobs:
       - name: Instalar tauri-cli
         run: *tauri
       - name: Compilar la interfaz, que va dentro del APK
-        run: cd web && npm ci && npm run build
+        run: cd web && pnpm ci && pnpm run build
       - name: Compilar el APK
         run: |
           export NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"

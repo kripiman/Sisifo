@@ -3,16 +3,16 @@
 ## Entorno
 
 - Rust 1.92 o superior (edition 2024).
-- Node.js 22.17 o superior para `web/`.
+- Node.js 22.17 o superior y pnpm 12 para `web/`: `npm install -g pnpm@12`. La versión exacta la fija `packageManager` en `web/package.json`, y pnpm la descarga si tienes otra. pnpm rechaza los paquetes publicados hace menos de 24 horas: si `pnpm ci` falla por eso, espera a que se cumplan o usa la versión anterior.
 - Para la app de escritorio: `webkit2gtk-4.1` y `tauri-cli` 2 (ver [Instalación](docs/instalacion.md)).
 
 ```bash
 cp .env.example .env
-make deps      # npm ci en web/
+make deps      # pnpm ci en web/
 make hooks     # pre-commit: rustfmt, Prettier y ESLint de lo que está en stage
 make ci        # lo mismo que corre la integración continua
 make docker docker-prueba   # si tocas Dockerfile o compose.yaml
-make docker e2e             # pruebas con navegador; antes: cd web && npx playwright install chromium
+make docker e2e             # pruebas con navegador; antes: cd web && pnpm exec playwright install chromium
 ```
 
 `make help` lista todas las tareas. El binario `radar` embebe `web/build`, así que `make` compila la web antes que Rust.
@@ -20,7 +20,7 @@ make docker e2e             # pruebas con navegador; antes: cd web && npx playwr
 Para trabajar en la interfaz con recarga en caliente, deja `radar serve` corriendo y en otra terminal:
 
 ```bash
-cd web && npm run dev   # Vite redirige /api a http://127.0.0.1:8787
+cd web && pnpm run dev   # Vite redirige /api a http://127.0.0.1:8787
 ```
 
 ## Dónde va cada cosa

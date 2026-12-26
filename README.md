@@ -48,9 +48,10 @@ Los términos de Computrabajo, Firstjob y Trabajando.com (Trabajando.cl y egresa
 
 ## Inicio rápido desde el código
 
-Necesitas Git, Make, Rust 1.92 o superior y Node.js 22.17 o superior. Estos comandos son para Linux; en Windows, sigue [estos pasos](docs/instalacion.md#windows).
+Necesitas Git, Make, Rust 1.92 o superior, Node.js 22.17 o superior y [pnpm](https://pnpm.io/installation) 12. Estos comandos son para Linux; en Windows, sigue [estos pasos](docs/instalacion.md#windows).
 
 ```bash
+npm install -g pnpm@12  # si no lo tienes
 git clone https://github.com/kripiman/radar-empleo-cl.git
 cd radar-empleo-cl
 make install            # compila la web e instala el comando radar
@@ -63,7 +64,7 @@ Para leer LinkedIn con IA y las páginas de empresas se usa [obscura](https://gi
 
 ### Docker
 
-Con el repositorio clonado, Docker evita instalar Rust, Node.js y obscura:
+Con el repositorio clonado, Docker evita instalar Rust, Node.js, pnpm y obscura:
 
 ```bash
 install -m 600 .env.example .env

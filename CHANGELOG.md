@@ -55,6 +55,7 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 ### Cambiado
 
 - `rusqlite` 0.44 y `serde_json` 1.0.157, por vulnerabilidades conocidas en las versiones anteriores.
+- La web se instala y compila con pnpm 12 en vez de npm, con las mismas versiones de paquetes.
 - Node.js mínimo 22.17, el que exige SvelteKit 3.4 (antes decía 20).
 - Código reorganizado en módulos por tema (`db/`, `agents/`, `filter/`, rutas del servidor, subcomandos del CLI, `mcp/dto.rs`) y la página principal dividida en componentes y estado en `web/src/lib/`; ningún archivo supera las 400 líneas.
 - SQLite corre fuera de los hilos async; lecturas sin `raw_json`, índices nuevos y búsqueda sin tildes.

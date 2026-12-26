@@ -8,7 +8,7 @@ TEST_SCOPE ?= --workspace --exclude radar-app
 .PHONY: help deps web build install fmt fmt-check lint check test ci hooks docker docker-prueba e2e
 
 help:
-	@echo "deps       instala las dependencias de la web (npm ci)"
+	@echo "deps       instala las dependencias de la web (pnpm ci)"
 	@echo "web        compila la SPA en web/build"
 	@echo "build      web + binario radar en modo release"
 	@echo "install    web + cargo install del binario radar"
@@ -23,14 +23,14 @@ help:
 	@echo "e2e        pruebas con navegador contra la imagen, con una base temporal"
 	@echo "hooks      activa el pre-commit de .githooks"
 
-web/node_modules: web/package-lock.json
-	cd web && npm ci
+web/node_modules: web/pnpm-lock.yaml
+	cd web && pnpm ci
 	@touch $@
 
 deps: web/node_modules
 
 web: deps
-	cd web && npm run build
+	cd web && pnpm run build
 
 build: web
 	cargo build --release -p radar
@@ -40,22 +40,22 @@ install: web
 
 fmt: deps
 	cargo fmt --all
-	cd web && npm run format
+	cd web && pnpm run format
 
 fmt-check: deps
 	cargo fmt --all --check
-	cd web && npm run format:check
+	cd web && pnpm run format:check
 
 lint: web
 	cargo clippy $(CARGO_SCOPE) --all-targets -- -D warnings
-	cd web && npm run lint
+	cd web && pnpm run lint
 
 check: deps
-	cd web && npm run check
+	cd web && pnpm run check
 
 test: web
 	cargo test $(TEST_SCOPE)
-	cd web && npm test
+	cd web && pnpm test
 
 ci: fmt-check lint check test
 
@@ -80,6 +80,6 @@ docker-prueba:
 	docker exec "$$id" obscura --version && \
 	echo "imagen OK"
 
-# La primera vez: cd web && npx playwright install chromium
+# La primera vez: cd web && pnpm exec playwright install chromium
 e2e: deps
 	web/e2e/correr.sh $(IMAGEN)

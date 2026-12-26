@@ -148,7 +148,7 @@ Los datos quedan en la carpeta privada de la app, no suben al respaldo de Google
 
 #### Compilar el APK
 
-1. Compila el frontend, que va dentro del APK (`cd web && npm ci && npm run build`), y el APK desde `crates/radar-app` con `ANDROID_HOME`, `NDK_HOME` y `JAVA_HOME` configurados:
+1. Compila el frontend, que va dentro del APK (`cd web && pnpm ci && pnpm run build`), y el APK desde `crates/radar-app` con `ANDROID_HOME`, `NDK_HOME` y `JAVA_HOME` configurados:
 
 ```bash
 cd crates/radar-app
@@ -262,10 +262,10 @@ La tarea diaria repite lo que hace systemd: a las 08:00, con hasta 10 minutos de
 
 ### Compilar en Windows
 
-Necesitas Rust con las herramientas de C++ de Visual Studio y Node.js. Desde la raíz del repositorio:
+Necesitas Rust con las herramientas de C++ de Visual Studio, Node.js y pnpm (`npm install -g pnpm@12`). Desde la raíz del repositorio:
 
 ```powershell
-cd web; npm ci; npm run build; cd ..
+cd web; pnpm ci; pnpm run build; cd ..
 cargo install --path crates/radar
 cd crates/radar-app; cargo tauri build
 ```
@@ -280,7 +280,7 @@ Todo pasa por GitHub Actions (`.github/workflows/`). Cada pull request corre `ci
 flowchart LR
     E[PR, push a main<br/>o tag] --> C[ci<br/>formato, lints, tipos, tests]
     E --> W[windows<br/>lints, tests, humo]
-    E --> S[seguridad<br/>gitleaks, cargo audit, npm audit]
+    E --> S[seguridad<br/>gitleaks, cargo audit, pnpm audit]
     C & W & S --> I[imagen<br/>build, arranque, Trivy, E2E]
     I -->|main| G[GHCR]
     I -->|tag| B[binarios, instaladores y APK] --> R[Release en borrador] -->|la publicas tú| L[latest]
@@ -292,7 +292,7 @@ Si un job falla, los que dependen de él no corren y no se publica nada. No hay 
 | --- | --- |
 | gitleaks | Hay un secreto en cualquier commit del historial. Si pasa, rota la credencial: borrarla del código no basta |
 | `cargo audit` | Una dependencia de Rust tiene una vulnerabilidad conocida; las sin mantenimiento solo avisan |
-| `npm audit` | Una dependencia de la web tiene una vulnerabilidad alta o crítica |
+| `pnpm audit` | Una dependencia de la web tiene una vulnerabilidad alta o crítica |
 | Trivy | La imagen tiene una vulnerabilidad alta o crítica que ya tiene arreglo |
 | E2E (Playwright) | Falla abrir una oferta, cambiar su estado, guardar ajustes o cambiar de tema en la imagen real |
 
@@ -302,7 +302,7 @@ Para correr las E2E en tu equipo, con una base temporal:
 
 ```bash
 make docker
-(cd web && npx playwright install chromium)   # solo la primera vez
+(cd web && pnpm exec playwright install chromium)   # solo la primera vez
 make e2e
 ```
 
@@ -335,7 +335,7 @@ gh run watch
 
 ### Cada versión
 
-1. Pon la misma versión en `Cargo.toml` (`workspace.package`), `web/package.json` y `crates/radar-app/tauri.conf.json`; si no coinciden con el tag, el workflow falla. Actualiza los lockfiles con `cargo check` y `npm install --package-lock-only`.
+1. Pon la misma versión en `Cargo.toml` (`workspace.package`), `web/package.json` y `crates/radar-app/tauri.conf.json`; si no coinciden con el tag, el workflow falla. Actualiza `Cargo.lock` con `cargo check`; `pnpm-lock.yaml` no guarda la versión.
 2. Cierra la sección «Sin publicar» de `CHANGELOG.md`.
 3. `git tag vX.Y.Z && git push origin vX.Y.Z`.
 4. Descarga y prueba los archivos de la Release en borrador, y publícala.

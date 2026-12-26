@@ -35,6 +35,7 @@ const CAMBIOS_SIN_RF = {
   '1.45': 'Fecha de postulación en las copias nuevas, sedes de Chile en Workday y Empleos Públicos sin consultar mientras esté en pausa (RF-09, RF-14, RF-15, RF-38, RF-42).',
   '1.46': 'Nombre visible «Sísifo» en la interfaz, las notificaciones y las ventanas (RF-60).',
   '1.47': 'Animación mientras se busca, carga o conecta (RF-16).',
+  '1.48': 'La web usa pnpm en vez de npm (RNF-13, RNF-19).',
 };
 
 const NOMBRES = {

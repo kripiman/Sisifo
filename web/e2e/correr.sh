@@ -31,4 +31,4 @@ id=$(docker run -d --rm --user "$usuario" -v "$datos:/data" \
 export E2E_URL="http://127.0.0.1:$puerto"
 curl -fsS --retry 20 --retry-delay 1 --retry-all-errors "$E2E_URL/api/salud" >/dev/null
 
-npx playwright test
+pnpm exec playwright test

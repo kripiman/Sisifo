@@ -1,0 +1,2 @@
+# Ajustes de pnpm. La instalación falla si Node es más antiguo que el de `engines`.
+engineStrict: true
