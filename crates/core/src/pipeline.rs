@@ -115,7 +115,7 @@ pub async fn run(cfg: &Config, db: &Db, origin: &str, q: &SearchQuery) -> Result
     }
     let http = reqwest::Client::builder()
         .timeout(Duration::from_secs(30))
-        .user_agent("radar-empleo-cl/0.1")
+        .user_agent(crate::red::AGENTE)
         .build()?;
 
     let mut per_source = Vec::with_capacity(cfg.sources.len());

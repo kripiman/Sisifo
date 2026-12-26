@@ -2,7 +2,7 @@
 
 ![Sísifo: un hombre con corbata empuja cuesta arriba una bola hecha de currículos](docs/marca/portada.png)
 
-[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
+[![Licencia MIT con atribución obligatoria](https://img.shields.io/badge/licencia-MIT%20con%20atribuci%C3%B3n-blue)](LICENSE)
 ![Rust 1.92+](https://img.shields.io/badge/rust-1.92%2B-orange)
 ![Svelte 5](https://img.shields.io/badge/web-Svelte%205-ff3e00)
 ![Tauri 2](https://img.shields.io/badge/app-Tauri%202-24c8db)
@@ -21,9 +21,9 @@ Corre en tu computador o en tu teléfono, sin crear una cuenta. Tus ofertas, not
 
 ## Estado del proyecto
 
-En desarrollo, camino a la versión 1.0.0. Todavía no hay instaladores publicados: por ahora se instala [desde el código](#inicio-rápido-desde-el-código) o con [Docker](#docker). Cuando salga la primera versión, la [guía de instalación](docs/instalacion.md#instalar-en-tu-computador) indica qué archivo descargar para Windows, Debian, Ubuntu, Fedora o Arch.
+Versión 1.0.0. Todavía no hay instaladores publicados: por ahora se instala [desde el código](#inicio-rápido-desde-el-código) o con [Docker](#docker). Cuando estén, la [guía de instalación](docs/instalacion.md#instalar-en-tu-computador) indica qué archivo descargar para Windows, Debian, Ubuntu, Fedora o Arch.
 
-«Sísifo» es el nombre de la aplicación. El repositorio se llama `radar-empleo-cl` y el comando, `radar`.
+El comando, las carpetas de datos y los paquetes conservan el nombre técnico `radar`.
 
 ## Funciones
 
@@ -52,8 +52,8 @@ Necesitas Git, Make, Rust 1.92 o superior, Node.js 22.17 o superior y [pnpm](htt
 
 ```bash
 npm install -g pnpm@12  # si no lo tienes
-git clone https://github.com/kripiman/radar-empleo-cl.git
-cd radar-empleo-cl
+git clone https://github.com/kripiman/Sisifo.git
+cd Sisifo
 make install            # compila la web e instala el comando radar
 radar serve             # interfaz en http://127.0.0.1:8787
 ```
@@ -140,4 +140,8 @@ Módulos, flujo de una búsqueda y esquema de la base en [docs/arquitectura.md](
 
 ## Licencia
 
-[MIT](LICENSE).
+Sísifo es obra de [kripiman](https://github.com/kripiman). Puedes usarlo, modificarlo y distribuirlo con la [licencia MIT más una condición](LICENSE): **mencionar al autor y este repositorio en un lugar visible.**
+
+> Sísifo, de kripiman: https://github.com/kripiman/Sisifo
+
+Está prohibido ocultar, quitar o alterar esa mención, o presentar el sistema como propio. Vale también si lo ofreces como servicio o lo incluyes en otro producto. Si lo usas sin modificar, ya cumples: la aplicación trae el enlace al repositorio.

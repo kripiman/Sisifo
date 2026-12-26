@@ -26,6 +26,9 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
+      # Docker no admite mayúsculas en el nombre de la imagen.
+      - id: imagen
+        run: echo "nombre=ghcr.io/${GITHUB_REPOSITORY,,}:master" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/trivy
         with:
-          imagen: ghcr.io/${{ github.repository }}:main
+          imagen: ${{ steps.imagen.outputs.nombre }}

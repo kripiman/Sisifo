@@ -10,6 +10,9 @@ use crate::filter::normalize;
 use crate::model::Listing;
 use crate::urls::destino_canonico;
 
+/// Nombre y versión con que radar se presenta en sus consultas.
+pub(crate) const AGENTE: &str = concat!("radar-empleo-cl/", env!("CARGO_PKG_VERSION"));
+
 mod dns;
 mod respaldo;
 use dns::{DnsPublico, FalloDns};
@@ -262,7 +265,7 @@ pub fn cliente_verificacion() -> Result<reqwest::Client> {
     });
     Ok(reqwest::Client::builder()
         .timeout(Duration::from_secs(10))
-        .user_agent("radar-empleo-cl/0.1")
+        .user_agent(AGENTE)
         .redirect(politica)
         .dns_resolver(Arc::new(DnsPublico))
         .build()?)

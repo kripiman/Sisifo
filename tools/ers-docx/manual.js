@@ -302,7 +302,7 @@ add(H(2, '4.1. Estrategia de Pruebas'));
 ].forEach((t) => add(vineta(t)));
 
 add(H(2, '4.2. Resultados de Ejecución'));
-add(P(`Ejecución del ${fechaCl(fechaIso)} sobre la rama de desarrollo. \`make ci\` terminó sin errores ni advertencias.`));
+add(P(`Ejecución del ${fechaCl(fechaIso)} sobre la versión 1.0.0. \`make ci\` terminó sin errores ni advertencias.`));
 add(tabla(['Suite', 'Comando', 'Pruebas', 'Resultado'], [
   ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '604', '604 pasan, 0 fallan'],
   ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '86', '86 pasan, 0 fallan'],
@@ -360,8 +360,8 @@ add(H(2, '5.4. Trabajo Pendiente'));
 add(P('Todos los requisitos funcionales vigentes están implementados. Queda pendiente:'));
 [
   '**Probar la app de escritorio y el APK con la CSP nueva y la barra clara.** La IPC de Tauri y la WebView no tienen pruebas automáticas.',
-  '**Ejecutar CI/CD en GitHub**: el repositorio ya existe y los workflows están revisados con `actionlint`, pero aún no corren allí.',
-  '**Publicar la versión 1.0.0**: integrar la rama de desarrollo en `main` y etiquetar la versión.',
+  '**Ejecutar CI/CD en GitHub**: los workflows están revisados con `actionlint`; falta comprobar su primera corrida.',
+  '**Publicar los instaladores de la 1.0.0**: cargar los secretos de firma del APK, etiquetar `v1.0.0` y probar la Release en borrador.',
 ].forEach((t) => add(vineta(t)));
 
 // ------------------------------------------------------------------ documento

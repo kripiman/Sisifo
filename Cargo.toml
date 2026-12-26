@@ -3,11 +3,11 @@ members = ["crates/core", "crates/server", "crates/radar", "crates/radar-app"]
 resolver = "3"
 
 [workspace.package]
-version = "0.1.0"
+version = "1.0.0"
 edition = "2024"
 # Mínimo que piden las dependencias (Tauri y wry); el código usa let chains (1.88).
 rust-version = "1.92"
-license = "MIT"
+license = "LicenseRef-Sisifo"
 authors = ["kripiman"]
 publish = false
 

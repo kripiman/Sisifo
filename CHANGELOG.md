@@ -1,8 +1,10 @@
 # Changelog
 
-Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/). Aún no hay versiones publicadas: todo está en «Sin publicar» hasta la 1.0.0.
+Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
+
+## [1.0.0] - 2026-12-26
 
 ### Agregado
 
@@ -48,12 +50,13 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 - Documentación: arquitectura, ERS, fuentes, configuración, uso, instalación, `CONTRIBUTING.md` y `SECURITY.md`.
 - `obscura` es opcional: «Agregar más portales», en Ajustes → Fuentes y en la búsqueda con IA, lo descarga, comprueba su huella y lo deja listo, en Linux y Windows. Sin él, radar funciona sin errores y omite las páginas de empresas.
 - Imagen Docker con `obscura` incluido y `compose.yaml` con la interfaz y la corrida diaria.
-- Publicación automática: imagen en GHCR desde `main` y, por cada tag, una Release en borrador con binario, app de escritorio, APK firmado y sumas SHA-256.
+- Publicación automática: imagen en GHCR desde `master` y, por cada tag, una Release en borrador con binario, app de escritorio, APK firmado y sumas SHA-256.
 
 - CI con revisión de secretos y dependencias, Trivy sobre la imagen, pruebas E2E con Playwright, revisión semanal y rollback de `latest`.
 
 ### Cambiado
 
+- Licencia: MIT con atribución obligatoria. Quien use el sistema debe mencionar a su autor y el repositorio, sin ocultarlo.
 - `rusqlite` 0.44 y `serde_json` 1.0.157, por vulnerabilidades conocidas en las versiones anteriores.
 - La web se instala y compila con pnpm 12 en vez de npm, con las mismas versiones de paquetes.
 - Node.js mínimo 22.17, el que exige SvelteKit 3.4 (antes decía 20).

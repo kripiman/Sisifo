@@ -1,6 +1,6 @@
 name: CI
 
-# En main y en los tags lo llama publicar.yml, para no correrlo dos veces.
+# En master y en los tags lo llama publicar.yml, para no correrlo dos veces.
 on:
   pull_request:
   workflow_call:

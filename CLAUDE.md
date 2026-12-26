@@ -24,7 +24,7 @@ Workspace Cargo (edition 2024), 4 crates:
 - Tests: `cargo test --workspace --exclude radar-app` (604 en `radar-core`, 86 en `radar-server`, 15 en `radar`).
 - App de escritorio: `cd crates/radar-app && cargo tauri build --no-bundle`. Requiere `webkit2gtk-4.1` y `tauri-cli` 2.
 - Docker: `make docker` construye la imagen y `make docker-prueba` la revisa. `make e2e` corre Playwright (`web/e2e/`) contra ella con una base temporal. `compose.yaml` tiene los servicios `radar` y `corrida`.
-- CI/CD: `.github/workflows/ci.yml` (PR y llamado por el otro) y `publicar.yml` (push a `main` y tags `v*`), `seguridad.yml` (gitleaks, `cargo audit`, `pnpm audit`; lo llaman `ci.yml` y `semanal.yml`) y `latest.yml` (al publicar una Release; a mano, rollback).
+- CI/CD: `.github/workflows/ci.yml` (PR y llamado por el otro) y `publicar.yml` (push a `master` y tags `v*`), `seguridad.yml` (gitleaks, `cargo audit`, `pnpm audit`; lo llaman `ci.yml` y `semanal.yml`) y `latest.yml` (al publicar una Release; a mano, rollback).
 - Detalle de instalación, Docker, APK, systemd y publicación: `docs/instalacion.md`. Uso, API y MCP: `docs/uso.md`. Fuentes: `docs/fuentes.md`.
 
 ## Configuración

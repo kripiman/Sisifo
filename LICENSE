@@ -1,4 +1,5 @@
-MIT License
+Sísifo License (MIT with mandatory attribution)
+Licencia de Sísifo (MIT con atribución obligatoria)
 
 Copyright (c) 2026 kripiman
 
@@ -9,8 +10,17 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+2. Anyone who uses, copies, modifies, distributes or offers the Software, in
+whole or in part, including as a network service or inside another product,
+must credit its author, kripiman, and the original repository,
+https://github.com/kripiman/Sisifo, in a place visible to its users.
+Hiding, removing or altering that credit, or presenting the Software as one's
+own work, is strictly prohibited and ends the permissions granted here. Using
+an unmodified copy meets this condition through the notice and the repository
+link that it already includes.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
@@ -19,3 +29,16 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Condición 2, en español (ante una diferencia, vale el texto en inglés):
+
+Quien use, copie, modifique, distribuya u ofrezca el Software, completo o en
+parte, también como servicio en red o dentro de otro producto, debe mencionar a
+su autor, kripiman, y el repositorio original,
+https://github.com/kripiman/Sisifo, en un lugar visible para sus usuarios.
+Está estrictamente prohibido ocultar, quitar o alterar esa mención, o presentar
+el Software como obra propia; hacerlo pone fin a los permisos de esta licencia.
+Quien usa una copia sin modificar cumple con el aviso y el enlace al repositorio
+que ya incluye.

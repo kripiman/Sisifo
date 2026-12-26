@@ -1,9 +1,9 @@
 name: Publicar
 
-# main: imagen en GHCR. Tag v*: imagen, binarios y apps de escritorio de Linux y Windows, y APK en una Release en borrador.
+# master: imagen en GHCR. Tag v*: imagen, binarios y apps de escritorio de Linux y Windows, y APK en una Release en borrador.
 on:
   push:
-    branches: [main]
+    branches: [master]
     tags: ["v*"]
 
 permissions:
@@ -276,6 +276,6 @@ jobs:
           cd dist
           sha256sum -- * > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-            --title "radar-empleo-cl $GITHUB_REF_NAME" \
-            --notes "Cambios en [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md). Imagen: \`ghcr.io/$GITHUB_REPOSITORY:${GITHUB_REF_NAME#v}\`." \
+            --title "Sísifo $GITHUB_REF_NAME" \
+            --notes "Cambios en [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md). Imagen: \`ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_REF_NAME#v}\`." \
             -- *

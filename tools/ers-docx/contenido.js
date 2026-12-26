@@ -36,6 +36,7 @@ const CAMBIOS_SIN_RF = {
   '1.46': 'Nombre visible «Sísifo» en la interfaz, las notificaciones y las ventanas (RF-60).',
   '1.47': 'Animación mientras se busca, carga o conecta (RF-16).',
   '1.48': 'La web usa pnpm en vez de npm (RNF-13, RNF-19).',
+  '1.49': 'Versión 1.0.0 del sistema; la rama publicada es `master` (RNF-19).',
 };
 
 const NOMBRES = {
@@ -244,7 +245,7 @@ const ESTANDAR = [
     'Los archivos de la aplicación no superan 400 líneas. Las escrituras de varias filas van en una transacción.',
   ]],
   ['5. Repositorio y ramas', [
-    'Un repositorio con el workspace Cargo y la SPA. Ramas: `main` (estable; no recibe cambios hasta la base v1.0.0) y `TestV1` (desarrollo).',
+    'Un repositorio con el workspace Cargo y la SPA. Rama `master`, protegida: los cambios entran por pull request.',
     'Commits con prefijo Conventional Commits en español: `feat:`, `fix:`, `docs:`, `refactor:`, `style:`, `test:`, `perf:` y `chore:`, con ámbito opcional (`fix(android):`).',
     '`.env`, `data/` y `target/` quedan fuera de git. El repositorio es público y no contiene tokens, claves ni datos personales.',
   ]],

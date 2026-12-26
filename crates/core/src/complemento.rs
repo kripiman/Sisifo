@@ -133,7 +133,7 @@ pub async fn agregar(cfg: &Config) -> Result<()> {
     };
     let destino = carpeta(&cfg.db_path).context(NO_SE_GUARDO)?;
     let http = reqwest::Client::builder()
-        .user_agent("radar-empleo-cl/0.1")
+        .user_agent(crate::red::AGENTE)
         .https_only(true)
         .connect_timeout(ESPERA_RED)
         .read_timeout(ESPERA_RED)

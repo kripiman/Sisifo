@@ -4,7 +4,7 @@ Para usar radar en tu computador basta la primera sección. El resto es para qui
 
 ## Instalar en tu computador
 
-Descarga el archivo de tu sistema desde la [última versión](https://github.com/kripiman/radar-empleo-cl/releases/latest):
+Descarga el archivo de tu sistema desde la [última versión](https://github.com/kripiman/Sisifo/releases/latest):
 
 | Sistema | Archivo | Cómo se instala |
 | --- | --- | --- |
@@ -278,11 +278,11 @@ Todo pasa por GitHub Actions (`.github/workflows/`). Cada pull request corre `ci
 
 ```mermaid
 flowchart LR
-    E[PR, push a main<br/>o tag] --> C[ci<br/>formato, lints, tipos, tests]
+    E[PR, push a master<br/>o tag] --> C[ci<br/>formato, lints, tipos, tests]
     E --> W[windows<br/>lints, tests, humo]
     E --> S[seguridad<br/>gitleaks, cargo audit, pnpm audit]
     C & W & S --> I[imagen<br/>build, arranque, Trivy, E2E]
-    I -->|main| G[GHCR]
+    I -->|master| G[GHCR]
     I -->|tag| B[binarios, instaladores y APK] --> R[Release en borrador] -->|la publicas tú| L[latest]
 ```
 
@@ -308,7 +308,7 @@ make e2e
 
 | Evento | Publica |
 | --- | --- |
-| Push a `main` | Imagen `ghcr.io/kripiman/radar-empleo-cl` con las etiquetas `main` y `sha-<commit>` |
+| Push a `master` | Imagen `ghcr.io/kripiman/sisifo` con las etiquetas `master` y `sha-<commit>` |
 | Tag `vX.Y.Z` | La imagen con `X.Y.Z` (si compiló todo lo demás) y una Release en borrador con los binarios de Linux y Windows, el `.deb`, el `.rpm`, el `.pkg.tar.zst`, el AppImage, el instalador de Windows, el APK firmado y `SHA256SUMS` |
 | Publicar la Release | La etiqueta `latest` pasa a esa imagen (`latest.yml`) |
 
@@ -323,15 +323,15 @@ gh secret set ANDROID_KEYSTORE_PASSWORD
 gh secret set ANDROID_KEY_ALIAS --body radar
 ```
 
-3. Sube `main` y revisa que `Publicar` termine bien:
+3. Sube `master` y revisa que `Publicar` termine bien:
 
 ```bash
-git push -u origin main
+git push -u origin master
 gh run watch
 ```
 
 4. Agrega al README el badge del workflow y la imagen de GHCR.
-5. Al hacerlo público, activa el reporte privado de vulnerabilidades, protege `main` y cambia a pública la visibilidad del paquete en GHCR, que es aparte.
+5. Deja `master` como rama por defecto (`gh repo edit --default-branch master`), activa el reporte privado de vulnerabilidades, protege `master` y cambia a pública la visibilidad del paquete en GHCR, que es aparte.
 
 ### Cada versión
 
@@ -350,14 +350,14 @@ gh workflow run latest.yml -f version=X.Y.Z
 
 La app y el binario se vuelven atrás instalando los archivos de esa Release. Si la versión nueva migró la base, restaura también el respaldo previo (`respaldos/` junto a la base): una versión antigua puede no entender el esquema nuevo.
 
-### Proteger `main`
+### Proteger `master`
 
-GitHub solo lo permite en repositorios públicos o con un plan pagado. Mientras tanto, un pull request en rojo avisa pero no impide el merge. Al hacerlo público:
+GitHub solo lo permite en repositorios públicos o con un plan pagado. La regla cubre la rama por defecto, que debe ser `master`. Se creó así:
 
 ```bash
-gh api -X POST repos/kripiman/radar-empleo-cl/rulesets --input - <<'JSON'
+gh api -X POST repos/kripiman/Sisifo/rulesets --input - <<'JSON'
 {
-  "name": "main",
+  "name": "master",
   "target": "branch",
   "enforcement": "active",
   "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },

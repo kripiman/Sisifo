@@ -216,7 +216,7 @@ test('GitHub, perfil y ajustes están en la barra', async ({ page }) => {
 	const barra = page.locator('.topbar');
 	await expect(barra.getByRole('link', { name: 'Código en GitHub' })).toHaveAttribute(
 		'href',
-		'https://github.com/kripiman/radar-empleo-cl'
+		'https://github.com/kripiman/Sisifo'
 	);
 	await expect(barra.getByRole('button', { name: /^Tu perfil/ })).toBeVisible();
 	await page.setViewportSize({ width: 390, height: 844 });

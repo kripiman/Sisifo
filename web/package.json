@@ -1,8 +1,8 @@
 {
 	"name": "radar-empleo-web",
-	"version": "0.1.0",
+	"version": "1.0.0",
 	"description": "Interfaz web de radar-empleo (SvelteKit)",
-	"license": "MIT",
+	"license": "SEE LICENSE IN ../LICENSE",
 	"private": true,
 	"type": "module",
 	"packageManager": "pnpm@12.30.1",

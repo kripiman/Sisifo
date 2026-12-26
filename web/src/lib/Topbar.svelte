@@ -52,7 +52,7 @@
 		onabrir: (id: number) => void;
 	} = $props();
 
-	const REPOSITORIO = 'https://github.com/kripiman/radar-empleo-cl';
+	const REPOSITORIO = 'https://github.com/kripiman/Sisifo';
 
 	const { barra, comun } = $derived(textos());
 	const t = $derived(barra.superior);
