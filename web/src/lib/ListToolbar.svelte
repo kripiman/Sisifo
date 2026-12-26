@@ -164,7 +164,7 @@
 		inline-size: 13rem;
 		padding: 0.5rem 0.75rem;
 		background: var(--surface);
-		border: 1px solid var(--border);
+		border: 1px solid var(--filete);
 		border-radius: var(--radius);
 		box-shadow: 0 8px 24px -8px color-mix(in oklch, var(--text) 35%, transparent);
 		animation: desplegar var(--dur-3) var(--ease-out);

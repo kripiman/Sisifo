@@ -379,7 +379,7 @@
 		overscroll-behavior: contain;
 		background: var(--surface);
 		color: var(--text);
-		border: 1px solid var(--border);
+		border: 1px solid var(--filete);
 		border-radius: var(--radius);
 		box-shadow: 0 12px 32px -12px color-mix(in oklch, var(--bg-dark) 55%, transparent);
 		opacity: 0;

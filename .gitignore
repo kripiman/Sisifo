@@ -9,8 +9,9 @@ web/test-results
 /graphify-out
 .hiring-panel/
 
-# Copia de web/src/tokens.css que hace crates/radar-app/build.rs
+# Copias de web/src que hace crates/radar-app/build.rs
 crates/radar-app/shell/tokens.css
+crates/radar-app/shell/marca/
 # Se generan con tools/ers-docx o quedan solo en local
 docs/*.docx
 # El manual sí se versiona, generado con AUTOR=kripiman

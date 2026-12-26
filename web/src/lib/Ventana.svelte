@@ -74,7 +74,7 @@
 					<path d="m10 6-6 6 6 6" />
 				</svg>
 			</button>
-			<h2 id="{id}-titulo" tabindex="-1">{titulo}</h2>
+			<h2 class="titular" id="{id}-titulo" tabindex="-1">{titulo}</h2>
 		</header>
 		{@render pestanas?.()}
 		<div class="Ventana-contenido" bind:this={contenido}>
@@ -148,7 +148,7 @@
 		inline-size: min(46rem, 100dvw - 3rem);
 		block-size: min(46rem, 100dvh - 9rem);
 		background: var(--surface);
-		border: 1px solid var(--border);
+		border: 1px solid var(--filete);
 		border-radius: var(--radius);
 		overflow: hidden;
 	}
@@ -167,9 +167,6 @@
 
 	h2 {
 		min-inline-size: 0;
-		margin: 0;
-		font-size: var(--text-lg);
-		font-weight: 600;
 	}
 
 	.Ventana-contenido {

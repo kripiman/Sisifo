@@ -14,7 +14,7 @@
 				}
 			} catch {}
 		</script>
-		<title>radar-empleo</title>
+		<title>Sísifo</title>
 		<link rel="stylesheet" href="tokens.css" />
 		<style>
 			@font-face {
@@ -23,6 +23,14 @@
 				font-display: swap;
 				font-weight: 100 900;
 				src: url('fonts/overpass-latin-wght-normal.woff2') format('woff2-variations');
+			}
+
+			@font-face {
+				font-family: 'IM Fell Double Pica';
+				font-style: normal;
+				font-display: swap;
+				font-weight: 400;
+				src: url('fonts/im-fell-double-pica-latin-400-normal.woff2') format('woff2');
 			}
 
 			:root {
@@ -43,8 +51,10 @@
 				--scrollbar-track: var(--scrollbar-track-light);
 				--scrollbar-thumb: var(--scrollbar-thumb-light);
 				--barra: var(--barra-light);
+				--marca: var(--marca-light);
+				--grabado-claro: var(--text-light);
+				--grabado-oscuro: transparent;
 
-				--line-off: var(--border-strong);
 				--accent: var(--line-nueva);
 				--action-bg: var(--text);
 				--action-fg: var(--bg);
@@ -52,8 +62,7 @@
 				--font-sans: 'Overpass Variable', 'Overpass', system-ui, sans-serif;
 				--text-xs: 0.8125rem;
 				--text-sm: 0.875rem;
-				--radius-sm: 6px;
-				--radius-pill: 999px;
+				--radius-sm: 2px;
 				--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 				--dur-1: 140ms;
 
@@ -91,6 +100,9 @@
 					--scrollbar-track: var(--scrollbar-track-dark);
 					--scrollbar-thumb: var(--scrollbar-thumb-dark);
 					--barra: var(--barra-dark);
+					--marca: var(--marca-dark);
+					--grabado-claro: transparent;
+					--grabado-oscuro: var(--text-dark);
 				}
 			}
 
@@ -112,6 +124,9 @@
 				--scrollbar-track: var(--scrollbar-track-light);
 				--scrollbar-thumb: var(--scrollbar-thumb-light);
 				--barra: var(--barra-light);
+				--marca: var(--marca-light);
+				--grabado-claro: var(--text-light);
+				--grabado-oscuro: transparent;
 			}
 
 			:root[data-theme='dark'] {
@@ -132,12 +147,18 @@
 				--scrollbar-track: var(--scrollbar-track-dark);
 				--scrollbar-thumb: var(--scrollbar-thumb-dark);
 				--barra: var(--barra-dark);
+				--marca: var(--marca-dark);
+				--grabado-claro: transparent;
+				--grabado-oscuro: var(--text-dark);
 			}
 
 			@supports (color: light-dark(white, black)) {
 				:root,
 				:root[data-theme='light'],
 				:root[data-theme='dark'] {
+					--marca: light-dark(var(--marca-light), var(--marca-dark));
+					--grabado-claro: light-dark(var(--text-light), transparent);
+					--grabado-oscuro: light-dark(transparent, var(--text-dark));
 					--bg: light-dark(var(--bg-light), var(--bg-dark));
 					--surface: light-dark(var(--surface-light), var(--surface-dark));
 					--surface-subtle: light-dark(
@@ -206,41 +227,14 @@
 				background: var(--barra);
 				color: var(--text);
 				padding-block-start: env(safe-area-inset-top, 0px);
-				padding-block-end: 4px;
-				overflow-x: clip;
-			}
-
-			.topbar::after {
-				content: '';
-				position: absolute;
-				inset-inline: 0;
-				inset-block-end: 0;
-				block-size: 4px;
-				background: var(--scarlet);
-				transform-origin: left;
-				pointer-events: none;
-			}
-
-			@keyframes trazo-x {
-				from {
-					transform: scaleX(0);
-				}
-				to {
-					transform: scaleX(1);
-				}
-			}
-
-			@media (prefers-reduced-motion: no-preference) {
-				.topbar::after {
-					animation: trazo-x 700ms var(--ease-out) both;
-				}
+				border-block-end: 1px solid var(--text);
 			}
 
 			.topbar-inner {
 				max-inline-size: 1240px;
 				inline-size: 100%;
 				margin-inline: auto;
-				padding-block: 0.7rem;
+				padding-block: 0.5rem;
 				padding-inline: max(1.5rem, env(safe-area-inset-left, 0px))
 					max(1.5rem, env(safe-area-inset-right, 0px));
 				display: flex;
@@ -248,10 +242,78 @@
 			}
 
 			.brand {
-				font-size: 1.35rem;
-				font-weight: 750;
-				line-height: 1.15;
-				letter-spacing: -0.02em;
+				display: inline-flex;
+				align-items: center;
+				gap: 0.5rem;
+			}
+
+			.brand svg {
+				inline-size: 1.75rem;
+				block-size: 1.75rem;
+			}
+
+			.letras {
+				position: relative;
+				block-size: 2rem;
+				aspect-ratio: 1000 / 537;
+			}
+
+			.letras::before,
+			.letras::after,
+			.sisifo::before,
+			.sisifo::after,
+			.sisifo span {
+				content: '';
+				position: absolute;
+				inset: 0;
+				forced-color-adjust: none;
+			}
+
+			.letras::before {
+				background: currentColor;
+				-webkit-mask: url('marca/logotipo-letras.svg') center / contain no-repeat;
+				mask: url('marca/logotipo-letras.svg') center / contain no-repeat;
+			}
+
+			.letras::after {
+				background: var(--marca);
+				-webkit-mask: url('marca/logotipo-tilde.svg') center / contain no-repeat;
+				mask: url('marca/logotipo-tilde.svg') center / contain no-repeat;
+			}
+
+			/* Igual que `Sisifo.svelte`: cada tema tiene sus líneas. */
+			.sisifo {
+				position: relative;
+				inline-size: 100%;
+				aspect-ratio: 960 / 641;
+				margin-block-end: 1.5rem;
+				border-block-end: 1px solid var(--text);
+			}
+
+			.sisifo::before {
+				background: var(--grabado-claro);
+				-webkit-mask: url('marca/sisifo-claro.webp') center / contain no-repeat;
+				mask: url('marca/sisifo-claro.webp') center / contain no-repeat;
+			}
+
+			.sisifo::after {
+				background: var(--grabado-oscuro);
+				-webkit-mask: url('marca/sisifo-oscuro.webp') center / contain no-repeat;
+				mask: url('marca/sisifo-oscuro.webp') center / contain no-repeat;
+			}
+
+			.sisifo span {
+				background: var(--marca);
+				-webkit-mask: url('marca/sisifo-corbata.webp') center / contain no-repeat;
+				mask: url('marca/sisifo-corbata.webp') center / contain no-repeat;
+			}
+
+			@media (forced-colors: active) {
+				.sisifo {
+					--text: CanvasText;
+					--grabado-claro: light-dark(CanvasText, transparent);
+					--grabado-oscuro: light-dark(transparent, CanvasText);
+				}
 			}
 
 			.workspace {
@@ -264,17 +326,18 @@
 					max(1.5rem, env(safe-area-inset-right, 0px));
 			}
 
-			.station-view {
+			.vista {
 				inline-size: 100%;
 				max-inline-size: 36rem;
 			}
 
 			h1 {
 				margin: 0 0 1rem;
-				font-size: 1.6rem;
-				line-height: 1.2;
-				font-weight: 750;
-				letter-spacing: -0.02em;
+				font-family: 'IM Fell Double Pica', Georgia, serif;
+				font-size: 1.8rem;
+				font-synthesis: none;
+				font-weight: 400;
+				line-height: 1.15;
 				text-wrap: balance;
 			}
 
@@ -315,42 +378,17 @@
 				outline: none;
 			}
 
-			.recorrido {
-				position: relative;
-				display: flex;
-				align-items: center;
-				justify-content: space-between;
-				margin: 1.25rem 0 1rem;
-			}
-
-			.recorrido i {
-				position: relative;
-				z-index: 1;
-				inline-size: 1rem;
-				block-size: 1rem;
-				border-radius: 50%;
-				border: 3px solid var(--line-off);
-				background: var(--bg);
-			}
-
-			.recorrido progress + i {
-				border-color: var(--line-nueva);
-				background: var(--text);
-				box-shadow: 0 0 0 3px var(--bg);
-			}
-
 			progress {
 				--progress-bar-indeterminate-size: 30%;
 				--progress-bar-indeterminate-animation-duration: 1.4s;
 				container-type: inline-size;
-				position: absolute;
-				inset-inline: 0.5rem;
-				inline-size: auto;
-				block-size: 5px;
-				margin: 0;
+				display: block;
+				inline-size: 100%;
+				block-size: 2px;
+				margin: 1.25rem 0 1rem;
 				border: 0;
 				border-radius: 0;
-				background: var(--line-off);
+				background: var(--border-strong);
 				overflow: hidden;
 				appearance: none;
 			}
@@ -487,9 +525,9 @@
 				justify-content: center;
 				min-block-size: 2.5rem;
 				padding: 0.5rem 1.15rem;
-				border-radius: var(--radius-pill);
+				border-radius: var(--radius-sm);
 				font-size: var(--text-sm);
-				font-weight: 700;
+				font-weight: 600;
 				cursor: pointer;
 				transition:
 					background-color var(--dur-1) ease,
@@ -558,12 +596,21 @@
 	<body>
 		<header class="topbar">
 			<div class="topbar-inner">
-				<span class="brand">radar-empleo</span>
+				<span class="brand" role="img" aria-label="Sísifo">
+					<svg viewBox="0 0 16 16" aria-hidden="true">
+						<path
+							fill="currentColor"
+							d="M10.55 2.09L7.47 1.65L5.72 2.62L3.93 4.79L3.87 7.51L5.18 10.15L7.63 11.47L10.6 11.1L12.67 8.9L13.34 6.82L12.8 3.79ZM10 5L6 5L6 4L10 4ZM12 6L12 7L6 7L6 6ZM9 8L9 9L6 9L6 8Z"
+						/>
+						<path fill="var(--marca)" d="M0 15.59L16 9.77V16H0Z" />
+					</svg>
+					<span class="letras"></span>
+				</span>
 			</div>
 		</header>
 
 		<main class="workspace">
-			<section id="view-error" class="station-view" hidden>
+			<section id="view-error" class="vista" hidden>
 				<h1 data-t="noInicio"></h1>
 				<div
 					id="error-message"
@@ -583,13 +630,9 @@
 				</div>
 			</section>
 
-			<section id="view-connecting" class="station-view" hidden>
+			<section id="view-connecting" class="vista" hidden>
 				<h1 data-t="conectando"></h1>
-				<div class="recorrido">
-					<progress data-t-label="conectandoServidor"></progress>
-					<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i
-					><i aria-hidden="true"></i>
-				</div>
+				<progress data-t-label="conectandoServidor"></progress>
 				<p id="connecting-text" class="connecting-url" role="status" aria-live="polite"></p>
 				<div class="actions">
 					<button
@@ -601,7 +644,7 @@
 				</div>
 			</section>
 
-			<section id="view-offline" class="station-view" hidden>
+			<section id="view-offline" class="vista" hidden>
 				<h1 data-t="sinConexion"></h1>
 				<div
 					id="offline-message"
@@ -626,7 +669,8 @@
 				</div>
 			</section>
 
-			<section id="view-inicio" class="station-view" hidden>
+			<section id="view-inicio" class="vista" hidden>
+				<div class="sisifo" aria-hidden="true"><span></span></div>
 				<h1 data-t="donde"></h1>
 				<div class="opcion">
 					<button
@@ -650,7 +694,7 @@
 				</div>
 			</section>
 
-			<section id="view-setup" class="station-view" hidden>
+			<section id="view-setup" class="vista" hidden>
 				<h1 data-t="conectarServidor"></h1>
 				<form id="setup-form" novalidate>
 					<div class="field">

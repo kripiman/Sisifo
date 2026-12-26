@@ -6,6 +6,7 @@
 	import { enfocar, recuperarFoco } from './foco.ts';
 	import { elementos } from './format.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
+	import Sisifo from './Sisifo.svelte';
 	import { textos } from './i18n/idioma.svelte.ts';
 	import type { Identidad } from './identidad.svelte.ts';
 
@@ -81,8 +82,13 @@
 </script>
 
 <section class="tarjeta" aria-labelledby="primeros-titulo">
-	<h2 id="primeros-titulo" tabindex="-1">{t.titulo}</h2>
-	<p class="intro">{t.intro}</p>
+	<div class="portada">
+		<div class="saludo">
+			<h2 class="titular titular-grande" id="primeros-titulo" tabindex="-1">{t.titulo}</h2>
+			<p class="intro">{t.intro}</p>
+		</div>
+		<Sisifo />
+	</div>
 
 	{#if cargado}
 		<form novalidate onsubmit={enviar}>
@@ -156,15 +162,25 @@
 		margin-inline: auto;
 		padding: 1.5rem;
 		background: var(--surface);
-		border: 1px solid var(--border);
+		border: 1px solid var(--filete);
 		border-radius: var(--radius);
 		min-inline-size: 0;
 	}
 
-	h2 {
-		margin: 0;
-		font-size: var(--text-lg);
-		font-weight: 600;
+	/* La ladera se apoya en el filete de abajo y sale por la derecha. */
+	.portada {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+		margin: -1.5rem -1.5rem 0;
+		border-block-end: 1px solid var(--filete);
+	}
+
+	.saludo {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: 0.75rem;
+		padding: 1.5rem 0 1.5rem 1.5rem;
 	}
 
 	h3 {
@@ -200,6 +216,11 @@
 		min-inline-size: 0;
 		padding-block-start: 1.25rem;
 		border-block-start: 1px solid var(--border);
+	}
+
+	.bloque:first-of-type {
+		padding-block-start: 0;
+		border-block-start: 0;
 	}
 
 	.cv {
@@ -257,5 +278,15 @@
 		margin: 0;
 		font-size: var(--text-sm);
 		color: var(--text-muted);
+	}
+
+	@media (max-width: 639px) {
+		.portada {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.saludo {
+			padding: 1.5rem 1.5rem 0;
+		}
 	}
 </style>

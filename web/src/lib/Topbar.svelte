@@ -9,6 +9,7 @@
 	import { abrirExterno } from './externo.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
 	import { enTelefono } from './telefono.ts';
+	import Logotipo from './Logotipo.svelte';
 	import InterruptorTema from './InterruptorTema.svelte';
 	import PanelPendientes from './PanelPendientes.svelte';
 	import StatsBar from './StatsBar.svelte';
@@ -110,7 +111,7 @@
 	bind:offsetHeight={altoBarra}
 >
 	<div class="fila">
-		<h1 class="marca" id="titulo-app" tabindex="-1">{comun.app}</h1>
+		<h1 class="marca" id="titulo-app" tabindex="-1"><Logotipo nombre={comun.app} /></h1>
 
 		{#if barraOculta}
 			<div class="testigos">
@@ -243,7 +244,7 @@
 		top: 0;
 		z-index: 10;
 		background: var(--barra);
-		border-block-end: 1px solid var(--border);
+		border-block-end: 1px solid var(--filete);
 		color: var(--text);
 	}
 
@@ -263,10 +264,8 @@
 
 	.marca {
 		flex: none;
+		display: flex;
 		margin: 0;
-		font-size: var(--text-md);
-		font-weight: 600;
-		line-height: 1.2;
 	}
 
 	.pendientes {
@@ -410,11 +409,6 @@
 
 		.espacio {
 			display: none;
-		}
-
-		/* Antes de bajar los controles a otra línea, el título se parte en dos. */
-		.marca {
-			flex: 1 1 5.5rem;
 		}
 
 		.acciones {

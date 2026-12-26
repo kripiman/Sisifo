@@ -1,4 +1,4 @@
-# Product
+# Sísifo
 
 <!-- impeccable:product-schema 1 -->
 
@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Una persona que busca trabajo en Chile, de cualquier rubro y sin manejo técnico: instala la app, responde qué trabajo busca y la usa sin ver una terminal ni un archivo de configuración. Revisa ofertas a diario, en igual medida en el escritorio (app Tauri en Linux o Windows) y en el teléfono (app de Android, que funciona sola o abre el radar del PC por Tailscale), a menudo de noche. Su trabajo en la app: leer la cola de ofertas nuevas, decidir rápido cuáles postular o descartar y llevar el seguimiento de las postuladas.
+Una persona que busca trabajo en Chile, de cualquier rubro y sin manejo técnico: instala la app, responde qué trabajo busca y la usa sin ver una terminal ni un archivo de configuración. Revisa ofertas a diario, en igual medida en el escritorio (app Tauri en Linux o Windows) y en el teléfono (app de Android, que funciona sola o abre el Sísifo del PC por Tailscale), a menudo de noche. Su trabajo en la app: leer la cola de ofertas nuevas, decidir rápido cuáles postular o descartar y llevar el seguimiento de las postuladas.
 
 ## Product Purpose
 
@@ -16,7 +16,11 @@ Juntar en una sola cola las ofertas de varios portales chilenos (Get on Board, C
 
 ## Positioning
 
-El filtro es propio y explica sus decisiones: oculta lo que no nombra tus cargos, trae una palabra excluida, exige licencia de conducir, pide más experiencia o queda fuera de tu zona, y dice cuántas ocultó y por qué. Radar no supone un rubro: sin cargos no busca. Las ofertas duplicadas entre portales se agrupan en vez de repetirse. Un agente IA puede buscar en portales sin fuente directa, como LinkedIn e Indeed.
+El filtro es propio y explica sus decisiones: oculta lo que no nombra tus cargos, trae una palabra excluida, exige licencia de conducir, pide más experiencia o queda fuera de tu zona, y dice cuántas ocultó y por qué. Sísifo no supone un rubro: sin cargos no busca. Las ofertas duplicadas entre portales se agrupan en vez de repetirse. Un agente IA puede buscar en portales sin fuente directa, como LinkedIn e Indeed.
+
+## Brand
+
+Nombre visible: Sísifo. Los nombres técnicos siguen siendo `radar` (comando, repositorio, carpetas, base de datos). Símbolo: Sísifo empuja cuesta arriba una bola de CV, con una corbata como única prenda. Lenguaje de grabado e imprenta en negro, hueso y cobalto. El arte sale de obras de dominio público y dibujo por código, nunca de una IA. El humor está en la imagen; los textos siguen planos.
 
 ## Operating Context
 
@@ -47,4 +51,4 @@ Datos reales de ofertas en la base SQLite local (`data/`, fuera de git). No hay 
 
 ## Accessibility & Inclusion
 
-Uso prolongado de noche: contraste cómodo en tema oscuro sin brillo excesivo. Navegación completa por teclado y respeto de `prefers-reduced-motion`.
+Uso prolongado de noche: contraste cómodo en tema oscuro sin brillo excesivo, con texto hueso en vez de blanco. Navegación completa por teclado y respeto de `prefers-reduced-motion`.

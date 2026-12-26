@@ -6,6 +6,7 @@
 	import type { Identidad } from './identidad.svelte.ts';
 	import ListaOfertas from './ListaOfertas.svelte';
 	import ListaVacia from './ListaVacia.svelte';
+	import Sisifo from './Sisifo.svelte';
 	import PrimerosPasos from './PrimerosPasos.svelte';
 	import type { Tablero } from './tablero.svelte.ts';
 
@@ -66,6 +67,9 @@
 		ultimaEjecucion={meta.stats?.ultima_ejecucion ?? null}
 		onlimpiar={t.clearFilters}
 	/>
+{:else if listado.fallo && listado.listings.length === 0 && !primeros}
+	<!-- El aviso de arriba dice qué pasó y trae Reintentar. -->
+	<div class="sin-carga"><Sisifo /></div>
 {:else if listado.listings.length > 0}
 	<ListaOfertas
 		listings={listado.listings}
@@ -92,3 +96,15 @@
 		onver={() => t.selectTab('filtradas', soloOtras ? 'otros' : '')}
 	/>
 {/if}
+
+<style>
+	.sin-carga {
+		inline-size: 100%;
+		max-inline-size: 40rem;
+		margin-inline: auto;
+		background: var(--surface);
+		border: 1px solid var(--filete);
+		border-radius: var(--radius);
+		overflow: clip;
+	}
+</style>

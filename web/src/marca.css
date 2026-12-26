@@ -1,0 +1,25 @@
+@import '@fontsource/im-fell-double-pica/latin-400.css';
+
+:root {
+	--marca: light-dark(var(--marca-light), var(--marca-dark));
+	/* Filete de imprenta: cierra la barra y rodea las hojas que no son la lista. */
+	--filete: var(--text);
+	--font-titular: 'IM Fell Double Pica', Georgia, serif;
+}
+
+/* La letra trae un solo peso y sus bordes gastados piden cuerpo: nunca bajo 18 px. */
+.titular {
+	margin: 0;
+	font-family: var(--font-titular);
+	font-size: 1.4rem;
+	font-size-adjust: from-font;
+	font-synthesis: none;
+	font-weight: 400;
+	line-height: 1.2;
+	text-wrap: balance;
+}
+
+.titular-grande {
+	font-size: 1.8rem;
+	line-height: 1.15;
+}

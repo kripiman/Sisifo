@@ -1,285 +1,285 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T14:49:51+00:00",
-  "title": "Design System: radar-empleo",
+  "generatedAt": "2026-12-26T12:00:00+00:00",
+  "title": "Design System: Sísifo",
   "extensions": {
     "colorMeta": {
       "bg": {
         "role": "neutral",
-        "displayName": "Fondo gris frío",
-        "canonical": "oklch(98.4% 0.002 255)",
+        "displayName": "Papel hueso",
+        "canonical": "oklch(93.2% 0.025 87)",
         "tonalRamp": [
-          "oklch(15% 0.002 255)",
-          "oklch(25% 0.004 255)",
-          "oklch(36% 0.004 255)",
-          "oklch(47% 0.004 255)",
-          "oklch(58% 0.004 255)",
-          "oklch(69% 0.004 255)",
-          "oklch(82% 0.004 255)",
-          "oklch(95% 0.002 255)"
+          "oklch(15% 0.015 87)",
+          "oklch(25% 0.025 87)",
+          "oklch(36% 0.025 87)",
+          "oklch(47% 0.025 87)",
+          "oklch(58% 0.025 87)",
+          "oklch(69% 0.025 87)",
+          "oklch(82% 0.025 87)",
+          "oklch(95% 0.013 87)"
         ]
       },
       "surface": {
         "role": "neutral",
-        "displayName": "Superficie",
-        "canonical": "oklch(100% 0 0)",
+        "displayName": "Papel claro",
+        "canonical": "oklch(97% 0.013 88)",
         "tonalRamp": [
-          "oklch(15% 0.001 255)",
-          "oklch(25% 0.002 255)",
-          "oklch(36% 0.002 255)",
-          "oklch(47% 0.002 255)",
-          "oklch(58% 0.002 255)",
-          "oklch(69% 0.002 255)",
-          "oklch(82% 0.002 255)",
-          "oklch(95% 0.001 255)"
+          "oklch(15% 0.008 88)",
+          "oklch(25% 0.013 88)",
+          "oklch(36% 0.013 88)",
+          "oklch(47% 0.013 88)",
+          "oklch(58% 0.013 88)",
+          "oklch(69% 0.013 88)",
+          "oklch(82% 0.013 88)",
+          "oklch(95% 0.006 88)"
         ]
       },
       "surface-subtle": {
         "role": "neutral",
-        "displayName": "Superficie sutil",
-        "canonical": "oklch(96.2% 0.004 255)",
+        "displayName": "Papel sombreado",
+        "canonical": "oklch(91% 0.027 86)",
         "tonalRamp": [
-          "oklch(15% 0.003 255)",
-          "oklch(25% 0.006 255)",
-          "oklch(36% 0.006 255)",
-          "oklch(47% 0.006 255)",
-          "oklch(58% 0.006 255)",
-          "oklch(69% 0.006 255)",
-          "oklch(82% 0.006 255)",
-          "oklch(95% 0.003 255)"
+          "oklch(15% 0.016 86)",
+          "oklch(25% 0.027 86)",
+          "oklch(36% 0.027 86)",
+          "oklch(47% 0.027 86)",
+          "oklch(58% 0.027 86)",
+          "oklch(69% 0.027 86)",
+          "oklch(82% 0.027 86)",
+          "oklch(95% 0.013 86)"
         ]
       },
       "border": {
         "role": "neutral",
-        "displayName": "Borde",
-        "canonical": "oklch(91% 0.005 255)",
+        "displayName": "Línea",
+        "canonical": "oklch(85% 0.027 85)",
         "tonalRamp": [
-          "oklch(15% 0.003 255)",
-          "oklch(25% 0.006 255)",
-          "oklch(36% 0.006 255)",
-          "oklch(47% 0.006 255)",
-          "oklch(58% 0.006 255)",
-          "oklch(69% 0.006 255)",
-          "oklch(82% 0.006 255)",
-          "oklch(95% 0.003 255)"
+          "oklch(15% 0.016 85)",
+          "oklch(25% 0.027 85)",
+          "oklch(36% 0.027 85)",
+          "oklch(47% 0.027 85)",
+          "oklch(58% 0.027 85)",
+          "oklch(69% 0.027 85)",
+          "oklch(82% 0.027 85)",
+          "oklch(95% 0.013 85)"
         ]
       },
       "border-strong": {
         "role": "neutral",
-        "displayName": "Borde fuerte",
-        "canonical": "oklch(81% 0.008 255)",
+        "displayName": "Línea marcada",
+        "canonical": "oklch(69% 0.03 82)",
         "tonalRamp": [
-          "oklch(15% 0.005 255)",
-          "oklch(25% 0.01 255)",
-          "oklch(36% 0.01 255)",
-          "oklch(47% 0.01 255)",
-          "oklch(58% 0.01 255)",
-          "oklch(69% 0.01 255)",
-          "oklch(82% 0.01 255)",
-          "oklch(95% 0.005 255)"
+          "oklch(15% 0.018 82)",
+          "oklch(25% 0.03 82)",
+          "oklch(36% 0.03 82)",
+          "oklch(47% 0.03 82)",
+          "oklch(58% 0.03 82)",
+          "oklch(69% 0.03 82)",
+          "oklch(82% 0.03 82)",
+          "oklch(95% 0.015 82)"
         ]
       },
       "text": {
         "role": "neutral",
-        "displayName": "Texto",
-        "canonical": "oklch(21% 0.01 260)",
+        "displayName": "Tinta",
+        "canonical": "oklch(15.9% 0.004 85)",
         "tonalRamp": [
-          "oklch(15% 0.006 260)",
-          "oklch(25% 0.012 260)",
-          "oklch(36% 0.012 260)",
-          "oklch(47% 0.012 260)",
-          "oklch(58% 0.012 260)",
-          "oklch(69% 0.012 260)",
-          "oklch(82% 0.012 260)",
-          "oklch(95% 0.006 260)"
+          "oklch(15% 0.002 85)",
+          "oklch(25% 0.004 85)",
+          "oklch(36% 0.004 85)",
+          "oklch(47% 0.004 85)",
+          "oklch(58% 0.004 85)",
+          "oklch(69% 0.004 85)",
+          "oklch(82% 0.004 85)",
+          "oklch(95% 0.002 85)"
         ]
       },
       "text-muted": {
         "role": "neutral",
         "displayName": "Texto atenuado",
-        "canonical": "oklch(47% 0.012 260)",
+        "canonical": "oklch(41% 0.018 80)",
         "tonalRamp": [
-          "oklch(15% 0.007 260)",
-          "oklch(25% 0.014 260)",
-          "oklch(36% 0.014 260)",
-          "oklch(47% 0.014 260)",
-          "oklch(58% 0.014 260)",
-          "oklch(69% 0.014 260)",
-          "oklch(82% 0.014 260)",
-          "oklch(95% 0.007 260)"
+          "oklch(15% 0.011 80)",
+          "oklch(25% 0.018 80)",
+          "oklch(36% 0.018 80)",
+          "oklch(47% 0.018 80)",
+          "oklch(58% 0.018 80)",
+          "oklch(69% 0.018 80)",
+          "oklch(82% 0.018 80)",
+          "oklch(95% 0.009 80)"
         ]
       },
       "bg-dark": {
         "role": "neutral",
-        "displayName": "Fondo grafito",
-        "canonical": "oklch(16.5% 0.005 260)",
+        "displayName": "Tinta",
+        "canonical": "oklch(15.9% 0.004 85)",
         "tonalRamp": [
-          "oklch(15% 0.003 260)",
-          "oklch(25% 0.006 260)",
-          "oklch(36% 0.006 260)",
-          "oklch(47% 0.006 260)",
-          "oklch(58% 0.006 260)",
-          "oklch(69% 0.006 260)",
-          "oklch(82% 0.006 260)",
-          "oklch(95% 0.003 260)"
+          "oklch(15% 0.002 85)",
+          "oklch(25% 0.004 85)",
+          "oklch(36% 0.004 85)",
+          "oklch(47% 0.004 85)",
+          "oklch(58% 0.004 85)",
+          "oklch(69% 0.004 85)",
+          "oklch(82% 0.004 85)",
+          "oklch(95% 0.002 85)"
         ]
       },
       "surface-dark": {
         "role": "neutral",
-        "displayName": "Superficie grafito",
-        "canonical": "oklch(19.5% 0.006 260)",
+        "displayName": "Placa",
+        "canonical": "oklch(19.2% 0.006 85)",
         "tonalRamp": [
-          "oklch(15% 0.004 260)",
-          "oklch(25% 0.007 260)",
-          "oklch(36% 0.007 260)",
-          "oklch(47% 0.007 260)",
-          "oklch(58% 0.007 260)",
-          "oklch(69% 0.007 260)",
-          "oklch(82% 0.007 260)",
-          "oklch(95% 0.004 260)"
+          "oklch(15% 0.004 85)",
+          "oklch(25% 0.006 85)",
+          "oklch(36% 0.006 85)",
+          "oklch(47% 0.006 85)",
+          "oklch(58% 0.006 85)",
+          "oklch(69% 0.006 85)",
+          "oklch(82% 0.006 85)",
+          "oklch(95% 0.003 85)"
         ]
       },
       "surface-subtle-dark": {
         "role": "neutral",
-        "displayName": "Superficie sutil oscura",
-        "canonical": "oklch(23% 0.007 260)",
+        "displayName": "Placa clara",
+        "canonical": "oklch(23.5% 0.008 85)",
         "tonalRamp": [
-          "oklch(15% 0.004 260)",
-          "oklch(25% 0.008 260)",
-          "oklch(36% 0.008 260)",
-          "oklch(47% 0.008 260)",
-          "oklch(58% 0.008 260)",
-          "oklch(69% 0.008 260)",
-          "oklch(82% 0.008 260)",
-          "oklch(95% 0.004 260)"
+          "oklch(15% 0.005 85)",
+          "oklch(25% 0.008 85)",
+          "oklch(36% 0.008 85)",
+          "oklch(47% 0.008 85)",
+          "oklch(58% 0.008 85)",
+          "oklch(69% 0.008 85)",
+          "oklch(82% 0.008 85)",
+          "oklch(95% 0.004 85)"
         ]
       },
       "border-dark": {
         "role": "neutral",
         "displayName": "Borde oscuro",
-        "canonical": "oklch(28% 0.008 260)",
+        "canonical": "oklch(30% 0.01 85)",
         "tonalRamp": [
-          "oklch(15% 0.005 260)",
-          "oklch(25% 0.01 260)",
-          "oklch(36% 0.01 260)",
-          "oklch(47% 0.01 260)",
-          "oklch(58% 0.01 260)",
-          "oklch(69% 0.01 260)",
-          "oklch(82% 0.01 260)",
-          "oklch(95% 0.005 260)"
+          "oklch(15% 0.006 85)",
+          "oklch(25% 0.01 85)",
+          "oklch(36% 0.01 85)",
+          "oklch(47% 0.01 85)",
+          "oklch(58% 0.01 85)",
+          "oklch(69% 0.01 85)",
+          "oklch(82% 0.01 85)",
+          "oklch(95% 0.005 85)"
         ]
       },
       "border-strong-dark": {
         "role": "neutral",
         "displayName": "Borde fuerte oscuro",
-        "canonical": "oklch(38% 0.01 260)",
+        "canonical": "oklch(42% 0.014 85)",
         "tonalRamp": [
-          "oklch(15% 0.006 260)",
-          "oklch(25% 0.012 260)",
-          "oklch(36% 0.012 260)",
-          "oklch(47% 0.012 260)",
-          "oklch(58% 0.012 260)",
-          "oklch(69% 0.012 260)",
-          "oklch(82% 0.012 260)",
-          "oklch(95% 0.006 260)"
+          "oklch(15% 0.008 85)",
+          "oklch(25% 0.014 85)",
+          "oklch(36% 0.014 85)",
+          "oklch(47% 0.014 85)",
+          "oklch(58% 0.014 85)",
+          "oklch(69% 0.014 85)",
+          "oklch(82% 0.014 85)",
+          "oklch(95% 0.007 85)"
         ]
       },
       "text-dark": {
         "role": "neutral",
-        "displayName": "Texto sobre grafito",
-        "canonical": "oklch(94.5% 0.004 260)",
+        "displayName": "Hueso",
+        "canonical": "oklch(93.2% 0.022 87)",
         "tonalRamp": [
-          "oklch(15% 0.003 260)",
-          "oklch(25% 0.006 260)",
-          "oklch(36% 0.006 260)",
-          "oklch(47% 0.006 260)",
-          "oklch(58% 0.006 260)",
-          "oklch(69% 0.006 260)",
-          "oklch(82% 0.006 260)",
-          "oklch(95% 0.003 260)"
+          "oklch(15% 0.013 87)",
+          "oklch(25% 0.022 87)",
+          "oklch(36% 0.022 87)",
+          "oklch(47% 0.022 87)",
+          "oklch(58% 0.022 87)",
+          "oklch(69% 0.022 87)",
+          "oklch(82% 0.022 87)",
+          "oklch(95% 0.011 87)"
         ]
       },
       "text-muted-dark": {
         "role": "neutral",
         "displayName": "Texto atenuado oscuro",
-        "canonical": "oklch(71% 0.01 260)",
+        "canonical": "oklch(73% 0.018 86)",
         "tonalRamp": [
-          "oklch(15% 0.006 260)",
-          "oklch(25% 0.012 260)",
-          "oklch(36% 0.012 260)",
-          "oklch(47% 0.012 260)",
-          "oklch(58% 0.012 260)",
-          "oklch(69% 0.012 260)",
-          "oklch(82% 0.012 260)",
-          "oklch(95% 0.006 260)"
+          "oklch(15% 0.011 86)",
+          "oklch(25% 0.018 86)",
+          "oklch(36% 0.018 86)",
+          "oklch(47% 0.018 86)",
+          "oklch(58% 0.018 86)",
+          "oklch(69% 0.018 86)",
+          "oklch(82% 0.018 86)",
+          "oklch(95% 0.009 86)"
         ]
       },
       "nueva": {
         "role": "primary",
         "displayName": "Tinta nueva (azul, acento)",
-        "canonical": "oklch(48% 0.2 264)",
+        "canonical": "oklch(44.7% 0.206 265)",
         "tonalRamp": [
-          "oklch(15% 0.1 264)",
-          "oklch(25% 0.2 264)",
-          "oklch(36% 0.2 264)",
-          "oklch(47% 0.2 264)",
-          "oklch(58% 0.2 264)",
-          "oklch(69% 0.2 264)",
-          "oklch(82% 0.2 264)",
-          "oklch(95% 0.1 264)"
+          "oklch(15% 0.124 265)",
+          "oklch(25% 0.206 265)",
+          "oklch(36% 0.206 265)",
+          "oklch(47% 0.206 265)",
+          "oklch(58% 0.206 265)",
+          "oklch(69% 0.206 265)",
+          "oklch(82% 0.206 265)",
+          "oklch(95% 0.103 265)"
         ]
       },
       "vista": {
         "role": "tertiary",
         "displayName": "Tinta vista",
-        "canonical": "oklch(45% 0.012 260)",
+        "canonical": "oklch(43% 0.012 80)",
         "tonalRamp": [
-          "oklch(15% 0.006 260)",
-          "oklch(25% 0.012 260)",
-          "oklch(36% 0.012 260)",
-          "oklch(47% 0.012 260)",
-          "oklch(58% 0.012 260)",
-          "oklch(69% 0.012 260)",
-          "oklch(82% 0.012 260)",
-          "oklch(95% 0.006 260)"
+          "oklch(15% 0.007 80)",
+          "oklch(25% 0.012 80)",
+          "oklch(36% 0.012 80)",
+          "oklch(47% 0.012 80)",
+          "oklch(58% 0.012 80)",
+          "oklch(69% 0.012 80)",
+          "oklch(82% 0.012 80)",
+          "oklch(95% 0.006 80)"
         ]
       },
       "postulada": {
         "role": "tertiary",
         "displayName": "Tinta postulada (verde)",
-        "canonical": "oklch(48% 0.13 152)",
+        "canonical": "oklch(44% 0.12 152)",
         "tonalRamp": [
-          "oklch(15% 0.065 152)",
-          "oklch(25% 0.13 152)",
-          "oklch(36% 0.13 152)",
-          "oklch(47% 0.13 152)",
-          "oklch(58% 0.13 152)",
-          "oklch(69% 0.13 152)",
-          "oklch(82% 0.13 152)",
-          "oklch(95% 0.065 152)"
+          "oklch(15% 0.072 152)",
+          "oklch(25% 0.12 152)",
+          "oklch(36% 0.12 152)",
+          "oklch(47% 0.12 152)",
+          "oklch(58% 0.12 152)",
+          "oklch(69% 0.12 152)",
+          "oklch(82% 0.12 152)",
+          "oklch(95% 0.06 152)"
         ]
       },
       "entrevista": {
         "role": "tertiary",
         "displayName": "Tinta entrevista (ámbar)",
-        "canonical": "oklch(58% 0.14 68)",
+        "canonical": "oklch(50% 0.12 62)",
         "tonalRamp": [
-          "oklch(15% 0.07 68)",
-          "oklch(25% 0.14 68)",
-          "oklch(36% 0.14 68)",
-          "oklch(47% 0.14 68)",
-          "oklch(58% 0.14 68)",
-          "oklch(69% 0.14 68)",
-          "oklch(82% 0.14 68)",
-          "oklch(95% 0.07 68)"
+          "oklch(15% 0.072 62)",
+          "oklch(25% 0.12 62)",
+          "oklch(36% 0.12 62)",
+          "oklch(47% 0.12 62)",
+          "oklch(58% 0.12 62)",
+          "oklch(69% 0.12 62)",
+          "oklch(82% 0.12 62)",
+          "oklch(95% 0.06 62)"
         ]
       },
       "oferta": {
         "role": "tertiary",
         "displayName": "Tinta oferta (violeta)",
-        "canonical": "oklch(48% 0.19 305)",
+        "canonical": "oklch(46% 0.19 305)",
         "tonalRamp": [
-          "oklch(15% 0.095 305)",
+          "oklch(15% 0.114 305)",
           "oklch(25% 0.19 305)",
           "oklch(36% 0.19 305)",
           "oklch(47% 0.19 305)",
@@ -292,61 +292,61 @@
       "aceptada": {
         "role": "tertiary",
         "displayName": "Tinta aceptada",
-        "canonical": "oklch(48% 0.1 190)",
+        "canonical": "oklch(45% 0.095 195)",
         "tonalRamp": [
-          "oklch(15% 0.05 190)",
-          "oklch(25% 0.1 190)",
-          "oklch(36% 0.1 190)",
-          "oklch(47% 0.1 190)",
-          "oklch(58% 0.1 190)",
-          "oklch(69% 0.1 190)",
-          "oklch(82% 0.1 190)",
-          "oklch(95% 0.05 190)"
+          "oklch(15% 0.057 195)",
+          "oklch(25% 0.095 195)",
+          "oklch(36% 0.095 195)",
+          "oklch(47% 0.095 195)",
+          "oklch(58% 0.095 195)",
+          "oklch(69% 0.095 195)",
+          "oklch(82% 0.095 195)",
+          "oklch(95% 0.048 195)"
         ]
       },
       "rechazada": {
         "role": "tertiary",
         "displayName": "Tinta rechazada",
-        "canonical": "oklch(52% 0.1 355)",
+        "canonical": "oklch(49% 0.11 355)",
         "tonalRamp": [
-          "oklch(15% 0.05 355)",
-          "oklch(25% 0.1 355)",
-          "oklch(36% 0.1 355)",
-          "oklch(47% 0.1 355)",
-          "oklch(58% 0.1 355)",
-          "oklch(69% 0.1 355)",
-          "oklch(82% 0.1 355)",
-          "oklch(95% 0.05 355)"
+          "oklch(15% 0.066 355)",
+          "oklch(25% 0.11 355)",
+          "oklch(36% 0.11 355)",
+          "oklch(47% 0.11 355)",
+          "oklch(58% 0.11 355)",
+          "oklch(69% 0.11 355)",
+          "oklch(82% 0.11 355)",
+          "oklch(95% 0.055 355)"
         ]
       },
       "cerrada": {
         "role": "tertiary",
         "displayName": "Tinta cerrada",
-        "canonical": "oklch(54% 0.03 75)",
+        "canonical": "oklch(50% 0.055 62)",
         "tonalRamp": [
-          "oklch(15% 0.015 75)",
-          "oklch(25% 0.03 75)",
-          "oklch(36% 0.03 75)",
-          "oklch(47% 0.03 75)",
-          "oklch(58% 0.03 75)",
-          "oklch(69% 0.03 75)",
-          "oklch(82% 0.03 75)",
-          "oklch(95% 0.015 75)"
+          "oklch(15% 0.033 62)",
+          "oklch(25% 0.055 62)",
+          "oklch(36% 0.055 62)",
+          "oklch(47% 0.055 62)",
+          "oklch(58% 0.055 62)",
+          "oklch(69% 0.055 62)",
+          "oklch(82% 0.055 62)",
+          "oklch(95% 0.028 62)"
         ]
       },
       "descartada": {
         "role": "tertiary",
         "displayName": "Tinta descartada",
-        "canonical": "oklch(62% 0.008 260)",
+        "canonical": "oklch(58% 0.012 80)",
         "tonalRamp": [
-          "oklch(15% 0.004 260)",
-          "oklch(25% 0.008 260)",
-          "oklch(36% 0.008 260)",
-          "oklch(47% 0.008 260)",
-          "oklch(58% 0.008 260)",
-          "oklch(69% 0.008 260)",
-          "oklch(82% 0.008 260)",
-          "oklch(95% 0.004 260)"
+          "oklch(15% 0.007 80)",
+          "oklch(25% 0.012 80)",
+          "oklch(36% 0.012 80)",
+          "oklch(47% 0.012 80)",
+          "oklch(58% 0.012 80)",
+          "oklch(69% 0.012 80)",
+          "oklch(82% 0.012 80)",
+          "oklch(95% 0.006 80)"
         ]
       },
       "riesgo": {
@@ -354,7 +354,7 @@
         "displayName": "Riesgo y error",
         "canonical": "oklch(44% 0.17 27)",
         "tonalRamp": [
-          "oklch(15% 0.085 27)",
+          "oklch(15% 0.102 27)",
           "oklch(25% 0.17 27)",
           "oklch(36% 0.17 27)",
           "oklch(47% 0.17 27)",
@@ -367,16 +367,16 @@
       "riesgo-fondo": {
         "role": "secondary",
         "displayName": "Fondo de riesgo",
-        "canonical": "oklch(95% 0.03 27)",
+        "canonical": "oklch(92% 0.04 35)",
         "tonalRamp": [
-          "oklch(15% 0.015 27)",
-          "oklch(25% 0.03 27)",
-          "oklch(36% 0.03 27)",
-          "oklch(47% 0.03 27)",
-          "oklch(58% 0.03 27)",
-          "oklch(69% 0.03 27)",
-          "oklch(82% 0.03 27)",
-          "oklch(95% 0.015 27)"
+          "oklch(15% 0.024 35)",
+          "oklch(25% 0.04 35)",
+          "oklch(36% 0.04 35)",
+          "oklch(47% 0.04 35)",
+          "oklch(58% 0.04 35)",
+          "oklch(69% 0.04 35)",
+          "oklch(82% 0.04 35)",
+          "oklch(95% 0.02 35)"
         ]
       },
       "riesgo-borde": {
@@ -384,7 +384,7 @@
         "displayName": "Borde de riesgo",
         "canonical": "oklch(78% 0.1 27)",
         "tonalRamp": [
-          "oklch(15% 0.05 27)",
+          "oklch(15% 0.06 27)",
           "oklch(25% 0.1 27)",
           "oklch(36% 0.1 27)",
           "oklch(47% 0.1 27)",
@@ -397,9 +397,9 @@
       "scarlet": {
         "role": "secondary",
         "displayName": "Escarlata de error",
-        "canonical": "oklch(52% 0.2 27)",
+        "canonical": "oklch(50% 0.2 27)",
         "tonalRamp": [
-          "oklch(15% 0.1 27)",
+          "oklch(15% 0.12 27)",
           "oklch(25% 0.2 27)",
           "oklch(36% 0.2 27)",
           "oklch(47% 0.2 27)",
@@ -407,6 +407,21 @@
           "oklch(69% 0.2 27)",
           "oklch(82% 0.2 27)",
           "oklch(95% 0.1 27)"
+        ]
+      },
+      "marca": {
+        "role": "primary",
+        "displayName": "Cobalto de la marca",
+        "canonical": "#1b42c4",
+        "tonalRamp": [
+          "oklch(15% 0.124 265)",
+          "oklch(25% 0.206 265)",
+          "oklch(36% 0.206 265)",
+          "oklch(47% 0.206 265)",
+          "oklch(58% 0.206 265)",
+          "oklch(69% 0.206 265)",
+          "oklch(82% 0.206 265)",
+          "oklch(95% 0.103 265)"
         ]
       }
     },
@@ -417,7 +432,7 @@
       },
       "headline": {
         "displayName": "Titular",
-        "purpose": "24px/600: detalle y estados vacíos."
+        "purpose": "IM Fell 21px/400: ventanas y paneles."
       },
       "title": {
         "displayName": "Título",
@@ -430,6 +445,10 @@
       "label": {
         "displayName": "Etiqueta",
         "purpose": "12px/500: contadores y notas."
+      },
+      "display": {
+        "displayName": "Titular grande",
+        "purpose": "IM Fell 27px/400: primeros pasos y lista vacía."
       }
     },
     "shadows": [
@@ -508,7 +527,7 @@
       "refersTo": "button-primary",
       "description": "Acción principal, una por vista.",
       "html": "<button class=\"ds-btn-primary\">Buscar ahora</button>",
-      "css": ".ds-btn-primary{min-height:2rem;padding:0 .75rem;border:1px solid transparent;border-radius:4px;font:500 .8125rem/1 var(--font-sans);cursor:pointer;transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease;background:var(--text);color:var(--bg)}.ds-btn-primary:hover{background:color-mix(in oklch,var(--text) 86%,var(--bg))}.ds-btn-primary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+      "css": ".ds-btn-primary{min-height:2rem;padding:0 .75rem;border:1px solid transparent;border-radius:2px;font:500 .8125rem/1 var(--font-sans);cursor:pointer;transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease;background:var(--text);color:var(--bg)}.ds-btn-primary:hover{background:color-mix(in oklch,var(--text) 86%,var(--bg))}.ds-btn-primary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
     },
     {
       "name": "Botón secundario",
@@ -516,7 +535,7 @@
       "refersTo": "button-secondary",
       "description": "Acción siguiente de la fila.",
       "html": "<button class=\"ds-btn-secondary\">Marcar postulada</button>",
-      "css": ".ds-btn-secondary{min-height:2rem;padding:0 .75rem;border:1px solid transparent;border-radius:4px;font:500 .8125rem/1 var(--font-sans);cursor:pointer;transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease;background:var(--surface);color:var(--text);border-color:var(--border-strong)}.ds-btn-secondary:hover{background:var(--surface-subtle)}.ds-btn-secondary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+      "css": ".ds-btn-secondary{min-height:2rem;padding:0 .75rem;border:1px solid transparent;border-radius:2px;font:500 .8125rem/1 var(--font-sans);cursor:pointer;transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease;background:var(--surface);color:var(--text);border-color:var(--border-strong)}.ds-btn-secondary:hover{background:var(--surface-subtle)}.ds-btn-secondary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
     },
     {
       "name": "Botón terciario",
@@ -524,7 +543,7 @@
       "refersTo": "button-ghost",
       "description": "Acción de texto sin borde.",
       "html": "<button class=\"ds-btn-ghost\">Agente</button>",
-      "css": ".ds-btn-ghost{min-height:2rem;padding:0 .75rem;border:1px solid transparent;border-radius:4px;font:500 .8125rem/1 var(--font-sans);cursor:pointer;transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease;background:none;color:var(--text-muted)}.ds-btn-ghost:hover{background:var(--surface-subtle);color:var(--text)}.ds-btn-ghost:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+      "css": ".ds-btn-ghost{min-height:2rem;padding:0 .75rem;border:1px solid transparent;border-radius:2px;font:500 .8125rem/1 var(--font-sans);cursor:pointer;transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease;background:none;color:var(--text-muted)}.ds-btn-ghost:hover{background:var(--surface-subtle);color:var(--text)}.ds-btn-ghost:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
     },
     {
       "name": "Botón de peligro",
@@ -532,7 +551,7 @@
       "refersTo": "button-danger",
       "description": "Descartar, Marcar rechazada y Marcar cerrada.",
       "html": "<button class=\"ds-btn-danger\">Descartar</button>",
-      "css": ".ds-btn-danger{min-height:2rem;padding:0 .75rem;border:1px solid transparent;border-radius:4px;font:500 .8125rem/1 var(--font-sans);cursor:pointer;transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease;background:var(--surface);color:var(--risk-fg,#a12b1f);border-color:var(--risk-border,#e0a39b)}.ds-btn-danger:hover{background:var(--risk-bg,#fbeeec)}.ds-btn-danger:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+      "css": ".ds-btn-danger{min-height:2rem;padding:0 .75rem;border:1px solid transparent;border-radius:2px;font:500 .8125rem/1 var(--font-sans);cursor:pointer;transition:background-color 140ms ease,color 140ms ease,border-color 140ms ease;background:var(--surface);color:var(--risk-fg,#a12b1f);border-color:var(--risk-border,#e0a39b)}.ds-btn-danger:hover{background:var(--risk-bg,#fbeeec)}.ds-btn-danger:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
     },
     {
       "name": "Campo de texto",
@@ -540,7 +559,7 @@
       "refersTo": "input",
       "description": "Campo de 32px con borde fuerte.",
       "html": "<input class=\"ds-input\" placeholder=\"Buscar cargo o empresa\">",
-      "css": ".ds-input{min-height:2rem;width:100%;padding:0 .625rem;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:4px;font:500 .8125rem/1.2 var(--font-sans);transition:border-color 140ms ease}.ds-input:hover{border-color:var(--text-muted)}.ds-input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent)}"
+      "css": ".ds-input{min-height:2rem;width:100%;padding:0 .625rem;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:2px;font:500 .8125rem/1.2 var(--font-sans);transition:border-color 140ms ease}.ds-input:hover{border-color:var(--text-muted)}.ds-input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:var(--accent)}"
     },
     {
       "name": "Pestaña con contador",
@@ -556,23 +575,25 @@
       "refersTo": "fila-oferta",
       "description": "Punto de estado, título, meta y acción siguiente; sin tarjeta.",
       "html": "<article class=\"ds-fila\"><span class=\"ds-punto\"></span><div><div class=\"ds-titulo\">Soporte TI nivel 1</div><div class=\"ds-meta\">Acme · Santiago · Híbrido</div></div><button class=\"ds-sig\">Marcar postulada</button></article>",
-      "css": ".ds-fila{display:grid;grid-template-columns:.5rem 1fr auto;column-gap:.75rem;align-items:center;padding:.625rem 1rem;background:var(--surface);border-bottom:1px solid var(--border);transition:background-color 140ms ease}.ds-fila:hover{background:var(--surface-subtle)}.ds-punto{width:.5rem;height:.5rem;border-radius:50%;background:var(--line-nueva);transition:background-color 160ms ease;align-self:start;margin-top:.4375rem}.ds-titulo{font:600 .9375rem/1.35 var(--font-sans);color:var(--text)}.ds-meta{font:500 .8125rem var(--font-sans);color:var(--text-muted)}.ds-sig{min-height:2rem;padding:0 .75rem;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:4px;font:500 .8125rem var(--font-sans);cursor:pointer}.ds-sig:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+      "css": ".ds-fila{display:grid;grid-template-columns:.5rem 1fr auto;column-gap:.75rem;align-items:center;padding:.625rem 1rem;background:var(--surface);border-bottom:1px solid var(--border);transition:background-color 140ms ease}.ds-fila:hover{background:var(--surface-subtle)}.ds-punto{width:.5rem;height:.5rem;border-radius:50%;background:var(--line-nueva);transition:background-color 160ms ease;align-self:start;margin-top:.4375rem}.ds-titulo{font:600 .9375rem/1.35 var(--font-sans);color:var(--text)}.ds-meta{font:500 .8125rem var(--font-sans);color:var(--text-muted)}.ds-sig{min-height:2rem;padding:0 .75rem;background:var(--surface);color:var(--text);border:1px solid var(--border-strong);border-radius:2px;font:500 .8125rem var(--font-sans);cursor:pointer}.ds-sig:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
     }
   ],
   "narrative": {
-    "northStar": "La cola de trabajo",
-    "overview": "Herramienta de triaje para revisar ofertas de trabajo, de noche, con teclado en escritorio y con el dedo en Android. Cada oferta es una fila que se lee de un vistazo y se resuelve con una acción. El nivel de acabado apunta a Linear o GitHub: convencional, preciso, sin adorno.\n\nSuperficies neutras de gris frío, separadores de 1px, texto casi negro (claro) o casi blanco (oscuro). El color existe solo para decir algo: el estado de la oferta, un riesgo o un error. Overpass en pocos pesos, cifras tabulares, radios chicos.",
+    "northStar": "La hoja impresa",
+    "overview": "Herramienta de triaje para revisar ofertas de trabajo, de noche, con teclado en escritorio y con el dedo en Android. Cada oferta es una fila que se lee de un vistazo y se resuelve con una acción. La cola es una hoja de imprenta: papel hueso, tinta negra, filetes rectos y cobalto en un solo detalle. En oscuro se invierte: placa entintada y líneas de hueso.\n\nLa marca es Sísifo, que empuja cuesta arriba una bola de CV con una corbata como única prenda. Aparece donde la persona empieza o espera, nunca en la lista: ahí el producto se aparta y quedan las filas. El color sigue diciendo algo: el estado de la oferta, un riesgo o un error.",
     "keyCharacteristics": [
       "Filas densas sin tarjetas; la lista es un solo plano con separadores.",
       "Un punto de 8px con tinta de estado es la única marca de color por fila.",
       "Una acción siguiente por oferta y un menú con el resto.",
       "En táctil, deslizar la fila: izquierda descarta, derecha marca vista, con deshacer.",
+      "Letra de imprenta del siglo XVII en la marca y los títulos; Overpass en todo lo que se usa.",
+      "Grabado solo en primeros pasos, lista vacía y error de carga.",
       "Tema claro y oscuro por `prefers-color-scheme`; los dos se verifican."
     ],
     "rules": [
       {
         "name": "La regla del color con significado",
-        "body": "Si un color no responde a un estado, un riesgo o un error, no va. Los acentos decorativos no existen.",
+        "body": "Si un color no responde a un estado, un riesgo o un error, no va. La única excepción es el cobalto de la marca, y solo en el logotipo, el símbolo y la corbata.",
         "section": "colors"
       },
       {
@@ -599,6 +620,11 @@
         "name": "La regla de lo plano",
         "body": "Filas, pestañas, controles y paneles en línea no llevan sombra. Una sombra señala que algo flota sobre la lista.",
         "section": "elevation"
+      },
+      {
+        "name": "La regla del título",
+        "body": "IM Fell nombra una pantalla y nunca va bajo 18px, ni en botones, datos, etiquetas o avisos: a ese tamaño sus bordes gastados ensucian la lectura.",
+        "section": "typography"
       }
     ],
     "dos": [
@@ -606,15 +632,17 @@
       "**Do** separar filas con 1px; el hover cambia a `surface-subtle`.",
       "**Do** dar a cada fila una acción siguiente y dejar el resto en el menú.",
       "**Do** usar `.btn-danger` en Descartar, Marcar rechazada y Marcar cerrada.",
-      "**Do** mantener cifras tabulares y la escala 12/13/15/18/24.",
-      "**Do** ofrecer Deshacer tras cada cambio de estado hecho al deslizar.",
+      "**Do** mantener cifras tabulares y la escala 12/13/15/18/21/27.",
+      "**Do** ofrecer Deshacer tras cada cambio de estado hecho al deslizar o desde el detalle.",
       "**Do** probar claro y oscuro, y táctil con controles de 44px."
     ],
     "donts": [
       "**Don't** usar tarjetas ni recuadros con sombra para las ofertas.",
-      "**Don't** usar píldoras salvo en contadores.",
+      "**Don't** usar píldoras salvo en contadores, la barra inferior, los cargos y el interruptor de tema.",
       "**Don't** poner franjas de color en el borde de filas, avisos o paneles.",
-      "**Don't** usar degradados ni fondos decorativos.",
+      "**Don't** usar degradados, texturas de papel ni grabado detrás del texto.",
+      "**Don't** usar IM Fell bajo 18px ni el cobalto de la marca como texto.",
+      "**Don't** generar arte con IA: sale de obras de dominio público y de los scripts de `contrib/marca/`.",
       "**Don't** usar glifos unicode como iconos; van en SVG.",
       "**Don't** pintar de rojo nada que no sea error, riesgo o estado destructivo.",
       "**Don't** reintroducir la metáfora de metro (estaciones, líneas, discos de letra).",

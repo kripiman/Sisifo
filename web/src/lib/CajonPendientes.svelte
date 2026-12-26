@@ -26,7 +26,7 @@
 <DrawerShell clave={abierto ? 1 : null} labelledby="pendientes-titulo" onclose={oncerrar}>
 	{#snippet children(requestClose)}
 		<header>
-			<h1 id="pendientes-titulo">{t.titulo}</h1>
+			<h1 class="titular" id="pendientes-titulo">{t.titulo}</h1>
 			<button type="button" class="btn btn-ghost" data-drawer-close onclick={requestClose}>
 				{comun.cerrar}
 			</button>
@@ -55,12 +55,6 @@
 		padding: 0.75rem 1rem;
 		background: var(--surface);
 		border-block-end: 1px solid var(--border);
-	}
-
-	h1 {
-		margin: 0;
-		font-size: var(--text-lg);
-		font-weight: 600;
 	}
 
 	.lista {

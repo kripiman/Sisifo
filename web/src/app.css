@@ -74,10 +74,10 @@
 	--text-lg: 1.2rem;
 	--text-xl: 1.6rem;
 
-	/* 2 etiquetas de datos, 4 controles, 8 paneles; la píldora solo en contadores. */
-	--radius-xs: 2px;
-	--radius-sm: 4px;
-	--radius: 8px;
+	/* Corte de guillotina: recto en etiquetas, 2 en lo demás. Píldora en contadores y óvalos. */
+	--radius-xs: 0;
+	--radius-sm: 2px;
+	--radius: 2px;
 	--radius-pill: 999px;
 
 	--control-h: 2.1334rem;
