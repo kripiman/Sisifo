@@ -13,7 +13,7 @@ use crate::zona::Zona;
 pub(crate) const OBSCURA_DE_FABRICA: &str = "obscura";
 
 /// Las de cualquier rubro que no piden cuenta, token ni `obscura`.
-pub(crate) const FUENTES_DE_FABRICA: &str = "getonboard,chiletrabajos,computrabajo,bne,firstjob";
+pub(crate) const FUENTES_DE_FABRICA: &str = "getonboard,chiletrabajos,bne";
 
 #[derive(Debug, Clone)]
 pub struct Profile {
@@ -445,16 +445,7 @@ mod tests {
     fn from_lookup_usa_valores_por_defecto() {
         let cfg = desde(&[]).unwrap();
         assert_eq!(cfg.apify_max_items, 5);
-        assert_eq!(
-            cfg.sources,
-            [
-                "getonboard",
-                "chiletrabajos",
-                "computrabajo",
-                "bne",
-                "firstjob"
-            ]
-        );
+        assert_eq!(cfg.sources, ["getonboard", "chiletrabajos", "bne"]);
         assert!(!cfg.exclude_driver_license);
         assert_eq!(cfg.tope_anios(), None);
         assert_eq!(cfg.http_bind, "127.0.0.1:8787");

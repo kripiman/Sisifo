@@ -13,6 +13,7 @@ Descarga el archivo de tu sistema desde la [última versión](https://github.com
 | Fedora | `radar-empleo-<versión>-1.x86_64.rpm` | Doble clic, o `sudo dnf install ./<archivo>` |
 | Arch y derivados | `radar-empleo-<versión>-1-x86_64.pkg.tar.zst` | `sudo pacman -U <archivo>` |
 | Otro Linux | `radar-empleo_<versión>_amd64.AppImage` | Permite ejecutarlo en sus propiedades y haz doble clic |
+| Android 7 o posterior, de 64 bits | `radar-empleo-<versión>-android-aarch64.apk` | Ábrelo en el teléfono y permite instalar apps de esa fuente |
 
 **En Windows aparece «Windows protegió su PC».** Sale con cualquier programa sin firma pagada, y radar todavía no la tiene. Si lo bajaste de esa página, pulsa **Más información** y después **Ejecutar de todas formas**.
 
@@ -323,15 +324,7 @@ gh secret set ANDROID_KEYSTORE_PASSWORD
 gh secret set ANDROID_KEY_ALIAS --body radar
 ```
 
-3. Sube `master` y revisa que `Publicar` termine bien:
-
-```bash
-git push -u origin master
-gh run watch
-```
-
-4. Agrega al README el badge del workflow y la imagen de GHCR.
-5. Deja `master` como rama por defecto (`gh repo edit --default-branch master`), activa el reporte privado de vulnerabilidades, protege `master` y cambia a pública la visibilidad del paquete en GHCR, que es aparte.
+3. Activa el reporte privado de vulnerabilidades, que es el canal de [SECURITY.md](../SECURITY.md).
 
 ### Cada versión
 

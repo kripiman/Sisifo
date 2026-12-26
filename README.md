@@ -3,6 +3,7 @@
 ![Sísifo: un hombre con corbata empuja cuesta arriba una bola hecha de currículos](docs/marca/portada.png)
 
 [![Licencia MIT con atribución obligatoria](https://img.shields.io/badge/licencia-MIT%20con%20atribuci%C3%B3n-blue)](LICENSE)
+[![Publicar](https://github.com/kripiman/Sisifo/actions/workflows/publicar.yml/badge.svg?branch=master)](https://github.com/kripiman/Sisifo/actions/workflows/publicar.yml)
 ![Rust 1.92+](https://img.shields.io/badge/rust-1.92%2B-orange)
 ![Svelte 5](https://img.shields.io/badge/web-Svelte%205-ff3e00)
 ![Tauri 2](https://img.shields.io/badge/app-Tauri%202-24c8db)
@@ -21,7 +22,7 @@ Corre en tu computador o en tu teléfono, sin crear una cuenta. Tus ofertas, not
 
 ## Estado del proyecto
 
-Versión 1.0.0. Todavía no hay instaladores publicados: por ahora se instala [desde el código](#inicio-rápido-desde-el-código) o con [Docker](#docker). Cuando estén, la [guía de instalación](docs/instalacion.md#instalar-en-tu-computador) indica qué archivo descargar para Windows, Debian, Ubuntu, Fedora o Arch.
+Versión 1.0.0. Los instaladores para Windows, Linux y Android están en [Releases](https://github.com/kripiman/Sisifo/releases/latest), y la [guía de instalación](docs/instalacion.md#instalar-en-tu-computador) indica cuál descargar. También se puede instalar [desde el código](#inicio-rápido-desde-el-código) o con [Docker](#docker).
 
 El comando, las carpetas de datos y los paquetes conservan el nombre técnico `radar`.
 
@@ -40,11 +41,11 @@ Además de la interfaz, `radar` ofrece una línea de comandos, una API HTTP loca
 
 | Cómo se consulta | Portales |
 | --- | --- |
-| Activos desde el inicio | Get on Board, ChileTrabajos, Computrabajo, BNE y Firstjob |
-| Se activan en Ajustes | Trabajando.cl, egresados UCN, Laborum (requiere una clave de Apify) y páginas de empleo de empresas, propias o en Teamtailor, Workday y HiringRoom |
+| Activos desde el inicio | Get on Board, ChileTrabajos y BNE |
+| Se activan en Ajustes | Computrabajo, Firstjob, Trabajando.cl, egresados UCN, Laborum (requiere una clave de Apify) y páginas de empleo de empresas, propias o en Teamtailor, Workday y HiringRoom |
 | Con un agente de IA, solo cuando lo pides | LinkedIn e Indeed |
 
-Los términos de Computrabajo, Firstjob y Trabajando.com (Trabajando.cl y egresados UCN) no permiten la lectura con programas. Los dos primeros vienen activos: puedes desactivarlos en **Ajustes** → **Fuentes**. El detalle está en [Fuentes](docs/fuentes.md#términos-de-los-portales).
+Los términos de Computrabajo, Firstjob y Trabajando.com (Trabajando.cl y egresados UCN) no permiten la lectura con programas. Por eso vienen desactivados: actívalos en **Ajustes** → **Fuentes** solo si aceptas esa condición. El detalle está en [Fuentes](docs/fuentes.md#términos-de-los-portales).
 
 ## Inicio rápido desde el código
 
