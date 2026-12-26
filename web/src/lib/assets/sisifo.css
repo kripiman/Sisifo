@@ -1,0 +1,157 @@
+/* Escena de Sisifo.svelte y del shell de Tauri, que la copia en su build.rs. Quien la usa define
+   --grabado-claro, --grabado-oscuro y --marca. Las capas y sus medidas salen de contrib/marca/interfaz.py. */
+.sisifo {
+	--ciclo: 1.12s;
+
+	position: relative;
+	inline-size: 100%;
+	aspect-ratio: 960 / 641;
+	overflow: clip;
+	pointer-events: none;
+	/* Fuera de la vista, el navegador detiene la animación. */
+	content-visibility: auto;
+}
+
+.sisifo div,
+.sisifo .trazo::before,
+.sisifo .trazo::after {
+	position: absolute;
+	forced-color-adjust: none;
+}
+
+.sisifo .trazo::before,
+.sisifo .trazo::after {
+	content: '';
+	inset: 0;
+	-webkit-mask: var(--lineas) 0 0 / var(--baldosa, 100% 100%);
+	mask: var(--lineas) 0 0 / var(--baldosa, 100% 100%);
+}
+
+/* Cada tema tiene sus líneas: teñir un solo juego daría un negativo. */
+.sisifo .trazo::before {
+	--lineas: var(--claro);
+
+	background: var(--grabado-claro);
+}
+
+.sisifo .trazo::after {
+	--lineas: var(--oscuro);
+
+	background: var(--grabado-oscuro);
+}
+
+.sisifo .ladera {
+	--claro: url('./sisifo-ladera-claro.webp');
+	--oscuro: url('./sisifo-ladera-oscuro.webp');
+	--baldosa: 40% 100%;
+
+	inset-block-start: 99.564%;
+	inset-inline-start: -0.731%;
+	inline-size: 192.814%;
+	block-size: 43.049%;
+	transform: rotate(-15deg);
+	transform-origin: 0 0;
+}
+
+.sisifo .bola,
+.sisifo .sombra {
+	inset-block-start: -3.274%;
+	inset-inline-start: 33.982%;
+	inline-size: 56.467%;
+	block-size: 84.574%;
+}
+
+.sisifo .bola {
+	--claro: url('./sisifo-bola-claro.webp');
+	--oscuro: url('./sisifo-bola-oscuro.webp');
+
+	background: var(--papel, var(--surface));
+	-webkit-mask: url('./sisifo-bola-papel.webp') 0 0 / 100% 100%;
+	mask: url('./sisifo-bola-papel.webp') 0 0 / 100% 100%;
+	transform: rotate(-15deg);
+}
+
+/* En oscuro la sombra borra líneas de luz: toma el color del papel. */
+.sisifo .sombra {
+	background: linear-gradient(var(--grabado-claro) 0 0) var(--papel, var(--surface));
+	-webkit-mask: url('./sisifo-sombra.webp') 0 0 / 100% 100%;
+	mask: url('./sisifo-sombra.webp') 0 0 / 100% 100%;
+}
+
+.sisifo .paso {
+	inset-block-start: 15.695%;
+	inset-inline-start: 7.186%;
+	inline-size: 48.204%;
+	block-size: 77.13%;
+	overflow: clip;
+}
+
+.sisifo .tira {
+	inset-block: 0;
+	inset-inline-start: 0;
+	inline-size: 800%;
+}
+
+.sisifo .tira.trazo {
+	--claro: url('./sisifo-paso-claro.webp');
+	--oscuro: url('./sisifo-paso-oscuro.webp');
+
+	background: var(--papel, var(--surface));
+	-webkit-mask: url('./sisifo-paso-papel.webp') 0 0 / 100% 100%;
+	mask: url('./sisifo-paso-papel.webp') 0 0 / 100% 100%;
+}
+
+.sisifo .corbata {
+	background: var(--marca);
+	-webkit-mask: url('./sisifo-corbata.webp') 0 0 / 100% 100%;
+	mask: url('./sisifo-corbata.webp') 0 0 / 100% 100%;
+}
+
+/* Una vuelta de la bola son ocho pasos y dos baldosas de ladera. */
+@media (prefers-reduced-motion: no-preference) {
+	.sisifo :is(.tira, .ladera, .bola) {
+		animation: pasos var(--ciclo) steps(8) infinite paused;
+	}
+
+	.sisifo .ladera {
+		animation-name: correr;
+		animation-duration: calc(4 * var(--ciclo));
+		animation-timing-function: steps(32);
+	}
+
+	.sisifo .bola {
+		animation-name: rodar;
+		animation-duration: calc(8 * var(--ciclo));
+		animation-timing-function: steps(64);
+	}
+
+	.sisifo.anda :is(.tira, .ladera, .bola) {
+		animation-play-state: running;
+	}
+}
+
+@keyframes pasos {
+	to {
+		transform: translateX(-100%);
+	}
+}
+
+@keyframes correr {
+	to {
+		transform: rotate(-15deg) translateX(-40%);
+	}
+}
+
+@keyframes rodar {
+	to {
+		transform: rotate(345deg);
+	}
+}
+
+@media (forced-colors: active) {
+	.sisifo {
+		--grabado-claro: light-dark(CanvasText, transparent);
+		--grabado-oscuro: light-dark(transparent, CanvasText);
+		--papel: Canvas;
+	}
+}

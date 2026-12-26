@@ -14,7 +14,6 @@ const TEXTOS = {
 		enComputadorAyuda: 'Muestra el Sísifo que ya usas en tu PC. Necesita Tailscale en los dos.',
 		mejorAqui: 'Usar Sísifo en este teléfono',
 		conectando: 'Conectando',
-		conectandoServidor: 'Conectando con el servidor',
 		conectandoA: (url) => `Conectando a ${url}…`,
 		sinConexion: 'Sin conexión con el servidor',
 		sinRespuesta: (url) => `No hubo respuesta de ${url}.`,
@@ -55,7 +54,6 @@ const TEXTOS = {
 		enComputadorAyuda: 'Shows the Sísifo you already use on your PC. Both need Tailscale.',
 		mejorAqui: 'Use Sísifo on this phone',
 		conectando: 'Connecting',
-		conectandoServidor: 'Connecting to the server',
 		conectandoA: (url) => `Connecting to ${url}…`,
 		sinConexion: 'No connection to the server',
 		sinRespuesta: (url) => `No response from ${url}.`,
@@ -106,7 +104,4 @@ function escribir(elemento, texto) {
 
 for (const elemento of document.querySelectorAll('[data-t]')) {
 	escribir(elemento, t[elemento.dataset.t]);
-}
-for (const elemento of document.querySelectorAll('[data-t-label]')) {
-	elemento.setAttribute('aria-label', t[elemento.dataset.tLabel]);
 }

@@ -16,6 +16,7 @@
 		</script>
 		<title>Sísifo</title>
 		<link rel="stylesheet" href="tokens.css" />
+		<link rel="stylesheet" href="marca/sisifo.css" />
 		<style>
 			@font-face {
 				font-family: 'Overpass Variable';
@@ -55,6 +56,7 @@
 				--grabado-claro: var(--text-light);
 				--grabado-oscuro: transparent;
 
+				--papel: var(--bg);
 				--accent: var(--line-nueva);
 				--action-bg: var(--text);
 				--action-fg: var(--bg);
@@ -259,10 +261,7 @@
 			}
 
 			.letras::before,
-			.letras::after,
-			.sisifo::before,
-			.sisifo::after,
-			.sisifo span {
+			.letras::after {
 				content: '';
 				position: absolute;
 				inset: 0;
@@ -281,39 +280,9 @@
 				mask: url('marca/logotipo-tilde.svg') center / contain no-repeat;
 			}
 
-			/* Igual que `Sisifo.svelte`: cada tema tiene sus líneas. */
 			.sisifo {
-				position: relative;
-				inline-size: 100%;
-				aspect-ratio: 960 / 641;
 				margin-block-end: 1.5rem;
 				border-block-end: 1px solid var(--text);
-			}
-
-			.sisifo::before {
-				background: var(--grabado-claro);
-				-webkit-mask: url('marca/sisifo-claro.webp') center / contain no-repeat;
-				mask: url('marca/sisifo-claro.webp') center / contain no-repeat;
-			}
-
-			.sisifo::after {
-				background: var(--grabado-oscuro);
-				-webkit-mask: url('marca/sisifo-oscuro.webp') center / contain no-repeat;
-				mask: url('marca/sisifo-oscuro.webp') center / contain no-repeat;
-			}
-
-			.sisifo span {
-				background: var(--marca);
-				-webkit-mask: url('marca/sisifo-corbata.webp') center / contain no-repeat;
-				mask: url('marca/sisifo-corbata.webp') center / contain no-repeat;
-			}
-
-			@media (forced-colors: active) {
-				.sisifo {
-					--text: CanvasText;
-					--grabado-claro: light-dark(CanvasText, transparent);
-					--grabado-oscuro: light-dark(transparent, CanvasText);
-				}
 			}
 
 			.workspace {
@@ -376,72 +345,6 @@
 
 			.error-box:focus:not(:focus-visible) {
 				outline: none;
-			}
-
-			progress {
-				--progress-bar-indeterminate-size: 30%;
-				--progress-bar-indeterminate-animation-duration: 1.4s;
-				container-type: inline-size;
-				display: block;
-				inline-size: 100%;
-				block-size: 2px;
-				margin: 1.25rem 0 1rem;
-				border: 0;
-				border-radius: 0;
-				background: var(--border-strong);
-				overflow: hidden;
-				appearance: none;
-			}
-
-			progress:indeterminate {
-				--progress-bar-animation: progress-bar-indeterminate
-					var(--progress-bar-indeterminate-animation-duration) infinite var(--ease-out);
-			}
-
-			progress::-webkit-progress-bar {
-				background: transparent;
-			}
-
-			progress::-webkit-progress-value {
-				background: var(--line-nueva);
-				animation: var(--progress-bar-animation);
-			}
-
-			progress::-moz-progress-bar {
-				background: var(--line-nueva);
-				animation: var(--progress-bar-animation);
-			}
-
-			@keyframes progress-bar-indeterminate {
-				from,
-				to {
-					inline-size: var(--progress-bar-indeterminate-size);
-					margin-right: auto;
-				}
-				from {
-					translate: -100%;
-				}
-				to {
-					translate: 100cqi;
-				}
-			}
-
-			@keyframes progress-bar-pulse {
-				0%,
-				100% {
-					inline-size: 100%;
-					opacity: 0.35;
-				}
-				50% {
-					inline-size: 100%;
-					opacity: 0.85;
-				}
-			}
-
-			@media (prefers-reduced-motion: reduce) {
-				progress:indeterminate {
-					--progress-bar-animation: progress-bar-pulse 2s ease-in-out infinite;
-				}
 			}
 
 			.connecting-url {
@@ -631,8 +534,16 @@
 			</section>
 
 			<section id="view-connecting" class="vista" hidden>
+				<div class="sisifo anda" aria-hidden="true">
+					<div class="ladera trazo"></div>
+					<div class="bola trazo"></div>
+					<div class="sombra"></div>
+					<div class="paso">
+						<div class="tira trazo"></div>
+						<div class="tira corbata"></div>
+					</div>
+				</div>
 				<h1 data-t="conectando"></h1>
-				<progress data-t-label="conectandoServidor"></progress>
 				<p id="connecting-text" class="connecting-url" role="status" aria-live="polite"></p>
 				<div class="actions">
 					<button
@@ -670,7 +581,15 @@
 			</section>
 
 			<section id="view-inicio" class="vista" hidden>
-				<div class="sisifo" aria-hidden="true"><span></span></div>
+				<div class="sisifo" aria-hidden="true">
+					<div class="ladera trazo"></div>
+					<div class="bola trazo"></div>
+					<div class="sombra"></div>
+					<div class="paso">
+						<div class="tira trazo"></div>
+						<div class="tira corbata"></div>
+					</div>
+				</div>
 				<h1 data-t="donde"></h1>
 				<div class="opcion">
 					<button

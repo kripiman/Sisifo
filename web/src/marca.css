@@ -1,7 +1,10 @@
 @import '@fontsource/im-fell-double-pica/latin-400.css';
+@import './lib/assets/sisifo.css';
 
 :root {
 	--marca: light-dark(var(--marca-light), var(--marca-dark));
+	--grabado-claro: light-dark(var(--text-light), transparent);
+	--grabado-oscuro: light-dark(transparent, var(--text-dark));
 	/* Filete de imprenta: cierra la barra y rodea las hojas que no son la lista. */
 	--filete: var(--text);
 	--font-titular: 'IM Fell Double Pica', Georgia, serif;

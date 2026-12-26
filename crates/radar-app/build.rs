@@ -3,11 +3,19 @@ use std::fs;
 // El shell usa la misma paleta y la misma marca que la SPA: se copian en cada build para que no diverjan.
 const TOKENS: &str = "../../web/src/tokens.css";
 const ARTE: &str = "../../web/src/lib/assets";
-const MARCA: [&str; 5] = [
+const MARCA: [&str; 13] = [
     "logotipo-letras.svg",
     "logotipo-tilde.svg",
-    "sisifo-claro.webp",
-    "sisifo-oscuro.webp",
+    "sisifo.css",
+    "sisifo-ladera-claro.webp",
+    "sisifo-ladera-oscuro.webp",
+    "sisifo-bola-papel.webp",
+    "sisifo-bola-claro.webp",
+    "sisifo-bola-oscuro.webp",
+    "sisifo-sombra.webp",
+    "sisifo-paso-papel.webp",
+    "sisifo-paso-claro.webp",
+    "sisifo-paso-oscuro.webp",
     "sisifo-corbata.webp",
 ];
 

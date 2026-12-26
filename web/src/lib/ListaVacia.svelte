@@ -65,7 +65,7 @@
 		{/if}
 	</div>
 	{#if filtrosActivos === 0}
-		<Sisifo />
+		<Sisifo anda={buscando} />
 	{/if}
 </div>
 

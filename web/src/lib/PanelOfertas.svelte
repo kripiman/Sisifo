@@ -69,7 +69,10 @@
 	/>
 {:else if listado.fallo && listado.listings.length === 0 && !primeros}
 	<!-- El aviso de arriba dice qué pasó y trae Reintentar. -->
-	<div class="sin-carga"><Sisifo /></div>
+	<div class="hoja"><Sisifo anda={listado.cargando || t.running} /></div>
+{:else if listado.cargando && listado.listings.length === 0 && !primeros}
+	<!-- El contador de la lista ya dice que está cargando. -->
+	<div class="hoja lenta"><Sisifo anda /></div>
 {:else if listado.listings.length > 0}
 	<ListaOfertas
 		listings={listado.listings}
@@ -98,7 +101,7 @@
 {/if}
 
 <style>
-	.sin-carga {
+	.hoja {
 		inline-size: 100%;
 		max-inline-size: 40rem;
 		margin-inline: auto;
@@ -106,5 +109,16 @@
 		border: 1px solid var(--filete);
 		border-radius: var(--radius);
 		overflow: clip;
+	}
+
+	/* Una carga corta no alcanza a mostrarlo. */
+	.lenta {
+		animation: aparecer 400ms step-end;
+	}
+
+	@keyframes aparecer {
+		from {
+			visibility: hidden;
+		}
 	}
 </style>

@@ -12,6 +12,7 @@
 	import Logotipo from './Logotipo.svelte';
 	import InterruptorTema from './InterruptorTema.svelte';
 	import PanelPendientes from './PanelPendientes.svelte';
+	import Sisifo from './Sisifo.svelte';
 	import StatsBar from './StatsBar.svelte';
 	import VentanaControles from './VentanaControles.svelte';
 
@@ -20,6 +21,7 @@
 		stats,
 		pendientes,
 		running,
+		vineta,
 		movil,
 		oculta,
 		nombre,
@@ -35,6 +37,8 @@
 		stats: Stats | null;
 		pendientes: Pendientes | null;
 		running: boolean;
+		/** Sísifo en la barra mientras se busca, si no está ya en la lista. */
+		vineta: boolean;
 		/** Pendientes, Buscar ahora y Tu perfil están en la barra inferior. */
 		movil: boolean;
 		oculta: boolean;
@@ -143,6 +147,10 @@
 			<StatsBar {stats} hidden={barraOculta} />
 		</div>
 
+		{#if vineta}
+			<div class="vineta"><Sisifo anda /></div>
+		{/if}
+
 		<div class="acciones">
 			{#if !barraOculta && !movil}
 				<button
@@ -225,10 +233,6 @@
 		<div class="alertas">
 			<AlertaFuentes alertas={alertasFuentes} onocultar={ocultarAlertas} />
 		</div>
-	{/if}
-
-	{#if running}
-		<div class="progreso" aria-hidden="true"></div>
 	{/if}
 
 	{#if escritorio}
@@ -352,37 +356,16 @@
 		padding: 0 var(--gutter) 0.5rem;
 	}
 
-	.progreso {
-		position: absolute;
-		inset-inline: 0;
-		inset-block-end: 0;
-		block-size: 2px;
-		overflow: hidden;
-		background: var(--accent);
-	}
+	/* Viñeta de imprenta: la ladera sale cortada y necesita un filete a cada lado. */
+	.vineta {
+		--papel: var(--barra);
 
-	@media (prefers-reduced-motion: no-preference) {
-		.progreso {
-			background: color-mix(in oklch, var(--accent) 25%, transparent);
-		}
-
-		.progreso::after {
-			content: '';
-			position: absolute;
-			inset-block: 0;
-			inline-size: 30%;
-			background: var(--accent);
-			animation: progreso 1.4s var(--ease-in-out) infinite;
-		}
-	}
-
-	@keyframes progreso {
-		from {
-			transform: translateX(-100%);
-		}
-		to {
-			transform: translateX(340%);
-		}
+		flex: none;
+		align-self: end;
+		inline-size: calc(4.5rem + 2px);
+		block-size: 3rem;
+		overflow: clip;
+		border-inline: 1px solid var(--filete);
 	}
 
 	/* Al lado de los controles, los pendientes quedarían en unos 60 px. */
@@ -395,6 +378,11 @@
 		.pendientes {
 			order: 1;
 			flex-basis: 100%;
+		}
+
+		/* Los pendientes bajan a otra fila y la viñeta queda lejos del filete de la barra. */
+		.fila:has(.pendientes > :global(*)) .vineta {
+			border-block-end: 1px solid var(--filete);
 		}
 	}
 
@@ -417,6 +405,19 @@
 			justify-content: flex-end;
 			gap: 0 0.25rem;
 			margin-inline-start: auto;
+		}
+	}
+
+	/* No cabe junto a los iconos; en la barra inferior ya gira el botón de buscar. */
+	@media (max-width: 21.4em) {
+		.vineta {
+			display: none;
+		}
+	}
+
+	@media (max-width: 23.9em) {
+		.fila:has(.agente > :global(*)) .vineta {
+			display: none;
 		}
 	}
 

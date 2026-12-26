@@ -141,7 +141,7 @@ La marca es Sísifo, que empuja cuesta arriba una bola de CV con una corbata com
 - Una acción siguiente por oferta y un menú con el resto.
 - En táctil, deslizar la fila: izquierda descarta, derecha marca vista, con deshacer.
 - Letra de imprenta del siglo XVII en la marca y los títulos; Overpass en todo lo que se usa.
-- Grabado solo en primeros pasos, lista vacía y error de carga.
+- Grabado solo donde se empieza o se espera: primeros pasos, lista vacía, error, carga lenta y búsqueda.
 - Tema claro y oscuro por `prefers-color-scheme`; los dos se verifican.
 
 ## Colors
@@ -232,9 +232,10 @@ Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y
 
 ## Grabado
 
-`Sisifo.svelte` dibuja la escena con máscaras (`web/src/lib/assets/sisifo-*.webp`, unos 185 KB en total): la tinta toma `--text` y la corbata `--marca`. Cada tema lleva sus propias líneas, sombra sobre papel y luz sobre placa; teñir un solo juego daría un negativo. Las genera `contrib/marca/interfaz.py`; ninguna imagen es de IA.
+`Sisifo.svelte` arma la escena con capas (`web/src/lib/assets/sisifo.css` y `sisifo-*.webp`, unos 415 KB): ladera, bola, sombra, figura y corbata. Son máscaras: la tinta toma `--text`, el papel `--surface` (o `--papel`) y la corbata `--marca`. El shell de Tauri usa la misma hoja. Cada tema lleva sus propias líneas, sombra sobre papel y luz sobre placa; teñir un solo juego daría un negativo. Las genera `contrib/marca/interfaz.py`; ninguna imagen es de IA.
 
-- **Dónde:** primeros pasos, lista vacía y error de carga. En ninguna otra parte.
+- **Dónde:** primeros pasos, lista vacía, error de carga, cargas de más de 400ms y «Conectando» de la app. Si se busca con la lista a la vista, una viñeta de 72px en la barra superior, entre dos filetes. Nunca hay dos a la vez.
+- **Movimiento:** quieto, salvo que algo esté en curso (`anda`). Ver Motion.
 - **Apoyo:** la ladera sale cortada a la derecha y abajo. Esos dos lados tocan siempre un filete o el borde de la hoja; nunca flota.
 - **Texto:** nunca detrás ni encima. En angosto, el texto va primero y el grabado debajo.
 - **Lectores de pantalla:** `aria-hidden`; el mensaje está en el texto.
@@ -314,6 +315,7 @@ AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientra
 - Cambio de tinta del punto: 160ms, `ease`. Hover de fondo y botones: 140ms (`--dur-1`). Tokens: `--ease-out` cubic-bezier(0.16, 1, 0.3, 1), `--ease-in-out`, `--dur-1/2/3` = 140/220/320ms.
 - Cajón con scroll-snap y telón enlazado al desplazamiento: 500ms al abrir, 380ms al cerrar.
 - Lo que se abre se desliza en 320ms (`--dur-3`): menús, Atajos, IA y Pendientes bajan 12px; Más filtros, Bitácora y avisos de fuentes despliegan su alto. Los menús se cierran al instante. Las pestañas mueven la lista en horizontal.
+- Sísifo (`anda`): un paso cada 1,12s en ocho cuadros con `steps()`, como impresión cuadro a cuadro. La bola da una vuelta cada ocho pasos y la ladera corre a la misma velocidad, así el pie apoyado no resbala. Al terminar se detiene donde va: la bola nunca cae, parecería una falla. Con movimiento reducido queda la pose fija. Las poses salen de `contrib/marca/andar.py`.
 - Oferta abierta: el tramo del borde da una vuelta cada 2,6s, solo con el detalle abierto; en el teléfono, una vuelta de 1,1s.
 - Cajón, desplegables, pestañas, cambio de tema y borde de la oferta abierta se animan siempre, aunque el sistema pida `prefers-reduced-motion: reduce`. El resto lo respeta: transiciones en `none` (FilaOferta, EstadoOferta, FilaRevela), y sin animar la entrada de filas, la salida al deslizar ni Subir arriba.
 

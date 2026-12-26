@@ -63,6 +63,11 @@
 	let pedirCargo = $state(false);
 
 	const sinDatos = $derived(listado.fallo && listado.listings.length === 0);
+	const vineta = $derived(
+		t.running &&
+			(listado.listings.length > 0 ||
+				(t.activeFilterCount > 0 && listado.cargadaUnaVez && !listado.fallo))
+	);
 	const trayendoMas = $derived(listado.agotada && !listado.fallo);
 	const sinCargos = $derived(
 		identidad.campos !== null && cargosGuardados(identidad.campos).length === 0
@@ -163,6 +168,7 @@
 		stats={meta.stats}
 		pendientes={meta.pendientes}
 		running={t.running}
+		{vineta}
 		movil={movil.current}
 		oculta={t.barraOculta}
 		nombre={identidad.nombreGuardado}

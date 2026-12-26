@@ -503,6 +503,11 @@
         "name": "salida-deslizar",
         "value": "160ms salida, 200ms vuelta",
         "purpose": "Fila al deslizar; sin animación con prefers-reduced-motion: reduce."
+      },
+      {
+        "name": "sisifo-paso",
+        "value": "1.12s steps(8)",
+        "purpose": "Sísifo empuja la bola mientras se busca o carga; pose fija con prefers-reduced-motion: reduce."
       }
     ],
     "breakpoints": [
@@ -587,7 +592,7 @@
       "Una acción siguiente por oferta y un menú con el resto.",
       "En táctil, deslizar la fila: izquierda descarta, derecha marca vista, con deshacer.",
       "Letra de imprenta del siglo XVII en la marca y los títulos; Overpass en todo lo que se usa.",
-      "Grabado solo en primeros pasos, lista vacía y error de carga.",
+      "Grabado solo donde se empieza o se espera: primeros pasos, lista vacía, error, carga lenta y búsqueda.",
       "Tema claro y oscuro por `prefers-color-scheme`; los dos se verifican."
     ],
     "rules": [
