@@ -22,7 +22,7 @@ pub(crate) async fn guardar(
     ruta: String,
 ) -> Result<bool, String> {
     let resp = exitosa(local.pedir("GET", &ruta, None).await?)?;
-    let nombre = nombre(&resp).unwrap_or_else(|| "radar".to_string());
+    let nombre = nombre(&resp).ok_or(SIN_GUARDAR)?;
     en_segundo_plano(SIN_GUARDAR, move || {
         let extension = nombre.rsplit_once('.').map_or("", |(_, ext)| ext);
         let dialogo = app.dialog().file().add_filter("", &[extension]);

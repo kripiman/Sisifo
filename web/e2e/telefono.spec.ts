@@ -70,7 +70,11 @@ async function abrirCopia(page: Page): Promise<void> {
 	await page.getByRole('tab', { name: 'Copia de datos' }).click();
 }
 
-test.afterEach(async ({ request }) => reponerOfertas(request));
+test.afterEach(async ({ page, request }) => {
+	// Una prueba puede terminar con archivos de la página todavía en camino.
+	await page.unrouteAll({ behavior: 'ignoreErrors' });
+	await reponerOfertas(request);
+});
 
 test('con el motor en el teléfono, nada sale por la red de la página', async ({ page }) => {
 	const porRed = await abrirApp(page);
@@ -90,6 +94,10 @@ test('en el teléfono no se ofrece lo que ahí no existe', async ({ page }) => {
 	await expect(page.getByRole('article').first()).toBeVisible();
 	await expect(page.locator('.agente')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Ajustes' }).click();
+	await page.getByRole('tab', { name: 'Fuentes' }).click();
+	await expect(page.getByRole('checkbox', { name: 'Get on Board' })).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: 'Página de empresa' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Agregar más portales' })).toHaveCount(0);
 	await page.getByRole('tab', { name: 'Avisos y límites' }).click();
 	await expect(page.getByLabel(/sin respuesta/i).first()).toBeVisible();
 	await expect(page.getByRole('checkbox', { name: /escritorio/i })).toHaveCount(0);

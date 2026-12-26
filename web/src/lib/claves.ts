@@ -18,12 +18,14 @@ export const ESTADOS: Record<EstadoProveedor, Tono> = {
 export interface OtraClave {
 	variable: keyof Textos['claves']['otras'];
 	url?: string;
+	/** Los avisos salen de la búsqueda programada, que en Android no existe. */
+	soloPc?: true;
 }
 
 export const OTRAS_CLAVES: readonly OtraClave[] = [
 	{ variable: 'APIFY_TOKEN', url: 'https://console.apify.com/settings/integrations' },
-	{ variable: 'TELEGRAM_BOT_TOKEN', url: 'https://t.me/BotFather' },
-	{ variable: 'TELEGRAM_CHAT_ID' }
+	{ variable: 'TELEGRAM_BOT_TOKEN', url: 'https://t.me/BotFather', soloPc: true },
+	{ variable: 'TELEGRAM_CHAT_ID', soloPc: true }
 ];
 
 export const variableClave = (id: string): string => `IA_KEY_${id.toUpperCase()}`;

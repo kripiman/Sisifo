@@ -37,12 +37,10 @@
 
 	const { ajustes: t, comun, copia } = $derived(textos());
 	const seccion = $derived(SECCIONES.find((s) => s.id === pestana));
-	const normales = $derived(
-		seccion
-			? seccion.campos.filter((d) => !d.avanzado && !(d.clave === 'DESKTOP_NOTIFY' && enTelefono()))
-			: []
-	);
-	const avanzados = $derived(seccion ? seccion.campos.filter((d) => d.avanzado) : []);
+	const telefono = enTelefono();
+	const campos = $derived((seccion?.campos ?? []).filter((d) => !(telefono && d.soloPc)));
+	const normales = $derived(campos.filter((d) => !d.avanzado));
+	const avanzados = $derived(campos.filter((d) => d.avanzado));
 	const hayAvanzadosCambiados = $derived(
 		avanzados.some((d) => Object.hasOwn(form.cambios, d.clave))
 	);
@@ -123,7 +121,7 @@
 							{#each normales as def (def.clave)}
 								<CampoAjuste {def} {form} />
 								{#if def.clave === 'SOURCES'}
-									<MasPortales />
+									{#if !telefono}<MasPortales />{/if}
 									{#if form.faltaLaborum}
 										<div class="aviso-laborum">
 											<p class="nota">{t.laborumApagada}</p>

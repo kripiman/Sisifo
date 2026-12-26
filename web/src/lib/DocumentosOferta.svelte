@@ -28,6 +28,7 @@
 		const control = new AbortController();
 		docs = [];
 		error = false;
+		descarga = null;
 		fetchDocumentos(ofertaId, control.signal)
 			.then((lista) => (docs = lista))
 			.catch(() => (error = !control.signal.aborted));
@@ -51,7 +52,7 @@
 							target="_blank"
 							rel="noopener"
 							title={doc.nombre}
-							onclick={async (e) => (descarga = await descargar(e, url))}
+							onclick={(e) => descargar(e, url, (r) => (descarga = r))}
 						>
 							{tipoDocumento(doc.nombre)}
 							<span class="peso">{pesoLegible(doc.bytes)}</span>

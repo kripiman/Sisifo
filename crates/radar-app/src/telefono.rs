@@ -21,11 +21,14 @@ pub(crate) const PROTOCOLO: &str = "radar";
 /// La de `shell/`, que explica una falla y deja conectarse a un computador.
 const PANTALLA_INICIAL: &str = "http://tauri.localhost/index.html";
 
+/// Como cortar cada peticion. `None` si la orden de cortarla llego antes que ella: Tauri atiende los
+/// comandos en paralelo.
+type EnCurso = HashMap<String, Option<oneshot::Sender<()>>>;
+
 pub(crate) struct Local {
     /// O por que no partio. Conectarse a un computador no lo necesita.
     motor: Result<Motor, String>,
-    /// Como cortar cada peticion en curso.
-    en_curso: Mutex<HashMap<String, oneshot::Sender<()>>>,
+    en_curso: Mutex<EnCurso>,
 }
 
 impl Local {
@@ -43,23 +46,27 @@ impl Local {
         trabajo: impl Future<Output = Result<T, String>>,
     ) -> Result<T, String> {
         let (cortar, cortada) = oneshot::channel();
-        self.en_curso().insert(id.clone(), cortar);
+        let ya_cortada = self.en_curso().insert(id.clone(), Some(cortar)).is_some();
         let hecho = tokio::select! {
-            hecho = trabajo => hecho,
+            biased;
+            () = std::future::ready(()), if ya_cortada => Err("cancelada".to_string()),
             Ok(()) = cortada => Err("cancelada".to_string()),
+            hecho = trabajo => hecho,
         };
         self.en_curso().remove(&id);
         hecho
     }
 
     fn cortar(&self, id: &str) {
-        if let Some(cortar) = self.en_curso().remove(id) {
+        let mut en_curso = self.en_curso();
+        match en_curso.remove(id).flatten() {
             // Si ya termino, no hay nada que cortar.
-            let _ = cortar.send(());
+            Some(cortar) => drop(cortar.send(())),
+            None => drop(en_curso.insert(id.to_string(), None)),
         }
     }
 
-    fn en_curso(&self) -> std::sync::MutexGuard<'_, HashMap<String, oneshot::Sender<()>>> {
+    fn en_curso(&self) -> std::sync::MutexGuard<'_, EnCurso> {
         self.en_curso.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -115,21 +122,19 @@ pub(crate) fn responder<R: Runtime>(app: &AppHandle<R>, ruta: String, r: UriSche
 }
 
 async fn archivo(local: &Local, ruta: &str) -> Response<Vec<u8>> {
-    let sin_cuerpo = |estado: StatusCode| {
-        let mut resp = Response::new(Vec::new());
-        *resp.status_mut() = estado;
-        resp
+    let motor = match &local.motor {
+        Ok(motor) => motor,
+        Err(falla) => return sin_motor(falla),
     };
-    if ruta == "/api" || ruta.starts_with("/api/") {
-        return sin_cuerpo(StatusCode::NOT_FOUND);
+    match motor.pagina(ruta).await {
+        Ok(resp) => resp.map(Vec::from),
+        Err(err) => {
+            eprintln!("{ruta}: {err:#}");
+            let mut resp = Response::new(Vec::new());
+            *resp.status_mut() = StatusCode::BAD_REQUEST;
+            resp
+        }
     }
-    if let Err(falla) = &local.motor {
-        return sin_motor(falla);
-    }
-    local.pedir("GET", ruta, None).await.unwrap_or_else(|err| {
-        eprintln!("{ruta}: {err}");
-        sin_cuerpo(StatusCode::INTERNAL_SERVER_ERROR)
-    })
 }
 
 /// En Android un protocolo propio no puede responder una redireccion.
@@ -178,6 +183,13 @@ mod tests {
 
     use super::*;
 
+    /// Tauri nombra distinto los protocolos propios en Windows y Android.
+    const PROPIA: &str = if cfg!(windows) {
+        "http://radar.localhost/"
+    } else {
+        "radar://localhost/"
+    };
+
     fn local() -> Local {
         let cfg = Config::from_lookup(|clave| (clave == "DB_PATH").then(|| ":memory:".to_string()));
         Local::new(Ok(Motor::new(cfg.unwrap())))
@@ -215,7 +227,7 @@ mod tests {
             .build()
             .unwrap();
 
-        let InvokeBody::Json(resp) = pedir(&ventana, "radar://localhost/").unwrap() else {
+        let InvokeBody::Json(resp) = pedir(&ventana, PROPIA).unwrap() else {
             panic!("respuesta binaria");
         };
         assert_eq!(resp["estado"], 200);
@@ -242,17 +254,18 @@ mod tests {
         };
         let (hecho, ()) = tokio::join!(local.cortable("1".to_string(), eterna), async {
             tokio::task::yield_now().await;
-            local.cortar("otra");
+            local.cortar("2");
             assert_eq!(std::sync::Arc::strong_count(&vivo), 2);
             local.cortar("1");
         });
         assert_eq!(hecho, Err("cancelada".to_string()));
         assert_eq!(std::sync::Arc::strong_count(&vivo), 1);
+        // La orden de cortar la 2 llego antes que ella.
+        let segunda = local.cortable("2".to_string(), async { Ok(7) });
+        assert_eq!(segunda.await, Err("cancelada".to_string()));
         assert!(local.en_curso().is_empty());
-        assert_eq!(
-            local.cortable("2".to_string(), async { Ok(7) }).await,
-            Ok(7)
-        );
+        let tercera = local.cortable("3".to_string(), async { Ok(7) });
+        assert_eq!(tercera.await, Ok(7));
         assert!(local.en_curso().is_empty());
     }
 
@@ -262,7 +275,6 @@ mod tests {
         for ruta in ["/api", "/api/stats", "/api/copia"] {
             let resp = archivo(&local, ruta).await;
             assert_eq!(resp.status(), StatusCode::NOT_FOUND, "{ruta}");
-            assert!(resp.body().is_empty());
         }
     }
 
@@ -274,6 +286,5 @@ mod tests {
             pagina.contains("?error=configuracion&dato=ajustes+%22%3E%3Cscript%3E"),
             "{pagina}"
         );
-        assert_eq!(archivo(&caido, "/api/stats").await.status(), 404);
     }
 }

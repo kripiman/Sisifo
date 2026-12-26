@@ -14,6 +14,8 @@ export interface DefCampo {
 	clave: keyof TextosAjustes['campos'];
 	tipo: TipoCampo;
 	avanzado?: true;
+	/** Depende de algo que no existe con el motor en el teléfono. */
+	soloPc?: true;
 }
 
 export interface Seccion {
@@ -37,7 +39,7 @@ export const SECCIONES: Seccion[] = [
 		campos: [
 			{ clave: 'SOURCES', tipo: 'fuentes' },
 			{ clave: 'BUSCAR_AL_ABRIR', tipo: 'si-no' },
-			{ clave: 'CAREER_PAGES', tipo: 'lista', avanzado: true },
+			{ clave: 'CAREER_PAGES', tipo: 'lista', avanzado: true, soloPc: true },
 			{ clave: 'ATS_PAGES', tipo: 'lista', avanzado: true },
 			{ clave: 'APIFY_MAX_ITEMS', tipo: 'entero', avanzado: true }
 		]
@@ -45,12 +47,12 @@ export const SECCIONES: Seccion[] = [
 	{
 		id: 'avisos',
 		campos: [
-			{ clave: 'DESKTOP_NOTIFY', tipo: 'si-no' },
+			{ clave: 'DESKTOP_NOTIFY', tipo: 'si-no', soloPc: true },
 			{ clave: 'SEGUIMIENTO_DIAS', tipo: 'entero' },
 			{ clave: 'CIERRE_AVISO_DIAS', tipo: 'entero' },
 			{ clave: 'FUENTE_ALERTA_CORRIDAS', tipo: 'entero', avanzado: true },
-			{ clave: 'AGENTE_TIMEOUT_MIN', tipo: 'entero', avanzado: true },
-			{ clave: 'RESPALDOS_MAX', tipo: 'entero', avanzado: true }
+			{ clave: 'AGENTE_TIMEOUT_MIN', tipo: 'entero', avanzado: true, soloPc: true },
+			{ clave: 'RESPALDOS_MAX', tipo: 'entero', avanzado: true, soloPc: true }
 		]
 	},
 	{ id: 'idioma', campos: [{ clave: 'IDIOMA', tipo: 'idioma' }] }

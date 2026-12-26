@@ -5,6 +5,7 @@
 	import { formatSource } from './format.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
 	import { idiomaDelEquipo, textos } from './i18n/idioma.svelte.ts';
+	import { enTelefono } from './telefono.ts';
 	import { IDIOMAS, IDS } from './i18n/idiomas.ts';
 
 	let { def, form }: { def: DefCampo; form: FormularioAjustes } = $props();
@@ -16,6 +17,11 @@
 	const restaurando = $derived(form.borrador?.restaurar.includes(def.clave) ?? false);
 	const activas = $derived(
 		def.tipo === 'fuentes' ? elementos(form.borrador?.textos.SOURCES ?? '') : []
+	);
+
+	/** `career` lee con `obscura`, que en Android no existe. */
+	const fuentes = $derived(
+		(form.guardado?.fuentes ?? []).filter((f) => !(f === 'career' && enTelefono()))
 	);
 
 	function alternarRestaurar(): void {
@@ -51,7 +57,7 @@
 		<fieldset class="campo" disabled={restaurando} aria-describedby="{id}-ayuda">
 			<legend>{etiqueta}</legend>
 			<div class="fuentes">
-				{#each form.guardado?.fuentes ?? [] as fuente (fuente)}
+				{#each fuentes as fuente (fuente)}
 					<label class="check">
 						<input
 							type="checkbox"

@@ -10,7 +10,7 @@
 
 	const t = $derived(textos().claves);
 	const telefono = enTelefono();
-	const visibles = OTRAS_CLAVES.filter((c) => !telefono || !c.variable.startsWith('TELEGRAM_'));
+	const visibles = OTRAS_CLAVES.filter((c) => !(telefono && c.soloPc));
 </script>
 
 <ul>

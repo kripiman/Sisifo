@@ -25,8 +25,9 @@ let peticiones = 0;
 
 /** Un `fetch` a `/api` que pasa por la app. El cuerpo, si hay, es JSON. */
 export async function pedirPorApp(ruta: string, init: RequestInit = {}): Promise<Response> {
-	const { signal } = init;
+	const { signal, body = null } = init;
 	signal?.throwIfAborted();
+	if (body !== null && typeof body !== 'string') throw new TypeError('cuerpo que no es JSON');
 	const id = `${PAGINA}-${++peticiones}`;
 	// La app deja de trabajar en ella, como un servidor al que se le corta la conexión.
 	const cancelar = (): void => {
@@ -38,7 +39,7 @@ export async function pedirPorApp(ruta: string, init: RequestInit = {}): Promise
 			id,
 			metodo: init.method ?? 'GET',
 			ruta,
-			cuerpo: typeof init.body === 'string' ? init.body : null
+			cuerpo: body
 		});
 		signal?.throwIfAborted();
 		return new Response(cuerpo || null, { status: estado });

@@ -68,7 +68,7 @@
 			class="btn btn-secondary"
 			href={word}
 			download
-			onclick={async (e) => (descarga = await descargar(e, word))}
+			onclick={(e) => descargar(e, word, (r) => (descarga = r))}
 		>
 			<svg viewBox="0 0 30 24" aria-hidden="true">
 				<path d="M4 2.8h8.5L17 7.3v13.9H4zM12.5 2.8v4.5H17" />

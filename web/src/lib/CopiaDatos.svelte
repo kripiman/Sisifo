@@ -32,6 +32,7 @@
 	function confirmar(): void {
 		modo = 'confirmar';
 		error = null;
+		sinElegir = false;
 		void enfocar('copia-cancelar');
 	}
 
@@ -41,14 +42,12 @@
 	}
 
 	async function recuperar(): Promise<void> {
-		if (modo === 'recuperando') return;
+		if (modo === 'recuperando' || !(archivo || telefono)) return;
 		modo = 'recuperando';
 		try {
 			if (archivo) await recuperarCopia(archivo);
-			else if (!(await recuperarArchivo())) {
-				sinElegir = true;
-				return cancelar();
-			}
+			else sinElegir = !(await recuperarArchivo());
+			if (sinElegir) return cancelar();
 			location.reload();
 		} catch (err: unknown) {
 			error = err instanceof Error ? err.message : t.sinRecuperar;
@@ -65,7 +64,7 @@
 			class="btn btn-secondary"
 			href={urlCopia()}
 			download
-			onclick={async (e) => (descarga = await descargar(e, urlCopia()))}
+			onclick={(e) => descargar(e, urlCopia(), (r) => (descarga = r))}
 		>
 			{t.guardar}
 		</a>

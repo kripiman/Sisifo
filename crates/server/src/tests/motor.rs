@@ -34,8 +34,14 @@ async fn el_motor_responde_sin_red_y_con_el_cuerpo_del_post() {
 
 #[tokio::test]
 async fn el_motor_entrega_la_pagina_con_sus_cabeceras_de_seguridad() {
-    let resp = motor().pedir("GET", "/", None).await.unwrap();
+    let motor = motor();
+    let resp = motor.pagina("/").await.unwrap();
     assert_eq!(resp.headers()["x-frame-options"], "DENY");
-    assert!(motor().pedir("GET", "ruta mala", None).await.is_err());
-    assert!(motor().pedir("ME TODO", "/", None).await.is_err());
+    for ruta in ["/api", "/api/stats", "/api/copia", "/api/salud"] {
+        let resp = motor.pagina(ruta).await.unwrap();
+        assert_eq!(resp.status(), StatusCode::NOT_FOUND, "{ruta}");
+    }
+    assert!(motor.pagina("ruta mala").await.is_err());
+    assert!(motor.pedir("GET", "ruta mala", None).await.is_err());
+    assert!(motor.pedir("ME TODO", "/", None).await.is_err());
 }
