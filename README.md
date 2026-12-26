@@ -1,5 +1,7 @@
 # radar-empleo-cl
 
+![Sísifo: un hombre con corbata empuja cuesta arriba una bola hecha de currículos](docs/marca/portada.png)
+
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
 ![Rust 1.92+](https://img.shields.io/badge/rust-1.92%2B-orange)
 ![Node 22.17+](https://img.shields.io/badge/node-22.17%2B-5fa04e)
