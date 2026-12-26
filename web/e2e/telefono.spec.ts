@@ -57,11 +57,18 @@ async function abrirApp(page: Page, comandos: Record<string, Comando> = {}): Pro
 	return porRed;
 }
 
-/** La pantalla de `radar-app/shell`, que en el teléfono sale de la app. */
+/**
+ * La pantalla de `radar-app/shell`, que en el teléfono sale de la app. La paleta y la marca se sirven
+ * del original: `radar-app/build.rs` las copia al compilar, y estas pruebas corren sin compilarla.
+ */
 async function servirInicial(page: Page): Promise<void> {
 	await page.route('http://tauri.localhost/**', async (ruta) => {
 		const { pathname } = new URL(ruta.request().url());
-		await ruta.fulfill({ path: `../crates/radar-app/shell${pathname}` });
+		const copiado = pathname.replace(/^\/marca\//, '/lib/assets/');
+		const esCopia = copiado !== pathname || pathname === '/tokens.css';
+		await ruta.fulfill({
+			path: esCopia ? `src${copiado}` : `../crates/radar-app/shell${pathname}`
+		});
 	});
 }
 
