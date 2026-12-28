@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ListingStatus } from './api.ts';
 import { Deshacer, type PendingUndo } from './deshacer.svelte.ts';
+import { LAMINA_DE_ESTADO, LAMINA_DE_IA } from './laminas.ts';
 
 const cambio = (id: number, nextStatus: ListingStatus): PendingUndo =>
 	({ id, previousStatus: 'nueva', nextStatus }) as PendingUndo;
@@ -9,7 +10,7 @@ describe('afiche del avance', () => {
 	beforeEach(() => vi.useFakeTimers());
 	afterEach(() => vi.useRealTimers());
 
-	it.each(['postulada', 'entrevista', 'oferta', 'aceptada', 'cerrada'] as const)(
+	it.each(Object.keys(LAMINA_DE_ESTADO) as ListingStatus[])(
 		'%s parte como afiche, se pliega y sigue los 10 s',
 		(estado) => {
 			const d = new Deshacer();
@@ -24,10 +25,10 @@ describe('afiche del avance', () => {
 		}
 	);
 
-	it.each(['vista', 'descartada', 'rechazada'] as const)('%s no se celebra', (estado) => {
-		const d = new Deshacer();
-		d.programar(cambio(1, estado));
-		expect(d.afiche).toBe(false);
+	it('cada estado y cada IA tiene su propia lámina', () => {
+		const laminas = [...Object.values(LAMINA_DE_ESTADO), ...Object.values(LAMINA_DE_IA)];
+		expect(laminas).toHaveLength(14);
+		expect(new Set(laminas).size).toBe(14);
 	});
 
 	it('al marcar varias seguidas solo lo muestra la primera', () => {

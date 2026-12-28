@@ -8,7 +8,8 @@
 		titulo,
 		texto,
 		larga = false,
-		ilustrada = true
+		ilustrada = true,
+		siempre = false
 	}: {
 		/** El título queda en `id-titulo` y el texto, en `id-ayuda`. */
 		id?: string;
@@ -19,12 +20,14 @@
 		larga?: boolean;
 		/** En un panel que siempre está montado, la lámina espera a que se lo mire. */
 		ilustrada?: boolean;
+		/** La lámina se anima cada vez que aparece, no una vez por sesión. */
+		siempre?: boolean;
 	} = $props();
 </script>
 
 <div class={['afiche', { larga }, CAMPO_DE_LAMINA[lamina]]}>
 	{#if ilustrada}
-		<div class="arte"><Lamina nombre={lamina} /></div>
+		<div class="arte"><Lamina nombre={lamina} {siempre} /></div>
 	{/if}
 	<div>
 		<h3 class="titular" id={id && `${id}-titulo`}>{titulo}</h3>
@@ -63,6 +66,7 @@
 		margin: 0.5rem 0 0;
 		font-size: var(--text-sm);
 		line-height: 1.45;
+		overflow-wrap: anywhere;
 	}
 
 	/* Un teléfono con la letra muy grande: el texto necesita todo el ancho. */

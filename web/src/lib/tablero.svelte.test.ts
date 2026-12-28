@@ -23,3 +23,18 @@ it.each([
 	await t.loadListings();
 	expect(t.listado.listings[t.focusedIndex]?.id).toBe(enfocada);
 });
+
+it.each([
+	['la que pide la persona', false],
+	['la que parte sola', true]
+])('el afiche de la búsqueda sale solo en %s', async (_, sola) => {
+	vi.stubGlobal('fetch', async (ruta: string) =>
+		Response.json(String(ruta).endsWith('/run') ? { nuevas: 0, por_fuente: [] } : [])
+	);
+	const t = new Tablero();
+	const corrida = t.handleRunNow(sola);
+	expect(t.aviso.afiche).toBe(!sola);
+	await corrida;
+	expect(t.aviso.afiche).toBe(false);
+	expect(t.aviso.texto).not.toBe('');
+});

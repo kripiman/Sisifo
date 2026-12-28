@@ -247,7 +247,7 @@ Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y
 
 ### Láminas
 
-Catorce afiches chicos (`Lamina.svelte`, `web/src/lib/assets/laminas.css`): donde no hay nada que mostrar, al marcar un avance y en tres paneles de ayuda. Son de la app: la landing tiene las suyas y solo comparten a Sísifo.
+Veinticuatro afiches chicos (`Lamina.svelte`, `web/src/lib/assets/laminas.css`): donde no hay nada que mostrar, al cambiar el estado de una oferta, al buscar, en el panel de IA y en tres paneles de ayuda. Son de la app: la landing tiene las suyas y solo comparten a Sísifo.
 
 **Lo antiguo con lo de hoy.** Cada una junta un grabado o una estampa de su época, con sus líneas, y un objeto actual en color plano. La mezcla tiene que contar la situación de un vistazo, sin leer el texto.
 
@@ -260,18 +260,30 @@ Catorce afiches chicos (`Lamina.svelte`, `web/src/lib/assets/laminas.css`): dond
 | Filtradas | Embudo con avisos | Entran tres y sale uno | Papel |
 | Pendientes, en el teléfono | Campana de mesón con globo de avisos | Suena y el globo baja a cero | El del cajón |
 | Carga fallida | Tijeras y cable de red | Lo cortan | Cobalto |
+| Vuelta a nuevas | Voceador de diarios con un aviso en el sombrero | Brota el globo | Cobalto |
+| Vista | Anteojos sobre un celular con un aviso | Bajan y aparece el visto | Papel |
 | Postulada | Mensajero de Durero con el CV | Llega galopando | Papel |
 | Entrevista | Teléfono de 1900 y videollamada | Suena y contestan | Cobalto |
 | Oferta | Paloma mensajera que sale de un celular | Trae el sobre | Tinta |
 | Aceptada | Busto de Cicerón con credencial | La credencial se mece | Cobalto |
+| Rechazada | Puerta con cerradura digital y el CV afuera | Se cierra | Tinta |
+| Descartada | Papelero de alambre | Cae el aviso | Papel |
+| Buscar ahora | Sabueso con una ubicación en el collar | Aparecen los avisos | Cobalto |
+| IA, Claude | Retrato de Claudio de Lorena con globo de chat | Llega el mensaje | Papel |
+| IA, agy | Globo de Montgolfier con un celular de canasto | Sube | Cobalto |
+| IA, Codex | Libro del que sale una terminal | Parpadea el cursor | Tinta |
+| IA, Kimi Code | Proyectil de Verne y la luna | Llega | Tinta |
+| IA por API | Llave de iglesia con cable | Se conecta | Papel |
 | Tu perfil, «Tus datos» | Candado con huella | Se cierra y aparece la huella | Papel |
 | Tu perfil, «Carta de presentación» | Máquina de escribir con tableta | Sube la hoja | Cobalto |
 | Ajustes, «Guardar una copia» | Elefante con los documentos | Los carga | Tinta |
 
 - **Un dibujo para todos los campos:** cada objeto lleva su papel, su tinta y un borde claro de recorte, así que no cambia con el tema.
 - **Cobalto** para lo de hoy y algún detalle, en poca cantidad.
-- **Movimiento:** el afiche se imprime por franjas (480ms) y después se mueve la pieza, una vez, cuando ya se ve en pantalla. No se repite en la sesión, salvo en los avances. Con movimiento reducido se ve el último cuadro.
-- **Avances:** al marcar postulada, entrevista, oferta, aceptada o cerrada, el aviso con Deshacer crece a afiche 2,5s y vuelve a su tamaño, también si el aviso anterior sigue a la vista. No toma el foco, el texto y el botón son los mismos, y al marcar varias ofertas seguidas en la lista solo lo hace la primera. Si se abre o se cierra un panel, el aviso sigue sin el afiche.
+- **Movimiento:** el afiche se imprime por franjas (480ms) y después se mueve la pieza, una vez, cuando ya se ve en pantalla. No se repite en la sesión, salvo en los cambios de estado, en «Buscar ahora» y en el panel de IA. Con movimiento reducido se ve el último cuadro.
+- **Cambios de estado:** cada estado tiene la suya. El aviso con Deshacer crece a afiche 2,5s y vuelve a su tamaño, también si el aviso anterior sigue a la vista. No toma el foco, el texto y el botón son los mismos, y al marcar varias ofertas seguidas en la lista solo lo hace la primera. Si se abre o se cierra un panel, el aviso sigue sin el afiche.
+- **Buscar ahora:** con la lista a la vista, su afiche sale 2,5s abajo y después entra la viñeta de Sísifo. No tapa los clics y se va antes si llega el resultado o se abre un panel. La búsqueda que parte sola no lo muestra.
+- **Panel de IA:** el afiche lleva el nombre de la IA elegida, dónde busca y su lámina, que se mueve al abrir y al elegir otra. Todos miden lo mismo, para que los botones no se corran. Con una búsqueda en curso muestra la que está buscando, y la viñeta se esconde mientras el panel está abierto. Sin logos oficiales.
 - **Ayuda:** `AficheAyuda.svelte` lleva el título y la ayuda de la sección con su lámina al lado.
 - **Campos:** `campo-cobalto` y `campo-tinta` (`marca.css`), iguales en los dos temas.
 - **Origen:** obras de museo y catálogos de 1485 a 1902, en dominio público, y dibujo propio (`contrib/marca/fuentes/CREDITOS.md`). Las arma `contrib/marca/objetos.py`, con un tope de 120 KB por lámina. Ninguna imagen es de IA.
@@ -343,7 +355,7 @@ PanelClaves, primera pestaña de Ajustes.
 - Quitar pide confirmación en la misma fila, con el foco en Cancelar.
 
 ### Avisos
-AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientras tenga el ratón o el foco encima; el dedo no lo detiene. Un avance parte como afiche (ver Láminas). Con un cajón o una ventana abierta se muestran dentro. ErrorBanner y AlertaFuentes usan los tonos de riesgo, y AlertaFuentes se puede ocultar; si la carga falla, ErrorBanner cambia Cerrar por Reintentar y la lista no se anuncia vacía. El detalle que no cargó lleva el mismo Reintentar en su aviso. ListaVacia: frase, una acción y la lámina de esa pestaña al lado. Si la carga falla y no hay ofertas en pantalla, bajo ErrorBanner, que trae el mensaje y Reintentar, va una hoja solo con las tijeras y el cable.
+AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientras tenga el ratón o el foco encima; el dedo no lo detiene. Un cambio de estado parte como afiche (ver Láminas). Con un cajón o una ventana abierta se muestran dentro. ErrorBanner y AlertaFuentes usan los tonos de riesgo, y AlertaFuentes se puede ocultar; si la carga falla, ErrorBanner cambia Cerrar por Reintentar y la lista no se anuncia vacía. El detalle que no cargó lleva el mismo Reintentar en su aviso. ListaVacia: frase, una acción y la lámina de esa pestaña al lado. Si la carga falla y no hay ofertas en pantalla, bajo ErrorBanner, que trae el mensaje y Reintentar, va una hoja solo con las tijeras y el cable.
 
 ## Motion
 
@@ -351,7 +363,7 @@ AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientra
 - Cajón con scroll-snap y telón enlazado al desplazamiento: 500ms al abrir, 380ms al cerrar.
 - Lo que se abre se desliza en 320ms (`--dur-3`): menús, Atajos, IA y Pendientes bajan 12px; Más filtros, Bitácora y avisos de fuentes despliegan su alto. Los menús se cierran al instante. Las pestañas mueven la lista en horizontal.
 - Sísifo (`anda`): un paso cada 1,12s en ocho cuadros con `steps()`, como impresión cuadro a cuadro. La bola da una vuelta cada ocho pasos y la ladera corre a la misma velocidad, así el pie apoyado no resbala. Al terminar se detiene donde va: la bola nunca cae, parecería una falla. Con movimiento reducido queda la pose fija. Las poses salen de `contrib/marca/andar.py`.
-- Láminas: el afiche se imprime por franjas en 480ms y luego se mueven sus piezas, entre 0,8s y 1,3s, con `steps()`. Una vez por sesión cada una, nunca en bucle; las de los avances, cada vez que se marca uno. El afiche del avance se pliega en 200ms.
+- Láminas: el afiche se imprime por franjas en 480ms y luego se mueven sus piezas, entre 0,8s y 1,3s, con `steps()`. Una vez por sesión cada una, nunca en bucle; las de los cambios de estado, «Buscar ahora» y la IA, cada vez. El afiche del cambio de estado se pliega en 200ms.
 - Oferta abierta: el tramo del borde da una vuelta cada 2,6s, solo con el detalle abierto; en el teléfono, una vuelta de 1,1s.
 - Cajón, desplegables, pestañas, cambio de tema y borde de la oferta abierta se animan siempre, aunque el sistema pida `prefers-reduced-motion: reduce`. El resto lo respeta: transiciones en `none` (FilaOferta, EstadoOferta, FilaRevela), y sin animar la entrada de filas, la salida al deslizar ni Subir arriba.
 

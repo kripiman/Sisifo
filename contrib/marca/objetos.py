@@ -2,9 +2,9 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy==2.2.*", "numba==0.62.*", "opencv-python-headless==4.12.0.88", "pillow==11.*", "fonttools[woff]==4.*"]
 # ///
-"""Las láminas de la app: pantallas vacías, avances y paneles de ayuda. Uso: `uv run objetos.py [nombre]`.
+"""Las láminas de la app: pantallas vacías, avances, búsqueda y paneles. Uso: `uv run objetos.py [nombre]`.
 
-Las dibujan `pantallas.py` y `avisos.py`; aquí se recortan y se guardan en `web/src/lib/assets/laminas`.
+Las dibujan `pantallas.py`, `avisos.py` y `estados_ia.py`; aquí se recortan y se guardan en `web/src/lib/assets/laminas`.
 Lo que se ve sin animación es el último cuadro. Las piezas rígidas las mueve el CSS; las que cambian de forma
 son una tira de cuadros, uno bajo otro, sin el último. Medidas y movimiento quedan en `medidas.json`, en
 porcentaje de la lámina (`laminas.css` los lee como variables).
@@ -19,6 +19,7 @@ import numpy as np
 from PIL import Image
 
 from avisos import candado, credencial, elefante, llamada, maquina, mensajero, paloma
+from estados_ia import aerostato, anteojos, codice, llave, papelero, pintor, proyectil, puerta, sabueso, voceador
 from lamina import Lamina
 from pantallas import archivador, campana, embudo, lectora, lupa, reloj, tijeras
 from trazos import AQUI
@@ -32,7 +33,9 @@ REJA, CALIDAD, FIJA, TIRA, CHICA = 50, 21, 0.4, 0.24, 0.26
 
 PANTALLAS = (lectora, reloj, lupa, archivador, embudo, campana, tijeras)
 AVISOS = (mensajero, llamada, paloma, credencial, candado, maquina, elefante)
-LAMINAS = {f.__name__: f for f in (*PANTALLAS, *AVISOS)}
+ESTADOS = (anteojos, voceador, puerta, papelero)
+BUSQUEDA = (sabueso, pintor, aerostato, llave, codice, proyectil)
+LAMINAS = {f.__name__: f for f in (*PANTALLAS, *AVISOS, *ESTADOS, *BUSQUEDA)}
 
 
 def guardar(lamina, pieza, caja, escala):

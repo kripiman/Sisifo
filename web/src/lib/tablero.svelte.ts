@@ -324,7 +324,7 @@ export class Tablero {
 		this.#sola.registrar();
 		if (!sola) {
 			this.errorMessage = null;
-			this.aviso.limpiar();
+			this.aviso.mostrarAfiche();
 		}
 		try {
 			const result = await triggerRun();

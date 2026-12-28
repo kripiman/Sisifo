@@ -51,7 +51,11 @@ test('al avanzar y volver sin pausa, cada estado muestra su lámina', async ({ p
 		['Entrevista', 'llamada'],
 		['Aceptada', 'credencial'],
 		['Marcar cerrada', 'archivador'],
-		['Oferta', 'paloma']
+		['Oferta', 'paloma'],
+		['Marcar rechazada', 'puerta'],
+		['Vista', 'anteojos'],
+		['Descartar', 'papelero'],
+		['Nueva', 'voceador']
 	]) {
 		await detalle.getByRole('button', { name: estado, exact: true }).click();
 		await expect(lamina).toHaveAttribute('data-lamina', nombre);

@@ -1,6 +1,5 @@
 import type { Listing, ListingStatus } from './api.ts';
 import type { Descarte } from './descarte.ts';
-import { LAMINA_DE_AVANCE } from './laminas.ts';
 import type { Estacion, TabId } from './urlState.ts';
 
 const DURACION_MS = 10_000;
@@ -53,7 +52,7 @@ export class Deshacer {
 		const repetido = previo !== null && !otra && previo.nextStatus === entry.nextStatus;
 		// Al marcar varias seguidas en la lista, solo la primera lo muestra.
 		const enSerie = otra && !this.#hayPanel();
-		this.#crecido = !repetido && !enSerie && LAMINA_DE_AVANCE[entry.nextStatus] !== undefined;
+		this.#crecido = !repetido && !enSerie;
 		this.#enPanel = this.#hayPanel();
 		this.pendiente = entry;
 		this.#contar();

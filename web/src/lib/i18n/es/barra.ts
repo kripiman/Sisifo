@@ -70,6 +70,14 @@ export const barra = {
 		ariaPanel: 'Búsqueda con IA',
 		elegir: 'Elegir IA',
 		buscar: 'Buscar con IA',
+		/** Los que nombra `prompt_buscar` en `crates/core/src/agents/prompt.rs`. */
+		portales: {
+			claude:
+				'Busca en Indeed, LinkedIn, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos y BNE.',
+			agy: 'Busca en LinkedIn e Indeed.',
+			codex: 'Busca en LinkedIn.',
+			kimi: 'Busca en LinkedIn.'
+		},
 		soloLinkedin: (destinos: string) => `Busca solo en LinkedIn, con ${destinos}.`,
 		buscandoCon: (nombre: string) => `Buscando ofertas con ${nombre}`,
 		cancelando: 'Cancelando…',

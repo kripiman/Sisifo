@@ -4,6 +4,11 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 
 ## [Sin publicar]
 
+### Agregado
+
+- Una ilustración al pulsar «Buscar ahora» y otra para cada IA en su panel: Claude, agy, Codex, Kimi Code e IA por API. El panel dice además en qué portales busca cada una.
+- «Vista», «Rechazada», «Descartada» y la vuelta a «Nuevas» también tienen su ilustración.
+
 ### Corregido
 
 - Al pasar una oferta por varios estados seguidos, cada uno muestra su ilustración: antes salía solo la primera. «Cerrada» también tiene la suya.

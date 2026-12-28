@@ -218,6 +218,28 @@ it('mientras se deshace, la fila queda ocupada: otro cambio se pisaría con él'
 	expect(p.cambios.busyIds[1]).toBeUndefined();
 });
 
+it('con un pedido en curso, las teclas no mandan otro de la misma oferta', async () => {
+	const p = await pagina('en-viaje', [oferta(1, { status: 'postulada' })]);
+	await p.cambios.cambiar(p.listado.listings[0], 'entrevista');
+	p.retener();
+	const deshaciendo = p.cambios.deshacerUltimo();
+	const encima = p.cambios.cambiar(p.listado.listings[0], 'oferta');
+	expect(p.pedidos).toHaveLength(2);
+	p.soltar();
+	await Promise.all([deshaciendo, encima]);
+	expect(p.listado.listings[0].status).toBe('postulada');
+
+	await p.cambios.cambiar(p.listado.listings[0], 'entrevista');
+	p.retener();
+	const cambiando = p.cambios.cambiar(p.listado.listings[0], 'oferta');
+	const deshecho = p.cambios.deshacerUltimo();
+	expect(p.pedidos).toHaveLength(4);
+	p.soltar();
+	await Promise.all([cambiando, deshecho]);
+	expect(p.listado.listings[0].status).toBe('oferta');
+	expect(p.deshacer.pendiente?.previousStatus).toBe('entrevista');
+});
+
 it('deshacer un cambio no borra el Deshacer del siguiente', async () => {
 	const p = await pagina('nuevas', [oferta(1), oferta(2)]);
 	await p.cambios.cambiar(p.listado.listings[0], 'descartada');

@@ -120,7 +120,7 @@ export class CambiosEstado {
 	deshacerUltimo = async (): Promise<void> => {
 		const { deshacer, listado } = this.#c;
 		const entry = deshacer.pendiente;
-		if (!entry || deshacer.deshaciendo) return;
+		if (!entry || deshacer.deshaciendo || this.busyIds[entry.id]) return;
 		deshacer.deshaciendo = true;
 		this.#marcarOcupada(entry.id, true);
 		deshacer.detenerTimer();
@@ -171,6 +171,8 @@ export class CambiosEstado {
 		siguiente: ListingStatus,
 		descarte?: Descarte
 	): Promise<void> => {
+		// La fila puede seguir a la vista, y las teclas no pasan por su botón desactivado.
+		if (this.busyIds[listing.id]) return;
 		const cambios = cambiosLocales(listing, siguiente, descarte);
 		if (
 			listing.status === cambios.status &&

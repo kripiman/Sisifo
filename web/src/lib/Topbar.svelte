@@ -359,6 +359,11 @@
 		border-inline: 1px solid var(--filete);
 	}
 
+	/* El panel de IA trae su lámina: nunca dos grabados a la vez. */
+	.fila:has(:global(.agent-popover:popover-open)) .vineta {
+		visibility: hidden;
+	}
+
 	/* Al lado de los controles, los pendientes quedarían en unos 60 px. */
 	@media (max-width: 820px) {
 		.fila {
