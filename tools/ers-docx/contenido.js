@@ -39,6 +39,7 @@ const CAMBIOS_SIN_RF = {
   '1.49': 'Versión 1.0.0 del sistema; la rama publicada es `master` (RNF-19).',
   '1.50': 'Computrabajo y Firstjob desactivadas de fábrica (RF-26, RF-58).',
   '1.51': 'Ilustraciones en las listas vacías, la ayuda y los avances (RF-16).',
+  '1.52': 'Versión 1.1.0 del sistema.',
 };
 
 const NOMBRES = {

@@ -4,6 +4,8 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 
 ## [Sin publicar]
 
+## [1.1.0] - 2026-12-28
+
 ### Agregado
 
 - Una ilustración en cada pantalla vacía, en el error de carga y en la ayuda de «Tus datos», la carta y la copia de datos. Juntan grabados antiguos con objetos de hoy y se animan una vez.

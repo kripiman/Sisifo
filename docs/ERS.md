@@ -1,6 +1,6 @@
 # Especificación de Requisitos de Software — radar-empleo-cl
 
-- Versión: 1.51
+- Versión: 1.52
 - Fecha: 2026-12-28
 
 ## 1. Introducción
@@ -355,3 +355,4 @@ La columna Verificación nombra la prueba automatizada (`modulo::tests::nombre`,
 | 1.49 | 2026-12-26 | Versión 1.0.0 del sistema. RNF-19: la rama publicada es `master`. |
 | 1.50 | 2026-12-26 | RF-26 y RF-58: Computrabajo y Firstjob dejan de venir activas de fábrica, porque sus términos prohíben la lectura con programas. RNF-19: el CI ya corrió en GitHub. |
 | 1.51 | 2026-12-28 | RF-16: ilustraciones en las listas vacías, los errores de carga y la ayuda, y al marcar un avance. Actualiza los conteos de pruebas de RNF-13. |
+| 1.52 | 2026-12-28 | Versión 1.1.0 del sistema. |
