@@ -12,12 +12,13 @@ export const LAMINA_DE_VISTA: Record<TabId, NombreLamina> = {
 	filtradas: 'embudo'
 };
 
-/** Los pasos que se celebran al marcarlos. */
+/** La del aviso que sale al marcar cada estado. */
 export const LAMINA_DE_AVANCE: Partial<Record<ListingStatus, NombreLamina>> = {
 	postulada: 'mensajero',
 	entrevista: 'llamada',
 	oferta: 'paloma',
-	aceptada: 'credencial'
+	aceptada: 'credencial',
+	cerrada: 'archivador'
 };
 
 /** Clase del fondo de cada afiche. Las que faltan van sobre el papel del tema. */

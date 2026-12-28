@@ -191,6 +191,33 @@ describe('cambio desde el detalle', () => {
 	});
 });
 
+it('desde la lista, la fila que se queda también ofrece Deshacer', async () => {
+	const previa = oferta(1, { status: 'postulada', applied_at: '2026-12-01T12:00:00Z' });
+	const p = await pagina('en-viaje', [previa, oferta(2, { status: 'vista' })]);
+	await p.cambios.cambiar(p.listado.listings[0], 'entrevista');
+	expect(p.ids()).toEqual([1, 2]);
+	expect(p.deshacer.pendiente?.nextStatus).toBe('entrevista');
+
+	await p.cambios.deshacerUltimo();
+	expect(p.ids()).toEqual([1, 2]);
+	expect(p.listado.listings[0]).toMatchObject({
+		status: 'postulada',
+		applied_at: '2026-12-01T12:00:00Z'
+	});
+	expect(p.recargar).not.toHaveBeenCalled();
+});
+
+it('mientras se deshace, la fila queda ocupada: otro cambio se pisaría con él', async () => {
+	const p = await pagina('en-viaje', [oferta(1, { status: 'postulada' })]);
+	await p.cambios.cambiar(p.listado.listings[0], 'entrevista');
+	p.retener();
+	const deshaciendo = p.cambios.deshacerUltimo();
+	expect(p.cambios.busyIds[1]).toBe(true);
+	p.soltar();
+	await deshaciendo;
+	expect(p.cambios.busyIds[1]).toBeUndefined();
+});
+
 it('deshacer un cambio no borra el Deshacer del siguiente', async () => {
 	const p = await pagina('nuevas', [oferta(1), oferta(2)]);
 	await p.cambios.cambiar(p.listado.listings[0], 'descartada');

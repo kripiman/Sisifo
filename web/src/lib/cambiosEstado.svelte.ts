@@ -122,6 +122,7 @@ export class CambiosEstado {
 		const entry = deshacer.pendiente;
 		if (!entry || deshacer.deshaciendo) return;
 		deshacer.deshaciendo = true;
+		this.#marcarOcupada(entry.id, true);
 		deshacer.detenerTimer();
 		this.#c.setError(null);
 		const previa = entry.listing;
@@ -160,6 +161,7 @@ export class CambiosEstado {
 			// Se puede volver a intentar: repetirlo da el mismo resultado.
 			if (deshacer.pendiente === entry) deshacer.programar(entry);
 		} finally {
+			this.#marcarOcupada(entry.id, false);
 			deshacer.deshaciendo = false;
 		}
 	};
@@ -179,7 +181,6 @@ export class CambiosEstado {
 		}
 		const { listado } = this.#c;
 		const prevIndex = listado.indice(listing.id);
-		const quitaFila = prevIndex !== -1 && !this.#visible(cambios);
 		const { tab, estacion } = this.#c.vista();
 
 		this.#marcarOcupada(listing.id, true);
@@ -189,7 +190,7 @@ export class CambiosEstado {
 			const recargada = this.#reflejar(listing, cambios);
 			this.#c.meta.refrescar();
 			const ofrecido =
-				quitaFila &&
+				prevIndex !== -1 &&
 				this.#ofrecerDeshacer(
 					listing,
 					{ nextStatus: cambios.status, descarte },

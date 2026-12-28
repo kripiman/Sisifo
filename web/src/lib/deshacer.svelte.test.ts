@@ -9,7 +9,7 @@ describe('afiche del avance', () => {
 	beforeEach(() => vi.useFakeTimers());
 	afterEach(() => vi.useRealTimers());
 
-	it.each(['postulada', 'entrevista', 'oferta', 'aceptada'] as const)(
+	it.each(['postulada', 'entrevista', 'oferta', 'aceptada', 'cerrada'] as const)(
 		'%s parte como afiche, se pliega y sigue los 10 s',
 		(estado) => {
 			const d = new Deshacer();
@@ -37,6 +37,25 @@ describe('afiche del avance', () => {
 		expect(d.afiche).toBe(false);
 		vi.advanceTimersByTime(10_000);
 		d.programar(cambio(3, 'postulada'));
+		expect(d.afiche).toBe(true);
+	});
+
+	it('cada estado de la misma oferta muestra el suyo, sin esperar al anterior', () => {
+		const d = new Deshacer();
+		for (const estado of ['postulada', 'aceptada', 'entrevista', 'aceptada'] as const) {
+			d.programar(cambio(1, estado));
+			expect(d.afiche).toBe(true);
+			vi.advanceTimersByTime(3_000);
+			expect(d.afiche).toBe(false);
+		}
+		expect(d.pendiente?.nextStatus).toBe('aceptada');
+	});
+
+	it('con el detalle abierto no hay serie: otra oferta también lo muestra', () => {
+		const d = new Deshacer(() => true);
+		d.programar(cambio(1, 'postulada'));
+		vi.advanceTimersByTime(3_000);
+		d.programar(cambio(2, 'postulada'));
 		expect(d.afiche).toBe(true);
 	});
 

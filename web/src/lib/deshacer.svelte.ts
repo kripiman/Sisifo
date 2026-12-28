@@ -19,7 +19,7 @@ export interface PendingUndo {
 	reloaded: boolean;
 }
 
-/** Último cambio de estado que sacó una tarjeta de la vista; se puede deshacer durante 10 s. */
+/** Último cambio de estado; se puede deshacer durante 10 s. */
 export class Deshacer {
 	pendiente = $state<PendingUndo | null>(null);
 	deshaciendo = $state(false);
@@ -34,7 +34,7 @@ export class Deshacer {
 	}
 
 	/**
-	 * Un avance parte como afiche y después queda en el aviso de siempre. Si se abre o se cierra un
+	 * El cambio parte como afiche y después queda en el aviso de siempre. Si se abre o se cierra un
 	 * panel, el aviso pasa al otro lado sin el afiche.
 	 */
 	get afiche(): boolean {
@@ -47,8 +47,13 @@ export class Deshacer {
 	}
 
 	programar(entry: PendingUndo): void {
-		// Al marcar varias seguidas, solo la primera lo muestra.
-		this.#crecido = !this.pendiente && LAMINA_DE_AVANCE[entry.nextStatus] !== undefined;
+		const previo = this.pendiente;
+		const otra = previo !== null && previo.id !== entry.id;
+		// El mismo cambio vuelve cuando no se pudo deshacer.
+		const repetido = previo !== null && !otra && previo.nextStatus === entry.nextStatus;
+		// Al marcar varias seguidas en la lista, solo la primera lo muestra.
+		const enSerie = otra && !this.#hayPanel();
+		this.#crecido = !repetido && !enSerie && LAMINA_DE_AVANCE[entry.nextStatus] !== undefined;
 		this.#enPanel = this.#hayPanel();
 		this.pendiente = entry;
 		this.#contar();

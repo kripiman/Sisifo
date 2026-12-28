@@ -256,7 +256,7 @@ Catorce afiches chicos (`Lamina.svelte`, `web/src/lib/assets/laminas.css`): dond
 | Nuevas | Mujer de Utamaro con un celular | El contador baja a cero | Papel |
 | Seguimiento | Reloj de bolsillo en un reloj digital | Avanzan las agujas | Cobalto |
 | Todas | Lupa sobre un celular con avisos | Recorre los avisos | Papel |
-| Cerradas | Archivador con carpetas de computador | Las carpetas caen al cajón | Tinta |
+| Cerradas, y al marcar cerrada | Archivador con carpetas de computador | Las carpetas caen al cajón | Tinta |
 | Filtradas | Embudo con avisos | Entran tres y sale uno | Papel |
 | Pendientes, en el teléfono | Campana de mesón con globo de avisos | Suena y el globo baja a cero | El del cajón |
 | Carga fallida | Tijeras y cable de red | Lo cortan | Cobalto |
@@ -271,7 +271,7 @@ Catorce afiches chicos (`Lamina.svelte`, `web/src/lib/assets/laminas.css`): dond
 - **Un dibujo para todos los campos:** cada objeto lleva su papel, su tinta y un borde claro de recorte, así que no cambia con el tema.
 - **Cobalto** para lo de hoy y algún detalle, en poca cantidad.
 - **Movimiento:** el afiche se imprime por franjas (480ms) y después se mueve la pieza, una vez, cuando ya se ve en pantalla. No se repite en la sesión, salvo en los avances. Con movimiento reducido se ve el último cuadro.
-- **Avances:** al marcar postulada, entrevista, oferta o aceptada, el aviso con Deshacer crece a afiche 2,5s y vuelve a su tamaño. No toma el foco, el texto y el botón son los mismos, y al marcar varias seguidas solo lo hace la primera. Si se abre o se cierra un panel, el aviso sigue sin el afiche.
+- **Avances:** al marcar postulada, entrevista, oferta, aceptada o cerrada, el aviso con Deshacer crece a afiche 2,5s y vuelve a su tamaño, también si el aviso anterior sigue a la vista. No toma el foco, el texto y el botón son los mismos, y al marcar varias ofertas seguidas en la lista solo lo hace la primera. Si se abre o se cierra un panel, el aviso sigue sin el afiche.
 - **Ayuda:** `AficheAyuda.svelte` lleva el título y la ayuda de la sección con su lámina al lado.
 - **Campos:** `campo-cobalto` y `campo-tinta` (`marca.css`), iguales en los dos temas.
 - **Origen:** obras de museo y catálogos de 1485 a 1902, en dominio público, y dibujo propio (`contrib/marca/fuentes/CREDITOS.md`). Las arma `contrib/marca/objetos.py`, con un tope de 120 KB por lámina. Ninguna imagen es de IA.

@@ -4,6 +4,11 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 
 ## [Sin publicar]
 
+### Corregido
+
+- Al pasar una oferta por varios estados seguidos, cada uno muestra su ilustración: antes salía solo la primera. «Cerrada» también tiene la suya.
+- Marcar una oferta desde la lista ofrece «Deshacer» aunque la fila siga a la vista, como en Seguimiento y Todas.
+
 ## [1.1.0] - 2026-12-28
 
 ### Agregado

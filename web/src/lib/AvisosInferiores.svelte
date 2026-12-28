@@ -144,7 +144,9 @@
 				</button>
 				<kbd class="undo-kbd" aria-hidden="true">u</kbd>
 				{#if lamina}
-					<div class="arte"><Lamina nombre={lamina} siempre /></div>
+					{#key pendingUndo}
+						<div class="arte"><Lamina nombre={lamina} siempre /></div>
+					{/key}
 				{/if}
 			</div>
 		{/if}
