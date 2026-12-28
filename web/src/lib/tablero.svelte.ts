@@ -303,7 +303,8 @@ export class Tablero {
 		return this.#cambios.busyIds;
 	}
 
-	handleUndo = (): Promise<void> => this.#cambios.deshacerUltimo();
+	handleUndo = (): Promise<boolean> => this.#cambios.deshacerUltimo();
+	ocupar = (id: number, si: boolean): void => this.#cambios.ocupar(id, si);
 	handleStatusChange = (l: Listing, estado: ListingStatus, descarte?: Descarte): Promise<void> =>
 		this.#cambios.cambiar(l, estado, descarte);
 	handleRescatar = (l: Listing): Promise<void> => this.#cambios.rescatar(l);

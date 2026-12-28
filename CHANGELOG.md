@@ -13,6 +13,8 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 
 - Al pasar una oferta por varios estados seguidos, cada uno muestra su ilustración: antes salía solo la primera. «Cerrada» también tiene la suya.
 - Marcar una oferta desde la lista ofrece «Deshacer» aunque la fila siga a la vista, como en Seguimiento y Todas.
+- En el detalle, los estados esperan a que termine de guardarse un «Deshacer», y al revés: antes uno podía pisar al otro.
+- Si ya corre una búsqueda con IA en otra ventana o equipo, el panel la muestra con «Cancelar» en vez de solo el error.
 
 ## [1.1.0] - 2026-12-28
 

@@ -109,6 +109,7 @@
 	function applyTrabajo(next: Trabajo | null): void {
 		trabajo = next;
 		if (next?.estado === 'corriendo') {
+			agente = next.agente;
 			trackCompletion = true;
 			startTimers();
 			return;
@@ -149,9 +150,8 @@
 		complemento.fijar(data.complemento);
 		const hay = disponibles(data, AGENTES);
 		if (!hay.includes(agente)) agente = hay[0] ?? agente;
-		if (primera && data.trabajo) {
+		if (data.trabajo && (primera || data.trabajo.estado === 'corriendo')) {
 			applyTrabajo(data.trabajo);
-			if (isRunning) agente = data.trabajo.agente;
 		}
 	}
 
@@ -190,6 +190,11 @@
 			await pollOnce();
 		} catch (err: unknown) {
 			if (destroyed) return;
+			// Ya corre otra, quizá de otra ventana: se muestra. Si justo terminó, queda el aviso.
+			if (err instanceof Error && err.cause === 409) {
+				await leerAgentes().catch(() => undefined);
+				if (destroyed || isRunning) return;
+			}
 			actionError = err instanceof Error ? err.message : t.errorIniciar;
 		} finally {
 			submitting = false;

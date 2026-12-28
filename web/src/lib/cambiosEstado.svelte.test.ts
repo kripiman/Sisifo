@@ -240,6 +240,21 @@ it('con un pedido en curso, las teclas no mandan otro de la misma oferta', async
 	expect(p.deshacer.pendiente?.previousStatus).toBe('entrevista');
 });
 
+it('mientras el detalle guarda, ni Deshacer ni la lista mandan otro cambio', async () => {
+	const p = await pagina('en-viaje', [oferta(1, { status: 'postulada' })]);
+	await p.cambios.cambiar(p.listado.listings[0], 'entrevista');
+	p.cambios.ocupar(1, true);
+	expect(await p.cambios.deshacerUltimo()).toBe(false);
+	await p.cambios.cambiar(p.listado.listings[0], 'oferta');
+	expect(p.pedidos).toHaveLength(1);
+	expect(p.deshacer.pendiente?.id).toBe(1);
+
+	p.cambios.ocupar(1, false);
+	expect(await p.cambios.deshacerUltimo()).toBe(true);
+	expect(p.pedidos).toHaveLength(2);
+	expect(p.listado.listings[0].status).toBe('postulada');
+});
+
 it('deshacer un cambio no borra el Deshacer del siguiente', async () => {
 	const p = await pagina('nuevas', [oferta(1), oferta(2)]);
 	await p.cambios.cambiar(p.listado.listings[0], 'descartada');

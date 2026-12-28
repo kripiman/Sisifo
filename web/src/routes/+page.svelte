@@ -169,7 +169,9 @@
 		afiche={deshacer.afiche}
 		undoing={deshacer.deshaciendo}
 		oncerrar={cerrarMensaje}
-		ondeshacer={() => void t.handleUndo().then(() => detalle?.releer())}
+		ondeshacer={async () => {
+			if (await t.handleUndo()) await detalle?.releer();
+		}}
 		onpausar={() => deshacer.detenerTimer()}
 		onreanudar={() => deshacer.reanudar()}
 	/>
@@ -309,6 +311,8 @@
 	bind:this={detalle}
 	listingId={t.openListingId}
 	preview={t.openPreview}
+	ocupada={t.openListingId !== null && Boolean(t.busyIds[t.openListingId])}
+	onOcupar={t.ocupar}
 	onClose={cerrarDetalle}
 	onStatusUpdated={t.handleDrawerStatusUpdated}
 	onOpenOther={t.openDrawerById}

@@ -333,6 +333,59 @@ test('cada IA tiene su lámina, que se mueve al abrir el panel y al elegirla', a
 	await expect(panel.getByRole('radio', { name: 'agy' })).toBeChecked();
 });
 
+/** Otra ventana buscó con una IA que aquí no estaba al cargar; `estado` es el suyo al pedir otra. */
+async function conBusquedaAjena(page: Page, estado: string) {
+	const api = [{ id: 'groq', nombre: 'Groq', modelo: 'm', host: 'api.groq.com', local: false }];
+	const trabajo = {
+		tipo: 'buscar',
+		agente: 'api',
+		inicio: new Date().toISOString(),
+		fin: null,
+		estado,
+		log: '',
+		resumen: null,
+		nuevas: null
+	};
+	let pedida = false;
+	await page.route('**/api/agentes', (r) =>
+		r.fulfill({ json: { ...agentes, claude: true, ...(pedida && { api, trabajo }) } })
+	);
+	await page.route('**/api/agentes/buscar', (r) => {
+		pedida = true;
+		return r.fulfill({ status: 409, json: { error: 'ya hay un trabajo corriendo' } });
+	});
+	await page.route('**/api/agentes/trabajo', (r) => r.fulfill({ json: trabajo }));
+	await page.route('**/api/agentes/cancelar', (r) => {
+		trabajo.estado = 'cancelado';
+		return r.fulfill({ json: { ok: true } });
+	});
+	await page.goto('/');
+	await page.getByRole('button', { name: /^IA\b/ }).click();
+	const panel = page.getByRole('region', { name: 'Búsqueda con IA' });
+	const buscar = panel.getByRole('button', { name: 'Buscar con IA' });
+	await buscar.click();
+	return { panel, buscar, aviso: panel.getByText('ya hay un trabajo corriendo') };
+}
+
+test('una búsqueda que ya corre en otra ventana se muestra con Cancelar', async ({ page }) => {
+	const { panel, buscar, aviso } = await conBusquedaAjena(page, 'corriendo');
+	await expect(panel.getByText('Buscando ofertas con IA por API')).toBeVisible();
+	await expect(aviso).toHaveCount(0);
+	await expect(panel.getByRole('radio', { name: 'IA por API' })).toBeChecked();
+	await expect(panel.locator('.lamina')).toHaveAttribute('data-lamina', 'llave');
+	await expect(buscar).toBeDisabled();
+	await panel.getByRole('button', { name: 'Cancelar' }).click();
+	await expect(panel.getByText('Búsqueda cancelada.')).toBeVisible();
+	await expect(buscar).toBeEnabled();
+});
+
+test('si la otra búsqueda terminó justo ahí, queda solo el aviso', async ({ page }) => {
+	const { panel, buscar, aviso } = await conBusquedaAjena(page, 'ok');
+	await expect(aviso).toBeVisible();
+	await expect(panel.locator('.result-line')).toHaveCount(0);
+	await expect(buscar).toBeEnabled();
+});
+
 test('en una ventana baja, el panel de IA se desplaza hasta el botón de buscar', async ({
 	page
 }) => {

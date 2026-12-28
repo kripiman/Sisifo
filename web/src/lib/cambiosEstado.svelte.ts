@@ -84,15 +84,16 @@ export class CambiosEstado {
 		return recargar;
 	}
 
-	#marcarOcupada(id: number, ocupada: boolean): void {
-		if (ocupada) {
+	/** También lo usa el detalle, para que su guardado y Deshacer no se pisen. */
+	ocupar = (id: number, si: boolean): void => {
+		if (si) {
 			this.busyIds = { ...this.busyIds, [id]: true };
 		} else {
 			const next = { ...this.busyIds };
 			delete next[id];
 			this.busyIds = next;
 		}
-	}
+	};
 
 	/** El Deshacer pendiente de esta oferta llevaría a un estado que ya no es el anterior. */
 	#olvidarDeshacer(id: number): void {
@@ -117,12 +118,13 @@ export class CambiosEstado {
 		return true;
 	}
 
-	deshacerUltimo = async (): Promise<void> => {
+	/** `false` si no lo intentó: no hay qué deshacer o la oferta está ocupada. */
+	deshacerUltimo = async (): Promise<boolean> => {
 		const { deshacer, listado } = this.#c;
 		const entry = deshacer.pendiente;
-		if (!entry || deshacer.deshaciendo || this.busyIds[entry.id]) return;
+		if (!entry || deshacer.deshaciendo || this.busyIds[entry.id]) return false;
 		deshacer.deshaciendo = true;
-		this.#marcarOcupada(entry.id, true);
+		this.ocupar(entry.id, true);
 		deshacer.detenerTimer();
 		this.#c.setError(null);
 		const previa = entry.listing;
@@ -161,9 +163,10 @@ export class CambiosEstado {
 			// Se puede volver a intentar: repetirlo da el mismo resultado.
 			if (deshacer.pendiente === entry) deshacer.programar(entry);
 		} finally {
-			this.#marcarOcupada(entry.id, false);
+			this.ocupar(entry.id, false);
 			deshacer.deshaciendo = false;
 		}
+		return true;
 	};
 
 	cambiar = async (
@@ -185,7 +188,7 @@ export class CambiosEstado {
 		const prevIndex = listado.indice(listing.id);
 		const { tab, estacion } = this.#c.vista();
 
-		this.#marcarOcupada(listing.id, true);
+		this.ocupar(listing.id, true);
 		this.#c.setError(null);
 		try {
 			await espera.seguir(guardarEstado(listing.id, siguiente, descarte));
@@ -207,7 +210,7 @@ export class CambiosEstado {
 		} catch (err: unknown) {
 			this.#c.setError(mensaje(err, textos().listado.errores.actualizarEstado));
 		} finally {
-			this.#marcarOcupada(listing.id, false);
+			this.ocupar(listing.id, false);
 		}
 	};
 
@@ -248,7 +251,7 @@ export class CambiosEstado {
 	rescatar = async (listing: Listing): Promise<void> => {
 		if (!listing.filtered || this.busyIds[listing.id]) return;
 		const noAplica = listing.filter_reason === NO_APLICA;
-		this.#marcarOcupada(listing.id, true);
+		this.ocupar(listing.id, true);
 		this.#c.setError(null);
 		try {
 			await espera.seguir(rescatarListing(listing.id));
@@ -272,7 +275,7 @@ export class CambiosEstado {
 		} catch (err: unknown) {
 			this.#c.setError(mensaje(err, textos().listado.errores.rescatar));
 		} finally {
-			this.#marcarOcupada(listing.id, false);
+			this.ocupar(listing.id, false);
 		}
 	};
 }
