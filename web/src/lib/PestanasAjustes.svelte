@@ -85,8 +85,11 @@
 		border: 0;
 		border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 		color: var(--text-muted);
-		font-size: var(--text-sm);
-		font-weight: 500;
+		font-family: var(--font-titular);
+		font-size: 1.5rem;
+		font-synthesis: none;
+		font-weight: 400;
+		line-height: 1;
 		white-space: nowrap;
 		cursor: pointer;
 		transition: color var(--dur-1) ease;
@@ -106,7 +109,7 @@
 		position: absolute;
 		inset-inline: 0;
 		inset-block-end: 0;
-		border-block-end: 2px solid var(--text);
+		border-block-end: 3px solid var(--marca);
 	}
 
 	@media (pointer: coarse) {

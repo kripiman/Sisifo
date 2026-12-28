@@ -82,6 +82,11 @@
 		flex: none;
 	}
 
+	/* Sobre el relleno de la elegida, el punto lleva un aro del papel. */
+	.is-on .punto {
+		box-shadow: 0 0 0 2px var(--action-fg);
+	}
+
 	.cuenta {
 		color: var(--text-muted);
 		font-weight: 400;

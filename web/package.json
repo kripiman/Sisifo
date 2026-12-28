@@ -41,8 +41,8 @@
 		"vitest": "^5.1.2"
 	},
 	"dependencies": {
+		"@fontsource-variable/league-gothic": "^6.0.0",
 		"@fontsource-variable/overpass": "^5.3.0",
-		"@fontsource/im-fell-double-pica": "^6.0.0",
 		"@ssgoi/svelte": "^8.0.0",
 		"@tauri-apps/api": "^2.13.0",
 		"@tauri-apps/plugin-opener": "^2.7.3",

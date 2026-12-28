@@ -27,11 +27,11 @@
 			}
 
 			@font-face {
-				font-family: 'IM Fell Double Pica';
+				font-family: 'League Gothic Variable';
 				font-style: normal;
 				font-display: swap;
 				font-weight: 400;
-				src: url('fonts/im-fell-double-pica-latin-400-normal.woff2') format('woff2');
+				src: url('fonts/league-gothic-latin-wdth-normal.woff2') format('woff2-variations');
 			}
 
 			:root {
@@ -51,7 +51,6 @@
 				--risk-fg: var(--risk-fg-light);
 				--scrollbar-track: var(--scrollbar-track-light);
 				--scrollbar-thumb: var(--scrollbar-thumb-light);
-				--barra: var(--barra-light);
 				--marca: var(--marca-light);
 				--grabado-claro: var(--text-light);
 				--grabado-oscuro: transparent;
@@ -101,7 +100,6 @@
 					--risk-fg: var(--risk-fg-dark);
 					--scrollbar-track: var(--scrollbar-track-dark);
 					--scrollbar-thumb: var(--scrollbar-thumb-dark);
-					--barra: var(--barra-dark);
 					--marca: var(--marca-dark);
 					--grabado-claro: transparent;
 					--grabado-oscuro: var(--text-dark);
@@ -125,7 +123,6 @@
 				--risk-fg: var(--risk-fg-light);
 				--scrollbar-track: var(--scrollbar-track-light);
 				--scrollbar-thumb: var(--scrollbar-thumb-light);
-				--barra: var(--barra-light);
 				--marca: var(--marca-light);
 				--grabado-claro: var(--text-light);
 				--grabado-oscuro: transparent;
@@ -148,7 +145,6 @@
 				--risk-fg: var(--risk-fg-dark);
 				--scrollbar-track: var(--scrollbar-track-dark);
 				--scrollbar-thumb: var(--scrollbar-thumb-dark);
-				--barra: var(--barra-dark);
 				--marca: var(--marca-dark);
 				--grabado-claro: transparent;
 				--grabado-oscuro: var(--text-dark);
@@ -189,7 +185,6 @@
 						var(--scrollbar-thumb-light),
 						var(--scrollbar-thumb-dark)
 					);
-					--barra: light-dark(var(--barra-light), var(--barra-dark));
 				}
 			}
 
@@ -226,10 +221,11 @@
 				position: sticky;
 				inset-block-start: 0;
 				z-index: 10;
-				background: var(--barra);
-				color: var(--text);
+				--marca: var(--bg-dark);
+
+				background: var(--campo-cobalto);
+				color: var(--bg-light);
 				padding-block-start: env(safe-area-inset-top, 0px);
-				border-block-end: 1px solid var(--text);
 			}
 
 			.topbar-inner {
@@ -302,11 +298,11 @@
 
 			h1 {
 				margin: 0 0 1rem;
-				font-family: 'IM Fell Double Pica', Georgia, serif;
-				font-size: 1.8rem;
+				font-family: 'League Gothic Variable', 'Arial Narrow', sans-serif;
+				font-size: 2.8rem;
 				font-synthesis: none;
 				font-weight: 400;
-				line-height: 1.15;
+				line-height: 0.95;
 				text-wrap: balance;
 			}
 

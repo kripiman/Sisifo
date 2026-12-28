@@ -109,7 +109,7 @@
 </script>
 
 <header
-	class="topbar"
+	class="topbar campo-cobalto"
 	class:escritorio
 	data-tauri-drag-region={escritorio ? 'deep' : undefined}
 	bind:offsetHeight={altoBarra}
@@ -230,7 +230,7 @@
 	</div>
 
 	{#if !barraOculta && alertasFuentes.length > 0}
-		<div class="alertas">
+		<div class="alertas campo-papel">
 			<AlertaFuentes alertas={alertasFuentes} onocultar={ocultarAlertas} />
 		</div>
 	{/if}
@@ -247,9 +247,6 @@
 		position: sticky;
 		top: 0;
 		z-index: 10;
-		background: var(--barra);
-		border-block-end: 1px solid var(--filete);
-		color: var(--text);
 	}
 
 	.fila {
@@ -295,10 +292,6 @@
 		border-radius: 50%;
 		background: var(--border-strong);
 		flex: none;
-	}
-
-	.con-error {
-		color: var(--risk-fg);
 	}
 
 	.con-error .punto {
@@ -358,8 +351,6 @@
 
 	/* Viñeta de imprenta: la ladera sale cortada y necesita un filete a cada lado. */
 	.vineta {
-		--papel: var(--barra);
-
 		flex: none;
 		align-self: end;
 		inline-size: calc(4.5rem + 2px);

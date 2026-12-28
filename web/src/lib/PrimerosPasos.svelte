@@ -185,8 +185,11 @@
 
 	h3 {
 		margin: 0;
-		font-size: var(--text-md);
-		font-weight: 600;
+		font-family: var(--font-titular);
+		font-size: 1.6rem;
+		font-synthesis: none;
+		font-weight: 400;
+		line-height: 1.1;
 	}
 
 	.intro {

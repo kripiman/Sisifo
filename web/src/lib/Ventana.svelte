@@ -50,7 +50,7 @@
 
 <dialog bind:this={dialogo} class:escritorio aria-labelledby="{id}-titulo" onclose={oncerrar}>
 	<div class="hoja">
-		<header>
+		<header class="campo-cobalto">
 			<!-- svelte-ignore a11y_autofocus -->
 			<button
 				type="button"
@@ -183,6 +183,14 @@
 		scroll-padding-block: 1rem 5rem;
 	}
 
+	.Ventana-contenido :global(h3) {
+		font-family: var(--font-titular);
+		font-size: 1.5rem;
+		font-synthesis: none;
+		font-weight: 400;
+		line-height: 1.1;
+	}
+
 	@media (max-width: 600px), (max-height: 499px) {
 		dialog {
 			/* Alto del pie: los avisos van encima. */
@@ -208,6 +216,13 @@
 
 		.escritorio header {
 			padding-block-start: 2.75rem;
+		}
+
+		/* Los botones de la ventana caen sobre la cabecera. */
+		.escritorio :global(.ventana) {
+			--text: var(--bg-light);
+			--text-muted: var(--bg-light);
+			--surface-subtle: var(--campo-cobalto-hondo);
 		}
 	}
 </style>

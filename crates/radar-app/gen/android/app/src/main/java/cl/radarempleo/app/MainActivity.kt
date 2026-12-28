@@ -2,7 +2,10 @@ package cl.radarempleo.app
 
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -18,6 +21,9 @@ class MainActivity : TauriActivity() {
 
   /** El tema que informó la página; `null` hasta que lo haga. */
   private var temaDePagina: Boolean? = null
+
+  /** Alto de la barra de estado, en píxeles. */
+  private var altoEstado = 0
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
@@ -57,24 +63,38 @@ class MainActivity : TauriActivity() {
       )
       val teclado = insets.getInsets(WindowInsetsCompat.Type.ime())
       vista.setPadding(barras.left, barras.top, barras.right, maxOf(barras.bottom, teclado.bottom))
+      if (barras.top != altoEstado) {
+        altoEstado = barras.top
+        pintarFondo()
+      }
       WindowInsetsCompat.CONSUMED
     }
   }
 
-  // Mismo color que la barra superior de la página (--barra en web/src/tokens.css), con los
-  // íconos del sistema en el tono contrario.
+  // La barra de estado sigue a la barra superior de la página, cobalto en los dos temas, y la de
+  // navegación sigue al fondo: --campo-cobalto, --bg-light y --bg-dark en web/src/tokens.css.
   private fun pintarBarras() {
-    val oscuro = temaDePagina ?: sistemaOscuro()
-    findViewById<View>(android.R.id.content)
-      .setBackgroundColor(if (oscuro) Color.rgb(0x0d, 0x0e, 0x11) else Color.WHITE)
+    pintarFondo()
     // En Android 7 los botones son siempre claros: llevan un velo oscuro detrás.
-    val estilo = if (oscuro) {
+    val navegacion = if (oscuro()) {
       SystemBarStyle.dark(Color.TRANSPARENT)
     } else {
       SystemBarStyle.light(Color.TRANSPARENT, Color.argb(0x80, 0x1b, 0x1b, 0x1b))
     }
-    enableEdgeToEdge(estilo, estilo)
+    enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), navegacion)
   }
+
+  private fun pintarFondo() {
+    val fondo = if (oscuro()) Color.rgb(0x0e, 0x0d, 0x0b) else Color.rgb(0xf0, 0xe8, 0xd6)
+    val capas = LayerDrawable(
+      arrayOf(ColorDrawable(fondo), ColorDrawable(Color.rgb(0x2b, 0x59, 0xde)))
+    )
+    capas.setLayerGravity(1, Gravity.TOP)
+    capas.setLayerHeight(1, altoEstado)
+    findViewById<View>(android.R.id.content).background = capas
+  }
+
+  private fun oscuro(): Boolean = temaDePagina ?: sistemaOscuro()
 
   private fun sistemaOscuro(): Boolean =
     resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==

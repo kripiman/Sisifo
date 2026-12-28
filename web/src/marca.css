@@ -1,28 +1,83 @@
-@import '@fontsource/im-fell-double-pica/latin-400.css';
 @import './lib/assets/sisifo.css';
 
 :root {
+	--font-titular: 'League Gothic Variable', 'Arial Narrow', sans-serif;
+	/* Filete de imprenta: rodea las hojas que no son la lista. */
+	--filete: var(--text);
 	--marca: light-dark(var(--marca-light), var(--marca-dark));
 	--grabado-claro: light-dark(var(--text-light), transparent);
 	--grabado-oscuro: light-dark(transparent, var(--text-dark));
-	/* Filete de imprenta: cierra la barra y rodea las hojas que no son la lista. */
-	--filete: var(--text);
-	--font-titular: 'IM Fell Double Pica', Georgia, serif;
 }
 
-/* La letra trae un solo peso y sus bordes gastados piden cuerpo: nunca bajo 18 px. */
+/* Letra angosta: nunca bajo 20 px. */
 .titular {
 	margin: 0;
 	font-family: var(--font-titular);
-	font-size: 1.4rem;
-	font-size-adjust: from-font;
+	font-size: 1.8rem;
 	font-synthesis: none;
 	font-weight: 400;
-	line-height: 1.2;
+	line-height: 1;
 	text-wrap: balance;
 }
 
 .titular-grande {
-	font-size: 1.8rem;
-	line-height: 1.15;
+	font-size: clamp(2.8rem, 2rem + 3vw, 4.4rem);
+	line-height: 0.95;
+}
+
+.campo-cobalto {
+	background: var(--bg);
+	color: var(--text);
+}
+
+.campo-papel {
+	color: var(--text);
+}
+
+/* Sin light-dark() no se puede volver al tema dentro de un campo: ahí todo queda en papel. */
+@supports (color: light-dark(white, black)) {
+	/* Campo entero de cobalto, igual en los dos temas. */
+	.campo-cobalto {
+		--bg: var(--campo-cobalto);
+		--surface: var(--campo-cobalto);
+		--surface-subtle: var(--campo-cobalto-hondo);
+		--border: color-mix(in srgb, var(--bg-light) 40%, transparent);
+		--border-strong: color-mix(in srgb, var(--bg-light) 70%, transparent);
+		--borde-campo: var(--bg-light);
+		--text: var(--bg-light);
+		--text-muted: var(--bg-light);
+		--accent: var(--bg-light);
+		--filete: var(--bg-light);
+		--action-bg: var(--bg-light);
+		--action-fg: var(--bg-dark);
+		--line-nueva: var(--bg-light);
+		--line-postulada: var(--postulada-fg-dark);
+		--line-entrevista: var(--entrevista-fg-dark);
+		--risk-fg: var(--risk-fg-dark);
+		--marca: var(--bg-dark);
+		--papel: var(--bg-light);
+		--grabado-claro: var(--bg-dark);
+		--grabado-oscuro: transparent;
+	}
+
+	/* Lo que se abre desde un campo de cobalto vuelve a los colores del tema. */
+	.campo-papel {
+		--bg: light-dark(var(--bg-light), var(--bg-dark));
+		--surface: light-dark(var(--surface-light), var(--surface-dark));
+		--surface-subtle: light-dark(var(--surface-subtle-light), var(--surface-subtle-dark));
+		--border: light-dark(var(--border-light), var(--border-dark));
+		--border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+		--borde-campo: light-dark(var(--borde-campo-light), var(--borde-campo-dark));
+		--text: light-dark(var(--text-light), var(--text-dark));
+		--text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+		--accent: light-dark(var(--accent-light), var(--accent-dark));
+		--filete: var(--text);
+		--action-bg: var(--text);
+		--action-fg: var(--bg);
+		--line-nueva: light-dark(var(--line-nueva-light), var(--line-nueva-dark));
+		--line-postulada: light-dark(var(--line-postulada-light), var(--line-postulada-dark));
+		--line-entrevista: light-dark(var(--line-entrevista-light), var(--line-entrevista-dark));
+		--risk-fg: light-dark(var(--risk-fg-light), var(--risk-fg-dark));
+		--marca: light-dark(var(--marca-light), var(--marca-dark));
+	}
 }

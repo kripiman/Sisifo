@@ -25,7 +25,11 @@
 	--marca-light: #1b42c4;
 	--marca-dark: #3062e8;
 
-	/* Tintas de estado: el único color con significado. */
+	/* Campo de los afiches, de la barra y de las cabeceras: 4.5:1 con el texto en hueso. */
+	--campo-cobalto: #2b59de;
+	--campo-cobalto-hondo: #1f49c4;
+
+	/* Tintas de estado: el único color con significado en la lista. */
 	--line-nueva-light: oklch(44.7% 0.206 265);
 	--line-nueva-dark: oklch(70% 0.15 265);
 	--line-vista-light: oklch(43% 0.012 80);
@@ -122,7 +126,4 @@
 	--scrollbar-track-dark: var(--bg-dark);
 	--scrollbar-thumb-light: oklch(70% 0.028 82);
 	--scrollbar-thumb-dark: oklch(40% 0.014 85);
-	/* Barra superior: el mismo papel de la página. */
-	--barra-light: var(--bg-light);
-	--barra-dark: var(--bg-dark);
 }

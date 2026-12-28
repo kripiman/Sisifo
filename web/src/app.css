@@ -55,7 +55,6 @@
 	--risk-fg: var(--risk-fg-light);
 	--scrollbar-track: var(--scrollbar-track-light);
 	--scrollbar-thumb: var(--scrollbar-thumb-light);
-	--barra: var(--barra-light);
 
 	/* Capa al deslizar para marcar vista: par fondo/tinta ≥4.5:1 en ambos temas. */
 	--badge-vista-bg: var(--line-vista-light);
@@ -144,7 +143,6 @@
 		--risk-fg: var(--risk-fg-dark);
 		--scrollbar-track: var(--scrollbar-track-dark);
 		--scrollbar-thumb: var(--scrollbar-thumb-dark);
-		--barra: var(--barra-dark);
 		--badge-vista-bg: var(--line-vista-dark);
 		--badge-vista-fg: var(--bg-dark);
 	}
@@ -194,7 +192,6 @@
 		--risk-fg: light-dark(var(--risk-fg-light), var(--risk-fg-dark));
 		--scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
 		--scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
-		--barra: light-dark(var(--barra-light), var(--barra-dark));
 		--badge-vista-bg: light-dark(var(--line-vista-light), var(--line-vista-dark));
 		--badge-vista-fg: light-dark(var(--surface-light), var(--bg-dark));
 	}
@@ -457,8 +454,10 @@ select.input option {
 }
 
 .seg-item.is-on {
-	background: var(--surface-subtle);
-	color: var(--text);
+	--text-muted: var(--action-fg);
+
+	background: var(--action-bg);
+	color: var(--action-fg);
 	font-weight: 600;
 }
 
@@ -466,6 +465,12 @@ select.input option {
 .seg-item:has(:focus-visible) {
 	outline: 2px solid var(--accent);
 	outline-offset: -2px;
+}
+
+/* Sobre el relleno de la elegida, el acento no llega a 3:1. */
+.seg-item.is-on:focus-visible,
+.seg-item.is-on:has(:focus-visible) {
+	outline-color: var(--action-fg);
 }
 
 @property --drawer-backdrop {
