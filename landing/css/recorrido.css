@@ -186,6 +186,16 @@ h1 span {
 	}
 }
 
+@media (max-height: 30rem) and (min-width: 40rem) {
+	.portada-pie .acciones {
+		column-gap: 0.75rem;
+	}
+
+	.portada-pie .boton {
+		padding-inline: 1.1rem;
+	}
+}
+
 .rotulo + .rotulo {
 	margin-block: 1.25rem 2.75rem;
 	font-size: clamp(1.75rem, 1.4rem + 1.6vw, 3rem);
