@@ -101,6 +101,21 @@ test('al abrir o cerrar un panel el aviso sigue, pero el afiche no se repite', a
 	).toBeVisible();
 	expect(await vistos()).toBe(1);
 
+	// De vuelta en la lista antes de sus 2,5 s, con el panel a medio abrir y ya abierto.
+	for (const abierto of [false, true]) {
+		await reponerOfertas(page.request);
+		await page.goto('/');
+		await marcarPostulada(page, TITULO);
+		await expect(afiche(page)).toBeVisible();
+		await page.getByRole('button', { name: 'Técnico de prueba dos' }).click();
+		if (abierto) await esperarPanel(detalle('Técnico de prueba dos'));
+		await page.keyboard.press('Escape');
+		await expect(detalle('Técnico de prueba dos')).toBeHidden();
+		await expect(deshacer(page)).toBeVisible();
+		// Sin reintentos: el afiche se iría solo y la prueba pasaría igual.
+		expect(await afiche(page).count()).toBe(0);
+	}
+
 	await reponerOfertas(page.request);
 	await page.goto('/');
 	await page.getByRole('button', { name: TITULO }).click();

@@ -41,6 +41,11 @@ export class Deshacer {
 		return this.#crecido && this.#enPanel === this.#hayPanel();
 	}
 
+	/** El afiche que se perdió de vista al abrir o cerrar un panel no vuelve al regresar. */
+	alCambiarPanel(): void {
+		if (!this.afiche) this.#crecido = false;
+	}
+
 	programar(entry: PendingUndo): void {
 		// Al marcar varias seguidas, solo la primera lo muestra.
 		this.#crecido = !this.pendiente && LAMINA_DE_AVANCE[entry.nextStatus] !== undefined;

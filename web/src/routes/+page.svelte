@@ -145,6 +145,10 @@
 	$effect(() => {
 		if (identidad.campos) fijarIdioma(identidad.campos.IDIOMA?.valor);
 	});
+	$effect(() => {
+		void t.cajonAbierto;
+		untrack(() => deshacer.alCambiarPanel());
+	});
 </script>
 
 <svelte:window onkeydown={t.handleWindowKeydown} />

@@ -60,6 +60,10 @@ describe('afiche del avance', () => {
 		panel = true;
 		expect(d.afiche).toBe(false);
 		expect(d.pendiente).not.toBeNull();
+		d.alCambiarPanel();
+		panel = false;
+		expect(d.afiche).toBe(false);
+		expect(d.pendiente).not.toBeNull();
 	});
 
 	it('si no se pudo deshacer, el aviso vuelve sin afiche', () => {
