@@ -153,6 +153,7 @@
 	<AvisosInferiores
 		runMessage={visibles ? mensaje : ''}
 		pendingUndo={visibles ? deshacer.pendiente : null}
+		afiche={deshacer.afiche}
 		undoing={deshacer.deshaciendo}
 		oncerrar={cerrarMensaje}
 		ondeshacer={() => void t.handleUndo().then(() => detalle?.releer())}

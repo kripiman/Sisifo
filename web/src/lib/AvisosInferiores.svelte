@@ -1,14 +1,18 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { expoOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fade, fly } from 'svelte/transition';
 	import type { ListingStatus } from './api.ts';
 	import { textoDescarte, type Descarte } from './descarte.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
+	import Lamina from './Lamina.svelte';
+	import { CAMPO_DE_LAMINA, LAMINA_DE_AVANCE } from './laminas.ts';
 
 	let {
 		runMessage,
 		pendingUndo,
+		afiche,
 		undoing,
 		oncerrar,
 		ondeshacer,
@@ -17,6 +21,8 @@
 	}: {
 		runMessage: string;
 		pendingUndo: { nextStatus: ListingStatus; descarte?: Descarte } | null;
+		/** El aviso de Deshacer va como afiche, con la lámina del avance. */
+		afiche: boolean;
 		undoing: boolean;
 		oncerrar: () => void;
 		ondeshacer: () => void;
@@ -33,9 +39,10 @@
 		else onreanudar();
 	}
 
+	// Cuenta el ratón que se mueve encima, no el que estaba quieto donde apareció el aviso.
 	// Al dedo no se lo espera: tras tocar no hay otro evento que diga que se fue.
 	const conRaton = (valor: boolean) => (e: PointerEvent) => {
-		if (e.pointerType === 'mouse') sujetar('raton', valor);
+		if (e.pointerType === 'mouse' && sujeto.raton !== valor) sujetar('raton', valor);
 	};
 
 	/** Un aviso que se desmonta, como el del detalle al cerrarse, no avisa que lo soltaron. */
@@ -49,6 +56,25 @@
 	const { listado, comun } = $derived(textos());
 	const t = $derived(listado.avisos);
 	const reduced = $derived(prefersReducedMotion.current);
+	const lamina = $derived(afiche && pendingUndo ? LAMINA_DE_AVANCE[pendingUndo.nextStatus] : null);
+
+	/** El afiche se pliega hasta quedar en el aviso: es el mismo elemento, así no se anuncia de nuevo. */
+	let aviso = $state<HTMLElement>();
+	let medida: DOMRect | null = null;
+	$effect.pre(() => {
+		if (lamina) return () => (medida = aviso?.getBoundingClientRect() ?? null);
+	});
+	$effect(() => {
+		if (lamina || !medida) return;
+		const antes = medida;
+		medida = null;
+		if (!aviso || untrack(() => !pendingUndo || reduced)) return;
+		const [desde, hasta] = [antes, aviso.getBoundingClientRect()].map((r) => ({
+			inlineSize: `${r.width}px`,
+			blockSize: `${r.height}px`
+		}));
+		aviso.animate([desde, hasta], { duration: 200, easing: 'steps(4)' });
+	});
 
 	function textoDeshacer(estado: ListingStatus, descarte?: Descarte): string {
 		const descartada = textoDescarte(estado, descarte);
@@ -93,9 +119,10 @@
 	<div class="undo-region" role="status" aria-live="polite" aria-atomic="true">
 		{#if pendingUndo}
 			<div
-				class="undo-strip"
+				class={['undo-strip', lamina && ['afiche', CAMPO_DE_LAMINA[lamina]]]}
 				role="group"
-				onpointerenter={conRaton(true)}
+				bind:this={aviso}
+				onpointermove={conRaton(true)}
 				onpointerleave={conRaton(false)}
 				onfocusin={() => sujetar('foco', true)}
 				onfocusout={() => sujetar('foco', false)}
@@ -103,7 +130,9 @@
 				in:fly={{ y: reduced ? 0 : 12, duration: reduced ? 0 : 180, easing: expoOut }}
 				out:fade={{ duration: reduced ? 0 : 120 }}
 			>
-				<span class="undo-text">{textoDeshacer(pendingUndo.nextStatus, pendingUndo.descarte)}</span>
+				<span class={['undo-text', { titular: lamina }]}>
+					{textoDeshacer(pendingUndo.nextStatus, pendingUndo.descarte)}
+				</span>
 				<button
 					type="button"
 					class="undo-btn"
@@ -114,6 +143,9 @@
 					{undoing ? t.deshaciendo : comun.deshacer}
 				</button>
 				<kbd class="undo-kbd" aria-hidden="true">u</kbd>
+				{#if lamina}
+					<div class="arte"><Lamina nombre={lamina} siempre /></div>
+				{/if}
 			</div>
 		{/if}
 	</div>
@@ -210,6 +242,84 @@
 
 	.undo-text {
 		white-space: nowrap;
+	}
+
+	.undo-strip.afiche {
+		--alto-lamina: min(11rem, 52svh);
+		--espera: 240ms;
+
+		display: grid;
+		grid-template:
+			'texto arte' 1fr
+			'boton arte' auto / minmax(0, 1fr) auto;
+		gap: 0 0.75rem;
+		inline-size: min(28rem, 100%);
+		max-inline-size: none;
+		min-block-size: min(12.5rem, 60svh);
+		padding: 0;
+		overflow: clip;
+		background: var(--surface);
+		color: var(--text);
+		border: 1px solid var(--filete);
+		box-shadow: 0 6px 20px oklch(0% 0 0 / 0.35);
+	}
+
+	.afiche .undo-text {
+		grid-area: texto;
+		align-self: start;
+		padding: 1rem 0 0 1.1rem;
+		font-size: min(2.3rem, 11vw);
+		line-height: 0.95;
+		white-space: normal;
+	}
+
+	.afiche .undo-btn {
+		grid-area: boton;
+		justify-self: start;
+		min-block-size: 44px;
+		margin: 0 0 1rem 1.1rem;
+		padding-inline: 1rem;
+		border: 1px solid var(--borde-campo);
+		color: inherit;
+	}
+
+	.afiche .undo-btn:hover:not(:disabled) {
+		background: color-mix(in oklch, var(--text) 12%, transparent);
+	}
+
+	.afiche .undo-kbd {
+		display: none;
+	}
+
+	.undo-strip.afiche :focus-visible {
+		outline-color: var(--accent);
+	}
+
+	.arte {
+		grid-area: arte;
+		align-self: center;
+		padding-inline-end: 0.8rem;
+	}
+
+	.arte :global(.lamina) {
+		inline-size: min(var(--alto-lamina) * var(--proporcion), 44vw);
+	}
+
+	/* Un teléfono con la letra muy grande. */
+	@media (max-width: 17rem) {
+		.undo-strip.afiche {
+			grid-template:
+				'texto arte' 1fr
+				'boton boton' auto / minmax(0, 1fr) auto;
+		}
+
+		.afiche .undo-text {
+			font-size: 10vw;
+		}
+
+		.arte :global(.lamina) {
+			inline-size: 30vw;
+		}
 	}
 
 	.undo-btn {

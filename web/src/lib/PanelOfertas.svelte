@@ -74,7 +74,7 @@
 	{#if listado.cargando || t.running}
 		<div class="hoja"><Sisifo anda /></div>
 	{:else}
-		<div class={['hoja afiche', CAMPO_DE_LAMINA.enchufe]}><Lamina nombre="enchufe" /></div>
+		<div class={['hoja afiche', CAMPO_DE_LAMINA.tijeras]}><Lamina nombre="tijeras" /></div>
 	{/if}
 {:else if listado.cargando && listado.listings.length === 0 && !primeros}
 	<!-- El contador de la lista ya dice que está cargando. -->
@@ -117,7 +117,7 @@
 		overflow: clip;
 	}
 
-	/* El enchufe la llena de lado a lado: con el teléfono acostado, el alto manda. */
+	/* Las tijeras la llenan de lado a lado: con el teléfono acostado, el alto manda. */
 	.afiche {
 		max-inline-size: min(40rem, 110svh);
 	}

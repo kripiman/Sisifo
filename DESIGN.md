@@ -247,23 +247,34 @@ Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y
 
 ### Láminas
 
-Cuando no hay nada que mostrar, cada pantalla es un afiche con su propio objeto (`Lamina.svelte`, `web/src/lib/assets/laminas.css`). Son de la app: la landing tiene las suyas y solo comparten a Sísifo.
+Catorce afiches chicos (`Lamina.svelte`, `web/src/lib/assets/laminas.css`): donde no hay nada que mostrar, al marcar un avance y en tres paneles de ayuda. Son de la app: la landing tiene las suyas y solo comparten a Sísifo.
 
-| Pantalla | Lámina | Movimiento | Campo |
+**Lo antiguo con lo de hoy.** Cada una junta un grabado o una estampa de su época, con sus líneas, y un objeto actual en color plano. La mezcla tiene que contar la situación de un vistazo, sin leer el texto.
+
+| Dónde | Lámina | Movimiento | Campo |
 |---|---|---|---|
-| Nuevas | Buzón | Se cierra la tapa | Papel |
-| Seguimiento | Calendario de taco | Pasan dos hojas | Cobalto |
-| Todas | Lupa sobre un diario de avisos | Recorre los avisos | Papel |
-| Cerradas | Archivador | Se cierra el cajón | Tinta |
-| Filtradas | Papelero | Cae un aviso y queda dentro | Papel |
-| Pendientes, en el teléfono | Campana de mesón | Vibra y se detiene | El del cajón |
-| Carga fallida | Enchufe | Se separa y saltan chispas | Cobalto |
+| Nuevas | Mujer de Utamaro con un celular | El contador baja a cero | Papel |
+| Seguimiento | Reloj de bolsillo en un reloj digital | Avanzan las agujas | Cobalto |
+| Todas | Lupa sobre un celular con avisos | Recorre los avisos | Papel |
+| Cerradas | Archivador con carpetas de computador | Las carpetas caen al cajón | Tinta |
+| Filtradas | Embudo con avisos | Entran tres y sale uno | Papel |
+| Pendientes, en el teléfono | Campana de mesón con globo de avisos | Suena y el globo baja a cero | El del cajón |
+| Carga fallida | Tijeras y cable de red | Lo cortan | Cobalto |
+| Postulada | Mensajero de Durero con el CV | Llega galopando | Papel |
+| Entrevista | Teléfono de 1900 y videollamada | Suena y contestan | Cobalto |
+| Oferta | Paloma mensajera que sale de un celular | Trae el sobre | Tinta |
+| Aceptada | Busto de Cicerón con credencial | La credencial se mece | Cobalto |
+| Tu perfil, «Tus datos» | Candado con huella | Se cierra y aparece la huella | Papel |
+| Tu perfil, «Carta de presentación» | Máquina de escribir con tableta | Sube la hoja | Cobalto |
+| Ajustes, «Guardar una copia» | Elefante con los documentos | Los carga | Tinta |
 
 - **Un dibujo para todos los campos:** cada objeto lleva su papel, su tinta y un borde claro de recorte, así que no cambia con el tema.
-- **Un detalle en cobalto por lámina**, salvo el enchufe, que ya va sobre cobalto.
-- **Movimiento:** el afiche se imprime por franjas (480ms) y después se mueve la pieza, una vez. No se repite en la sesión. Con movimiento reducido se ve el último cuadro.
+- **Cobalto** para lo de hoy y algún detalle, en poca cantidad.
+- **Movimiento:** el afiche se imprime por franjas (480ms) y después se mueve la pieza, una vez, cuando ya se ve en pantalla. No se repite en la sesión, salvo en los avances. Con movimiento reducido se ve el último cuadro.
+- **Avances:** al marcar postulada, entrevista, oferta o aceptada, el aviso con Deshacer crece a afiche 2,5s y vuelve a su tamaño. No toma el foco, el texto y el botón son los mismos, y al marcar varias seguidas solo lo hace la primera. Si se abre o se cierra un panel, el aviso sigue sin el afiche.
+- **Ayuda:** `AficheAyuda.svelte` lleva el título y la ayuda de la sección con su lámina al lado.
 - **Campos:** `campo-cobalto` y `campo-tinta` (`marca.css`), iguales en los dos temas.
-- **Origen:** catálogos comerciales de 1885 a 1911, en dominio público, o dibujo propio (`contrib/marca/fuentes/CREDITOS.md`). Las arma `contrib/marca/objetos.py`, con un tope de 120 KB por lámina. Ninguna imagen es de IA.
+- **Origen:** obras de museo y catálogos de 1485 a 1902, en dominio público, y dibujo propio (`contrib/marca/fuentes/CREDITOS.md`). Las arma `contrib/marca/objetos.py`, con un tope de 120 KB por lámina. Ninguna imagen es de IA.
 
 ## Components
 
@@ -332,7 +343,7 @@ PanelClaves, primera pestaña de Ajustes.
 - Quitar pide confirmación en la misma fila, con el foco en Cancelar.
 
 ### Avisos
-AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientras tenga el ratón o el foco encima; el dedo no lo detiene. Con un cajón o una ventana abierta se muestran dentro. ErrorBanner y AlertaFuentes usan los tonos de riesgo, y AlertaFuentes se puede ocultar; si la carga falla, ErrorBanner cambia Cerrar por Reintentar y la lista no se anuncia vacía. El detalle que no cargó lleva el mismo Reintentar en su aviso. ListaVacia: frase, una acción y la lámina de esa pestaña al lado. Si la carga falla y no hay ofertas en pantalla, bajo ErrorBanner, que trae el mensaje y Reintentar, va una hoja solo con el enchufe.
+AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientras tenga el ratón o el foco encima; el dedo no lo detiene. Un avance parte como afiche (ver Láminas). Con un cajón o una ventana abierta se muestran dentro. ErrorBanner y AlertaFuentes usan los tonos de riesgo, y AlertaFuentes se puede ocultar; si la carga falla, ErrorBanner cambia Cerrar por Reintentar y la lista no se anuncia vacía. El detalle que no cargó lleva el mismo Reintentar en su aviso. ListaVacia: frase, una acción y la lámina de esa pestaña al lado. Si la carga falla y no hay ofertas en pantalla, bajo ErrorBanner, que trae el mensaje y Reintentar, va una hoja solo con las tijeras y el cable.
 
 ## Motion
 
@@ -340,7 +351,7 @@ AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientra
 - Cajón con scroll-snap y telón enlazado al desplazamiento: 500ms al abrir, 380ms al cerrar.
 - Lo que se abre se desliza en 320ms (`--dur-3`): menús, Atajos, IA y Pendientes bajan 12px; Más filtros, Bitácora y avisos de fuentes despliegan su alto. Los menús se cierran al instante. Las pestañas mueven la lista en horizontal.
 - Sísifo (`anda`): un paso cada 1,12s en ocho cuadros con `steps()`, como impresión cuadro a cuadro. La bola da una vuelta cada ocho pasos y la ladera corre a la misma velocidad, así el pie apoyado no resbala. Al terminar se detiene donde va: la bola nunca cae, parecería una falla. Con movimiento reducido queda la pose fija. Las poses salen de `contrib/marca/andar.py`.
-- Láminas: el afiche se imprime por franjas en 480ms y luego se mueve su pieza, entre 650ms y 1,5s, con `steps()`. Una vez por sesión cada una, nunca en bucle.
+- Láminas: el afiche se imprime por franjas en 480ms y luego se mueven sus piezas, entre 0,8s y 1,3s, con `steps()`. Una vez por sesión cada una, nunca en bucle; las de los avances, cada vez que se marca uno. El afiche del avance se pliega en 200ms.
 - Oferta abierta: el tramo del borde da una vuelta cada 2,6s, solo con el detalle abierto; en el teléfono, una vuelta de 1,1s.
 - Cajón, desplegables, pestañas, cambio de tema y borde de la oferta abierta se animan siempre, aunque el sistema pida `prefers-reduced-motion: reduce`. El resto lo respeta: transiciones en `none` (FilaOferta, EstadoOferta, FilaRevela), y sin animar la entrada de filas, la salida al deslizar ni Subir arriba.
 

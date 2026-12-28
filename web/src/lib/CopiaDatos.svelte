@@ -1,4 +1,5 @@
 <script lang="ts">
+	import AficheAyuda from './AficheAyuda.svelte';
 	import { recuperarCopia, urlCopia } from './copiaApi.ts';
 	import { descargar, type Descarga } from './externo.ts';
 	import { enfocar } from './foco.ts';
@@ -15,8 +16,13 @@
 	let error = $state<string | null>(null);
 	let descarga = $state<Descarga | null>(null);
 	let sinElegir = $state(false);
+	let vista = $state(false);
 
 	const { copia: t, comun } = $derived(textos());
+
+	$effect(() => {
+		if (visible) vista = true;
+	});
 
 	// Al volver, un clic no debe bastar para reemplazar los datos.
 	$effect(() => {
@@ -57,8 +63,14 @@
 </script>
 
 <section aria-labelledby="copia-guardar-titulo">
-	<h3 id="copia-guardar-titulo">{t.guardarTitulo}</h3>
-	<p class="ayuda">{t.guardarAyuda}</p>
+	<AficheAyuda
+		id="copia-guardar"
+		lamina="elefante"
+		titulo={t.guardarTitulo}
+		texto={t.guardarAyuda}
+		larga
+		ilustrada={vista}
+	/>
 	<div>
 		<a
 			class="btn btn-secondary"

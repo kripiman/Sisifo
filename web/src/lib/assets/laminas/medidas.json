@@ -1,122 +1,247 @@
 {
-	"buzon": {
-		"proporcion": 1.1892,
+	"lectora": {
+		"proporcion": 0.9375,
 		"piezas": [
 			{
-				"nombre": "caja",
-				"cuadros": 1,
-				"x": 20.455,
-				"y": 0.0,
-				"ancho": 79.545,
-				"alto": 81.081
+				"nombre": "mujer",
+				"cuadros": 0,
+				"x": 6.667,
+				"y": 2.083,
+				"ancho": 86.667,
+				"alto": 97.917
 			},
 			{
-				"nombre": "tapa",
-				"cuadros": 6,
-				"x": -2.273,
-				"y": 27.027,
-				"ancho": 47.727,
-				"alto": 72.973
+				"nombre": "cuenta",
+				"cuadros": 3,
+				"x": 77.778,
+				"y": 6.25,
+				"ancho": 4.444,
+				"alto": 10.417,
+				"dura": 840
 			}
 		]
 	},
-	"calendario": {
-		"proporcion": 0.7273,
+	"reloj": {
+		"proporcion": 0.6875,
 		"piezas": [
 			{
-				"nombre": "taco",
-				"cuadros": 1,
-				"x": 0.0,
+				"nombre": "caja",
+				"cuadros": 0,
+				"x": 3.03,
 				"y": 0.0,
-				"ancho": 100.0,
+				"ancho": 96.97,
 				"alto": 100.0
 			},
 			{
-				"nombre": "hojas",
-				"cuadros": 8,
-				"x": 9.375,
-				"y": 11.364,
-				"ancho": 78.125,
-				"alto": 75.0
+				"nombre": "horario",
+				"cuadros": 0,
+				"x": 27.273,
+				"y": 43.75,
+				"ancho": 30.303,
+				"alto": 14.583,
+				"gesto": "llegar",
+				"giro": -30,
+				"eje": [70.0, 68.571],
+				"pasos": 12,
+				"dura": 1200
+			},
+			{
+				"nombre": "minutero",
+				"cuadros": 0,
+				"x": 42.424,
+				"y": 41.667,
+				"ancho": 33.333,
+				"alto": 16.667,
+				"gesto": "llegar",
+				"giro": -360,
+				"eje": [18.182, 72.5],
+				"pasos": 12,
+				"dura": 1200
 			}
 		]
 	},
 	"lupa": {
-		"proporcion": 1.0233,
+		"proporcion": 0.9565,
 		"piezas": [
 			{
-				"nombre": "diario",
-				"cuadros": 1,
-				"x": 0.0,
+				"nombre": "celular",
+				"cuadros": 0,
+				"x": 2.273,
 				"y": 0.0,
-				"ancho": 79.545,
+				"ancho": 63.636,
 				"alto": 100.0
 			},
 			{
 				"nombre": "lente",
-				"cuadros": 1,
-				"x": 38.636,
-				"y": 20.93,
-				"ancho": 61.364,
-				"alto": 72.093
+				"cuadros": 0,
+				"x": 18.182,
+				"y": 19.565,
+				"ancho": 63.636,
+				"alto": 69.565,
+				"gesto": "recorrer",
+				"desde": [-9.079, 26.76],
+				"medio": [3.577, 14.215],
+				"pasos": 4,
+				"dura": 1300
 			},
 			{
 				"nombre": "vidrio",
-				"cuadros": 12,
-				"x": 40.909,
-				"y": 25.581,
-				"ancho": 36.364,
-				"alto": 37.209
+				"cuadros": 8,
+				"x": 20.455,
+				"y": 21.739,
+				"ancho": 38.636,
+				"alto": 36.957,
+				"gesto": "recorrer",
+				"desde": [-9.079, 26.76],
+				"medio": [3.577, 14.215],
+				"pasos": 4,
+				"dura": 1300
 			}
 		]
 	},
 	"archivador": {
-		"proporcion": 0.9318,
+		"proporcion": 0.913,
 		"piezas": [
 			{
 				"nombre": "mueble",
-				"cuadros": 1,
+				"cuadros": 0,
 				"x": 0.0,
-				"y": 0.0,
-				"ancho": 82.927,
-				"alto": 100.0
+				"y": 2.174,
+				"ancho": 97.619,
+				"alto": 95.652
+			},
+			{
+				"nombre": "carpeta-1",
+				"cuadros": 0,
+				"x": 64.286,
+				"y": 32.609,
+				"ancho": 28.571,
+				"alto": 26.087,
+				"gesto": "llegar",
+				"desde": [0.0, -24.762],
+				"giro": 9,
+				"eje": [48.783, 60.797],
+				"pasos": 4,
+				"dura": 520,
+				"tras": 340
+			},
+			{
+				"nombre": "carpeta-2",
+				"cuadros": 0,
+				"x": 57.143,
+				"y": 34.783,
+				"ancho": 28.571,
+				"alto": 26.087,
+				"gesto": "llegar",
+				"desde": [0.0, -15.714],
+				"giro": -6,
+				"eje": [49.133, 57.136],
+				"pasos": 4,
+				"dura": 520,
+				"tras": 170
+			},
+			{
+				"nombre": "carpeta-3",
+				"cuadros": 0,
+				"x": 50.0,
+				"y": 34.783,
+				"ancho": 28.571,
+				"alto": 26.087,
+				"gesto": "llegar",
+				"desde": [0.0, -8.095],
+				"giro": 6,
+				"eje": [50.933, 61.535],
+				"pasos": 4,
+				"dura": 520,
+				"tras": 0
 			},
 			{
 				"nombre": "cajon",
-				"cuadros": 6,
-				"x": 48.78,
-				"y": 45.455,
-				"ancho": 51.22,
-				"alto": 20.455
+				"cuadros": 0,
+				"x": 50.0,
+				"y": 50.0,
+				"ancho": 47.619,
+				"alto": 13.043
 			}
 		]
 	},
-	"papelero": {
-		"proporcion": 0.7174,
+	"embudo": {
+		"proporcion": 0.6667,
 		"piezas": [
 			{
-				"nombre": "canasto",
-				"cuadros": 1,
-				"x": 3.03,
-				"y": 39.13,
-				"ancho": 96.97,
-				"alto": 60.87
+				"nombre": "embudo",
+				"cuadros": 0,
+				"x": 21.875,
+				"y": 29.167,
+				"ancho": 56.25,
+				"alto": 52.083
 			},
 			{
-				"nombre": "hoja",
-				"cuadros": 1,
-				"x": 15.152,
-				"y": 15.217,
-				"ancho": 63.636,
-				"alto": 54.348
+				"nombre": "aviso-1",
+				"cuadros": 0,
+				"x": 40.625,
+				"y": 4.167,
+				"ancho": 46.875,
+				"alto": 16.667,
+				"gesto": "llegar",
+				"desde": [0.0, -14.375],
+				"giro": -9,
+				"eje": [50.667, 50.0],
+				"pasos": 4,
+				"dura": 480,
+				"tras": 300
+			},
+			{
+				"nombre": "aviso-2",
+				"cuadros": 0,
+				"x": 9.375,
+				"y": 10.417,
+				"ancho": 46.875,
+				"alto": 18.75,
+				"gesto": "llegar",
+				"desde": [0.0, -14.375],
+				"giro": 13,
+				"eje": [50.667, 51.111],
+				"pasos": 4,
+				"dura": 480,
+				"tras": 150
+			},
+			{
+				"nombre": "aviso-3",
+				"cuadros": 0,
+				"x": 34.375,
+				"y": 18.75,
+				"ancho": 43.75,
+				"alto": 20.833,
+				"gesto": "llegar",
+				"desde": [0.0, -14.375],
+				"giro": -24,
+				"eje": [51.429, 48.0],
+				"pasos": 4,
+				"dura": 480,
+				"tras": 0
 			},
 			{
 				"nombre": "frente",
-				"cuadros": 1,
-				"x": 12.121,
-				"y": 52.174,
-				"ancho": 75.758,
-				"alto": 17.391
+				"cuadros": 0,
+				"x": 21.875,
+				"y": 33.333,
+				"ancho": 56.25,
+				"alto": 47.917
+			},
+			{
+				"nombre": "elegido",
+				"cuadros": 0,
+				"x": 28.125,
+				"y": 85.417,
+				"ancho": 46.875,
+				"alto": 14.583,
+				"gesto": "brotar",
+				"escala": 0.25,
+				"eje": [46.667, -40.0],
+				"pasos": 4,
+				"dura": 320,
+				"tras": 820
 			}
 		]
 	},
@@ -125,56 +250,377 @@
 		"piezas": [
 			{
 				"nombre": "timbre",
-				"cuadros": 1,
+				"cuadros": 0,
 				"x": 8.333,
 				"y": 2.439,
 				"ancho": 83.333,
-				"alto": 95.122
+				"alto": 95.122,
+				"gesto": "sonar",
+				"giro": 9,
+				"eje": [50.0, 97.436],
+				"pasos": 2,
+				"dura": 900
 			},
 			{
 				"nombre": "ondas",
-				"cuadros": 1,
+				"cuadros": 0,
 				"x": 0.0,
 				"y": 29.268,
 				"ancho": 100.0,
+				"alto": 36.585,
+				"gesto": "resonar",
+				"dura": 900
+			},
+			{
+				"nombre": "globo",
+				"cuadros": 0,
+				"x": 58.333,
+				"y": 7.317,
+				"ancho": 31.25,
 				"alto": 36.585
+			},
+			{
+				"nombre": "cuenta",
+				"cuadros": 3,
+				"x": 70.833,
+				"y": 14.634,
+				"ancho": 8.333,
+				"alto": 21.951,
+				"dura": 840,
+				"tras": 300
 			}
 		]
 	},
-	"enchufe": {
+	"tijeras": {
 		"proporcion": 1.3714,
 		"piezas": [
 			{
-				"nombre": "patas",
-				"cuadros": 1,
-				"x": 25.0,
+				"nombre": "cable",
+				"cuadros": 0,
+				"x": 0.0,
 				"y": 20.0,
-				"ancho": 22.917,
-				"alto": 31.429
+				"ancho": 81.25,
+				"alto": 17.143,
+				"gesto": "aparecer",
+				"tras": 600
 			},
 			{
-				"nombre": "base",
-				"cuadros": 1,
-				"x": 52.083,
-				"y": 34.286,
-				"ancho": 68.75,
-				"alto": 65.714
+				"nombre": "corte",
+				"cuadros": 4,
+				"x": 0.0,
+				"y": 17.143,
+				"ancho": 81.25,
+				"alto": 20.0,
+				"dura": 600
 			},
 			{
-				"nombre": "tapa",
-				"cuadros": 1,
-				"x": -20.833,
-				"y": 0.0,
-				"ancho": 60.417,
-				"alto": 51.429
+				"nombre": "conector",
+				"cuadros": 0,
+				"x": 75.0,
+				"y": 20.0,
+				"ancho": 20.833,
+				"alto": 22.857
 			},
 			{
-				"nombre": "chispas",
-				"cuadros": 1,
-				"x": 25.0,
+				"nombre": "hoja-1",
+				"cuadros": 0,
+				"x": 29.167,
 				"y": 5.714,
-				"ancho": 45.833,
-				"alto": 77.143
+				"ancho": 22.917,
+				"alto": 85.714,
+				"gesto": "llegar",
+				"giro": 18,
+				"eje": [78.182, 40.667],
+				"pasos": 3,
+				"dura": 450
+			},
+			{
+				"nombre": "hoja-2",
+				"cuadros": 0,
+				"x": 39.583,
+				"y": 5.714,
+				"ancho": 29.167,
+				"alto": 82.857,
+				"gesto": "llegar",
+				"giro": -18,
+				"eje": [25.714, 42.069],
+				"pasos": 3,
+				"dura": 450
+			},
+			{
+				"nombre": "sin-red",
+				"cuadros": 0,
+				"x": 66.667,
+				"y": 54.286,
+				"ancho": 31.25,
+				"alto": 40.0,
+				"gesto": "brotar",
+				"escala": 0.5,
+				"pasos": 3,
+				"dura": 240,
+				"tras": 700
+			}
+		]
+	},
+	"mensajero": {
+		"proporcion": 0.7917,
+		"piezas": [
+			{
+				"nombre": "jinete",
+				"cuadros": 0,
+				"x": 15.789,
+				"y": 4.167,
+				"ancho": 76.316,
+				"alto": 95.833,
+				"gesto": "galopar",
+				"eje": [48.276, 78.261],
+				"pasos": 2,
+				"dura": 720
+			},
+			{
+				"nombre": "visto",
+				"cuadros": 0,
+				"x": 39.474,
+				"y": 0.0,
+				"ancho": 18.421,
+				"alto": 12.5,
+				"gesto": "brotar",
+				"escala": 0.4,
+				"pasos": 3,
+				"dura": 180,
+				"tras": 720
+			}
+		]
+	},
+	"llamada": {
+		"proporcion": 1.0217,
+		"piezas": [
+			{
+				"nombre": "pantalla",
+				"cuadros": 0,
+				"x": 21.277,
+				"y": 0.0,
+				"ancho": 78.723,
+				"alto": 73.913
+			},
+			{
+				"nombre": "entra",
+				"cuadros": 5,
+				"x": 38.298,
+				"y": 8.696,
+				"ancho": 59.574,
+				"alto": 60.87,
+				"dura": 1000
+			},
+			{
+				"nombre": "telefono",
+				"cuadros": 0,
+				"x": 8.511,
+				"y": 21.739,
+				"ancho": 42.553,
+				"alto": 71.739
+			},
+			{
+				"nombre": "auricular",
+				"cuadros": 0,
+				"x": 12.766,
+				"y": 45.652,
+				"ancho": 17.021,
+				"alto": 34.783,
+				"gesto": "sonar",
+				"giro": 9,
+				"eje": [60.3, 20.395],
+				"pasos": 2,
+				"dura": 900
+			},
+			{
+				"nombre": "ondas",
+				"cuadros": 0,
+				"x": 0.0,
+				"y": 19.565,
+				"ancho": 57.447,
+				"alto": 52.174,
+				"gesto": "resonar",
+				"dura": 900
+			}
+		]
+	},
+	"paloma": {
+		"proporcion": 1.093,
+		"piezas": [
+			{
+				"nombre": "celular",
+				"cuadros": 0,
+				"x": 40.426,
+				"y": 0.0,
+				"ancho": 59.574,
+				"alto": 97.674
+			},
+			{
+				"nombre": "paloma",
+				"cuadros": 0,
+				"x": 2.128,
+				"y": 9.302,
+				"ancho": 95.745,
+				"alto": 55.814,
+				"gesto": "llegar",
+				"desde": [16.383, 0.0],
+				"giro": 6,
+				"escala": 0.42,
+				"eje": [55.556, 55.0],
+				"pasos": 5,
+				"dura": 800
+			}
+		]
+	},
+	"credencial": {
+		"proporcion": 0.5957,
+		"piezas": [
+			{
+				"nombre": "busto",
+				"cuadros": 0,
+				"x": 0.0,
+				"y": 0.0,
+				"ancho": 100.0,
+				"alto": 97.872
+			},
+			{
+				"nombre": "tarjeta",
+				"cuadros": 0,
+				"x": 39.286,
+				"y": 63.83,
+				"ancho": 42.857,
+				"alto": 36.17,
+				"gesto": "mecer",
+				"giro": -17,
+				"eje": [50.742, 10.888],
+				"pasos": 2,
+				"dura": 1100
+			}
+		]
+	},
+	"candado": {
+		"proporcion": 0.7429,
+		"piezas": [
+			{
+				"nombre": "arco",
+				"cuadros": 0,
+				"x": 15.385,
+				"y": 5.714,
+				"ancho": 69.231,
+				"alto": 40.0,
+				"gesto": "llegar",
+				"desde": [0.0, -17.692],
+				"pasos": 3,
+				"dura": 360
+			},
+			{
+				"nombre": "cuerpo",
+				"cuadros": 0,
+				"x": -3.846,
+				"y": 25.714,
+				"ancho": 96.154,
+				"alto": 71.429
+			},
+			{
+				"nombre": "huella",
+				"cuadros": 5,
+				"x": 26.923,
+				"y": 45.714,
+				"ancho": 46.154,
+				"alto": 31.429,
+				"dura": 600,
+				"tras": 360
+			}
+		]
+	},
+	"maquina": {
+		"proporcion": 0.9574,
+		"piezas": [
+			{
+				"nombre": "hoja",
+				"cuadros": 0,
+				"x": 28.889,
+				"y": -2.128,
+				"ancho": 46.667,
+				"alto": 48.936,
+				"gesto": "llegar",
+				"desde": [0.0, 26.667],
+				"pasos": 7,
+				"dura": 1050
+			},
+			{
+				"nombre": "maquina",
+				"cuadros": 0,
+				"x": 0.0,
+				"y": 38.298,
+				"ancho": 97.778,
+				"alto": 61.702
+			}
+		]
+	},
+	"elefante": {
+		"proporcion": 1.0455,
+		"piezas": [
+			{
+				"nombre": "carpeta",
+				"cuadros": 0,
+				"x": 56.522,
+				"y": 2.273,
+				"ancho": 21.739,
+				"alto": 27.273,
+				"gesto": "llegar",
+				"desde": [0.0, -8.696],
+				"pasos": 4,
+				"dura": 420,
+				"tras": 0
+			},
+			{
+				"nombre": "cv",
+				"cuadros": 0,
+				"x": 47.826,
+				"y": 2.273,
+				"ancho": 21.739,
+				"alto": 27.273,
+				"gesto": "llegar",
+				"desde": [0.0, -10.0],
+				"pasos": 4,
+				"dura": 420,
+				"tras": 160
+			},
+			{
+				"nombre": "sobre",
+				"cuadros": 0,
+				"x": 65.217,
+				"y": 9.091,
+				"ancho": 23.913,
+				"alto": 20.455,
+				"gesto": "llegar",
+				"desde": [0.0, -9.13],
+				"pasos": 4,
+				"dura": 420,
+				"tras": 320
+			},
+			{
+				"nombre": "elefante",
+				"cuadros": 0,
+				"x": 0.0,
+				"y": 20.455,
+				"ancho": 100.0,
+				"alto": 79.545
+			},
+			{
+				"nombre": "guardar",
+				"cuadros": 0,
+				"x": 73.913,
+				"y": 43.182,
+				"ancho": 21.739,
+				"alto": 22.727,
+				"gesto": "brotar",
+				"escala": 0.4,
+				"pasos": 3,
+				"dura": 180,
+				"tras": 800
 			}
 		]
 	}

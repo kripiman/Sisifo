@@ -1,8 +1,10 @@
 import type { Listing, ListingStatus } from './api.ts';
 import type { Descarte } from './descarte.ts';
+import { LAMINA_DE_AVANCE } from './laminas.ts';
 import type { Estacion, TabId } from './urlState.ts';
 
 const DURACION_MS = 10_000;
+const AFICHE_MS = 2_500;
 
 export interface PendingUndo {
 	id: number;
@@ -21,9 +23,28 @@ export interface PendingUndo {
 export class Deshacer {
 	pendiente = $state<PendingUndo | null>(null);
 	deshaciendo = $state(false);
+	#crecido = $state(false);
+	#enPanel = false;
 	#timer: ReturnType<typeof setTimeout> | null = null;
+	#timerAfiche: ReturnType<typeof setTimeout> | null = null;
+	#hayPanel: () => boolean;
+
+	constructor(hayPanel: () => boolean = () => false) {
+		this.#hayPanel = hayPanel;
+	}
+
+	/**
+	 * Un avance parte como afiche y después queda en el aviso de siempre. Si se abre o se cierra un
+	 * panel, el aviso pasa al otro lado sin el afiche.
+	 */
+	get afiche(): boolean {
+		return this.#crecido && this.#enPanel === this.#hayPanel();
+	}
 
 	programar(entry: PendingUndo): void {
+		// Al marcar varias seguidas, solo la primera lo muestra.
+		this.#crecido = !this.pendiente && LAMINA_DE_AVANCE[entry.nextStatus] !== undefined;
+		this.#enPanel = this.#hayPanel();
 		this.pendiente = entry;
 		this.#contar();
 	}
@@ -40,12 +61,17 @@ export class Deshacer {
 			this.#timer = null;
 			this.pendiente = null;
 		}, DURACION_MS);
+		if (this.#crecido) this.#timerAfiche = setTimeout(() => (this.#crecido = false), AFICHE_MS);
 	}
 
 	detenerTimer(): void {
 		if (this.#timer) {
 			clearTimeout(this.#timer);
 			this.#timer = null;
+		}
+		if (this.#timerAfiche) {
+			clearTimeout(this.#timerAfiche);
+			this.#timerAfiche = null;
 		}
 	}
 

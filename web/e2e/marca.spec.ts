@@ -17,11 +17,11 @@ test('el logotipo conserva el nombre y el grabado sale solo sin ofertas', async 
 	await expect(grabado).toHaveAttribute('aria-hidden', 'true');
 });
 
-test('si la carga falla, el enchufe acompaña al aviso con Reintentar', async ({ page }) => {
+test('si la carga falla, el cable cortado acompaña al aviso con Reintentar', async ({ page }) => {
 	await page.route('**/api/**', (ruta) => ruta.abort());
 	await page.goto('/');
 	await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible();
-	await expect(page.locator('.lamina')).toHaveAttribute('data-lamina', 'enchufe');
+	await expect(page.locator('.lamina')).toHaveAttribute('data-lamina', 'tijeras');
 	await expect(page.locator('.lamina')).toBeVisible();
 	await expect(page.locator('.sisifo')).toHaveCount(0);
 
@@ -37,11 +37,11 @@ const sinOfertas = (page: Page) =>
 test('cada lista vacía tiene su lámina, sola y con todas sus imágenes', async ({ page }) => {
 	await sinOfertas(page);
 	for (const [direccion, nombre] of [
-		['/', 'buzon'],
-		['/?tab=en-viaje', 'calendario'],
+		['/', 'lectora'],
+		['/?tab=en-viaje', 'reloj'],
 		['/?tab=todas', 'lupa'],
 		['/?tab=cerradas', 'archivador'],
-		['/?tab=filtradas', 'papelero']
+		['/?tab=filtradas', 'embudo']
 	]) {
 		await page.goto(direccion);
 		const lamina = page.locator('.lamina.lista');
@@ -57,28 +57,28 @@ test('cada lista vacía tiene su lámina, sola y con todas sus imágenes', async
 
 const animadas = (page: Page) =>
 	page
-		.locator('.afiche')
+		.locator('.afiche:has(.lamina)')
 		.evaluate(
 			(a) => a.getAnimations({ subtree: true }).filter((x) => x instanceof CSSAnimation).length
 		);
 
 test('la lámina se anima una vez, termina quieta y no se repite en la sesión', async ({ page }) => {
 	await sinOfertas(page);
-	await page.goto('/?tab=cerradas');
+	await page.goto('/?tab=todas');
 	const lamina = page.locator('.lamina');
 	await expect(lamina).toHaveClass(/estreno/);
 	await expect(lamina.locator('.tira')).toHaveCount(1);
 	await expect.poll(() => animadas(page)).toBe(0);
 
-	await page.getByRole('tab', { name: /^Todas/ }).click();
-	const lupa = page.locator('[data-lamina="lupa"]');
-	await expect(lupa).toHaveClass(/estreno/);
+	await page.getByRole('tab', { name: /^Cerradas/ }).click();
+	const archivador = page.locator('[data-lamina="archivador"]');
+	await expect(archivador).toHaveClass(/estreno/);
 	// La que sale se desliza un momento junto a la que entra, sin volver a animarse.
 	await expect(page.locator('.estreno')).toHaveCount(1);
 	await expect(lamina).toHaveCount(1);
-	await page.getByRole('tab', { name: /^Cerradas/ }).click();
-	await expect(lupa).toHaveCount(0);
-	await expect(lamina).toHaveAttribute('data-lamina', 'archivador');
+	await page.getByRole('tab', { name: /^Todas/ }).click();
+	await expect(archivador).toHaveCount(0);
+	await expect(lamina).toHaveAttribute('data-lamina', 'lupa');
 	await expect(lamina).not.toHaveClass(/estreno/);
 	await expect(lamina.locator('.tira')).toHaveCount(0);
 	expect(await animadas(page)).toBe(0);
@@ -160,15 +160,13 @@ test('tras una carga fallida, buscar mueve el grabado y no suma otro', async ({ 
 
 test('con movimiento reducido la lámina muestra su último cuadro', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await page.goto('/?tab=cerradas');
+	await sinOfertas(page);
+	await page.goto('/?tab=todas');
 	await expect(page.locator('.lamina.lista')).toBeVisible();
 	expect(await animadas(page)).toBe(0);
-	// La tira ya pasó: su borde de abajo queda en el de arriba del recuadro.
-	const corrida = await page.locator('.lamina .tira').evaluate((tira) => {
-		const img = tira.querySelector('img')!.getBoundingClientRect();
-		return img.bottom - tira.getBoundingClientRect().top;
-	});
-	expect(Math.abs(corrida)).toBeLessThan(1);
+	// Las piezas fijas ya son el último cuadro: las tiras sobran.
+	await expect(page.locator('.lamina .tira')).toHaveCount(0);
+	await expect(page.locator('.lamina .pieza')).not.toHaveCount(0);
 });
 
 test('en la bienvenida Sísifo da unos pasos y se detiene', async ({ page }) => {

@@ -1,13 +1,11 @@
-"""Lo que comparten las láminas de la app: sacar la tinta de un catálogo, trazar y recortar. Lo usa `objetos.py`."""
+"""Lo que comparten las láminas de la app: sacar la tinta de un grabado antiguo, trazar y recortar."""
 
-from functools import cache
-from io import BytesIO
+import json
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import cv2
 import numpy as np
-from fontTools.ttLib import TTFont
-from PIL import Image, ImageDraw, ImageFont
 
 from busto import LADO
 from dedos import borrosa
@@ -15,6 +13,24 @@ from escena import TINTA
 from lamina import PAPEL, Lamina
 
 AQUI = Path(__file__).resolve().parent
+CONTORNOS = json.loads((AQUI / "contornos.json").read_text())
+
+
+@dataclass
+class Pieza:
+    """Una capa de la lámina. Si `cuadros` es una lista, es una tira que solo se ve durante la animación.
+
+    `mueve` dice cómo llega a su lugar, en píxeles del lienzo y grados del reloj: `gesto`, `desde`, `medio`,
+    `giro`, `escala`, `eje`, `pasos`, `dura` y `tras`. Los gestos están en `laminas.css`.
+    """
+
+    nombre: str
+    cuadros: object
+    mueve: dict = field(default_factory=dict)
+
+
+def contorno(archivo, nombre):
+    return np.array(CONTORNOS[archivo][nombre], float)
 
 
 def leer(archivo, canal=None):
@@ -38,6 +54,36 @@ def silueta_de(tinta, umbral=0.3, cierre=9):
     return m.astype(np.float32)
 
 
+def suave(q, n=12):
+    """Curva que pasa por todos los puntos."""
+    q = np.vstack([q[0], q, q[-1]]).astype(float)
+    t, tramos = np.linspace(0, 1, n, endpoint=False)[:, None], []
+    for a, b, c, d in zip(q, q[1:], q[2:], q[3:]):
+        tramos.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t**2 + (3 * b - a - 3 * c + d) * t**3))
+    return np.vstack([*tramos, q[-1:]])
+
+
+def lazo(q, n=6):
+    """Como `suave`, con el último punto unido al primero."""
+    q = np.asarray(q, float)
+    return suave(np.vstack([q[-2:], q, q[:2]]), n)[2 * n : -n - 1]
+
+
+def elipse(centro, radios, desde=0, hasta=360, giro=0, n=90):
+    f, g = np.deg2rad(np.linspace(desde, hasta, n)), np.deg2rad(giro)
+    q = np.c_[np.cos(f) * radios[0], np.sin(f) * radios[1]]
+    return q @ np.array([[np.cos(g), np.sin(g)], [-np.sin(g), np.cos(g)]]) + centro
+
+
+def mascara(alto_ancho, *llenos, huecos=()):
+    m = np.zeros(alto_ancho, np.uint8)
+    for q in llenos:
+        cv2.fillPoly(m, [np.int32(np.round(q))], 1)
+    for q in huecos:
+        cv2.fillPoly(m, [np.int32(np.round(q))], 0)
+    return m.astype(np.float32)
+
+
 def llevar(tinta, silueta, M, corte=(0.2, 0.45)):
     """Amplía el grabado con su línea nítida: la tinta entre los dos cortes pasa de blanco a negro."""
     escala = np.sqrt(abs(np.linalg.det(M[:, :2])))
@@ -45,6 +91,14 @@ def llevar(tinta, silueta, M, corte=(0.2, 0.45)):
     a = np.clip((a - corte[0]) / (corte[1] - corte[0]), 0, 1)
     s = borrosa(cv2.warpAffine(silueta, M, (LADO, LADO)), max(1.2, 0.7 * escala))
     return a * a * (3 - 2 * a), np.clip((s - 0.5) * 3 + 0.5, 0, 1)
+
+
+def estampa(tinta, silueta, M, corte, borde=9):
+    """El grabado con sus líneas originales, recortado."""
+    a, s = llevar(tinta, silueta, M, corte)
+    lamina = Lamina(False)
+    lamina.estampar(s, a, borde)
+    return lamina
 
 
 def trazo(lamina, puntos, grosor, color=TINTA, m=None):
@@ -76,25 +130,6 @@ def punto(lamina, p, *capas):
         trazo(lamina, [p, p + 1], grosor, color)
 
 
-def cana(lamina, puntos, grosor=20, luz=9, m=None):
-    """Una varilla: canto de tinta y centro de papel."""
-    trazo(lamina, puntos, grosor, TINTA, m)
-    trazo(lamina, puntos, luz, PAPEL, m)
-
-
-def cordon(lamina, puntos, grosor=64):
-    """Cable forrado en tela, con la trenza en diagonal."""
-    q = np.asarray(puntos, float)
-    cana(lamina, q, grosor, grosor - 16)
-    largo = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
-    en = lambda s: np.array([np.interp(s, largo, q[:, i]) for i in (0, 1)])  # noqa: E731
-    for s in np.arange(10, largo[-1] - 10, 24):
-        rumbo = en(s + 6) - en(s)
-        rumbo /= np.hypot(*rumbo)
-        cruce = np.array([-rumbo[1], rumbo[0]]) * grosor * 0.36 + rumbo * 11
-        trazo(lamina, [en(s) - cruce, en(s) + cruce], 9)
-
-
 def curva(a, b, c, d, n=60):
     u = np.linspace(0, 1, n)[:, None]
     return (1 - u) ** 3 * a + 3 * u * (1 - u) ** 2 * b + 3 * u * u * (1 - u) * c + u**3 * d
@@ -110,11 +145,9 @@ def halo(lamina, grosor=9):
     return lamina
 
 
-def girada(lamina, grados, centro):
-    M = cv2.getRotationMatrix2D(centro, grados, 1)
+def copia(lamina):
     nueva = Lamina(lamina.oscura)
-    nueva.rgb = cv2.warpAffine(lamina.rgb, M, (LADO, LADO), flags=cv2.INTER_CUBIC)
-    nueva.alfa = np.clip(cv2.warpAffine(lamina.alfa, M, (LADO, LADO)), 0, 1)
+    nueva.rgb, nueva.alfa = lamina.rgb.copy(), lamina.alfa.copy()
     return nueva
 
 
@@ -125,30 +158,3 @@ def cambios(base, nueva):
     # Con holgura: el borde suave de la imagen fija no debe asomar alrededor del cuadro.
     nueva.alfa = nueva.alfa * cv2.dilate(m.astype(np.uint8), np.ones((15, 15)))
     return nueva
-
-
-@cache
-def _letra():
-    fuente, datos = TTFont(AQUI.parents[1] / "landing/letras/league-gothic-latin-wdth-normal.woff2"), BytesIO()
-    fuente.flavor = None
-    fuente.save(datos)
-    return datos.getvalue()
-
-
-class Pliego:
-    """Una página plana, en blanco y negro, para llevarla después al lienzo."""
-
-    def __init__(self, ancho, alto):
-        self.img = Image.new("L", (ancho, alto))
-        self.lapiz = ImageDraw.Draw(self.img)
-
-    def texto(self, centro, palabras, alto, color=255):
-        letra = ImageFont.truetype(BytesIO(_letra()), alto)
-        self.lapiz.text(centro, palabras, color, letra, anchor="mm")
-        return self
-
-    def caja(self, x0, y0, x1, y1, color=255, **k):
-        self.lapiz.rectangle((x0, y0, x1, y1), color, **k)
-
-    def plano(self):
-        return np.asarray(self.img, np.float32) / 255

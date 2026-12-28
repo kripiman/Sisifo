@@ -1,11 +1,12 @@
-/* Láminas de Lamina.svelte y entrada de los afiches. Las piezas y sus medidas salen de contrib/marca/objetos.py.
+/* Láminas de Lamina.svelte y entrada de los afiches. Las dibuja contrib/marca/objetos.py, que deja en
+   medidas.json el lugar de cada pieza y las variables de su gesto (--dx, --giro, --dura…).
    Lo que se ve sin animación es siempre el último cuadro. */
 .lamina {
-	--alto-lamina: min(27rem, 52svh);
+	--alto-pantalla: min(27rem, 52svh);
 
 	position: relative;
 	container-type: inline-size;
-	inline-size: min(100%, var(--alto-lamina) * var(--proporcion));
+	inline-size: min(100%, var(--alto-lamina, var(--alto-pantalla)) * var(--proporcion));
 	aspect-ratio: var(--proporcion);
 	margin-inline: auto;
 	pointer-events: none;
@@ -13,7 +14,7 @@
 
 @media (max-width: 639px) {
 	.lamina {
-		--alto-lamina: 19rem;
+		--alto-pantalla: 19rem;
 	}
 }
 
@@ -21,8 +22,8 @@
 	--alto-lamina: 11rem;
 }
 
-/* Sus cables van de borde a borde. */
-.lamina[data-lamina='enchufe'] {
+/* Su cable entra desde el borde. */
+.lamina[data-lamina='tijeras'] {
 	inline-size: 100%;
 }
 
@@ -46,11 +47,7 @@
 	transform: translateY(-100%);
 }
 
-.lamina [data-pieza='timbre'] {
-	transform-origin: 50% 100%;
-}
-
-.lamina [data-pieza='ondas'] {
+.lamina [data-gesto='resonar'] {
 	visibility: hidden;
 }
 
@@ -61,57 +58,23 @@
 	}
 
 	/* La pieza espera a que su afiche esté impreso y a que sus imágenes estén listas. */
-	.lamina.estreno {
-		--ritmo: var(--espera, 420ms) backwards paused;
+	.lamina.estreno .pieza {
+		animation: var(--gesto, none) var(--dura, 1ms) steps(var(--pasos, 1)) backwards paused;
+		animation-delay: calc(var(--espera, 420ms) + var(--tras, 0ms));
 	}
 
-	.lamina.estreno.lista {
-		--ritmo: var(--espera, 420ms) backwards running;
+	.lamina.estreno .tira img {
+		animation: pasar var(--dura) steps(var(--cuadros)) backwards paused;
+		animation-delay: calc(var(--espera, 420ms) + var(--tras, 0ms));
+	}
+
+	.lamina.estreno.lista :is(.pieza, .tira img) {
+		animation-play-state: running;
 	}
 
 	/* Suena cuando el cajón terminó de abrirse. */
 	.lamina[data-lamina='campana'] {
 		--espera: 600ms;
-	}
-
-	.estreno .tira img {
-		animation: pasar 650ms steps(var(--cuadros)) var(--ritmo);
-	}
-
-	.estreno[data-lamina='calendario'] .tira img {
-		animation-duration: 1040ms;
-	}
-
-	.estreno[data-lamina='lupa'] .tira img {
-		animation-duration: 1500ms;
-	}
-
-	.estreno :is([data-pieza='lente'], [data-pieza='vidrio']) {
-		animation: recorrer 1500ms steps(4) var(--ritmo);
-	}
-
-	.estreno [data-pieza='hoja'] {
-		animation: caer 960ms steps(3) var(--ritmo);
-	}
-
-	.estreno [data-pieza='timbre'] {
-		animation: sonar 900ms steps(2) var(--ritmo);
-	}
-
-	.estreno [data-pieza='ondas'] {
-		animation: resonar 900ms step-end var(--ritmo);
-	}
-
-	.estreno[data-lamina='enchufe'] :is([data-pieza='tapa'], [data-pieza='patas']) {
-		animation: soltar-tapa 800ms steps(3) var(--ritmo);
-	}
-
-	.estreno[data-lamina='enchufe'] [data-pieza='base'] {
-		animation: soltar-base 800ms steps(3) var(--ritmo);
-	}
-
-	.estreno [data-pieza='chispas'] {
-		animation: chispear 1200ms step-end var(--ritmo);
 	}
 }
 
@@ -169,32 +132,33 @@
 	}
 }
 
-/* Los mismos puntos y tramos que RECORRIDO y TRAMO en objetos.py: la tira muestra lo que hay bajo la lente. */
-@keyframes recorrer {
+@keyframes llegar {
 	from {
-		transform: translate(-25cqi, -10cqi);
-	}
-
-	33.333% {
-		transform: translate(-28cqi, 17cqi);
-	}
-
-	66.667% {
-		transform: translate(-7cqi, 25cqi);
+		transform: translate(var(--dx, 0), var(--dy, 0)) rotate(var(--giro, 0deg))
+			scale(var(--escala, 1));
 	}
 }
 
-@keyframes caer {
+@keyframes brotar {
 	from {
-		transform: translate(-14cqi, -24cqi) rotate(38deg) scale(0.93);
+		visibility: hidden;
+		transform: scale(var(--escala));
+	}
+}
+
+@keyframes aparecer {
+	from {
+		visibility: hidden;
+	}
+}
+
+@keyframes recorrer {
+	from {
+		transform: translate(var(--dx), var(--dy));
 	}
 
-	40% {
-		transform: translate(9cqi, -17cqi) rotate(6deg) scale(0.96);
-	}
-
-	75% {
-		transform: translate(-3cqi, -6cqi) rotate(12deg);
+	50% {
+		transform: translate(var(--mx), var(--my));
 	}
 }
 
@@ -204,23 +168,23 @@
 	}
 
 	8% {
-		transform: rotate(-9deg);
+		transform: rotate(calc(var(--giro) * -1));
 	}
 
 	20% {
-		transform: rotate(7deg);
+		transform: rotate(calc(var(--giro) * 0.8));
 	}
 
 	40% {
-		transform: rotate(-5deg);
+		transform: rotate(calc(var(--giro) * -0.55));
 	}
 
 	60% {
-		transform: rotate(3deg);
+		transform: rotate(calc(var(--giro) * 0.33));
 	}
 
 	80% {
-		transform: rotate(-1deg);
+		transform: rotate(calc(var(--giro) * -0.11));
 	}
 }
 
@@ -238,36 +202,35 @@
 	}
 }
 
-/* Juntas, y después cada una a su lado, por el eje de `enchufe` en objetos.py. */
-@keyframes soltar-tapa {
-	from,
-	40% {
-		transform: translate(18.6cqi, 9.9cqi);
-	}
-}
-
-@keyframes soltar-base {
-	from,
-	40% {
-		transform: translate(-11.96cqi, -6.36cqi);
-	}
-}
-
-/* Saltan cuando las piezas ya se separaron. */
-@keyframes chispear {
+/* Cuelga de su eje y se aquieta. */
+@keyframes mecer {
 	from {
-		visibility: hidden;
+		transform: rotate(var(--giro));
 	}
 
-	66% {
-		visibility: visible;
+	30% {
+		transform: rotate(calc(var(--giro) * -0.65));
 	}
 
-	78% {
-		visibility: hidden;
+	58% {
+		transform: rotate(calc(var(--giro) * 0.36));
 	}
 
-	90% {
-		visibility: visible;
+	80% {
+		transform: rotate(calc(var(--giro) * -0.16));
+	}
+}
+
+@keyframes galopar {
+	from {
+		transform: translateX(-14cqi) rotate(-9deg);
+	}
+
+	35% {
+		transform: translate(-9cqi, -4cqi) rotate(4deg);
+	}
+
+	70% {
+		transform: translateX(-4cqi) rotate(-6deg);
 	}
 }

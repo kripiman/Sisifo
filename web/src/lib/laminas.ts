@@ -1,24 +1,40 @@
+import type { ListingStatus } from './api.ts';
 import medidas from './assets/laminas/medidas.json' with { type: 'json' };
 import type { TabId } from './urlState.ts';
 
 export type NombreLamina = keyof typeof medidas;
 
 export const LAMINA_DE_VISTA: Record<TabId, NombreLamina> = {
-	nuevas: 'buzon',
-	'en-viaje': 'calendario',
+	nuevas: 'lectora',
+	'en-viaje': 'reloj',
 	todas: 'lupa',
 	cerradas: 'archivador',
-	filtradas: 'papelero'
+	filtradas: 'embudo'
+};
+
+/** Los pasos que se celebran al marcarlos. */
+export const LAMINA_DE_AVANCE: Partial<Record<ListingStatus, NombreLamina>> = {
+	postulada: 'mensajero',
+	entrevista: 'llamada',
+	oferta: 'paloma',
+	aceptada: 'credencial'
 };
 
 /** Clase del fondo de cada afiche. Las que faltan van sobre el papel del tema. */
 export const CAMPO_DE_LAMINA: Partial<Record<NombreLamina, string>> = {
-	calendario: 'campo-cobalto',
-	enchufe: 'campo-cobalto',
-	archivador: 'campo-tinta'
+	reloj: 'campo-cobalto',
+	tijeras: 'campo-cobalto',
+	llamada: 'campo-cobalto',
+	credencial: 'campo-cobalto',
+	maquina: 'campo-cobalto',
+	archivador: 'campo-tinta',
+	paloma: 'campo-tinta',
+	elefante: 'campo-tinta'
 };
 
 const vistas = new Set<string>();
+
+export const yaVista = (nombre: string): boolean => vistas.has(nombre);
 
 /** Cierto solo la primera vez que se pregunta por `nombre` en la sesión: su animación no se repite. */
 export function estrena(nombre: string): boolean {
