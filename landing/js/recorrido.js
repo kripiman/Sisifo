@@ -121,7 +121,8 @@ export async function recorrer(seccion) {
 		escena.style.transform = z
 			? `translate(${x - origen.x}px, ${y - origen.y}px) scale(${escala})`
 			: '';
-		escena.style.opacity = z > 0.97 ? 0 : 1;
+		// Sin `will-change`: guardaría la escena ampliada y, al volver arriba, la portada sale con trozos vacíos.
+		escena.style.visibility = z > 0.97 ? 'hidden' : '';
 		capas[0].style.transform = `translateY(${-u * 22}vh)`;
 		capas[1].style.transform = `translateY(${u * 30}vh)`;
 		for (const c of capas) c.style.opacity = z > 0.9 ? 0 : 1;

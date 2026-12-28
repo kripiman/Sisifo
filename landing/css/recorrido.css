@@ -235,10 +235,6 @@ h1 span {
 	min-block-size: 0;
 }
 
-.viaje .escena {
-	will-change: transform;
-}
-
 .viaje .vuelo {
 	display: block;
 	position: absolute;
