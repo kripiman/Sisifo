@@ -1,0 +1,212 @@
+@import '../marca/tokens.css';
+@import '../marca/sisifo.css';
+
+@font-face {
+	font-family: 'Overpass Variable';
+	font-display: swap;
+	font-weight: 100 900;
+	src: url('../letras/overpass-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+	font-family: 'League Gothic';
+	font-display: swap;
+	font-stretch: 75% 100%;
+	src: url('../letras/league-gothic-latin-wdth-normal.woff2') format('woff2');
+}
+
+/* Tres tintas planas, como un afiche: cobalto, negro y hueso. */
+:root {
+	color-scheme: dark;
+
+	--tinta: var(--bg-dark);
+	--hueso: var(--bg-light);
+	/* Un punto más oscuro que el de la marca: el texto en hueso llega a 4.5:1. */
+	--cobalto: #2b59de;
+	--text: var(--text-dark);
+	--apagado: var(--text-muted-dark);
+	--acento: var(--accent-dark);
+	--margen: clamp(1.25rem, 5vw, 5.5rem);
+	--curva: 0.625rem;
+	--barra: 3.75rem;
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	background: var(--tinta);
+	color: var(--text);
+	font:
+		400 1.0625rem/1.55 'Overpass Variable',
+		system-ui,
+		sans-serif;
+	overflow-wrap: break-word;
+}
+
+a {
+	color: inherit;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.22em;
+}
+
+a:hover {
+	text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+	outline: 3px solid var(--acento);
+	outline-offset: 3px;
+}
+
+p {
+	margin: 0 0 1em;
+	text-wrap: pretty;
+}
+
+strong,
+b {
+	font-weight: 650;
+}
+
+img {
+	display: block;
+	max-inline-size: 100%;
+	block-size: auto;
+}
+
+.simbolos {
+	position: absolute;
+	inline-size: 0;
+	block-size: 0;
+}
+
+.solo-lector {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.saltar {
+	position: absolute;
+	inset-block-start: -10rem;
+	inset-inline-start: 1rem;
+	z-index: 5;
+	padding: 0.75rem 1rem;
+	background: var(--hueso);
+	color: var(--tinta);
+}
+
+.saltar:focus {
+	inset-block-start: 1rem;
+}
+
+h1,
+h2,
+h3 {
+	margin: 0;
+	font-family: 'League Gothic', Impact, sans-serif;
+	font-weight: 400;
+	line-height: 0.95;
+	text-wrap: balance;
+}
+
+.titulo {
+	font-size: min(clamp(2.5rem, 1.6rem + 3.9vw, 5.25rem), 15vw);
+	/* El corte de la animación no toca las letras que bajan. */
+	padding-block-end: 0.12em;
+}
+
+h3 {
+	font-size: min(clamp(1.75rem, 1.4rem + 1.5vw, 2.75rem), 12vw);
+	line-height: 1.05;
+}
+
+.bajada {
+	margin: 0;
+	font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
+	line-height: 1.45;
+}
+
+/* Entre la portada y la política, la página nueva se imprime sobre la anterior. */
+@media (prefers-reduced-motion: no-preference) {
+	@view-transition {
+		navigation: auto;
+	}
+
+	::view-transition-old(root) {
+		animation: none;
+	}
+
+	::view-transition-new(root) {
+		animation: imprimir 620ms cubic-bezier(0.4, 0, 0.3, 1);
+		mix-blend-mode: normal;
+	}
+}
+
+@keyframes imprimir {
+	from {
+		clip-path: polygon(
+			0 0,
+			0% 0%,
+			0% 10%,
+			-9% 10%,
+			-9% 20%,
+			-18% 20%,
+			-18% 30%,
+			-27% 30%,
+			-27% 40%,
+			-36% 40%,
+			-36% 50%,
+			-45% 50%,
+			-45% 60%,
+			-54% 60%,
+			-54% 70%,
+			-63% 70%,
+			-63% 80%,
+			-72% 80%,
+			-72% 90%,
+			-81% 90%,
+			-81% 100%,
+			0 100%
+		);
+	}
+
+	to {
+		clip-path: polygon(
+			0 0,
+			181% 0%,
+			181% 10%,
+			172% 10%,
+			172% 20%,
+			163% 20%,
+			163% 30%,
+			154% 30%,
+			154% 40%,
+			145% 40%,
+			145% 50%,
+			136% 50%,
+			136% 60%,
+			127% 60%,
+			127% 70%,
+			118% 70%,
+			118% 80%,
+			109% 80%,
+			109% 90%,
+			100% 90%,
+			100% 100%,
+			0 100%
+		);
+	}
+}

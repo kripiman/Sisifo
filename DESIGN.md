@@ -319,6 +319,18 @@ AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientra
 - Oferta abierta: el tramo del borde da una vuelta cada 2,6s, solo con el detalle abierto; en el teléfono, una vuelta de 1,1s.
 - Cajón, desplegables, pestañas, cambio de tema y borde de la oferta abierta se animan siempre, aunque el sistema pida `prefers-reduced-motion: reduce`. El resto lo respeta: transiciones en `none` (FilaOferta, EstadoOferta, FilaRevela), y sin animar la entrada de filas, la salida al deslizar ni Subir arriba.
 
+## Landing
+
+`landing/` presenta Sísifo fuera de la aplicación: HTML, CSS y JS sin framework. `make landing` copia la paleta, la letra y el grabado de aquí. Se compone como un afiche impreso y se aparta de las reglas de la interfaz en esto:
+
+- **Tres campos planos:** cobalto (`#2b59de`, un punto más oscuro que el de la marca, para llegar a 4.5:1 con el texto en hueso), negro y hueso. Cada escena es un campo entero; la barra toma su color.
+- **Letra:** titulares en League Gothic (OFL, `landing/letras/`), muy grandes. Overpass en los textos. IM FELL queda solo en el logotipo, que cierra el pie a todo el ancho.
+- **Curvas:** 10px en botones; los avisos, 4px, porque son papel.
+- **Movimiento:** depende del desplazamiento y retrocede al subir (`landing/js/motor.js`). Sísifo empuja, la vista entra en la bola, las hojas muestran los portales y caen como avisos, y los que no calzan se apartan (`recorrido.js`, `hojas.js`, `lista.js`). Cada pregunta se imprime sobre la anterior por franjas en escalera (`afiches.js`), y así entra también la política. Con movimiento reducido o sin JavaScript no hay escenas fijas: todo queda completo y en orden.
+- **Láminas:** una por pregunta, nunca repetida. Una mano grabada con la corbata en la muñeca hace algo con un objeto: etiqueta de precio, puertas, equipos y carta (`contrib/marca/manos.py`). Tres son grabados antiguos con sus líneas originales (`recortes.py`) y una se traza sobre un dibujo (`dedos.py`). En la de los datos, Sísifo como busto con la corbata sobre los ojos (`contrib/marca/busto.py`), que ondea y para tras 5s sin moverse. Cada dedo se distingue, con su uña y sus pliegues. Lo que se sostiene va entre el pulgar y los dedos, nunca detrás de toda la mano; lo que no, se apoya en algo. El brazo entra desde el borde de la pantalla o la mano termina en la corbata, sin corte a la vista. El texto nunca va encima.
+- **Avisos:** HTML con datos inventados, y lo dice. Responden como en la aplicación.
+- **Tiendas:** ícono propio y nombre, sin las insignias oficiales, que anunciarían una app disponible. La manzana suelta no está permitida por Apple.
+
 ## Voz del texto
 
 Español de Chile, plano. Las acciones son verbos en infinitivo o imperativo claro: «Marcar postulada», «Volver a nuevas», «Ver aviso original», «Buscar ahora». Sin metáforas: la marca se ve y no se comenta, así que nada de cuestas, rocas ni castigos en los textos. El producto se llama «Sísifo», con mayúscula y tilde, también en inglés; `radar` es solo el comando. Los estados se nombran como son: nueva, vista, postulada, entrevista, oferta, aceptada, rechazada, cerrada, descartada.

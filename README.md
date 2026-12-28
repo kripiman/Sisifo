@@ -120,6 +120,8 @@ flowchart LR
 | `crates/radar-app` | Aplicaciones de escritorio y Android con Tauri |
 | `web` | Interfaz en SvelteKit |
 
+La página de presentación está en `landing/`: `make landing` la arma y `make landing-ver` la muestra en `http://127.0.0.1:4173`.
+
 Módulos, flujo de una búsqueda y esquema de la base en [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Documentación

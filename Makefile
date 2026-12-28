@@ -5,7 +5,7 @@ CARGO_SCOPE ?= --workspace
 IMAGEN ?= radar-empleo-cl
 TEST_SCOPE ?= --workspace --exclude radar-app
 
-.PHONY: help deps web build install fmt fmt-check lint check test ci hooks docker docker-prueba e2e
+.PHONY: help deps web build install fmt fmt-check lint check test ci hooks docker docker-prueba e2e landing landing-ver
 
 help:
 	@echo "deps       instala las dependencias de la web (pnpm ci)"
@@ -21,6 +21,8 @@ help:
 	@echo "docker     construye la imagen radar-empleo-cl"
 	@echo "docker-prueba  arranca la imagen y revisa que responda"
 	@echo "e2e        pruebas con navegador contra la imagen, con una base temporal"
+	@echo "landing    arma la página de presentación en landing/dist"
+	@echo "landing-ver  la arma y la muestra en http://127.0.0.1:4173"
 	@echo "hooks      activa el pre-commit de .githooks"
 
 web/node_modules: web/pnpm-lock.yaml
@@ -83,3 +85,16 @@ docker-prueba:
 # La primera vez: cd web && pnpm exec playwright install chromium
 e2e: deps
 	web/e2e/correr.sh $(IMAGEN)
+
+# Copia la marca de la web, para no tenerla dos veces en el repositorio.
+landing:
+	rm -rf landing/dist
+	mkdir -p landing/dist/marca
+	cp landing/*.html landing/dist/
+	cp -r landing/arte landing/css landing/js landing/letras landing/dist/
+	cp web/src/tokens.css web/src/lib/assets/sisifo* web/src/lib/assets/logotipo-*.svg web/src/lib/assets/favicon.svg landing/dist/marca/
+	cp crates/radar-app/shell/fonts/*.woff2 landing/dist/letras/
+	@! grep -n PENDIENTE landing/*.html || echo "AVISO: falta completar lo de arriba antes de publicar"
+
+landing-ver: landing
+	python3 -m http.server 4173 --bind 127.0.0.1 --directory landing/dist
