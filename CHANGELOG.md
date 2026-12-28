@@ -4,6 +4,16 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 
 ## [Sin publicar]
 
+### Agregado
+
+- Una ilustración en cada pantalla vacía, en el error de carga y en la ayuda de «Tus datos», la carta y la copia de datos. Juntan grabados antiguos con objetos de hoy y se animan una vez.
+- Al marcar una oferta como postulada, entrevista, oferta o aceptada, el aviso con «Deshacer» crece unos segundos con su propia ilustración.
+- Página de presentación en `landing/`, sin publicar.
+
+### Cambiado
+
+- La interfaz usa la barra en azul cobalto y titulares de letra angosta, en claro y oscuro.
+
 ## [1.0.0] - 2026-12-26
 
 ### Agregado

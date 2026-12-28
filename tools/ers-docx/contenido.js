@@ -38,6 +38,7 @@ const CAMBIOS_SIN_RF = {
   '1.48': 'La web usa pnpm en vez de npm (RNF-13, RNF-19).',
   '1.49': 'Versión 1.0.0 del sistema; la rama publicada es `master` (RNF-19).',
   '1.50': 'Computrabajo y Firstjob desactivadas de fábrica (RF-26, RF-58).',
+  '1.51': 'Ilustraciones en las listas vacías, la ayuda y los avances (RF-16).',
 };
 
 const NOMBRES = {
