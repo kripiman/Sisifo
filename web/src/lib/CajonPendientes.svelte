@@ -2,6 +2,7 @@
 	import type { Pendientes } from './api.ts';
 	import DrawerShell from './DrawerShell.svelte';
 	import { textos } from './i18n/idioma.svelte.ts';
+	import Lamina from './Lamina.svelte';
 	import ListaPendientes from './ListaPendientes.svelte';
 
 	let {
@@ -36,6 +37,8 @@
 				<ListaPendientes {pendientes} {onabrir} />
 			{:else if pendientes}
 				<p>{t.vacio}</p>
+				<!-- El cajón existe también cerrado: ahí la campana sonaría sin que nadie la vea. -->
+				{#if abierto}<Lamina nombre="campana" />{/if}
 			{:else}
 				<p role="status">{t.cargando}</p>
 			{/if}

@@ -5,6 +5,7 @@
 	import ExperienciaYLicencia from './ExperienciaYLicencia.svelte';
 	import { enfocar, recuperarFoco } from './foco.ts';
 	import { elementos } from './format.ts';
+	import { estrena } from './laminas.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
 	import Sisifo from './Sisifo.svelte';
 	import { textos } from './i18n/idioma.svelte.ts';
@@ -27,6 +28,7 @@
 
 	let error = $state<string | null>(null);
 	let faltaCargo = $state(false);
+	const llega = estrena('bienvenida');
 
 	const { perfil, comun } = $derived(textos());
 	const t = $derived(perfil.primeros);
@@ -82,12 +84,12 @@
 </script>
 
 <section class="tarjeta" aria-labelledby="primeros-titulo">
-	<div class="portada">
+	<div class="portada afiche campo-cobalto">
 		<div class="saludo">
 			<h2 class="titular titular-grande" id="primeros-titulo" tabindex="-1">{t.titulo}</h2>
 			<p class="intro">{t.intro}</p>
 		</div>
-		<Sisifo />
+		<Sisifo {llega} />
 	</div>
 
 	{#if cargado}
@@ -185,8 +187,11 @@
 
 	h3 {
 		margin: 0;
-		font-size: var(--text-md);
-		font-weight: 600;
+		font-family: var(--font-titular);
+		font-size: 1.6rem;
+		font-synthesis: none;
+		font-weight: 400;
+		line-height: 1.1;
 	}
 
 	.intro {

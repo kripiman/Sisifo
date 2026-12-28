@@ -22,7 +22,7 @@ Corre en tu computador o en tu teléfono, sin crear una cuenta. Tus ofertas, not
 
 ## Estado del proyecto
 
-Versión 1.0.0. Los instaladores para Windows, Linux y Android están en [Releases](https://github.com/kripiman/Sisifo/releases/latest), y la [guía de instalación](docs/instalacion.md#instalar-en-tu-computador) indica cuál descargar. También se puede instalar [desde el código](#inicio-rápido-desde-el-código) o con [Docker](#docker).
+Versión 1.1.0. Los instaladores para Windows, Linux y Android están en [Releases](https://github.com/kripiman/Sisifo/releases/latest), y la [guía de instalación](docs/instalacion.md#instalar-en-tu-computador) indica cuál descargar. También se puede instalar [desde el código](#inicio-rápido-desde-el-código) o con [Docker](#docker).
 
 El comando, las carpetas de datos y los paquetes conservan el nombre técnico `radar`.
 
@@ -119,6 +119,8 @@ flowchart LR
 | `crates/radar` | Comando `radar` y servidor MCP |
 | `crates/radar-app` | Aplicaciones de escritorio y Android con Tauri |
 | `web` | Interfaz en SvelteKit |
+
+La página de presentación está en `landing/`: `make landing` la arma y `make landing-ver` la muestra en `http://127.0.0.1:4173`. Se publica en GitHub Pages con cada push a `master`.
 
 Módulos, flujo de una búsqueda y esquema de la base en [docs/arquitectura.md](docs/arquitectura.md).
 

@@ -1,0 +1,77 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ListingStatus } from './api.ts';
+import { Deshacer, type PendingUndo } from './deshacer.svelte.ts';
+
+const cambio = (id: number, nextStatus: ListingStatus): PendingUndo =>
+	({ id, previousStatus: 'nueva', nextStatus }) as PendingUndo;
+
+describe('afiche del avance', () => {
+	beforeEach(() => vi.useFakeTimers());
+	afterEach(() => vi.useRealTimers());
+
+	it.each(['postulada', 'entrevista', 'oferta', 'aceptada'] as const)(
+		'%s parte como afiche, se pliega y sigue los 10 s',
+		(estado) => {
+			const d = new Deshacer();
+			d.programar(cambio(1, estado));
+			expect(d.afiche).toBe(true);
+			vi.advanceTimersByTime(2_500);
+			expect(d.afiche).toBe(false);
+			vi.advanceTimersByTime(7_499);
+			expect(d.pendiente).not.toBeNull();
+			vi.advanceTimersByTime(1);
+			expect(d.pendiente).toBeNull();
+		}
+	);
+
+	it.each(['vista', 'descartada', 'rechazada'] as const)('%s no se celebra', (estado) => {
+		const d = new Deshacer();
+		d.programar(cambio(1, estado));
+		expect(d.afiche).toBe(false);
+	});
+
+	it('al marcar varias seguidas solo lo muestra la primera', () => {
+		const d = new Deshacer();
+		d.programar(cambio(1, 'postulada'));
+		d.programar(cambio(2, 'postulada'));
+		expect(d.afiche).toBe(false);
+		vi.advanceTimersByTime(10_000);
+		d.programar(cambio(3, 'postulada'));
+		expect(d.afiche).toBe(true);
+	});
+
+	it('espera mientras se lo mira', () => {
+		const d = new Deshacer();
+		d.programar(cambio(1, 'oferta'));
+		d.detenerTimer();
+		vi.advanceTimersByTime(30_000);
+		expect(d.afiche).toBe(true);
+		d.reanudar();
+		vi.advanceTimersByTime(2_500);
+		expect(d.afiche).toBe(false);
+		expect(d.pendiente).not.toBeNull();
+	});
+
+	it('el afiche no sigue al aviso cuando se abre o se cierra un panel', () => {
+		let panel = false;
+		const d = new Deshacer(() => panel);
+		d.programar(cambio(1, 'postulada'));
+		expect(d.afiche).toBe(true);
+		panel = true;
+		expect(d.afiche).toBe(false);
+		expect(d.pendiente).not.toBeNull();
+		d.alCambiarPanel();
+		panel = false;
+		expect(d.afiche).toBe(false);
+		expect(d.pendiente).not.toBeNull();
+	});
+
+	it('si no se pudo deshacer, el aviso vuelve sin afiche', () => {
+		const d = new Deshacer();
+		const entrada = cambio(1, 'aceptada');
+		d.programar(entrada);
+		d.detenerTimer();
+		d.programar(entrada);
+		expect(d.afiche).toBe(false);
+	});
+});

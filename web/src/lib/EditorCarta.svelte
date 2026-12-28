@@ -16,11 +16,14 @@
 
 	let {
 		oferta,
+		idAyuda,
 		visible = true,
 		identidad
 	}: {
 		/** `null`: la carta base. */
 		oferta: OfertaCarta;
+		/** Id de la ayuda, si ya está escrita afuera. */
+		idAyuda?: string;
 		/** El panel que la contiene está abierto. */
 		visible?: boolean;
 		/** Los datos que se editan en el mismo panel: se guardan antes de redactar. */
@@ -73,9 +76,9 @@
 	</summary>
 
 	<div class="cuerpo">
-		<p class="ayuda" id="{uid}-ayuda">
-			{oferta === null ? t.ayudaBase : t.ayudaOferta}
-		</p>
+		{#if !idAyuda}
+			<p class="ayuda" id="{uid}-ayuda">{oferta === null ? t.ayudaBase : t.ayudaOferta}</p>
+		{/if}
 
 		{#if carta.cargada}
 			{#if ia}
@@ -123,7 +126,7 @@
 					id="{uid}-texto"
 					class="input"
 					rows="10"
-					aria-describedby="{uid}-ayuda"
+					aria-describedby={idAyuda ?? `${uid}-ayuda`}
 					readonly={carta.ocupada !== null}
 					bind:value={carta.cuerpo}></textarea>
 			</div>

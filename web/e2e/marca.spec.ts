@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 test('el logotipo conserva el nombre y el grabado sale solo sin ofertas', async ({ page }) => {
-	const grabado = page.locator('.sisifo');
+	const grabado = page.locator('.sisifo, .lamina');
 	await page.goto('/');
 	await expect(page.getByRole('heading', { level: 1, name: 'Sísifo' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Técnico de prueba uno' })).toBeVisible();
@@ -17,11 +17,71 @@ test('el logotipo conserva el nombre y el grabado sale solo sin ofertas', async 
 	await expect(grabado).toHaveAttribute('aria-hidden', 'true');
 });
 
-test('si la carga falla, el grabado acompaña al aviso con Reintentar', async ({ page }) => {
+test('si la carga falla, el cable cortado acompaña al aviso con Reintentar', async ({ page }) => {
 	await page.route('**/api/**', (ruta) => ruta.abort());
 	await page.goto('/');
 	await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible();
-	await expect(page.locator('.sisifo')).toBeVisible();
+	await expect(page.locator('.lamina')).toHaveAttribute('data-lamina', 'tijeras');
+	await expect(page.locator('.lamina')).toBeVisible();
+	await expect(page.locator('.sisifo')).toHaveCount(0);
+
+	// Con el teléfono acostado cabe entero en la pantalla.
+	await page.setViewportSize({ width: 844, height: 390 });
+	const caja = await page.locator('.lamina').boundingBox();
+	expect(caja!.height).toBeLessThan(390);
+});
+
+const sinOfertas = (page: Page) =>
+	page.route('**/api/listings?*', (ruta) => ruta.fulfill({ json: [] }));
+
+test('cada lista vacía tiene su lámina, sola y con todas sus imágenes', async ({ page }) => {
+	await sinOfertas(page);
+	for (const [direccion, nombre] of [
+		['/', 'lectora'],
+		['/?tab=en-viaje', 'reloj'],
+		['/?tab=todas', 'lupa'],
+		['/?tab=cerradas', 'archivador'],
+		['/?tab=filtradas', 'embudo']
+	]) {
+		await page.goto(direccion);
+		const lamina = page.locator('.lamina.lista');
+		await expect(lamina).toHaveAttribute('data-lamina', nombre);
+		await expect(page.locator('.sisifo')).toHaveCount(0);
+		const cargadas = await lamina
+			.locator('img')
+			.evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).naturalWidth > 0));
+		expect(cargadas.length).toBeGreaterThan(1);
+		expect(cargadas).not.toContain(false);
+	}
+});
+
+const animadas = (page: Page) =>
+	page
+		.locator('.afiche:has(.lamina)')
+		.evaluate(
+			(a) => a.getAnimations({ subtree: true }).filter((x) => x instanceof CSSAnimation).length
+		);
+
+test('la lámina se anima una vez, termina quieta y no se repite en la sesión', async ({ page }) => {
+	await sinOfertas(page);
+	await page.goto('/?tab=todas');
+	const lamina = page.locator('.lamina');
+	await expect(lamina).toHaveClass(/estreno/);
+	await expect(lamina.locator('.tira')).toHaveCount(1);
+	await expect.poll(() => animadas(page)).toBe(0);
+
+	await page.getByRole('tab', { name: /^Cerradas/ }).click();
+	const archivador = page.locator('[data-lamina="archivador"]');
+	await expect(archivador).toHaveClass(/estreno/);
+	// La que sale se desliza un momento junto a la que entra, sin volver a animarse.
+	await expect(page.locator('.estreno')).toHaveCount(1);
+	await expect(lamina).toHaveCount(1);
+	await page.getByRole('tab', { name: /^Todas/ }).click();
+	await expect(archivador).toHaveCount(0);
+	await expect(lamina).toHaveAttribute('data-lamina', 'lupa');
+	await expect(lamina).not.toHaveClass(/estreno/);
+	await expect(lamina.locator('.tira')).toHaveCount(0);
+	expect(await animadas(page)).toBe(0);
 });
 
 /** Estado de las animaciones de cada grabado en pantalla. */
@@ -55,10 +115,11 @@ test('Sísifo camina en la barra mientras se busca y la lista sigue en su lugar'
 test('en la lista vacía camina solo durante la búsqueda, y uno a la vez', async ({ page }) => {
 	await page.route('**/api/run', () => {});
 	await page.goto('/?tab=cerradas');
-	await expect(page.locator('.sisifo')).toBeVisible();
-	expect(await movimiento(page)).toEqual([['paused']]);
+	await expect(page.locator('.lamina')).toBeVisible();
+	expect(await movimiento(page)).toEqual([]);
 	await page.getByRole('button', { name: 'Buscar ahora' }).click();
 	await expect.poll(() => movimiento(page)).toEqual([['running']]);
+	await expect(page.locator('.lamina')).toHaveCount(0);
 });
 
 test('una carga lenta muestra a Sísifo; una corta, no', async ({ page }) => {
@@ -94,5 +155,53 @@ test('tras una carga fallida, buscar mueve el grabado y no suma otro', async ({ 
 		await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible();
 		await page.getByRole('button', { name: 'Buscar ahora' }).click();
 		await expect.poll(() => movimiento(page)).toEqual([['running']]);
+	}
+});
+
+test('con movimiento reducido la lámina muestra su último cuadro', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await sinOfertas(page);
+	await page.goto('/?tab=todas');
+	await expect(page.locator('.lamina.lista')).toBeVisible();
+	expect(await animadas(page)).toBe(0);
+	// Las piezas fijas ya son el último cuadro: las tiras sobran.
+	await expect(page.locator('.lamina .tira')).toHaveCount(0);
+	await expect(page.locator('.lamina .pieza')).not.toHaveCount(0);
+});
+
+test('en la bienvenida Sísifo da unos pasos y se detiene', async ({ page }) => {
+	await page.route('**/api/ajustes', async (ruta) => {
+		const respuesta = await ruta.fetch();
+		const ajustes = await respuesta.json();
+		for (const [clave, campo] of Object.entries<{ valor: string | null }>(ajustes.campos))
+			if (/PROFILE|QUERIES/.test(clave)) campo.valor = null;
+		await ruta.fulfill({ response: respuesta, json: ajustes });
+	});
+	await page.goto('/');
+	const grabado = page.locator('.portada .sisifo');
+	await expect(grabado).toHaveClass(/llega/);
+	expect(await movimiento(page)).toEqual([['running']]);
+	await expect.poll(() => movimiento(page)).not.toEqual([['running']]);
+});
+
+test('en el teléfono, Pendientes vacío tiene su campana y solo suena la primera vez', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.route('**/api/pendientes', (ruta) =>
+		ruta.fulfill({ json: { sin_respuesta: [], entrevistas: [], por_cerrar: [], sin_ver: [] } })
+	);
+	await page.goto('/');
+	const campana = page.locator('[data-lamina="campana"]');
+	const cajon = page.getByRole('dialog', { name: 'Pendientes' });
+	await expect(page.getByRole('button', { name: 'Técnico de prueba uno' })).toBeVisible();
+	await expect(campana).toHaveCount(0);
+	for (const primera of [true, false]) {
+		await page.getByRole('button', { name: /^Pendientes/ }).click();
+		await expect(cajon.getByText('Sin pendientes.')).toBeVisible();
+		await expect(campana).toBeVisible();
+		expect(/estreno/.test((await campana.getAttribute('class')) ?? '')).toBe(primera);
+		await cajon.getByRole('button', { name: 'Cerrar' }).click();
+		await expect(campana).toHaveCount(0);
 	}
 });

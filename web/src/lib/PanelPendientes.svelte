@@ -98,7 +98,7 @@
 				<path d="m4 6 4 4 4-4" />
 			</svg>
 		</summary>
-		<div class="grupos">
+		<div class="grupos campo-papel">
 			<ListaPendientes {pendientes} onabrir={abrirOferta} />
 		</div>
 	</details>
@@ -175,7 +175,7 @@
 		overflow-y: auto;
 		padding: 0.75rem max(var(--gutter, 1.5rem), calc((100% - 1200px) / 2 + var(--gutter, 1.5rem)))
 			1rem;
-		background: var(--barra);
+		background: var(--bg);
 		border-block-end: 1px solid var(--border);
 		animation: desplegar var(--dur-3) var(--ease-out);
 		color: var(--text);

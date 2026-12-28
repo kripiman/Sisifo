@@ -4,6 +4,22 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 
 ## [Sin publicar]
 
+## [1.1.0] - 2026-12-28
+
+### Agregado
+
+- Una ilustración en cada pantalla vacía, en el error de carga y en la ayuda de «Tus datos», la carta y la copia de datos. Juntan grabados antiguos con objetos de hoy y se animan una vez.
+- Al marcar una oferta como postulada, entrevista, oferta o aceptada, el aviso con «Deshacer» crece unos segundos con su propia ilustración.
+- Página de presentación en `landing/`, con preguntas frecuentes y política de privacidad. Se publica en GitHub Pages con cada cambio en `master`.
+
+### Cambiado
+
+- La interfaz usa la barra en azul cobalto y titulares de letra angosta, en claro y oscuro.
+
+### Seguridad
+
+- `zbus` a 5.19.1 y 6.9.0: en Linux, otro programa del mismo equipo podía cortar la conexión que usan los avisos de escritorio (RUSTSEC-2026-0724).
+
 ## [1.0.0] - 2026-12-26
 
 ### Agregado

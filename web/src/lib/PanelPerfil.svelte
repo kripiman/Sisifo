@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import AficheAyuda from './AficheAyuda.svelte';
 	import AjustesCargos from './AjustesCargos.svelte';
 	import { cartaDe } from './carta.svelte.ts';
 	import DatosPersonales from './DatosPersonales.svelte';
@@ -31,7 +32,7 @@
 	let error = $state<string | null>(null);
 
 	const cartaBase = cartaDe(null);
-	const { perfil, comun } = $derived(textos());
+	const { perfil, postular, comun } = $derived(textos());
 	const t = $derived(perfil.panel);
 	const cargado = $derived(form.borrador !== null && identidad.campos !== null);
 
@@ -85,7 +86,11 @@
 				<fieldset disabled={form.ocupado || identidad.guardando}>
 					<legend class="sr-only">{comun.perfil}</legend>
 					<section>
-						<h3>{t.secciones.datos}</h3>
+						<AficheAyuda
+							lamina="candado"
+							titulo={t.secciones.datos}
+							texto={perfil.datos.privacidad}
+						/>
 						<DatosPersonales {identidad} />
 					</section>
 					<section>
@@ -99,9 +104,19 @@
 						<MiCv {form} {identidad} {abierto} bind:sinGuardar={cvSinGuardar} />
 					</section>
 					<section>
-						<h3>{t.secciones.carta}</h3>
+						<AficheAyuda
+							id="perfil-carta"
+							lamina="maquina"
+							titulo={t.secciones.carta}
+							texto={postular.carta.ayudaBase}
+						/>
 						<div class="marco">
-							<EditorCarta oferta={null} visible={abierto} {identidad} />
+							<EditorCarta
+								oferta={null}
+								idAyuda="perfil-carta-ayuda"
+								visible={abierto}
+								{identidad}
+							/>
 						</div>
 					</section>
 				</fieldset>

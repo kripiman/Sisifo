@@ -1,0 +1,221 @@
+/* ---------- Descarga ---------- */
+
+.descarga .hoja {
+	padding-block-end: 0;
+}
+
+.llegada {
+	position: relative;
+	block-size: min(62vw, 38svh);
+	overflow: clip;
+	container-type: size;
+	background: var(--cobalto);
+}
+
+.llegada .escena {
+	--papel: var(--tinta);
+
+	inset: auto;
+	inset-block-end: -6cqh;
+	inset-inline-start: 50%;
+	inline-size: min(100cqw, 142cqh);
+	translate: -50% 0;
+}
+
+/* El suelo es la misma tinta de la hoja. */
+.llegada .escena::before {
+	content: '';
+	position: absolute;
+	inset: -100% -300% -400%;
+	background: var(--tinta);
+	clip-path: polygon(0 53.47%, 100% 6.45%, 100% 100%, 0 100%);
+}
+
+.descarga-texto {
+	padding: 1rem var(--margen) clamp(2.5rem, 6vw, 5rem);
+}
+
+.descarga h2 {
+	font-size: clamp(3.5rem, 2.2rem + 6vw, 8rem);
+	line-height: 0.9;
+}
+
+.sin-version {
+	margin: 0.75rem 0 0;
+	font-size: 1.1875rem;
+	font-weight: 650;
+}
+
+.sistemas {
+	display: grid;
+	gap: 0.5rem;
+	margin: 1.25rem 0 1rem;
+	padding: 0;
+	list-style: none;
+}
+
+.sistemas a {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: center;
+	gap: 0.15rem 1rem;
+	min-block-size: 4rem;
+	padding: 0.7rem 1rem;
+	border-radius: var(--curva);
+	background: var(--border-dark);
+	text-decoration: none;
+}
+
+.sistemas a:is(:hover, :active) {
+	background: var(--cobalto);
+}
+
+.sistema {
+	font:
+		400 1.75rem/1 'League Gothic',
+		Impact,
+		sans-serif;
+}
+
+.sistemas svg {
+	grid-row: 1 / span 2;
+	grid-column: 2;
+	inline-size: 1.6rem;
+	block-size: 1.6rem;
+}
+
+.detalle {
+	color: var(--apagado);
+	font-size: 0.9375rem;
+	line-height: 1.35;
+}
+
+.sistemas a:is(:hover, :active) .detalle {
+	color: inherit;
+}
+
+.suyo a {
+	padding: 1rem 1.25rem;
+	background: var(--hueso);
+	color: var(--tinta);
+}
+
+.suyo .sistema {
+	font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.75rem);
+}
+
+.suyo .detalle {
+	color: var(--text-muted-light);
+}
+
+.suyo svg {
+	inline-size: 2.25rem;
+	block-size: 2.25rem;
+}
+
+.suyo a:is(:hover, :active) {
+	color: var(--hueso);
+}
+
+.descarga .tienda {
+	background: var(--border-dark);
+}
+
+.descarga .tienda:is(:hover, :active) {
+	background: var(--border-strong-dark);
+}
+
+.nota {
+	max-inline-size: 38rem;
+	margin: 1rem 0 0;
+	color: var(--apagado);
+}
+
+@media (min-width: 48rem) {
+	.descarga .hoja {
+		align-items: stretch;
+	}
+
+	.llegada {
+		order: 1;
+		block-size: auto;
+	}
+
+	.llegada .escena {
+		inset-block-end: 6cqh;
+		inline-size: min(112cqw, 130cqh);
+	}
+
+	.descarga-texto {
+		align-self: center;
+		padding-block: 2rem;
+		padding-inline-end: clamp(1.5rem, 3vw, 3.5rem);
+	}
+
+	.sistemas {
+		grid-template-columns: 1fr 1fr;
+	}
+
+	.suyo {
+		grid-column: 1 / -1;
+	}
+}
+
+@media (max-height: 30rem) and (min-width: 48rem) {
+	.llegada {
+		position: sticky;
+		inset-block-start: var(--barra);
+		align-self: start;
+		block-size: calc(100svh - var(--barra));
+	}
+}
+
+@media (max-width: 17rem) {
+	.descarga h2 {
+		font-size: 2.75rem;
+	}
+
+	.sistemas a {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.sistemas svg {
+		display: none;
+	}
+
+	.detalle {
+		overflow-wrap: anywhere;
+	}
+
+	.suyo .sistema {
+		font-size: 1.75rem;
+	}
+
+	.descarga .tiendas {
+		flex-direction: column;
+	}
+}
+
+/* ---------- Pie ---------- */
+
+.pie {
+	padding: clamp(3rem, 7vw, 6rem) var(--margen) max(2.5rem, env(safe-area-inset-bottom));
+	color: var(--apagado);
+	font-size: 0.9375rem;
+}
+
+.firma {
+	inline-size: min(100%, 44rem);
+	block-size: auto;
+	margin-block-end: 2.5rem;
+	color: var(--hueso);
+}
+
+.letra-chica p {
+	max-inline-size: 44rem;
+}
+
+.pie a {
+	display: inline-block;
+	padding-block: 0.35rem;
+}

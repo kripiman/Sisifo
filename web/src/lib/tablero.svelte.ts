@@ -68,7 +68,7 @@ export class Tablero {
 	escritorio = $state(false);
 
 	readonly aviso = new Aviso();
-	readonly deshacer = new Deshacer();
+	readonly deshacer = new Deshacer(() => this.cajonAbierto);
 	readonly #sola = new BusquedaSola();
 	/** La última búsqueda que ya se ve en la lista. */
 	#corrida: string | null | undefined;

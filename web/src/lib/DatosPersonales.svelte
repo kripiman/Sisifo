@@ -18,7 +18,6 @@
 	}
 </script>
 
-<p class="ayuda">{t.privacidad}</p>
 <div class="campo">
 	<label for="perfil-nombre">{t.nombre}</label>
 	<input

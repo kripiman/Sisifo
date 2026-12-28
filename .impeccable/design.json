@@ -432,7 +432,7 @@
       },
       "headline": {
         "displayName": "Titular",
-        "purpose": "IM Fell 21px/400: ventanas y paneles."
+        "purpose": "League Gothic 27px/400: ventanas y paneles."
       },
       "title": {
         "displayName": "Título",
@@ -448,7 +448,7 @@
       },
       "display": {
         "displayName": "Titular grande",
-        "purpose": "IM Fell 27px/400: primeros pasos y lista vacía."
+        "purpose": "League Gothic 42-66px/400: primeros pasos y lista vacía."
       }
     },
     "shadows": [
@@ -598,7 +598,7 @@
     "rules": [
       {
         "name": "La regla del color con significado",
-        "body": "Si un color no responde a un estado, un riesgo o un error, no va. La única excepción es el cobalto de la marca, y solo en el logotipo, el símbolo y la corbata.",
+        "body": "En la lista, los filtros y los formularios, si un color no responde a un estado, un riesgo o un error, no va. El cobalto de la marca rodea ese trabajo, en la barra, las cabeceras y el subrayado de la pestaña, y nunca entra en una fila.",
         "section": "colors"
       },
       {
@@ -628,16 +628,16 @@
       },
       {
         "name": "La regla del título",
-        "body": "IM Fell nombra una pantalla y nunca va bajo 18px, ni en botones, datos, etiquetas o avisos: a ese tamaño sus bordes gastados ensucian la lectura.",
+        "body": "League Gothic nombra una pantalla, una pestaña o una sección y nunca va bajo 20px, ni en botones, datos, etiquetas o avisos: es tan angosta que más chica no se lee.",
         "section": "typography"
       }
     ],
     "dos": [
-      "**Do** usar el color solo para estado, riesgo o error.",
+      "**Do** usar el color solo para estado, riesgo o error dentro de la lista, los filtros y los formularios.",
       "**Do** separar filas con 1px; el hover cambia a `surface-subtle`.",
       "**Do** dar a cada fila una acción siguiente y dejar el resto en el menú.",
       "**Do** usar `.btn-danger` en Descartar, Marcar rechazada y Marcar cerrada.",
-      "**Do** mantener cifras tabulares y la escala 12/13/15/18/21/27.",
+      "**Do** mantener cifras tabulares y la escala 12/13/15/18 en Overpass y 22/24/27 en los títulos.",
       "**Do** ofrecer Deshacer tras cada cambio de estado hecho al deslizar o desde el detalle.",
       "**Do** probar claro y oscuro, y táctil con controles de 44px."
     ],
@@ -646,7 +646,7 @@
       "**Don't** usar píldoras salvo en contadores, la barra inferior, los cargos y el interruptor de tema.",
       "**Don't** poner franjas de color en el borde de filas, avisos o paneles.",
       "**Don't** usar degradados, texturas de papel ni grabado detrás del texto.",
-      "**Don't** usar IM Fell bajo 18px ni el cobalto de la marca como texto.",
+      "**Don't** usar League Gothic bajo 20px ni el cobalto de la marca como texto.",
       "**Don't** generar arte con IA: sale de obras de dominio público y de los scripts de `contrib/marca/`.",
       "**Don't** usar glifos unicode como iconos; van en SVG.",
       "**Don't** pintar de rojo nada que no sea error, riesgo o estado destructivo.",

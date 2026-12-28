@@ -1,0 +1,236 @@
+/* Láminas de Lamina.svelte y entrada de los afiches. Las dibuja contrib/marca/objetos.py, que deja en
+   medidas.json el lugar de cada pieza y las variables de su gesto (--dx, --giro, --dura…).
+   Lo que se ve sin animación es siempre el último cuadro. */
+.lamina {
+	--alto-pantalla: min(27rem, 52svh);
+
+	position: relative;
+	container-type: inline-size;
+	inline-size: min(100%, var(--alto-lamina, var(--alto-pantalla)) * var(--proporcion));
+	aspect-ratio: var(--proporcion);
+	margin-inline: auto;
+	pointer-events: none;
+}
+
+@media (max-width: 639px) {
+	.lamina {
+		--alto-pantalla: 19rem;
+	}
+}
+
+.lamina[data-lamina='campana'] {
+	--alto-lamina: 11rem;
+}
+
+/* Su cable entra desde el borde. */
+.lamina[data-lamina='tijeras'] {
+	inline-size: 100%;
+}
+
+.lamina .pieza {
+	position: absolute;
+}
+
+.lamina img {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+}
+
+/* Cuadros uno bajo otro. Al terminar, la tira ya pasó entera y deja ver la imagen fija. */
+.lamina .tira {
+	overflow: clip;
+}
+
+.lamina .tira img {
+	block-size: calc(var(--cuadros) * 100%);
+	transform: translateY(-100%);
+}
+
+.lamina [data-gesto='resonar'] {
+	visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	/* El afiche se imprime por franjas, de arriba abajo; la izquierda, donde va el texto, primero. */
+	.afiche:has(.estreno) {
+		animation: imprimir 480ms steps(10) backwards;
+	}
+
+	/* La pieza espera a que su afiche esté impreso y a que sus imágenes estén listas. */
+	.lamina.estreno .pieza {
+		animation: var(--gesto, none) var(--dura, 1ms) steps(var(--pasos, 1)) backwards paused;
+		animation-delay: calc(var(--espera, 420ms) + var(--tras, 0ms));
+	}
+
+	.lamina.estreno .tira img {
+		animation: pasar var(--dura) steps(var(--cuadros)) backwards paused;
+		animation-delay: calc(var(--espera, 420ms) + var(--tras, 0ms));
+	}
+
+	.lamina.estreno.lista :is(.pieza, .tira img) {
+		animation-play-state: running;
+	}
+
+	/* Suena cuando el cajón terminó de abrirse. */
+	.lamina[data-lamina='campana'] {
+		--espera: 600ms;
+	}
+}
+
+@keyframes imprimir {
+	from {
+		clip-path: polygon(
+			0 -60%,
+			0 0,
+			12.5% 0,
+			12.5% -6%,
+			25% -6%,
+			25% -12%,
+			37.5% -12%,
+			37.5% -18%,
+			50% -18%,
+			50% -24%,
+			62.5% -24%,
+			62.5% -30%,
+			75% -30%,
+			75% -36%,
+			87.5% -36%,
+			87.5% -42%,
+			100% -42%,
+			100% -60%
+		);
+	}
+
+	to {
+		clip-path: polygon(
+			0 -60%,
+			0 142%,
+			12.5% 142%,
+			12.5% 136%,
+			25% 136%,
+			25% 130%,
+			37.5% 130%,
+			37.5% 124%,
+			50% 124%,
+			50% 118%,
+			62.5% 118%,
+			62.5% 112%,
+			75% 112%,
+			75% 106%,
+			87.5% 106%,
+			87.5% 100%,
+			100% 100%,
+			100% -60%
+		);
+	}
+}
+
+@keyframes pasar {
+	from {
+		transform: translateY(0);
+	}
+}
+
+@keyframes llegar {
+	from {
+		transform: translate(var(--dx, 0), var(--dy, 0)) rotate(var(--giro, 0deg))
+			scale(var(--escala, 1));
+	}
+}
+
+@keyframes brotar {
+	from {
+		visibility: hidden;
+		transform: scale(var(--escala));
+	}
+}
+
+@keyframes aparecer {
+	from {
+		visibility: hidden;
+	}
+}
+
+@keyframes recorrer {
+	from {
+		transform: translate(var(--dx), var(--dy));
+	}
+
+	50% {
+		transform: translate(var(--mx), var(--my));
+	}
+}
+
+@keyframes sonar {
+	from {
+		transform: none;
+	}
+
+	8% {
+		transform: rotate(calc(var(--giro) * -1));
+	}
+
+	20% {
+		transform: rotate(calc(var(--giro) * 0.8));
+	}
+
+	40% {
+		transform: rotate(calc(var(--giro) * -0.55));
+	}
+
+	60% {
+		transform: rotate(calc(var(--giro) * 0.33));
+	}
+
+	80% {
+		transform: rotate(calc(var(--giro) * -0.11));
+	}
+}
+
+@keyframes resonar {
+	from {
+		visibility: hidden;
+	}
+
+	8% {
+		visibility: visible;
+	}
+
+	80% {
+		visibility: hidden;
+	}
+}
+
+/* Cuelga de su eje y se aquieta. */
+@keyframes mecer {
+	from {
+		transform: rotate(var(--giro));
+	}
+
+	30% {
+		transform: rotate(calc(var(--giro) * -0.65));
+	}
+
+	58% {
+		transform: rotate(calc(var(--giro) * 0.36));
+	}
+
+	80% {
+		transform: rotate(calc(var(--giro) * -0.16));
+	}
+}
+
+@keyframes galopar {
+	from {
+		transform: translateX(-14cqi) rotate(-9deg);
+	}
+
+	35% {
+		transform: translate(-9cqi, -4cqi) rotate(4deg);
+	}
+
+	70% {
+		transform: translateX(-4cqi) rotate(-6deg);
+	}
+}

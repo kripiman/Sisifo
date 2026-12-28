@@ -4,6 +4,8 @@
 	import { recuperarFoco } from './foco.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
 	import type { Identidad } from './identidad.svelte.ts';
+	import Lamina from './Lamina.svelte';
+	import { CAMPO_DE_LAMINA } from './laminas.ts';
 	import ListaOfertas from './ListaOfertas.svelte';
 	import ListaVacia from './ListaVacia.svelte';
 	import Sisifo from './Sisifo.svelte';
@@ -69,7 +71,11 @@
 	/>
 {:else if listado.fallo && listado.listings.length === 0 && !primeros}
 	<!-- El aviso de arriba dice qué pasó y trae Reintentar. -->
-	<div class="hoja"><Sisifo anda={listado.cargando || t.running} /></div>
+	{#if listado.cargando || t.running}
+		<div class="hoja"><Sisifo anda /></div>
+	{:else}
+		<div class={['hoja afiche', CAMPO_DE_LAMINA.tijeras]}><Lamina nombre="tijeras" /></div>
+	{/if}
 {:else if listado.cargando && listado.listings.length === 0 && !primeros}
 	<!-- El contador de la lista ya dice que está cargando. -->
 	<div class="hoja lenta"><Sisifo anda /></div>
@@ -109,6 +115,11 @@
 		border: 1px solid var(--filete);
 		border-radius: var(--radius);
 		overflow: clip;
+	}
+
+	/* Las tijeras la llenan de lado a lado: con el teléfono acostado, el alto manda. */
+	.afiche {
+		max-inline-size: min(40rem, 110svh);
 	}
 
 	/* Una carga corta no alcanza a mostrarlo. */

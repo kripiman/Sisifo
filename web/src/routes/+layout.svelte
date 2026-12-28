@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '@fontsource-variable/league-gothic/wdth.css';
 	import '@fontsource-variable/overpass/wght.css';
 	import '../app.css';
 	import '../marca.css';

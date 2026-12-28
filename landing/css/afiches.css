@@ -1,0 +1,270 @@
+/* Un afiche por pregunta. Sin la clase `pila` quedan uno bajo otro, completos. */
+
+.hoja {
+	position: relative;
+	display: grid;
+	align-content: start;
+	min-block-size: 100svh;
+	padding-block: var(--barra) 4rem;
+	overflow: clip;
+}
+
+.hoja.cobalto {
+	--acento: var(--hueso);
+
+	background: var(--cobalto);
+	color: var(--hueso);
+}
+
+.hoja.hueso {
+	--acento: var(--cobalto);
+
+	background: var(--hueso);
+	color: var(--tinta);
+}
+
+.hoja.tinta {
+	background: var(--tinta);
+	color: var(--hueso);
+}
+
+/* ---------- Lámina ---------- */
+
+.lamina {
+	position: relative;
+	inline-size: min(100%, 44svh);
+	aspect-ratio: 1;
+}
+
+.lamina img {
+	inline-size: 100%;
+	block-size: 100%;
+}
+
+/* Sus textos son los más largos: así la barra no tapa el dibujo al bajar. */
+.lamina-costo,
+.lamina-instalar {
+	inline-size: min(100%, 40svh);
+}
+
+/* Lo que se mueve: una tira de cuadros, uno bajo otro. Sin movimiento queda el último. */
+.lamina .tira {
+	position: absolute;
+	background: no-repeat 0 100% / 100% calc(var(--cuadros) * 100%);
+}
+
+.lamina-costo {
+	justify-self: center;
+}
+
+.lamina-costo .tira {
+	--cuadros: 9;
+
+	inset: 47.083% auto auto 24.167%;
+	inline-size: 51.667%;
+	block-size: 52.917%;
+	background-image: url('../arte/costo-tira.webp');
+	background-position-y: 50%;
+}
+
+.lamina-portales .tira {
+	--cuadros: 6;
+
+	inset: 32.5% auto auto 17.5%;
+	inline-size: 50%;
+	block-size: 35%;
+	background-image: url('../arte/portales-tira.webp');
+}
+
+.lamina-datos {
+	justify-self: center;
+}
+
+.lamina-datos .tira {
+	--cuadros: 8;
+
+	inset: 12.417% auto auto 0;
+	inline-size: 58.5%;
+	block-size: 31.833%;
+	background-image: url('../arte/venda.webp');
+	background-position-y: 0;
+}
+
+.lamina-instalar .tira {
+	--cuadros: 6;
+
+	inset: 22.917% auto auto 8.167%;
+	inline-size: 63.667%;
+	block-size: 42.083%;
+	background-image: url('../arte/instalar-tira.webp');
+}
+
+.lamina-postular {
+	justify-self: end;
+}
+
+.lamina-postular .tira {
+	--cuadros: 9;
+
+	inset: 81.25% auto auto 11.25%;
+	inline-size: 41.667%;
+	block-size: 18.75%;
+	background-image: url('../arte/postular-tira.webp');
+}
+
+/* La consulta, y no una clase: así tampoco se piden antes de que corra el JavaScript. */
+@media (scripting: enabled) {
+	.turno:not(.cerca) .lamina .tira {
+		background-image: none;
+	}
+}
+
+/* ---------- Texto ---------- */
+
+.hoja-texto {
+	padding: 1rem var(--margen) 0;
+}
+
+.hoja h3 {
+	font-size: clamp(2.75rem, 1.6rem + 5vw, 7rem);
+	line-height: 0.92;
+}
+
+.respuesta {
+	max-inline-size: 36rem;
+	margin-block-start: 0.875rem;
+}
+
+.respuesta p,
+.respuesta ol {
+	margin-block-end: 0.75em;
+}
+
+.respuesta ol {
+	padding-inline-start: 1.3rem;
+}
+
+.respuesta > :last-child {
+	margin-block-end: 0;
+}
+
+/* Teléfono acostado: la imagen al lado del texto, a la vista mientras se lee. */
+@media (max-height: 30rem) and (min-width: 40rem) {
+	.lamina {
+		position: sticky;
+		inset-block-start: var(--barra);
+		align-self: start;
+	}
+}
+
+@media (min-width: 48rem) {
+	.hoja {
+		grid-template-columns: 1fr 1fr;
+		align-content: stretch;
+		align-items: center;
+	}
+
+	.lamina {
+		inline-size: min(100%, 100svh - var(--barra) - 2.75rem);
+	}
+
+	.respuesta {
+		font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.25rem);
+	}
+
+	/* La mano entra desde el borde de la pantalla: arriba, a un lado o al otro. */
+	.lamina-costo,
+	.lamina-datos,
+	.lamina-postular {
+		order: 1;
+	}
+
+	.lamina-costo {
+		align-self: start;
+	}
+
+	.lamina-datos {
+		align-self: end;
+	}
+
+	:is(.lamina-portales, .lamina-instalar) + .hoja-texto {
+		padding-inline-start: clamp(1rem, 3vw, 3.5rem);
+	}
+
+	:is(.lamina-costo, .lamina-datos, .lamina-postular) + .hoja-texto {
+		padding-inline-end: clamp(1rem, 3vw, 3.5rem);
+	}
+}
+
+/* ---------- Índice ---------- */
+
+.indice {
+	display: none;
+}
+
+.pila .indice {
+	position: fixed;
+	inset: auto 0 0;
+	z-index: 3;
+	display: flex;
+	justify-content: center;
+	gap: clamp(0rem, 2vw, 1.5rem);
+	padding: 0 0.5rem env(safe-area-inset-bottom);
+	background: var(--cobalto);
+	color: var(--hueso);
+	visibility: hidden;
+	transition: background-color 220ms steps(4);
+}
+
+.pila .indice.visible {
+	visibility: visible;
+}
+
+[data-tono='tinta'] .indice {
+	background: var(--tinta);
+}
+
+[data-tono='hueso'] .indice {
+	--acento: var(--cobalto);
+
+	background: var(--hueso);
+	color: var(--tinta);
+}
+
+.indice a {
+	flex: 0 1 auto;
+	display: grid;
+	place-items: center;
+	min-block-size: 2.75rem;
+	padding-inline: clamp(0.4rem, 2vw, 0.9rem);
+	font-size: clamp(0.875rem, 0.8rem + 0.3vw, 1rem);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.indice a:hover {
+	text-decoration: underline;
+}
+
+.indice [aria-current] {
+	box-shadow: inset 0 3px currentColor;
+}
+
+/* ---------- En movimiento ---------- */
+
+.pila .turno {
+	position: relative;
+	pointer-events: none;
+}
+
+.pila .riel {
+	position: sticky;
+}
+
+.pila .hoja {
+	position: sticky;
+	inset-block-start: 0;
+	min-block-size: 100lvh;
+	padding-block-end: calc(3.5rem + 100lvh - 100svh);
+	pointer-events: auto;
+}

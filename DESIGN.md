@@ -1,6 +1,6 @@
 ---
 name: Sísifo
-description: Cola de ofertas de trabajo impresa en papel hueso y tinta, con grabado en las pantallas de espera y color solo con significado.
+description: Cola de ofertas de trabajo impresa en papel hueso y tinta, con barra y cabeceras de cobalto, titulares angostos y grabado en las pantallas de espera.
 colors:
   bg: "oklch(93.2% 0.025 87)"
   surface: "oklch(97% 0.013 88)"
@@ -31,6 +31,8 @@ colors:
   scarlet: "oklch(50% 0.2 27)"
   marca: "#1b42c4"
   marca-dark: "#3062e8"
+  campo-cobalto: "#2b59de"
+  campo-cobalto-hondo: "#1f49c4"
 typography:
   body:
     fontFamily: "Overpass Variable, Overpass, system-ui, sans-serif"
@@ -39,15 +41,15 @@ typography:
     lineHeight: 1.5
     fontFeature: "tnum"
   display:
-    fontFamily: "IM Fell Double Pica, Georgia, serif"
+    fontFamily: "League Gothic Variable, Arial Narrow, sans-serif"
+    fontSize: "42px a 66px"
+    fontWeight: 400
+    lineHeight: 0.95
+  headline:
+    fontFamily: "League Gothic Variable, Arial Narrow, sans-serif"
     fontSize: "27px"
     fontWeight: 400
-    lineHeight: 1.15
-  headline:
-    fontFamily: "IM Fell Double Pica, Georgia, serif"
-    fontSize: "21px"
-    fontWeight: 400
-    lineHeight: 1.2
+    lineHeight: 1
   title:
     fontFamily: "Overpass Variable, Overpass, system-ui, sans-serif"
     fontSize: "15px"
@@ -131,7 +133,7 @@ components:
 
 **Norte creativo: "La hoja impresa"**
 
-Herramienta de triaje para revisar ofertas de trabajo, de noche, con teclado en escritorio y con el dedo en Android. Cada oferta es una fila que se lee de un vistazo y se resuelve con una acción. La cola es una hoja de imprenta: papel hueso, tinta negra, filetes rectos y cobalto en un solo detalle. En oscuro se invierte: placa entintada y líneas de hueso.
+Herramienta de triaje para revisar ofertas de trabajo, de noche, con teclado en escritorio y con el dedo en Android. Cada oferta es una fila que se lee de un vistazo y se resuelve con una acción. La cola es una hoja de imprenta: papel hueso, tinta negra, filetes rectos y un campo de cobalto arriba. En oscuro se invierte: placa entintada y líneas de hueso.
 
 La marca es Sísifo, que empuja cuesta arriba una bola de CV con una corbata como única prenda. Aparece donde la persona empieza o espera, nunca en la lista: ahí el producto se aparta y quedan las filas. El color sigue diciendo algo: el estado de la oferta, un riesgo o un error.
 
@@ -140,8 +142,8 @@ La marca es Sísifo, que empuja cuesta arriba una bola de CV con una corbata com
 - Un punto de 8px con tinta de estado es la única marca de color por fila.
 - Una acción siguiente por oferta y un menú con el resto.
 - En táctil, deslizar la fila: izquierda descarta, derecha marca vista, con deshacer.
-- Letra de imprenta del siglo XVII en la marca y los títulos; Overpass en todo lo que se usa.
-- Grabado solo donde se empieza o se espera: primeros pasos, lista vacía, error, carga lenta y búsqueda.
+- Titulares angostos de afiche; Overpass en todo lo que se usa. La letra de imprenta del siglo XVII queda en el logotipo.
+- Grabado solo donde se empieza, se espera o no hay nada: primeros pasos, lista vacía, error, carga lenta y búsqueda.
 - Tema claro y oscuro por `prefers-color-scheme`; los dos se verifican.
 
 ## Colors
@@ -149,15 +151,16 @@ La marca es Sísifo, que empuja cuesta arriba una bola de CV con una corbata com
 Neutros cálidos: papel hueso (hue 86-88, croma 0.013-0.03) y tinta casi neutra (hue 85, croma 0.004-0.016). El texto y el fondo de un tema son los del otro, invertidos. La paleta primitiva vive en `web/src/tokens.css` y la comparte el shell de Tauri (`crates/radar-app/build.rs`); `web/src/app.css` define los tokens semánticos con `light-dark()`. Los valores de arriba son el tema claro; el oscuro tiene su par `-dark`.
 
 ### Neutral
-- **Fondo** (`bg`, oscuro `bg-dark`): el hueso de la marca (`#f0e8d6`) y su tinta (`#0e0d0b`). La barra superior va sobre él.
+- **Fondo** (`bg`, oscuro `bg-dark`): el hueso de la marca (`#f0e8d6`) y su tinta (`#0e0d0b`).
 - **Superficie** (`surface`): filas, controles, cajón, menús. `surface-subtle` marca hover, opción activa y contadores. `accent-soft`, mezclado al 65% con la superficie, ilumina la última oferta abierta.
 - **Borde** (`border`) separa filas y secciones; **borde fuerte** (`border-strong`) rodea controles; **borde de campo** (`borde-campo`), más marcado, rodea lo que se escribe o se elige: 3:1 contra el fondo en los dos temas.
-- **Filete** (`--filete`): línea de 1px del color del texto. Cierra la barra superior y rodea la hoja de primeros pasos, lista vacía, ventanas y menús. Las filas siguen separadas por `border`.
+- **Filete** (`--filete`): línea de 1px del color del texto. Rodea la hoja de primeros pasos, lista vacía, ventanas y menús. Las filas siguen separadas por `border`.
 - **Texto** y **texto atenuado** (`text-muted`): metadatos, placeholders, pestañas inactivas.
 - **Acción** (`--action-bg/--action-fg`): el botón principal usa texto sobre fondo invertido, sin color de acento.
 
 ### Marca
-- **Cobalto** (`--marca`: `#1b42c4` en claro, `#3062e8` en oscuro): la tilde del logotipo, la ladera del símbolo y la corbata del grabado. Nada más. En oscuro no llega a 4.5:1, así que nunca es texto: enlaces, foco y selección usan `--accent`, el mismo tono más claro.
+- **Campo cobalto** (`--campo-cobalto`, `#2b59de` en los dos temas): barra superior y cabecera de las ventanas. El texto va en hueso, 4.5:1. Se pone con la clase `campo-cobalto` (`web/src/marca.css`), que redefine los tokens de lo que lleva dentro: botones, foco y puntos de estado. Ahí la tilde y la ladera van en tinta. Lo que se abre desde el campo (Pendientes, IA, avisos de fuentes) lleva `campo-papel` y vuelve a los colores del tema.
+- **Cobalto** (`--marca`: `#1b42c4` en claro, `#3062e8` en oscuro): la tilde del logotipo, la ladera del símbolo, la corbata del grabado y el subrayado de la pestaña activa. En oscuro no llega a 4.5:1, así que nunca es texto: enlaces, foco y selección usan `--accent`, el mismo tono más claro.
 
 ### Tintas de estado
 Una tinta por estado, definida como `--line-<estado>` y aplicada al punto de la fila y al paso del detalle. Cada una tiene además trío `-bg/-border/-fg` para insignias de texto en el detalle.
@@ -169,7 +172,7 @@ Una tinta por estado, definida como `--line-<estado>` y aplicada al punto de la 
 - **Riesgo** (`--risk-*`, hue 27) y **scarlet**: error, aviso de riesgo (licencia excluyente) y acciones de estado destructivas.
 
 ### Reglas
-**La regla del color con significado.** Si un color no responde a un estado, un riesgo o un error, no va. La única excepción es el cobalto de la marca, y solo en el logotipo, el símbolo y la corbata.
+**La regla del color con significado.** En la lista, los filtros y los formularios, si un color no responde a un estado, un riesgo o un error, no va. El cobalto de la marca rodea ese trabajo, en la barra, las cabeceras y el subrayado de la pestaña, y nunca entra en una fila.
 
 **La regla del rojo.** Rojo solo para error, riesgo y acciones de estado destructivas. Por decisión del usuario, Descartar, Marcar rechazada y Marcar cerrada usan `.btn-danger` (EstadoOferta, ListaEmpresa) y `peligro: true` en el menú de fila.
 
@@ -179,22 +182,23 @@ Una tinta por estado, definida como `--line-<estado>` y aplicada al punto de la 
 
 **Texto:** Overpass Variable (`@fontsource-variable/overpass`), con `system-ui` de respaldo.
 
-**Títulos:** IM Fell Double Pica (`@fontsource/im-fell-double-pica`, SIL OFL), la letra del logotipo. Clase `.titular` en `web/src/marca.css`. Trae un solo peso: va siempre en 400 y sin negrita simulada.
+**Títulos:** League Gothic (`@fontsource-variable/league-gothic`, SIL OFL), la misma de la landing. Clase `.titular` en `web/src/marca.css`. Va siempre en 400 y sin negrita simulada. IM FELL Double Pica queda solo dibujada en el logotipo.
 
  Mono (`ui-monospace`) definido pero reservado para datos.
 
-**Carácter:** sans humanista y neutra; el contraste sale del peso (400/500/600) y no del tamaño.
+**Carácter:** el texto es una sans humanista y neutra, y su contraste sale del peso (400/500/600). Los títulos son angostos y altos: contrastan por forma y tamaño.
 
 ### Escala (`--text-*`)
 - **xs** 12px / 500: contadores, testigos, notas.
-- **sm** 13px / 500: controles, pestañas, metadatos de la fila.
+- **sm** 13px / 500: controles y metadatos de la fila.
 - **md** 15px / 400 base, 600 en títulos de fila y marca: cuerpo y título de oferta.
-- **título** 21px / IM Fell 400: paneles y ventanas (`.titular`).
-- **título grande** 27px / IM Fell 400: primeros pasos y lista vacía (`.titular-grande`).
+- **subtítulo** 22-24px / League Gothic 400: pestañas y secciones dentro de una ventana.
+- **título** 27px / League Gothic 400: paneles y ventanas (`.titular`).
+- **título grande** 42-66px según el ancho / League Gothic 400: primeros pasos y lista vacía (`.titular-grande`).
 - **lg** 18px / 600: el cargo en el detalle. Es un dato, puede ser largo y sigue en Overpass.
 
 ### Reglas
-**La regla del título.** IM Fell nombra una pantalla y nunca va bajo 18px, ni en botones, datos, etiquetas o avisos: a ese tamaño sus bordes gastados ensucian la lectura.
+**La regla del título.** League Gothic nombra una pantalla, una pestaña o una sección y nunca va bajo 20px, ni en botones, datos, etiquetas o avisos: es tan angosta que más chica no se lee.
 
 **La regla de las cifras.** `font-variant-numeric: tabular-nums` en todo el documento; sueldos, contadores y fechas se alinean en columna.
 
@@ -234,12 +238,43 @@ Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y
 
 `Sisifo.svelte` arma la escena con capas (`web/src/lib/assets/sisifo.css` y `sisifo-*.webp`, unos 415 KB): ladera, bola, sombra, figura y corbata. Son máscaras: la tinta toma `--text`, el papel `--surface` (o `--papel`) y la corbata `--marca`. El shell de Tauri usa la misma hoja. Cada tema lleva sus propias líneas, sombra sobre papel y luz sobre placa; teñir un solo juego daría un negativo. Las genera `contrib/marca/interfaz.py`; ninguna imagen es de IA.
 
-- **Dónde:** primeros pasos, lista vacía, error de carga, cargas de más de 400ms y «Conectando» de la app. Si se busca con la lista a la vista, una viñeta de 72px en la barra superior, entre dos filetes. Nunca hay dos a la vez.
-- **Movimiento:** quieto, salvo que algo esté en curso (`anda`). Ver Motion.
+- **Dónde:** primeros pasos, sobre cobalto; búsquedas y cargas de más de 400ms, sobre papel; y «Conectando» de la app. Si se busca con la lista a la vista, una viñeta de 72px en la barra superior, entre dos filetes. Nunca hay dos grabados a la vez, tampoco Sísifo y una lámina.
+- **Movimiento:** camina mientras algo está en curso (`anda`). En primeros pasos da dos vueltas de paso y se detiene (`llega`). Ver Motion.
 - **Apoyo:** la ladera sale cortada a la derecha y abajo. Esos dos lados tocan siempre un filete o el borde de la hoja; nunca flota.
 - **Texto:** nunca detrás ni encima. En angosto, el texto va primero y el grabado debajo.
 - **Lectores de pantalla:** `aria-hidden`; el mensaje está en el texto.
-- Con filtros activos, la lista vacía no lo muestra: ahí la persona está trabajando.
+- Con filtros activos, la lista vacía no muestra ningún grabado: ahí la persona está trabajando.
+
+### Láminas
+
+Catorce afiches chicos (`Lamina.svelte`, `web/src/lib/assets/laminas.css`): donde no hay nada que mostrar, al marcar un avance y en tres paneles de ayuda. Son de la app: la landing tiene las suyas y solo comparten a Sísifo.
+
+**Lo antiguo con lo de hoy.** Cada una junta un grabado o una estampa de su época, con sus líneas, y un objeto actual en color plano. La mezcla tiene que contar la situación de un vistazo, sin leer el texto.
+
+| Dónde | Lámina | Movimiento | Campo |
+|---|---|---|---|
+| Nuevas | Mujer de Utamaro con un celular | El contador baja a cero | Papel |
+| Seguimiento | Reloj de bolsillo en un reloj digital | Avanzan las agujas | Cobalto |
+| Todas | Lupa sobre un celular con avisos | Recorre los avisos | Papel |
+| Cerradas | Archivador con carpetas de computador | Las carpetas caen al cajón | Tinta |
+| Filtradas | Embudo con avisos | Entran tres y sale uno | Papel |
+| Pendientes, en el teléfono | Campana de mesón con globo de avisos | Suena y el globo baja a cero | El del cajón |
+| Carga fallida | Tijeras y cable de red | Lo cortan | Cobalto |
+| Postulada | Mensajero de Durero con el CV | Llega galopando | Papel |
+| Entrevista | Teléfono de 1900 y videollamada | Suena y contestan | Cobalto |
+| Oferta | Paloma mensajera que sale de un celular | Trae el sobre | Tinta |
+| Aceptada | Busto de Cicerón con credencial | La credencial se mece | Cobalto |
+| Tu perfil, «Tus datos» | Candado con huella | Se cierra y aparece la huella | Papel |
+| Tu perfil, «Carta de presentación» | Máquina de escribir con tableta | Sube la hoja | Cobalto |
+| Ajustes, «Guardar una copia» | Elefante con los documentos | Los carga | Tinta |
+
+- **Un dibujo para todos los campos:** cada objeto lleva su papel, su tinta y un borde claro de recorte, así que no cambia con el tema.
+- **Cobalto** para lo de hoy y algún detalle, en poca cantidad.
+- **Movimiento:** el afiche se imprime por franjas (480ms) y después se mueve la pieza, una vez, cuando ya se ve en pantalla. No se repite en la sesión, salvo en los avances. Con movimiento reducido se ve el último cuadro.
+- **Avances:** al marcar postulada, entrevista, oferta o aceptada, el aviso con Deshacer crece a afiche 2,5s y vuelve a su tamaño. No toma el foco, el texto y el botón son los mismos, y al marcar varias seguidas solo lo hace la primera. Si se abre o se cierra un panel, el aviso sigue sin el afiche.
+- **Ayuda:** `AficheAyuda.svelte` lleva el título y la ayuda de la sección con su lámina al lado.
+- **Campos:** `campo-cobalto` y `campo-tinta` (`marca.css`), iguales en los dos temas.
+- **Origen:** obras de museo y catálogos de 1485 a 1902, en dominio público, y dibujo propio (`contrib/marca/fuentes/CREDITOS.md`). Las arma `contrib/marca/objetos.py`, con un tope de 120 KB por lámina. Ninguna imagen es de IA.
 
 ## Components
 
@@ -253,10 +288,10 @@ Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y
 - Deshabilitado: opacidad 0.5.
 
 ### Campos
-`.input` 32px, borde de campo, radio 2px; hover oscurece el borde, foco lo pasa al acento. `.select-wrap` pone una flecha SVG por máscara. `.seg` / `.seg-item` es el control segmentado: borde de 1px, opción activa con `surface-subtle` y peso 600.
+`.input` 32px, borde de campo, radio 2px; hover oscurece el borde, foco lo pasa al acento. `.select-wrap` pone una flecha SVG por máscara. `.seg` / `.seg-item` es el control segmentado: borde de 1px, opción activa con el relleno de acción y peso 600. En el filtro de estado, el punto de la elegida lleva un aro del papel para que su tinta se siga viendo.
 
 ### Barra superior
-48px, sobre el papel de la página y cerrada por un filete. Símbolo (bola y ladera) y logotipo (`Logotipo.svelte`, con el nombre en texto solo para lectores) y pendientes en una línea. A la derecha: Buscar ahora (principal), IA (texto; su panel se ancla al botón), interruptor de tema, GitHub, perfil (Avatar), flecha para ocultar la barra y tuerca de Ajustes. Oculta, quedan los avisos en texto y del tema en adelante. Hasta 820px los pendientes bajan a su propia línea y el panel del agente se ancla a la ventana. En el teléfono no lleva perfil ni flecha. «Última búsqueda» y «Respuestas» van en un renglón: el que no cabe se oculta entero, nunca recortado.
+48px, campo de cobalto en los dos temas. Símbolo (bola y ladera) y logotipo (`Logotipo.svelte`, con el nombre en texto solo para lectores) y pendientes en una línea. A la derecha: Buscar ahora (principal), IA (texto; su panel se ancla al botón), interruptor de tema, GitHub, perfil (Avatar), flecha para ocultar la barra y tuerca de Ajustes. Oculta, quedan los avisos en texto y del tema en adelante. Hasta 820px los pendientes bajan a su propia línea y el panel del agente se ancla a la ventana. En el teléfono no lleva perfil ni flecha. «Última búsqueda» y «Respuestas» van en un renglón: el que no cabe se oculta entero, nunca recortado.
 
 ### Interruptor de tema
 InterruptorTema, `role="switch"` con nombre «Tema oscuro». Riel de 52×28px con sol y luna; la perilla, con el relleno de acción, tapa la mitad del tema que se ve. Se desliza en 420ms, por encima de la ola del tema.
@@ -268,7 +303,7 @@ En pantalla de teléfono (`MOVIL` en `movil.ts`: hasta 639px de ancho, o acostad
 Cada panel, menú y filtro desplegado agrega una entrada al historial (`capaMientras` en `historial.svelte.ts`): Atrás cierra el de encima. En el teléfono, desde otra pestaña vuelve a Nuevas. En la app Android, sin nada abierto avisa «Atrás otra vez para salir». Cerrar un panel con cambios los conserva y lo dice en un aviso; al intentar salir, ese panel se reabre una vez. En las preguntas de postulación cuenta solo lo que escribió la persona, no una respuesta de la IA sin tocar.
 
 ### Pestañas
-Texto de 13px con contador en píldora (Nuevas, Seguimiento, Cerradas, Todas, Filtradas). La activa pasa a texto pleno y lleva subrayado de 2px; la lista corre horizontal con desvanecido en los bordes.
+League Gothic de 24px con contador en píldora, en Overpass (Nuevas, Seguimiento, Cerradas, Todas, Filtradas). La activa pasa a texto pleno y lleva subrayado de cobalto de 3px; la lista corre horizontal con desvanecido en los bordes.
 
 ### Fila de filtros
 Texto, ubicación, modalidad y «Más filtros» (FiltrosAvanzados); orden a la derecha (ListToolbar).
@@ -292,7 +327,7 @@ Cajón lateral (DrawerShell, DetailDrawer). Cabecera fija (DetalleCabecera): ←
 Cambiar el estado desde el detalle ofrece el mismo Deshacer que la lista. El foco va al título «Estado»; al cerrar, a la fila o a la que quedó en su lugar.
 
 ### Ventanas
-Ventana, `<dialog>` nativo para lo que se configura: Ajustes y Tu perfil. Centrada, `min(46rem, 100dvw - 3rem)` de ancho y alto fijo para que no salte al cambiar de pestaña; hasta 600px de ancho, o con menos de 500 de alto, ocupa toda la pantalla y no difumina. Baja 12px en 320ms al abrir. ← arriba a la izquierda; también cierran Escape y Atrás, no un clic afuera: puede haber una clave a medio pegar. El detalle y Pendientes siguen en cajón: no son configuración, y sin difuminar se ve la oferta abierta.
+Ventana, `<dialog>` nativo para lo que se configura: Ajustes y Tu perfil. La cabecera es un campo de cobalto y las secciones llevan subtítulo en League Gothic. Centrada, `min(46rem, 100dvw - 3rem)` de ancho y alto fijo para que no salte al cambiar de pestaña; hasta 600px de ancho, o con menos de 500 de alto, ocupa toda la pantalla y no difumina. Baja 12px en 320ms al abrir. ← arriba a la izquierda; también cierran Escape y Atrás, no un clic afuera: puede haber una clave a medio pegar. El detalle y Pendientes siguen en cajón: no son configuración, y sin difuminar se ve la oferta abierta.
 
 ### Ajustes
 Pestañas Filtros, Fuentes, Avisos y límites, Idioma, Copia de datos y Claves (PestanasAjustes), con flechas y activación manual. Las cuatro primeras comparten borrador y pie. En Copia de datos y Claves el pie sale solo si otra pestaña tiene cambios sin guardar.
@@ -308,7 +343,7 @@ PanelClaves, primera pestaña de Ajustes.
 - Quitar pide confirmación en la misma fila, con el foco en Cancelar.
 
 ### Avisos
-AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientras tenga el ratón o el foco encima; el dedo no lo detiene. Con un cajón o una ventana abierta se muestran dentro. ErrorBanner y AlertaFuentes usan los tonos de riesgo, y AlertaFuentes se puede ocultar; si la carga falla, ErrorBanner cambia Cerrar por Reintentar y la lista no se anuncia vacía. El detalle que no cargó lleva el mismo Reintentar en su aviso. ListaVacia: frase, una acción y el grabado al lado. Si la carga falla y no hay ofertas en pantalla, bajo ErrorBanner, que trae el mensaje y Reintentar, va una hoja solo con el grabado.
+AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientras tenga el ratón o el foco encima; el dedo no lo detiene. Un avance parte como afiche (ver Láminas). Con un cajón o una ventana abierta se muestran dentro. ErrorBanner y AlertaFuentes usan los tonos de riesgo, y AlertaFuentes se puede ocultar; si la carga falla, ErrorBanner cambia Cerrar por Reintentar y la lista no se anuncia vacía. El detalle que no cargó lleva el mismo Reintentar en su aviso. ListaVacia: frase, una acción y la lámina de esa pestaña al lado. Si la carga falla y no hay ofertas en pantalla, bajo ErrorBanner, que trae el mensaje y Reintentar, va una hoja solo con las tijeras y el cable.
 
 ## Motion
 
@@ -316,8 +351,21 @@ AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientra
 - Cajón con scroll-snap y telón enlazado al desplazamiento: 500ms al abrir, 380ms al cerrar.
 - Lo que se abre se desliza en 320ms (`--dur-3`): menús, Atajos, IA y Pendientes bajan 12px; Más filtros, Bitácora y avisos de fuentes despliegan su alto. Los menús se cierran al instante. Las pestañas mueven la lista en horizontal.
 - Sísifo (`anda`): un paso cada 1,12s en ocho cuadros con `steps()`, como impresión cuadro a cuadro. La bola da una vuelta cada ocho pasos y la ladera corre a la misma velocidad, así el pie apoyado no resbala. Al terminar se detiene donde va: la bola nunca cae, parecería una falla. Con movimiento reducido queda la pose fija. Las poses salen de `contrib/marca/andar.py`.
+- Láminas: el afiche se imprime por franjas en 480ms y luego se mueven sus piezas, entre 0,8s y 1,3s, con `steps()`. Una vez por sesión cada una, nunca en bucle; las de los avances, cada vez que se marca uno. El afiche del avance se pliega en 200ms.
 - Oferta abierta: el tramo del borde da una vuelta cada 2,6s, solo con el detalle abierto; en el teléfono, una vuelta de 1,1s.
 - Cajón, desplegables, pestañas, cambio de tema y borde de la oferta abierta se animan siempre, aunque el sistema pida `prefers-reduced-motion: reduce`. El resto lo respeta: transiciones en `none` (FilaOferta, EstadoOferta, FilaRevela), y sin animar la entrada de filas, la salida al deslizar ni Subir arriba.
+
+## Landing
+
+`landing/` presenta Sísifo fuera de la aplicación: HTML, CSS y JS sin framework. `make landing` copia la paleta, la letra y el grabado de aquí. Se compone como un afiche impreso y se aparta de las reglas de la interfaz en esto:
+
+- **Tres campos planos:** cobalto (`#2b59de`, un punto más oscuro que el de la marca, para llegar a 4.5:1 con el texto en hueso), negro y hueso. Cada escena es un campo entero; la barra toma su color.
+- **Letra:** titulares en League Gothic (OFL, `landing/letras/`), muy grandes. Overpass en los textos. IM FELL queda solo en el logotipo, que cierra el pie a todo el ancho.
+- **Curvas:** 10px en botones; los avisos, 4px, porque son papel.
+- **Movimiento:** depende del desplazamiento y retrocede al subir (`landing/js/motor.js`). Sísifo empuja, la vista entra en la bola, las hojas muestran los portales y caen como avisos, y los que no calzan se apartan (`recorrido.js`, `hojas.js`, `lista.js`). Cada pregunta se imprime sobre la anterior por franjas en escalera (`afiches.js`), y así entra también la política. Con movimiento reducido o sin JavaScript no hay escenas fijas: todo queda completo y en orden.
+- **Láminas:** una por pregunta, nunca repetida. Una mano grabada con la corbata en la muñeca hace algo con un objeto: etiqueta de precio, puertas, equipos y carta (`contrib/marca/manos.py`). Tres son grabados antiguos con sus líneas originales (`recortes.py`) y una se traza sobre un dibujo (`dedos.py`). En la de los datos, Sísifo como busto con la corbata sobre los ojos (`contrib/marca/busto.py`), que ondea y para tras 5s sin moverse. Cada dedo se distingue, con su uña y sus pliegues. Lo que se sostiene va entre el pulgar y los dedos, nunca detrás de toda la mano; lo que no, se apoya en algo. El brazo entra desde el borde de la pantalla o la mano termina en la corbata, sin corte a la vista. El texto nunca va encima.
+- **Avisos:** HTML con datos inventados, y lo dice. Responden como en la aplicación.
+- **Tiendas:** ícono propio y nombre, sin las insignias oficiales, que anunciarían una app disponible. La manzana suelta no está permitida por Apple.
 
 ## Voz del texto
 
@@ -334,11 +382,11 @@ Español de Chile, plano. Las acciones son verbos en infinitivo o imperativo cla
 ## Do's and Don'ts
 
 ### Do:
-- **Do** usar el color solo para estado, riesgo o error.
+- **Do** usar el color solo para estado, riesgo o error dentro de la lista, los filtros y los formularios.
 - **Do** separar filas con 1px; el hover cambia a `surface-subtle`.
 - **Do** dar a cada fila una acción siguiente y dejar el resto en el menú.
 - **Do** usar `.btn-danger` en Descartar, Marcar rechazada y Marcar cerrada.
-- **Do** mantener cifras tabulares y la escala 12/13/15/18/21/27.
+- **Do** mantener cifras tabulares y la escala 12/13/15/18 en Overpass y 22/24/27 en los títulos.
 - **Do** ofrecer Deshacer tras cada cambio de estado hecho al deslizar o desde el detalle.
 - **Do** probar claro y oscuro, y táctil con controles de 44px.
 
@@ -347,7 +395,7 @@ Español de Chile, plano. Las acciones son verbos en infinitivo o imperativo cla
 - **Don't** usar píldoras salvo en contadores, la barra inferior, los cargos y el interruptor de tema.
 - **Don't** poner franjas de color en el borde de filas, avisos o paneles.
 - **Don't** usar degradados, texturas de papel ni grabado detrás del texto.
-- **Don't** usar IM Fell bajo 18px ni el cobalto de la marca como texto.
+- **Don't** usar League Gothic bajo 20px ni el cobalto de la marca como texto.
 - **Don't** generar arte con IA: sale de obras de dominio público y de los scripts de `contrib/marca/`.
 - **Don't** usar glifos unicode como iconos; van en SVG.
 - **Don't** pintar de rojo nada que no sea error, riesgo o estado destructivo.

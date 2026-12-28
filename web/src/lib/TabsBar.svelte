@@ -117,10 +117,10 @@
 		content: '';
 		position: absolute;
 		position-anchor: --radar-active-tab;
-		inset-block-start: calc(anchor(self-end) - 2px);
+		inset-block-start: calc(anchor(self-end) - 3px);
 		inset-inline-start: anchor(self-start);
 		inset-inline-end: anchor(self-end);
-		border-block-end: 2px solid var(--text);
+		border-block-end: 3px solid var(--marca);
 		pointer-events: none;
 		transition:
 			inset var(--dur-3) var(--ease-out),
@@ -138,8 +138,11 @@
 		background: transparent;
 		border: 0;
 		border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-		font-size: var(--text-sm);
-		font-weight: 500;
+		font-family: var(--font-titular);
+		font-size: 1.6rem;
+		font-synthesis: none;
+		font-weight: 400;
+		line-height: 1;
 		color: var(--text-muted);
 		cursor: pointer;
 		white-space: nowrap;
@@ -170,7 +173,7 @@
 			position: absolute;
 			inset-inline: 0;
 			inset-block-end: 0;
-			border-block-end: 2px solid var(--text);
+			border-block-end: 3px solid var(--marca);
 		}
 	}
 
@@ -182,6 +185,7 @@
 		padding-inline: 0.375rem;
 		border-radius: var(--radius-pill);
 		background: var(--surface-subtle);
+		font-family: var(--font-sans);
 		font-size: var(--text-xs);
 		font-weight: 500;
 		line-height: 1;

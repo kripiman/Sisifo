@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="es-CL" class="sin-js">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta
+			http-equiv="Content-Security-Policy"
+			content="default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'"
+		/>
+		<meta name="referrer" content="no-referrer" />
+		<meta name="color-scheme" content="dark" />
+		<meta name="theme-color" content="#2b59de" />
+		<title>Sísifo: ofertas de trabajo de varios portales chilenos en una sola lista</title>
+		<meta
+			name="description"
+			content="Escribe los cargos que buscas. Sísifo consulta los portales, aparta lo que no calza y te ayuda a seguir cada postulación. Gratis y sin cuenta."
+		/>
+		<link rel="icon" href="marca/favicon.svg" type="image/svg+xml" />
+		<link
+			rel="preload"
+			href="letras/league-gothic-latin-wdth-normal.woff2"
+			as="font"
+			type="font/woff2"
+			crossorigin
+		/>
+		<link rel="stylesheet" href="css/base.css" />
+		<link rel="stylesheet" href="css/piezas.css" />
+		<link rel="stylesheet" href="css/recorrido.css" />
+		<link rel="stylesheet" href="css/lista.css" />
+		<link rel="stylesheet" href="css/afiches.css" />
+		<link rel="stylesheet" href="css/cierre.css" />
+
+		<script type="module" src="js/inicio.js"></script>
+	</head>
+	<body class="inicio">
+		<a class="saltar" href="#contenido">Ir al contenido</a>
+
+		<svg class="simbolos" aria-hidden="true">
+			<symbol id="logo-bola" viewBox="0 0 16 16">
+				<path
+					fill="currentColor"
+					d="M10.55 2.09L7.47 1.65L5.72 2.62L3.93 4.79L3.87 7.51L5.18 10.15L7.63 11.47L10.6 11.1L12.67 8.9L13.34 6.82L12.8 3.79ZM10 5L6 5L6 4L10 4ZM12 6L12 7L6 7L6 6ZM9 8L9 9L6 9L6 8Z"
+				/>
+				<path class="ladera-logo" d="M0 15.59L16 9.77V16H0Z" />
+			</symbol>
+			<symbol id="ico-play" viewBox="0 0 24 24">
+				<path
+					fill="currentColor"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linejoin="round"
+					d="M6 4.5L19 12L6 19.5Z"
+				/>
+			</symbol>
+			<symbol id="ico-iphone" viewBox="0 0 24 24">
+				<path
+					fill="currentColor"
+					fill-rule="evenodd"
+					d="M8.5 1.5h7a2.5 2.5 0 0 1 2.5 2.5v16a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 20V4a2.5 2.5 0 0 1 2.5-2.5ZM8.5 3.3a.7.7 0 0 0-.7.7v16a.7.7 0 0 0 .7.7h7a.7.7 0 0 0 .7-.7V4a.7.7 0 0 0-.7-.7ZM10.4 4.6h3.2v1.3h-3.2Z"
+				/>
+			</symbol>
+			<symbol id="ico-github" viewBox="0 0 16 16">
+				<path
+					fill="currentColor"
+					d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"
+				/>
+			</symbol>
+			<symbol id="ico-bajar" viewBox="0 0 24 24">
+				<path
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2.6"
+					d="M12 3v12M6 10l6 6 6-6M4 21h16"
+				/>
+			</symbol>
+		</svg>
+
+		<header class="barra">
+			<a class="logotipo" href="./" aria-label="Sísifo, inicio"
+				><svg aria-hidden="true"><use href="#logo-bola" /></svg
+				><span class="letras" aria-hidden="true"></span
+			></a>
+			<nav aria-label="Principal">
+				<a href="#preguntas">Preguntas</a
+				><a class="secundario" href="privacidad.html">Privacidad</a
+				><a class="boton-barra" href="#descarga">Descargar</a>
+			</nav>
+		</header>
+
+		<main id="contenido">
+			<section class="recorrido">
+				<div class="escenario">
+					<div class="portada">
+						<h1>
+							<span>Varios portales</span> <span>de trabajo,</span>
+							<span>una sola lista.</span>
+						</h1>
+						<div class="cuadro">
+							<div class="escena" aria-hidden="true">
+								<svg class="rayos" viewBox="0 0 960 641">
+									<circle
+										class="corona"
+										cx="597"
+										cy="250"
+										r="280"
+										pathLength="520"
+									/>
+								</svg>
+								<div class="monte"></div>
+								<div class="sisifo">
+									<div class="ladera trazo"></div>
+									<div class="bola trazo"></div>
+									<div class="sombra"></div>
+									<div class="paso">
+										<div class="tira trazo"></div>
+										<div class="tira corbata"></div>
+									</div>
+								</div>
+							</div>
+						</div>
+						<div class="portada-pie">
+							<p class="bajada">
+								Escribe el cargo que buscas. Sísifo revisa los portales chilenos,
+								aparta lo que no calza y te dice por qué.
+							</p>
+							<div class="acciones">
+								<a class="boton" href="#descarga">Descargar gratis</a
+								><a class="enlace" href="https://github.com/kripiman/Sisifo"
+									><svg aria-hidden="true"><use href="#ico-github" /></svg>Ver en
+									GitHub</a
+								>
+							</div>
+							<div class="tiendas">
+								<button type="button" class="tienda" data-tienda="play">
+									<svg aria-hidden="true"><use href="#ico-play" /></svg
+									><span class="cambia"
+										><span class="nombre">Google Play</span
+										><span class="pronto">Próximamente</span></span
+									>
+								</button>
+								<button type="button" class="tienda" data-tienda="apple">
+									<svg aria-hidden="true"><use href="#ico-iphone" /></svg
+									><span class="cambia"
+										><span class="nombre">App Store</span
+										><span class="pronto">Próximamente</span></span
+									>
+								</button>
+								<p class="aviso-tienda" role="status"></p>
+							</div>
+						</div>
+					</div>
+					<canvas class="vuelo" aria-hidden="true"></canvas>
+					<div class="lista-escena">
+						<div class="rotulos">
+							<h2 class="rotulo">
+								Revisa tres portales desde el inicio y ocho más si los activas
+							</h2>
+							<div class="portales">
+								<h3>Activos desde el inicio</h3>
+								<ul>
+									<li>Get on Board</li>
+									<li>ChileTrabajos</li>
+									<li>BNE</li>
+								</ul>
+								<h3>Los activas tú</h3>
+								<ul class="opcional">
+									<li>Computrabajo</li>
+									<li>Trabajando.cl</li>
+									<li>Laborum</li>
+									<li>Firstjob</li>
+									<li>Egresados UCN</li>
+									<li>Páginas de empresas</li>
+									<li>LinkedIn</li>
+									<li>Indeed</li>
+								</ul>
+							</div>
+							<h2 class="rotulo">
+								Junta los avisos en una lista, con turno y sueldo a la vista
+							</h2>
+							<h2 class="rotulo">Aparta lo que no calza y te dice por qué</h2>
+						</div>
+						<div class="tablero">
+							<ul class="avisos">
+								<li class="aviso" data-estado="nueva" data-mezcla="1">
+									<h3 id="a1">Técnico en enfermería</h3>
+									<p class="datos">Clínica Los Robles, Concepción</p>
+									<p class="sueldo">4x4, $780.000 a $850.000</p>
+									<span class="estado">Nueva</span
+									><button type="button" aria-describedby="a1">
+										Marcar postulada
+									</button>
+								</li>
+								<li class="aviso" data-estado="nueva" data-mezcla="3">
+									<h3 id="a2">Ejecutiva de atención a clientes</h3>
+									<p class="datos">Banco del Valle, Concepción</p>
+									<p class="sueldo">5x2, $650.000 a $720.000</p>
+									<span class="estado">Nueva</span
+									><button type="button" aria-describedby="a2">
+										Marcar postulada
+									</button>
+								</li>
+								<li class="aviso" data-estado="nueva" data-mezcla="4">
+									<h3 id="a3">Asistente contable</h3>
+									<p class="datos">Maderas del Biobío, Talcahuano</p>
+									<p class="sueldo">5x2, $700.000 a $800.000</p>
+									<span class="estado">Nueva</span
+									><button type="button" aria-describedby="a3">
+										Marcar postulada
+									</button>
+								</li>
+								<li class="aviso" data-estado="nueva" data-mezcla="6">
+									<h3 id="a4">Operador de bodega</h3>
+									<p class="datos">Logística Costera, Coronel</p>
+									<p class="sueldo">6x1, $620.000 a $680.000</p>
+									<span class="estado">Nueva</span
+									><button type="button" aria-describedby="a4">
+										Marcar postulada
+									</button>
+								</li>
+								<li class="aviso" data-estado="nueva" data-mezcla="8">
+									<h3 id="a5">Educadora de párvulos</h3>
+									<p class="datos">Jardín Rayito, Chiguayante</p>
+									<p class="sueldo">5x2, $750.000 a $820.000</p>
+									<span class="estado">Nueva</span
+									><button type="button" aria-describedby="a5">
+										Marcar postulada
+									</button>
+								</li>
+							</ul>
+							<div class="apartado">
+								<p class="rotulo-filtradas">
+									Filtradas: <span class="cuenta">3</span>
+								</p>
+								<ul class="filtradas">
+									<li class="aviso" data-estado="nueva" data-mezcla="2">
+										<h3 id="a6">Asistente de ventas senior</h3>
+										<p class="datos">Farmacias del Sur, Concepción</p>
+										<p class="sueldo">5x2, $1.100.000 a $1.300.000</p>
+										<p class="motivo">Pide 5 años de experiencia</p>
+										<span class="estado">Nueva</span
+										><button type="button" aria-describedby="a6">
+											Rescatar
+										</button>
+									</li>
+									<li class="aviso" data-estado="nueva" data-mezcla="5">
+										<h3 id="a7">Asistente de reparto</h3>
+										<p class="datos">Despachos Pacífico, Talcahuano</p>
+										<p class="sueldo">6x1, $650.000 a $700.000</p>
+										<p class="motivo">Exige licencia de conducir</p>
+										<span class="estado">Nueva</span
+										><button type="button" aria-describedby="a7">
+											Rescatar
+										</button>
+									</li>
+									<li class="aviso" data-estado="nueva" data-mezcla="7">
+										<h3 id="a8">Asistente contable</h3>
+										<p class="datos">Consultora Mapocho, Santiago</p>
+										<p class="sueldo">5x2, $750.000 a $850.000</p>
+										<p class="motivo">Queda fuera de tu zona: Santiago</p>
+										<span class="estado">Nueva</span
+										><button type="button" aria-describedby="a8">
+											Rescatar
+										</button>
+									</li>
+								</ul>
+							</div>
+							<p class="nota-avisos">Avisos inventados. Prueba los botones.</p>
+							<p class="anuncio solo-lector" role="status"></p>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<section class="preguntas" id="preguntas" aria-labelledby="t-preguntas">
+				<h2 id="t-preguntas" class="solo-lector">Antes de instalarlo</h2>
+				<article class="turno" id="costo" data-tono="cobalto">
+					<div class="riel">
+						<div class="hoja cobalto">
+							<div class="lamina lamina-costo" aria-hidden="true">
+								<img
+									src="arte/costo.webp"
+									width="1200"
+									height="1200"
+									loading="lazy"
+									alt=""
+								/>
+								<div class="tira"></div>
+							</div>
+							<div class="hoja-texto">
+								<h3>¿Qué es Sísifo y cuánto cuesta?</h3>
+								<div class="respuesta">
+									<p>
+										Es un programa para tu computador o tu teléfono Android que
+										junta ofertas de trabajo y te ayuda a seguir cada
+										postulación hasta la respuesta.
+									</p>
+									<p>
+										Es gratis, sin cuenta ni publicidad, y su código es público.
+										Dos cosas opcionales pueden tener costo, y lo cobra el
+										servicio externo: usar una IA y buscar en Laborum.
+									</p>
+								</div>
+							</div>
+						</div>
+					</div>
+				</article>
+				<article class="turno" id="portales" data-tono="hueso">
+					<div class="riel">
+						<div class="hoja hueso">
+							<div class="lamina lamina-portales" aria-hidden="true">
+								<img
+									src="arte/portales.webp"
+									width="1200"
+									height="1200"
+									loading="lazy"
+									alt=""
+								/>
+								<div class="tira"></div>
+							</div>
+							<div class="hoja-texto">
+								<h3>¿En qué portales busca?</h3>
+								<div class="respuesta">
+									<p>Desde el inicio, en Get on Board, ChileTrabajos y BNE.</p>
+									<p>
+										En <strong>Ajustes</strong>, <strong>Fuentes</strong>,
+										puedes activar Computrabajo, Firstjob, Trabajando.cl,
+										egresados UCN, Laborum y páginas de empleo de empresas. Los
+										términos de los cuatro primeros no permiten leerlos con
+										programas: por eso vienen apagados y decides tú.
+									</p>
+									<p>
+										LinkedIn e Indeed se revisan con una IA, solo cuando lo
+										pides.
+									</p>
+								</div>
+							</div>
+						</div>
+					</div>
+				</article>
+				<article class="turno" id="datos" data-tono="tinta">
+					<div class="riel">
+						<div class="hoja tinta">
+							<div class="lamina lamina-datos" aria-hidden="true">
+								<img
+									src="arte/rostro.webp"
+									width="1200"
+									height="1200"
+									loading="lazy"
+									alt=""
+								/>
+								<div class="tira"></div>
+							</div>
+							<div class="hoja-texto">
+								<h3>¿Mis datos salen de mi equipo?</h3>
+								<div class="respuesta">
+									<p>
+										Tus ofertas, notas y documentos se guardan en tu equipo. A
+										los portales les llegan los cargos que buscas; a LinkedIn y
+										a las IA que buscan, también tu región, nunca tu comuna.
+									</p>
+									<p>
+										Tu CV sale solo si usas una IA. Antes de enviarlo, Sísifo
+										oculta tu nombre, RUT, correo, teléfono, comuna, dirección y
+										enlaces, y puedes ver el texto exacto.
+									</p>
+									<p>
+										<a href="privacidad.html">Leer la política de privacidad</a>
+									</p>
+								</div>
+							</div>
+						</div>
+					</div>
+				</article>
+				<article class="turno" id="instalar" data-tono="cobalto">
+					<div class="riel">
+						<div class="hoja cobalto">
+							<div class="lamina lamina-instalar" aria-hidden="true">
+								<img
+									src="arte/instalar.webp"
+									width="1200"
+									height="1200"
+									loading="lazy"
+									alt=""
+								/>
+								<div class="tira"></div>
+							</div>
+							<div class="hoja-texto">
+								<h3>¿Cómo lo instalo?</h3>
+								<div class="respuesta">
+									<ol>
+										<li>
+											Descarga el archivo de tu sistema: Windows, Linux o
+											Android.
+										</li>
+										<li>Ábrelo y sigue los pasos.</li>
+										<li>
+											Responde qué trabajo buscas y pulsa
+											<strong>Guardar y buscar</strong>.
+										</li>
+									</ol>
+									<p>
+										Windows mostrará «Windows protegió su PC», porque el
+										programa no tiene una firma pagada. Si lo bajaste desde esta
+										página, pulsa
+										<strong>Más información</strong> y luego
+										<strong>Ejecutar de todas formas</strong>.
+									</p>
+									<p>Todavía no hay versión para iPhone.</p>
+								</div>
+							</div>
+						</div>
+					</div>
+				</article>
+				<article class="turno" id="postular" data-tono="hueso">
+					<div class="riel">
+						<div class="hoja hueso">
+							<div class="lamina lamina-postular" aria-hidden="true">
+								<img
+									src="arte/postular.webp"
+									width="1200"
+									height="1200"
+									loading="lazy"
+									alt=""
+								/>
+								<div class="tira"></div>
+							</div>
+							<div class="hoja-texto">
+								<h3>¿Postula por mí?</h3>
+								<div class="respuesta">
+									<p>
+										No. Sísifo te lleva al aviso original y ahí postulas tú. Así
+										decides qué envías y a quién.
+									</p>
+									<p>
+										Lo que sí hace es ayudarte con la carta y las preguntas de
+										postulación, si conectas una IA, y recordar en qué quedó
+										cada una.
+									</p>
+								</div>
+							</div>
+						</div>
+					</div>
+				</article>
+			</section>
+			<nav class="indice" aria-label="Preguntas">
+				<a href="#costo">Costo</a><a href="#portales">Portales</a><a href="#datos">Datos</a
+				><a href="#instalar">Instalar</a><a href="#postular">Postular</a>
+			</nav>
+			<section
+				class="turno descarga"
+				id="descarga"
+				data-tono="tinta"
+				aria-labelledby="t-descarga"
+			>
+				<div class="riel">
+					<div class="hoja tinta">
+						<div class="llegada" aria-hidden="true">
+							<div class="escena">
+								<div class="sisifo">
+									<div class="ladera trazo"></div>
+									<div class="bola trazo"></div>
+									<div class="sombra"></div>
+									<div class="paso">
+										<div class="tira trazo"></div>
+										<div class="tira corbata"></div>
+									</div>
+								</div>
+							</div>
+						</div>
+						<div class="descarga-texto">
+							<h2 id="t-descarga">Descárgalo gratis</h2>
+							<p class="sin-version" hidden></p>
+							<ul class="sistemas">
+								<li data-sistema="windows">
+									<a href="https://github.com/kripiman/Sisifo/releases/latest"
+										><span class="sistema">Windows</span
+										><svg aria-hidden="true"><use href="#ico-bajar" /></svg
+										><span class="detalle"
+											><span>Windows 10 u 11.</span>
+											<span
+												>Busca el archivo terminado en
+												<b>setup.exe</b></span
+											></span
+										></a
+									>
+								</li>
+								<li data-sistema="linux">
+									<a href="https://github.com/kripiman/Sisifo/releases/latest"
+										><span class="sistema">Linux</span
+										><svg aria-hidden="true"><use href="#ico-bajar" /></svg
+										><span class="detalle"
+											><span>Ubuntu, Debian, Fedora, Arch y otros.</span>
+											<span
+												><b>.deb</b>, <b>.rpm</b>, <b>.pkg.tar.zst</b> o
+												<b>.AppImage</b></span
+											></span
+										></a
+									>
+								</li>
+								<li data-sistema="android">
+									<a href="https://github.com/kripiman/Sisifo/releases/latest"
+										><span class="sistema">Android</span
+										><svg aria-hidden="true"><use href="#ico-bajar" /></svg
+										><span class="detalle"
+											><span>Android 7 o posterior, de 64 bits.</span>
+											<span
+												>Busca el archivo terminado en <b>.apk</b></span
+											></span
+										></a
+									>
+								</li>
+							</ul>
+							<div class="tiendas">
+								<button type="button" class="tienda" data-tienda="play">
+									<svg aria-hidden="true"><use href="#ico-play" /></svg
+									><span class="cambia"
+										><span class="nombre">Google Play</span
+										><span class="pronto">Próximamente</span></span
+									>
+								</button>
+								<button type="button" class="tienda" data-tienda="apple">
+									<svg aria-hidden="true"><use href="#ico-iphone" /></svg
+									><span class="cambia"
+										><span class="nombre">App Store</span
+										><span class="pronto">Próximamente</span></span
+									>
+								</button>
+								<p class="aviso-tienda" role="status"></p>
+							</div>
+							<p class="nota">
+								Los tres enlaces abren la última versión en GitHub. Si no sabes qué
+								archivo elegir, sigue la
+								<a
+									href="https://github.com/kripiman/Sisifo/blob/master/docs/instalacion.md#instalar-en-tu-computador"
+									>guía de instalación</a
+								>.
+							</p>
+						</div>
+					</div>
+				</div>
+			</section>
+		</main>
+
+		<footer class="pie">
+			<span class="letras firma" aria-hidden="true"></span>
+			<div class="letra-chica">
+				<p>
+					Sísifo es obra de
+					<a href="https://github.com/kripiman">kripiman</a>.
+					<a href="https://github.com/kripiman/Sisifo/blob/master/LICENSE"
+						>Licencia MIT con atribución obligatoria</a
+					>.
+				</p>
+				<p>
+					Sísifo y su busto salen de una copia del «Sísifo» de José de Ribera, Museo del
+					Prado, de dominio público. Las manos salen de un dibujo de Théodule Ribot
+					(Cleveland Museum of Art, CC0), dos láminas de Michael Snijders (Rijksmuseum,
+					CC0) y un grabado de «Modern Magic», de 1876, de dominio público. Ninguna imagen
+					es generada por IA.
+				</p>
+				<p><a href="privacidad.html">Política de privacidad</a></p>
+			</div>
+		</footer>
+	</body>
+</html>
