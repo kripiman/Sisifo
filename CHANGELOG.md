@@ -4,6 +4,10 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 
 ## [Sin publicar]
 
+### Agregado
+
+- La página de presentación se publica en GitHub Pages con cada cambio en `master`, y su política de privacidad nombra a GitHub como alojamiento.
+
 ## [1.1.0] - 2026-12-28
 
 ### Agregado

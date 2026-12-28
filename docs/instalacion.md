@@ -309,7 +309,7 @@ make e2e
 
 | Evento | Publica |
 | --- | --- |
-| Push a `master` | Imagen `ghcr.io/kripiman/sisifo` con las etiquetas `master` y `sha-<commit>` |
+| Push a `master` | Imagen `ghcr.io/kripiman/sisifo` con las etiquetas `master` y `sha-<commit>`, y la página de presentación en `https://kripiman.github.io/Sisifo/` (`landing.yml`, sin esperar a la imagen) |
 | Tag `vX.Y.Z` | La imagen con `X.Y.Z` (si compiló todo lo demás) y una Release en borrador con los binarios de Linux y Windows, el `.deb`, el `.rpm`, el `.pkg.tar.zst`, el AppImage, el instalador de Windows, el APK firmado y `SHA256SUMS` |
 | Publicar la Release | La etiqueta `latest` pasa a esa imagen (`latest.yml`) |
 
@@ -325,6 +325,11 @@ gh secret set ANDROID_KEY_ALIAS --body radar
 ```
 
 3. Activa el reporte privado de vulnerabilidades, que es el canal de [SECURITY.md](../SECURITY.md).
+4. Activa GitHub Pages con GitHub Actions como origen. Sin esto, `landing.yml` falla:
+
+```bash
+gh api -X POST repos/kripiman/Sisifo/pages -f build_type=workflow
+```
 
 ### Cada versión
 
