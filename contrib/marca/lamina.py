@@ -1,4 +1,5 @@
-"""Una lámina de la landing: color y opacidad, y cómo se graba o se estampa en ella. La usa `manos.py`."""
+"""Una lámina de la landing: color y opacidad, y cómo se graba o se estampa en ella. La usan `manos.py` y,
+en la app, `objetos.py`."""
 
 import cv2
 import numpy as np
@@ -49,10 +50,10 @@ class Lamina:
         borde = cv2.morphologyEx(dura, cv2.MORPH_GRADIENT, np.ones((grosor, grosor), np.uint8))
         self.poner(np.clip(cv2.GaussianBlur(borde.astype(np.float32), (0, 0), 1.2) * 1.3, 0, 1), color)
 
-    def chica(self, caja=(0, 0, LADO, LADO)):
+    def chica(self, caja=(0, 0, LADO, LADO), escala=SALIDA / LADO):
         x0, y0, x1, y1 = caja
         rgba = np.dstack([self.rgb[..., ::-1] * self.alfa[..., None], self.alfa * 255])[y0:y1, x0:x1]
-        rgba = cv2.resize(rgba, None, fx=SALIDA / LADO, fy=SALIDA / LADO, interpolation=cv2.INTER_AREA)
+        rgba = cv2.resize(rgba, None, fx=escala, fy=escala, interpolation=cv2.INTER_AREA)
         rgba[..., :3] /= np.maximum(rgba[..., 3:] / 255, 1e-3)
         return np.clip(rgba, 0, 255).astype(np.uint8)
 

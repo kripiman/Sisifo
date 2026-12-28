@@ -1,4 +1,5 @@
 @import './lib/assets/sisifo.css';
+@import './lib/assets/laminas.css';
 
 :root {
 	--font-titular: 'League Gothic Variable', 'Arial Narrow', sans-serif;
@@ -17,6 +18,8 @@
 	font-synthesis: none;
 	font-weight: 400;
 	line-height: 1;
+	/* Con la letra al 200 %, una palabra larga no cabe en un teléfono. */
+	overflow-wrap: break-word;
 	text-wrap: balance;
 }
 
@@ -34,6 +37,15 @@
 	color: var(--text);
 }
 
+/* Campo negro: los colores del tema oscuro, en los dos temas. */
+.campo-tinta {
+	--surface: var(--bg);
+
+	background: var(--bg);
+	color: var(--text);
+	color-scheme: dark;
+}
+
 /* Sin light-dark() no se puede volver al tema dentro de un campo: ahí todo queda en papel. */
 @supports (color: light-dark(white, black)) {
 	/* Campo entero de cobalto, igual en los dos temas. */
@@ -47,6 +59,7 @@
 		--text: var(--bg-light);
 		--text-muted: var(--bg-light);
 		--accent: var(--bg-light);
+		--accent-soft: var(--bg-dark);
 		--filete: var(--bg-light);
 		--action-bg: var(--bg-light);
 		--action-fg: var(--bg-dark);
@@ -71,6 +84,7 @@
 		--text: light-dark(var(--text-light), var(--text-dark));
 		--text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
 		--accent: light-dark(var(--accent-light), var(--accent-dark));
+		--accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
 		--filete: var(--text);
 		--action-bg: var(--text);
 		--action-fg: var(--bg);

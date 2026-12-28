@@ -1,0 +1,181 @@
+{
+	"buzon": {
+		"proporcion": 1.1892,
+		"piezas": [
+			{
+				"nombre": "caja",
+				"cuadros": 1,
+				"x": 20.455,
+				"y": 0.0,
+				"ancho": 79.545,
+				"alto": 81.081
+			},
+			{
+				"nombre": "tapa",
+				"cuadros": 6,
+				"x": -2.273,
+				"y": 27.027,
+				"ancho": 47.727,
+				"alto": 72.973
+			}
+		]
+	},
+	"calendario": {
+		"proporcion": 0.7273,
+		"piezas": [
+			{
+				"nombre": "taco",
+				"cuadros": 1,
+				"x": 0.0,
+				"y": 0.0,
+				"ancho": 100.0,
+				"alto": 100.0
+			},
+			{
+				"nombre": "hojas",
+				"cuadros": 8,
+				"x": 9.375,
+				"y": 11.364,
+				"ancho": 78.125,
+				"alto": 75.0
+			}
+		]
+	},
+	"lupa": {
+		"proporcion": 1.0233,
+		"piezas": [
+			{
+				"nombre": "diario",
+				"cuadros": 1,
+				"x": 0.0,
+				"y": 0.0,
+				"ancho": 79.545,
+				"alto": 100.0
+			},
+			{
+				"nombre": "lente",
+				"cuadros": 1,
+				"x": 38.636,
+				"y": 20.93,
+				"ancho": 61.364,
+				"alto": 72.093
+			},
+			{
+				"nombre": "vidrio",
+				"cuadros": 12,
+				"x": 40.909,
+				"y": 25.581,
+				"ancho": 36.364,
+				"alto": 37.209
+			}
+		]
+	},
+	"archivador": {
+		"proporcion": 0.9318,
+		"piezas": [
+			{
+				"nombre": "mueble",
+				"cuadros": 1,
+				"x": 0.0,
+				"y": 0.0,
+				"ancho": 82.927,
+				"alto": 100.0
+			},
+			{
+				"nombre": "cajon",
+				"cuadros": 6,
+				"x": 48.78,
+				"y": 45.455,
+				"ancho": 51.22,
+				"alto": 20.455
+			}
+		]
+	},
+	"papelero": {
+		"proporcion": 0.7174,
+		"piezas": [
+			{
+				"nombre": "canasto",
+				"cuadros": 1,
+				"x": 3.03,
+				"y": 39.13,
+				"ancho": 96.97,
+				"alto": 60.87
+			},
+			{
+				"nombre": "hoja",
+				"cuadros": 1,
+				"x": 15.152,
+				"y": 15.217,
+				"ancho": 63.636,
+				"alto": 54.348
+			},
+			{
+				"nombre": "frente",
+				"cuadros": 1,
+				"x": 12.121,
+				"y": 52.174,
+				"ancho": 75.758,
+				"alto": 17.391
+			}
+		]
+	},
+	"campana": {
+		"proporcion": 1.1707,
+		"piezas": [
+			{
+				"nombre": "timbre",
+				"cuadros": 1,
+				"x": 8.333,
+				"y": 2.439,
+				"ancho": 83.333,
+				"alto": 95.122
+			},
+			{
+				"nombre": "ondas",
+				"cuadros": 1,
+				"x": 0.0,
+				"y": 29.268,
+				"ancho": 100.0,
+				"alto": 36.585
+			}
+		]
+	},
+	"enchufe": {
+		"proporcion": 1.3714,
+		"piezas": [
+			{
+				"nombre": "patas",
+				"cuadros": 1,
+				"x": 25.0,
+				"y": 20.0,
+				"ancho": 22.917,
+				"alto": 31.429
+			},
+			{
+				"nombre": "base",
+				"cuadros": 1,
+				"x": 52.083,
+				"y": 34.286,
+				"ancho": 68.75,
+				"alto": 65.714
+			},
+			{
+				"nombre": "tapa",
+				"cuadros": 1,
+				"x": -20.833,
+				"y": 0.0,
+				"ancho": 60.417,
+				"alto": 51.429
+			},
+			{
+				"nombre": "chispas",
+				"cuadros": 1,
+				"x": 25.0,
+				"y": 5.714,
+				"ancho": 45.833,
+				"alto": 77.143
+			}
+		]
+	}
+}

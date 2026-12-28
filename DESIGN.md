@@ -143,7 +143,7 @@ La marca es Sísifo, que empuja cuesta arriba una bola de CV con una corbata com
 - Una acción siguiente por oferta y un menú con el resto.
 - En táctil, deslizar la fila: izquierda descarta, derecha marca vista, con deshacer.
 - Titulares angostos de afiche; Overpass en todo lo que se usa. La letra de imprenta del siglo XVII queda en el logotipo.
-- Grabado solo donde se empieza o se espera: primeros pasos, lista vacía, error, carga lenta y búsqueda.
+- Grabado solo donde se empieza, se espera o no hay nada: primeros pasos, lista vacía, error, carga lenta y búsqueda.
 - Tema claro y oscuro por `prefers-color-scheme`; los dos se verifican.
 
 ## Colors
@@ -238,12 +238,32 @@ Plano por defecto. La profundidad sale de la superficie (`surface` sobre `bg`) y
 
 `Sisifo.svelte` arma la escena con capas (`web/src/lib/assets/sisifo.css` y `sisifo-*.webp`, unos 415 KB): ladera, bola, sombra, figura y corbata. Son máscaras: la tinta toma `--text`, el papel `--surface` (o `--papel`) y la corbata `--marca`. El shell de Tauri usa la misma hoja. Cada tema lleva sus propias líneas, sombra sobre papel y luz sobre placa; teñir un solo juego daría un negativo. Las genera `contrib/marca/interfaz.py`; ninguna imagen es de IA.
 
-- **Dónde:** primeros pasos, lista vacía, error de carga, cargas de más de 400ms y «Conectando» de la app. Si se busca con la lista a la vista, una viñeta de 72px en la barra superior, entre dos filetes. Nunca hay dos a la vez.
-- **Movimiento:** quieto, salvo que algo esté en curso (`anda`). Ver Motion.
+- **Dónde:** primeros pasos, sobre cobalto; búsquedas y cargas de más de 400ms, sobre papel; y «Conectando» de la app. Si se busca con la lista a la vista, una viñeta de 72px en la barra superior, entre dos filetes. Nunca hay dos grabados a la vez, tampoco Sísifo y una lámina.
+- **Movimiento:** camina mientras algo está en curso (`anda`). En primeros pasos da dos vueltas de paso y se detiene (`llega`). Ver Motion.
 - **Apoyo:** la ladera sale cortada a la derecha y abajo. Esos dos lados tocan siempre un filete o el borde de la hoja; nunca flota.
 - **Texto:** nunca detrás ni encima. En angosto, el texto va primero y el grabado debajo.
 - **Lectores de pantalla:** `aria-hidden`; el mensaje está en el texto.
-- Con filtros activos, la lista vacía no lo muestra: ahí la persona está trabajando.
+- Con filtros activos, la lista vacía no muestra ningún grabado: ahí la persona está trabajando.
+
+### Láminas
+
+Cuando no hay nada que mostrar, cada pantalla es un afiche con su propio objeto (`Lamina.svelte`, `web/src/lib/assets/laminas.css`). Son de la app: la landing tiene las suyas y solo comparten a Sísifo.
+
+| Pantalla | Lámina | Movimiento | Campo |
+|---|---|---|---|
+| Nuevas | Buzón | Se cierra la tapa | Papel |
+| Seguimiento | Calendario de taco | Pasan dos hojas | Cobalto |
+| Todas | Lupa sobre un diario de avisos | Recorre los avisos | Papel |
+| Cerradas | Archivador | Se cierra el cajón | Tinta |
+| Filtradas | Papelero | Cae un aviso y queda dentro | Papel |
+| Pendientes, en el teléfono | Campana de mesón | Vibra y se detiene | El del cajón |
+| Carga fallida | Enchufe | Se separa y saltan chispas | Cobalto |
+
+- **Un dibujo para todos los campos:** cada objeto lleva su papel, su tinta y un borde claro de recorte, así que no cambia con el tema.
+- **Un detalle en cobalto por lámina**, salvo el enchufe, que ya va sobre cobalto.
+- **Movimiento:** el afiche se imprime por franjas (480ms) y después se mueve la pieza, una vez. No se repite en la sesión. Con movimiento reducido se ve el último cuadro.
+- **Campos:** `campo-cobalto` y `campo-tinta` (`marca.css`), iguales en los dos temas.
+- **Origen:** catálogos comerciales de 1885 a 1911, en dominio público, o dibujo propio (`contrib/marca/fuentes/CREDITOS.md`). Las arma `contrib/marca/objetos.py`, con un tope de 120 KB por lámina. Ninguna imagen es de IA.
 
 ## Components
 
@@ -312,7 +332,7 @@ PanelClaves, primera pestaña de Ajustes.
 - Quitar pide confirmación en la misma fila, con el foco en Cancelar.
 
 ### Avisos
-AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientras tenga el ratón o el foco encima; el dedo no lo detiene. Con un cajón o una ventana abierta se muestran dentro. ErrorBanner y AlertaFuentes usan los tonos de riesgo, y AlertaFuentes se puede ocultar; si la carga falla, ErrorBanner cambia Cerrar por Reintentar y la lista no se anuncia vacía. El detalle que no cargó lleva el mismo Reintentar en su aviso. ListaVacia: frase, una acción y el grabado al lado. Si la carga falla y no hay ofertas en pantalla, bajo ErrorBanner, que trae el mensaje y Reintentar, va una hoja solo con el grabado.
+AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientras tenga el ratón o el foco encima; el dedo no lo detiene. Con un cajón o una ventana abierta se muestran dentro. ErrorBanner y AlertaFuentes usan los tonos de riesgo, y AlertaFuentes se puede ocultar; si la carga falla, ErrorBanner cambia Cerrar por Reintentar y la lista no se anuncia vacía. El detalle que no cargó lleva el mismo Reintentar en su aviso. ListaVacia: frase, una acción y la lámina de esa pestaña al lado. Si la carga falla y no hay ofertas en pantalla, bajo ErrorBanner, que trae el mensaje y Reintentar, va una hoja solo con el enchufe.
 
 ## Motion
 
@@ -320,6 +340,7 @@ AvisosInferiores: toast de 40-48px abajo, 4s. Deshacer dura 10s y espera mientra
 - Cajón con scroll-snap y telón enlazado al desplazamiento: 500ms al abrir, 380ms al cerrar.
 - Lo que se abre se desliza en 320ms (`--dur-3`): menús, Atajos, IA y Pendientes bajan 12px; Más filtros, Bitácora y avisos de fuentes despliegan su alto. Los menús se cierran al instante. Las pestañas mueven la lista en horizontal.
 - Sísifo (`anda`): un paso cada 1,12s en ocho cuadros con `steps()`, como impresión cuadro a cuadro. La bola da una vuelta cada ocho pasos y la ladera corre a la misma velocidad, así el pie apoyado no resbala. Al terminar se detiene donde va: la bola nunca cae, parecería una falla. Con movimiento reducido queda la pose fija. Las poses salen de `contrib/marca/andar.py`.
+- Láminas: el afiche se imprime por franjas en 480ms y luego se mueve su pieza, entre 650ms y 1,5s, con `steps()`. Una vez por sesión cada una, nunca en bucle.
 - Oferta abierta: el tramo del borde da una vuelta cada 2,6s, solo con el detalle abierto; en el teléfono, una vuelta de 1,1s.
 - Cajón, desplegables, pestañas, cambio de tema y borde de la oferta abierta se animan siempre, aunque el sistema pida `prefers-reduced-motion: reduce`. El resto lo respeta: transiciones en `none` (FilaOferta, EstadoOferta, FilaRevela), y sin animar la entrada de filas, la salida al deslizar ni Subir arriba.
 

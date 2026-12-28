@@ -125,8 +125,23 @@
 		animation-timing-function: steps(64);
 	}
 
-	.sisifo.anda :is(.tira, .ladera, .bola) {
+	.sisifo:is(.anda, .llega) :is(.tira, .ladera, .bola) {
 		animation-play-state: running;
+	}
+
+	/* Dos vueltas del paso y se detiene: la ladera y la bola quedan donde llegaron. */
+	.sisifo.llega .tira {
+		animation-iteration-count: 2;
+	}
+
+	.sisifo.llega .ladera {
+		animation-iteration-count: 0.5;
+		animation-fill-mode: forwards;
+	}
+
+	.sisifo.llega .bola {
+		animation-iteration-count: 0.25;
+		animation-fill-mode: forwards;
 	}
 }
 
