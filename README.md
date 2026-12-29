@@ -42,10 +42,36 @@ Además de la interfaz, `radar` ofrece una línea de comandos, una API HTTP loca
 | Cómo se consulta | Portales |
 | --- | --- |
 | Activos desde el inicio | Get on Board, ChileTrabajos y BNE |
-| Se activan en Ajustes | Computrabajo, Firstjob, Trabajando.cl, egresados UCN, Laborum (requiere una clave de Apify) y páginas de empleo de empresas, propias o en Teamtailor, Workday y HiringRoom |
+| Los activa cada persona | Computrabajo, Firstjob, Trabajando.cl, egresados UCN, Laborum (requiere una clave de Apify) y páginas de empleo de empresas, propias o en Teamtailor, Workday y HiringRoom |
 | Con un agente de IA, solo cuando lo pides | LinkedIn e Indeed |
 
-Los términos de Computrabajo, Firstjob y Trabajando.com (Trabajando.cl y egresados UCN) no permiten la lectura con programas. Por eso vienen desactivados: actívalos en **Ajustes** → **Fuentes** solo si aceptas esa condición. El detalle está en [Fuentes](docs/fuentes.md#términos-de-los-portales).
+Los términos de Computrabajo, Firstjob y Trabajando.com (Trabajando.cl y egresados UCN) no permiten la lectura con programas. Por eso vienen desactivados: actívalos en la guía de inicio o en **Ajustes** → **Fuentes** solo si aceptas esa condición. El detalle está en [Fuentes](docs/fuentes.md#términos-de-los-portales).
+
+## Oficios y carreras
+
+Sísifo busca cualquier trabajo que escribas. Los de esta tabla además los reconoce: al agregar uno, suma los otros nombres con que se publica, si los tiene. «Bodeguero» también se busca como «operario de bodega», «auxiliar de bodega» y «asistente de bodega». Puedes quitar los que no te sirvan.
+
+| Rubro | Oficios y carreras |
+| --- | --- |
+| Bodega, logística y transporte | Bodeguero, supervisor de bodega, jefe de bodega, operador logístico, jefe de logística, pañolero, operador de grúa horquilla, chofer, repartidor |
+| Comercio y ventas | Vendedor, vendedor de tienda, cajero, reponedor, jefe de ventas, jefe de local, atención al cliente, ejecutivo call center, cobrador |
+| Administración y finanzas | Administrativo, secretaria, recepcionista, digitador, contador, analista contable, tesorero, comprador, administrador de empresas, administrador público, ingeniero comercial, jefe de administración, jefe de operaciones |
+| Recursos humanos, derecho y comunicaciones | Analista de recursos humanos, jefe de recursos humanos, abogado, periodista, publicista, community manager, analista de marketing, diseñador gráfico, traductor |
+| Construcción | Jornal, albañil, carpintero, pintor, maestro de obra, jefe de obra, constructor civil, ingeniero civil, arquitecto, topógrafo |
+| Oficios técnicos | Electricista, gasfíter, soldador, mecánico, técnico en climatización, técnico en electrónica, operador de maquinaria pesada, jefe de mantención |
+| Producción, industria y minería | Operario de producción, jefe de producción, control de calidad, prevencionista de riesgos, geólogo, ingeniero industrial, ingeniero mecánico, ingeniero eléctrico, ingeniero químico, ingeniero ambiental, ingeniero en minas |
+| Informática | Soporte TI, desarrollador, ingeniero informático, analista de datos, QA, administrador de redes |
+| Salud | Técnico en enfermería, enfermera, matrona, médico, odontólogo, kinesiólogo, nutricionista, fonoaudiólogo, terapeuta ocupacional, tecnólogo médico, químico farmacéutico, auxiliar de farmacia, paramédico, psicólogo |
+| Educación, cuidados y trabajo social | Profesor de básica, de media y diferencial, educadora de párvulos, técnico en párvulos, psicopedagogo, niñera, cuidador de adulto mayor, trabajador social |
+| Gastronomía y hotelería | Cocinero, chef, ayudante de cocina, manipulador de alimentos, administrador de casino, garzón, bartender, panadero, pastelero, mucama |
+| Aseo, seguridad y servicios | Auxiliar de aseo, supervisor de aseo, guardia de seguridad, supervisor de seguridad, conserje, jardinero, asesora del hogar, peluquero |
+| Campo y ciencias | Temporero, ingeniero agrónomo, veterinario, biólogo |
+
+- **También sirve lo que estudiaste.** «Derecho» se busca como «abogado» y «asesor legal».
+- **El femenino y el plural se reconocen.** «Abogada» suma «abogado», porque algunos portales no reconocen el otro género.
+- **Si el tuyo no está**, se busca tal como lo escribes. Con «jefe», «encargado», «supervisor» o «coordinador» de cualquier área, Sísifo agrega los otros tres.
+
+La lista completa está en [`oficios.ts`](web/src/lib/i18n/oficios.ts) y [`carreras.ts`](web/src/lib/i18n/carreras.ts).
 
 ## Inicio rápido desde el código
 
@@ -59,7 +85,7 @@ make install            # compila la web e instala el comando radar
 radar serve             # interfaz en http://127.0.0.1:8787
 ```
 
-Abre la interfaz, responde qué trabajo buscas y pulsa **Guardar y buscar**. No hace falta editar archivos; quien prefiera configurar por variables puede copiar `.env.example` a `.env` ([Configuración](docs/configuracion.md)).
+Abre la interfaz y sigue la guía de cinco pasos: solo es obligatorio decir qué trabajo buscas. No hace falta editar archivos; quien prefiera configurar por variables puede copiar `.env.example` a `.env` ([Configuración](docs/configuracion.md)).
 
 Para leer LinkedIn con IA y las páginas de empresas se usa [obscura](https://github.com/h4ckf0r0day/obscura), un navegador sin ventana que se agrega con un botón en **Ajustes** → **Fuentes**.
 

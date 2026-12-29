@@ -4,9 +4,17 @@ Comandos de `radar`, la interfaz web, la API HTTP y el servidor MCP. La instalac
 
 ## Primera vez
 
-Mientras no haya cargos guardados, `Nuevas` muestra **Empieza por aquí**, con tres preguntas: qué trabajo buscas, dónde vives, y tu experiencia y licencia. Solo la primera es obligatoria. **Guardar y buscar** guarda las respuestas y lanza la primera búsqueda, que puede tardar unos minutos. Los mismos datos quedan en **Tu perfil**. Si la comuna no está entre las de Chile, la tarjeta lo avisa antes de guardar.
+Mientras no haya cargos guardados, `Nuevas` muestra **Empieza por aquí**, una guía de cinco pasos. No hace falta entrar a Ajustes:
 
-Sin cargos, **Buscar ahora** lleva a esa pregunta.
+1. **Tus datos**: nombre, correo, teléfono y comuna. Se pueden dejar en blanco. Si la comuna no está entre las de Chile, la guía lo avisa.
+2. **Qué trabajo buscas**: tu carrera, tu oficio o el cargo. Es lo único obligatorio. Sísifo agrega los otros nombres con que se publica ese trabajo (ver [Zona de búsqueda](#zona-de-búsqueda)).
+3. **Tu experiencia**: años, licencia de conducir y, si declaraste una comuna, si trabajarías fuera de tu región.
+4. **Dónde buscar**: los portales, con una línea sobre cada uno. ChileTrabajos, BNE y Get on Board vienen marcados. Computrabajo, Trabajando.cl, Firstjob y la Bolsa UCN van aparte y sin marcar: sus términos no permiten que un programa los lea ([Fuentes](fuentes.md)). **Guardar y buscar** guarda todo y lanza la primera búsqueda, que puede tardar unos minutos.
+5. **Una IA**, opcional: cómo conseguir una clave gratis y dónde pegarla. La búsqueda ya corre mientras lo decides.
+
+**Atrás**, el botón o el del teléfono, vuelve al paso anterior sin perder lo escrito. Los mismos datos quedan en **Tu perfil**, donde **Repetir la guía de inicio** la muestra otra vez con lo guardado.
+
+Sin cargos, **Buscar ahora** lleva al paso 2.
 
 ## Búsqueda
 
@@ -260,7 +268,16 @@ A LinkedIn y a los agentes llega el nombre de tu región, nunca la comuna. Si la
 
 Debajo va **Cargos a los que postulas**: hasta 20, en una sola lista. Si `.env` define varios perfiles, la lista junta sus cargos sin repetir y, al guardarla, quedan en uno solo. **Volver a los originales** recupera los de `.env`.
 
-Los portales buscan el cargo como se escribe. Si el tuyo se publica también con otro nombre («chofer» y «conductor»), aparece bajo el campo en **También se publica como** y se agrega con un clic.
+Los portales buscan el cargo como se escribe. Por eso, al agregar uno, Sísifo suma los otros nombres con que se publica:
+
+- «bodeguero» suma «operario de bodega», «auxiliar de bodega» y «asistente de bodega».
+- «supervisor / administrador de bodega» se separa en dos cargos y suma «encargado de bodega» y «jefe de bodega».
+- «abogada» suma «abogado»: algunos portales no reconocen el otro género.
+- Una carrera, como «derecho», se cambia por sus cargos.
+
+Los que no te sirvan se quitan con la × y no vuelven solos. Un oficio que Sísifo no conoce queda como lo escribiste. Los cargos guardados antes no se tocan: sus otros nombres aparecen en **También se publica como** y se agregan con un clic.
+
+Cada búsqueda lee una cantidad limitada de avisos por portal. Ese cupo se reparte entre los cargos, y primero van los avisos cuyo título nombra uno.
 
 Un aviso sin modalidad toma la que diga su ciudad o región: «Remoto» o «Remote, Chile» es remoto.
 
