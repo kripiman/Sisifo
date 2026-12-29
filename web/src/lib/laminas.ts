@@ -1,3 +1,4 @@
+import type { Agente } from './agentesApi.ts';
 import type { ListingStatus } from './api.ts';
 import medidas from './assets/laminas/medidas.json' with { type: 'json' };
 import type { TabId } from './urlState.ts';
@@ -12,12 +13,26 @@ export const LAMINA_DE_VISTA: Record<TabId, NombreLamina> = {
 	filtradas: 'embudo'
 };
 
-/** Los pasos que se celebran al marcarlos. */
-export const LAMINA_DE_AVANCE: Partial<Record<ListingStatus, NombreLamina>> = {
+/** La del aviso que sale al marcar cada estado. */
+export const LAMINA_DE_ESTADO: Record<ListingStatus, NombreLamina> = {
+	nueva: 'voceador',
+	vista: 'anteojos',
 	postulada: 'mensajero',
 	entrevista: 'llamada',
 	oferta: 'paloma',
-	aceptada: 'credencial'
+	aceptada: 'credencial',
+	rechazada: 'puerta',
+	cerrada: 'archivador',
+	descartada: 'papelero'
+};
+
+/** La del panel de búsqueda con IA, según la elegida. */
+export const LAMINA_DE_IA: Record<Agente, NombreLamina> = {
+	claude: 'pintor',
+	agy: 'aerostato',
+	codex: 'codice',
+	kimi: 'proyectil',
+	api: 'llave'
 };
 
 /** Clase del fondo de cada afiche. Las que faltan van sobre el papel del tema. */
@@ -27,9 +42,15 @@ export const CAMPO_DE_LAMINA: Partial<Record<NombreLamina, string>> = {
 	llamada: 'campo-cobalto',
 	credencial: 'campo-cobalto',
 	maquina: 'campo-cobalto',
+	voceador: 'campo-cobalto',
+	sabueso: 'campo-cobalto',
+	aerostato: 'campo-cobalto',
 	archivador: 'campo-tinta',
 	paloma: 'campo-tinta',
-	elefante: 'campo-tinta'
+	elefante: 'campo-tinta',
+	puerta: 'campo-tinta',
+	codice: 'campo-tinta',
+	proyectil: 'campo-tinta'
 };
 
 const vistas = new Set<string>();

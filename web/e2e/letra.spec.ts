@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { abrirAjustes, abrirPerfil, esperarPanel } from './paneles';
+import { abrirAjustes, abrirPerfil, agentes, esperarPanel } from './paneles';
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -32,6 +32,9 @@ for (const ancho of [390, 320]) {
 		const cdp = await page.context().newCDPSession(page);
 		await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
 		await page.setViewportSize({ width: ancho, height: 844 });
+		await page.route('**/api/agentes', (r) =>
+			r.fulfill({ json: { ...agentes, claude: true, agy: true, codex: true, kimi: true } })
+		);
 		await page.goto('/');
 		await expect(page.getByRole('article').first()).toBeVisible();
 		await expect(page.locator('html')).toHaveCSS('font-size', '30px');
@@ -40,6 +43,15 @@ for (const ancho of [390, 320]) {
 
 		await page.getByRole('button', { name: 'Más acciones' }).first().click();
 		expect(await desbordes(page.getByRole('menu'))).toEqual([]);
+		await page.keyboard.press('Escape');
+
+		await page.getByRole('button', { name: 'IA', exact: true }).click();
+		const ia = page.getByRole('region', { name: 'Búsqueda con IA' });
+		await expect(ia).toBeInViewport({ ratio: 1 });
+		expect(await desbordes(ia)).toEqual([]);
+		const buscar = ia.getByRole('button', { name: 'Buscar con IA' });
+		await buscar.scrollIntoViewIfNeeded();
+		await expect(buscar).toBeInViewport({ ratio: 1 });
 		await page.keyboard.press('Escape');
 
 		await page.getByRole('button', { name: 'Técnico de prueba uno' }).click();

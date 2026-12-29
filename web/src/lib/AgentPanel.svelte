@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import AficheAyuda from './AficheAyuda.svelte';
 	import { AGENTES, destinosApi, disponibles, nombreDe } from './agentes.ts';
 	import {
 		buscarConAgente,
@@ -17,6 +18,7 @@
 	import { capaMientras } from './historial.svelte.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
 	import { textoServidor } from './i18n/servidor.ts';
+	import { LAMINA_DE_IA } from './laminas.ts';
 	import MasPortales from './MasPortales.svelte';
 
 	interface Props {
@@ -40,6 +42,7 @@
 	let actionError = $state<string | null>(null);
 	let nowMs = $state(Date.now());
 	let isOpen = $state(false);
+	let aperturas = $state(0);
 	let triggerEl: HTMLButtonElement | null = $state(null);
 	let popoverEl: HTMLElement | null = $state(null);
 	let logEl: HTMLPreElement | null = $state(null);
@@ -106,6 +109,7 @@
 	function applyTrabajo(next: Trabajo | null): void {
 		trabajo = next;
 		if (next?.estado === 'corriendo') {
+			agente = next.agente;
 			trackCompletion = true;
 			startTimers();
 			return;
@@ -146,7 +150,9 @@
 		complemento.fijar(data.complemento);
 		const hay = disponibles(data, AGENTES);
 		if (!hay.includes(agente)) agente = hay[0] ?? agente;
-		if (primera && data.trabajo) applyTrabajo(data.trabajo);
+		if (data.trabajo && (primera || data.trabajo.estado === 'corriendo')) {
+			applyTrabajo(data.trabajo);
+		}
 	}
 
 	onMount(() => {
@@ -184,6 +190,11 @@
 			await pollOnce();
 		} catch (err: unknown) {
 			if (destroyed) return;
+			// Ya corre otra, quizá de otra ventana: se muestra. Si justo terminó, queda el aviso.
+			if (err instanceof Error && err.cause === 409) {
+				await leerAgentes().catch(() => undefined);
+				if (destroyed || isRunning) return;
+			}
 			actionError = err instanceof Error ? err.message : t.errorIniciar;
 		} finally {
 			submitting = false;
@@ -247,12 +258,23 @@
 		popover="auto"
 		aria-label={t.ariaPanel}
 		bind:this={popoverEl}
+		onbeforetoggle={(e) => e.newState === 'open' && (aperturas += 1)}
 		ontoggle={handleToggle}
 	>
 		<div class="popover-head">
 			<span class="popover-title">{t.titulo}</span>
 			<button type="button" class="close-btn" onclick={closePopover}> {comun.cerrar} </button>
 		</div>
+
+		{#key `${agente} ${aperturas}`}
+			<AficheAyuda
+				lamina={LAMINA_DE_IA[agente]}
+				titulo={nombreDe(agente)}
+				texto={agente === 'api' ? t.soloLinkedin(destinosApi(info.api)) : t.portales[agente]}
+				ilustrada={aperturas > 0}
+				siempre
+			/>
+		{/key}
 
 		<div class="agent-controls">
 			<fieldset class="agent-selector" aria-label={t.elegir}>
@@ -282,7 +304,6 @@
 			</button>
 		</div>
 		{#if agente === 'api'}
-			<p class="agent-note">{t.soloLinkedin(destinosApi(info.api))}</p>
 			<MasPortales />
 		{/if}
 
@@ -374,7 +395,7 @@
 		gap: 0.75rem;
 		padding: 0.9rem 1rem;
 		inline-size: min(29rem, calc(100vw - 2rem));
-		max-block-size: min(32rem, calc(100dvh - 5rem));
+		max-block-size: min(32rem, calc(100dvh - var(--topbar-h, 4rem) - 1rem));
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		background: var(--surface);
@@ -430,6 +451,15 @@
 		gap: 0.75rem;
 	}
 
+	/* Al elegir otra IA, los botones no se corren. */
+	.agent-popover :global(.afiche) {
+		min-block-size: 12.75rem;
+	}
+
+	.agent-popover :global(.arte .lamina) {
+		inline-size: min(10.5rem * var(--proporcion), 10.5rem, 34vw);
+	}
+
 	.popover-title {
 		font-size: var(--text-sm);
 		font-weight: 700;
@@ -474,13 +504,6 @@
 		border-radius: var(--radius-sm);
 		background: var(--surface-subtle);
 		gap: 2px;
-	}
-
-	.agent-note {
-		margin: 0;
-		color: var(--text-muted);
-		font-size: var(--text-xs);
-		overflow-wrap: anywhere;
 	}
 
 	.seg-option {

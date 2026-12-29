@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ListingStatus } from './api.ts';
 import { Deshacer, type PendingUndo } from './deshacer.svelte.ts';
+import { LAMINA_DE_ESTADO, LAMINA_DE_IA } from './laminas.ts';
 
 const cambio = (id: number, nextStatus: ListingStatus): PendingUndo =>
 	({ id, previousStatus: 'nueva', nextStatus }) as PendingUndo;
@@ -9,7 +10,7 @@ describe('afiche del avance', () => {
 	beforeEach(() => vi.useFakeTimers());
 	afterEach(() => vi.useRealTimers());
 
-	it.each(['postulada', 'entrevista', 'oferta', 'aceptada'] as const)(
+	it.each(Object.keys(LAMINA_DE_ESTADO) as ListingStatus[])(
 		'%s parte como afiche, se pliega y sigue los 10 s',
 		(estado) => {
 			const d = new Deshacer();
@@ -24,10 +25,10 @@ describe('afiche del avance', () => {
 		}
 	);
 
-	it.each(['vista', 'descartada', 'rechazada'] as const)('%s no se celebra', (estado) => {
-		const d = new Deshacer();
-		d.programar(cambio(1, estado));
-		expect(d.afiche).toBe(false);
+	it('cada estado y cada IA tiene su propia lámina', () => {
+		const laminas = [...Object.values(LAMINA_DE_ESTADO), ...Object.values(LAMINA_DE_IA)];
+		expect(laminas).toHaveLength(14);
+		expect(new Set(laminas).size).toBe(14);
 	});
 
 	it('al marcar varias seguidas solo lo muestra la primera', () => {
@@ -37,6 +38,25 @@ describe('afiche del avance', () => {
 		expect(d.afiche).toBe(false);
 		vi.advanceTimersByTime(10_000);
 		d.programar(cambio(3, 'postulada'));
+		expect(d.afiche).toBe(true);
+	});
+
+	it('cada estado de la misma oferta muestra el suyo, sin esperar al anterior', () => {
+		const d = new Deshacer();
+		for (const estado of ['postulada', 'aceptada', 'entrevista', 'aceptada'] as const) {
+			d.programar(cambio(1, estado));
+			expect(d.afiche).toBe(true);
+			vi.advanceTimersByTime(3_000);
+			expect(d.afiche).toBe(false);
+		}
+		expect(d.pendiente?.nextStatus).toBe('aceptada');
+	});
+
+	it('con el detalle abierto no hay serie: otra oferta también lo muestra', () => {
+		const d = new Deshacer(() => true);
+		d.programar(cambio(1, 'postulada'));
+		vi.advanceTimersByTime(3_000);
+		d.programar(cambio(2, 'postulada'));
 		expect(d.afiche).toBe(true);
 	});
 

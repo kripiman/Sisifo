@@ -3,14 +3,16 @@
 	import { expoOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fade, fly } from 'svelte/transition';
+	import AficheAyuda from './AficheAyuda.svelte';
 	import type { ListingStatus } from './api.ts';
 	import { textoDescarte, type Descarte } from './descarte.ts';
 	import { textos } from './i18n/idioma.svelte.ts';
 	import Lamina from './Lamina.svelte';
-	import { CAMPO_DE_LAMINA, LAMINA_DE_AVANCE } from './laminas.ts';
+	import { CAMPO_DE_LAMINA, LAMINA_DE_ESTADO } from './laminas.ts';
 
 	let {
 		runMessage,
+		buscando,
 		pendingUndo,
 		afiche,
 		undoing,
@@ -20,8 +22,10 @@
 		onreanudar
 	}: {
 		runMessage: string;
+		/** Recién se pidió una búsqueda: va su afiche. */
+		buscando: boolean;
 		pendingUndo: { nextStatus: ListingStatus; descarte?: Descarte } | null;
-		/** El aviso de Deshacer va como afiche, con la lámina del avance. */
+		/** El aviso de Deshacer va como afiche, con la lámina del estado. */
 		afiche: boolean;
 		undoing: boolean;
 		oncerrar: () => void;
@@ -56,7 +60,7 @@
 	const { listado, comun } = $derived(textos());
 	const t = $derived(listado.avisos);
 	const reduced = $derived(prefersReducedMotion.current);
-	const lamina = $derived(afiche && pendingUndo ? LAMINA_DE_AVANCE[pendingUndo.nextStatus] : null);
+	const lamina = $derived(afiche && pendingUndo ? LAMINA_DE_ESTADO[pendingUndo.nextStatus] : null);
 
 	/** El afiche se pliega hasta quedar en el aviso: es el mismo elemento, así no se anuncia de nuevo. */
 	let aviso = $state<HTMLElement>();
@@ -76,11 +80,8 @@
 		aviso.animate([desde, hasta], { duration: 200, easing: 'steps(4)' });
 	});
 
-	function textoDeshacer(estado: ListingStatus, descarte?: Descarte): string {
-		const descartada = textoDescarte(estado, descarte);
-		if (descartada) return descartada;
-		return t.marcada(estado);
-	}
+	const textoDeshacer = (estado: ListingStatus, descarte?: Descarte): string =>
+		textoDescarte(estado, descarte) ?? t.marcada(estado);
 </script>
 
 <div class="bottom-notices">
@@ -114,6 +115,15 @@
 					</svg>
 				</button>
 			</div>
+		{:else if buscando}
+			<div class="busqueda">
+				<AficheAyuda
+					lamina="sabueso"
+					titulo={listado.vacia.buscando}
+					texto={listado.vacia.buscandoNota}
+					siempre
+				/>
+			</div>
 		{/if}
 	</div>
 	<div class="undo-region" role="status" aria-live="polite" aria-atomic="true">
@@ -144,7 +154,9 @@
 				</button>
 				<kbd class="undo-kbd" aria-hidden="true">u</kbd>
 				{#if lamina}
-					<div class="arte"><Lamina nombre={lamina} siempre /></div>
+					{#key pendingUndo}
+						<div class="arte"><Lamina nombre={lamina} siempre /></div>
+					{/key}
 				{/if}
 			</div>
 		{/if}
@@ -196,6 +208,11 @@
 		font-size: var(--text-sm);
 		line-height: 1.3;
 		box-shadow: 0 4px 12px oklch(0% 0 0 / 0.25);
+	}
+
+	.busqueda {
+		inline-size: min(28rem, 100%);
+		box-shadow: 0 6px 20px oklch(0% 0 0 / 0.35);
 	}
 
 	.live-toast {

@@ -40,6 +40,9 @@ const CAMBIOS_SIN_RF = {
   '1.50': 'Computrabajo y Firstjob desactivadas de fábrica (RF-26, RF-58).',
   '1.51': 'Ilustraciones en las listas vacías, la ayuda y los avances (RF-16).',
   '1.52': 'Versión 1.1.0 del sistema.',
+  '1.53': 'Cada cambio de estado muestra su ilustración (RF-16).',
+  '1.54': 'Ilustraciones en todos los estados, al buscar y para cada IA (RF-16).',
+  '1.55': 'Cambios y «Deshacer» de una oferta sin pisarse, y búsqueda con IA de otra ventana a la vista (RF-16).',
 };
 
 const NOMBRES = {
@@ -185,7 +188,7 @@ const CASOS = [
       { a: '6. El usuario sigue el avance en el panel.', s: ['7. El sistema informa el estado y las últimas 60 líneas del log.', '8. Al terminar, verifica cada URL y descarta las no públicas, las caídas (`404`, `410`) y las de avisos cerrados.', '9. Ingiere las ofertas válidas con `origin = agente-<agente>` y aplica el filtro.'] },
     ],
     alt: '**ALT 6a.** El usuario cancela: el sistema termina todo el grupo de procesos del agente.<br>**ALT 5a.** El agente supera `AGENTE_TIMEOUT_MIN` minutos: el sistema lo corta con `timeout de <N> min ejecutando <agente>`.<br>**ALT 9a.** Una oferta del JSON viene malformada: se ignora y queda informada en el log.',
-    exc: '**EXC 3a.** Ya hay un trabajo de agente corriendo: `409 Conflict`.<br>**EXC 5b.** La CLI no está instalada, no tiene sesión o se queda sin cuota: el trabajo termina con error y el log muestra la causa.',
+    exc: '**EXC 3a.** Ya hay un trabajo de agente corriendo: `409 Conflict`, y el panel muestra ese trabajo con «Cancelar».<br>**EXC 5b.** La CLI no está instalada, no tiene sesión o se queda sin cuota: el trabajo termina con error y el log muestra la causa.',
   },
   {
     id: 'CU-12', nombre: 'Usar radar en Android', actores: 'Usuario.',

@@ -39,6 +39,45 @@ test('cada avance se celebra con su lámina y vuelve al aviso de siempre', async
 	}
 });
 
+test('al avanzar y volver sin pausa, cada estado muestra su lámina', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('button', { name: TITULO }).click();
+	const detalle = page.getByRole('dialog', { name: TITULO });
+	await esperarPanel(detalle);
+	const lamina = afiche(page).locator('.lamina');
+	for (const [estado, nombre] of [
+		['Postulada', 'mensajero'],
+		['Aceptada', 'credencial'],
+		['Entrevista', 'llamada'],
+		['Aceptada', 'credencial'],
+		['Marcar cerrada', 'archivador'],
+		['Oferta', 'paloma'],
+		['Marcar rechazada', 'puerta'],
+		['Vista', 'anteojos'],
+		['Descartar', 'papelero'],
+		['Nueva', 'voceador']
+	]) {
+		await detalle.getByRole('button', { name: estado, exact: true }).click();
+		await expect(lamina).toHaveAttribute('data-lamina', nombre);
+		// Montada de nuevo: sus imágenes son las suyas y se mueve.
+		await expect(lamina).toHaveClass(/estreno/);
+		await expect(lamina.locator('img').first()).toHaveAttribute('src', new RegExp(nombre));
+	}
+});
+
+test('en Seguimiento, marcar desde la fila también muestra su lámina', async ({ page }) => {
+	const [{ id }] = await (
+		await page.request.get('/api/listings', { params: { text: TITULO } })
+	).json();
+	await page.request.post(`/api/listings/${id}/estado`, { data: { estado: 'postulada' } });
+	await page.goto('/?tab=en-viaje');
+	const fila = page.getByRole('article').filter({ hasText: TITULO });
+	await fila.getByRole('button', { name: 'Marcar entrevista' }).click();
+	await expect(afiche(page).locator('.lamina')).toHaveAttribute('data-lamina', 'llamada');
+	await deshacer(page).click();
+	await expect(fila.getByRole('button', { name: 'Marcar entrevista' })).toBeVisible();
+});
+
 test('al marcar dos seguidas solo la primera crece, y la lista sigue a mano', async ({ page }) => {
 	await page.clock.install();
 	await page.goto('/');

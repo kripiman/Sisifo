@@ -30,6 +30,9 @@
 	interface Props {
 		listingId: number | null;
 		preview: Listing | null;
+		/** Se guarda un cambio o un «Deshacer» suyo, aquí o en la lista. */
+		ocupada: boolean;
+		onOcupar: (id: number, si: boolean) => void;
 		onClose: () => void;
 		/** `previa`: la oferta antes del cambio, con la nota ya guardada. */
 		onStatusUpdated: (previa: Listing, status: ListingStatus, descarte?: Descarte) => void;
@@ -43,6 +46,8 @@
 	let {
 		listingId,
 		preview,
+		ocupada,
+		onOcupar,
 		onClose,
 		onStatusUpdated,
 		onOpenOther,
@@ -73,12 +78,14 @@
 	let status = $state<ListingStatus>('nueva');
 	let noteText = $state('');
 	let savedNote = $state('');
-	let savingStatus = $state(false);
+	/** Tras deshacer se ve el estado viejo hasta que llega la oferta. */
+	let releyendo = $state(false);
 	let savingNote = $state(false);
 	let noteFeedback = $state<string | null>(null);
 	let noteError = $state<string | null>(null);
 
 	const oferta = $derived(detail ?? preview);
+	const ocupado = $derived(ocupada || releyendo || savingNote);
 	const noteDirty = $derived(noteText.trim() !== savedNote);
 	const bitacoraPorDefecto = $derived(ESTADOS_BITACORA_ABIERTA.includes(status));
 	/** Se vuelve a calcular al cambiar de oferta o de estado; entre medio manda la persona. */
@@ -100,6 +107,7 @@
 	$effect(() => {
 		const id = listingId;
 		apertura += 1;
+		releyendo = false;
 		if (id === null) {
 			// Desmonta la ficha: al reabrir la misma oferta no debe quedar un aviso viejo.
 			detail = null;
@@ -159,8 +167,11 @@
 		if (listingId === null || !control) return;
 		const { signal } = control;
 		guardados += 1;
+		releyendo = true;
 		await leer(listingId, signal);
-		if (!signal.aborted) await enfocarEstado();
+		if (signal.aborted) return;
+		releyendo = false;
+		await enfocarEstado();
 	}
 
 	/** El control pulsado se deshabilita o desaparece y suelta el foco. */
@@ -201,10 +212,10 @@
 	async function persist(nextStatus: ListingStatus, descarte?: Descarte): Promise<void> {
 		// `oferta` cambia si se abre otra durante la espera: todo el guardado usa la de este momento.
 		const objetivo = oferta;
-		if (!objetivo) return;
+		if (!objetivo || ocupada || releyendo) return;
 		const { id } = objetivo;
 		const desde = apertura;
-		savingStatus = true;
+		onOcupar(id, true);
 		errorMsg = null;
 		try {
 			// La nota va primero: si falla, el estado queda sin cambiar.
@@ -225,14 +236,14 @@
 		} catch (err: unknown) {
 			fallar((texto) => (errorMsg = texto), err, t.sinGuardarEstado, objetivo);
 		} finally {
-			savingStatus = false;
+			onOcupar(id, false);
 		}
 		if (apertura === desde) await enfocarEstado();
 	}
 
 	async function persistNote(): Promise<void> {
 		const objetivo = oferta;
-		if (!objetivo || !noteDirty || savingNote || savingStatus) return;
+		if (!objetivo || !noteDirty || savingNote || ocupada) return;
 		const { id } = objetivo;
 		savingNote = true;
 		noteError = null;
@@ -296,7 +307,7 @@
 				<EstadoOferta
 					{status}
 					motivo={oferta.motivo_descarte}
-					busy={savingStatus || savingNote}
+					busy={ocupado}
 					onChange={(next, descarte) => void persist(next, descarte)}
 				/>
 
@@ -317,7 +328,7 @@
 					tieneRegistro={tieneRegistroBitacora}
 					{noteDirty}
 					{savingNote}
-					{savingStatus}
+					savingStatus={ocupada}
 					{noteFeedback}
 					{noteError}
 					onNoteInput={handleNoteInput}
@@ -332,11 +343,7 @@
 		</div>
 
 		{#if isMobile.current}
-			<DetalleBarraMovil
-				{oferta}
-				busy={savingStatus || savingNote}
-				onCambiar={(estado) => void persist(estado)}
-			/>
+			<DetalleBarraMovil {oferta} busy={ocupado} onCambiar={(estado) => void persist(estado)} />
 		{/if}
 	{/snippet}
 </DrawerShell>

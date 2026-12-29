@@ -63,11 +63,16 @@
 	let pedirCargo = $state(false);
 
 	const sinDatos = $derived(listado.fallo && listado.listings.length === 0);
-	const vineta = $derived(
-		t.running &&
-			(listado.listings.length > 0 ||
-				(t.activeFilterCount > 0 && listado.cargadaUnaVez && !listado.fallo))
+	/** Si no, Sísifo ocupa el lugar de la lista mientras se busca. */
+	const conLista = $derived(
+		listado.listings.length > 0 ||
+			(t.activeFilterCount > 0 && listado.cargadaUnaVez && !listado.fallo)
 	);
+	/** Nunca dos grabados a la vez: cede ante el de un cambio de estado, y la viñeta espera a los dos. */
+	const aficheBusqueda = $derived(
+		t.running && aviso.afiche && conLista && !deshacer.afiche && !t.cajonAbierto
+	);
+	const vineta = $derived(t.running && conLista && !aficheBusqueda && !deshacer.afiche);
 	const trayendoMas = $derived(listado.agotada && !listado.fallo);
 	const sinCargos = $derived(
 		identidad.campos !== null && cargosGuardados(identidad.campos).length === 0
@@ -147,7 +152,10 @@
 	});
 	$effect(() => {
 		void t.cajonAbierto;
-		untrack(() => deshacer.alCambiarPanel());
+		untrack(() => {
+			deshacer.alCambiarPanel();
+			if (aviso.afiche) aviso.limpiar();
+		});
 	});
 </script>
 
@@ -156,11 +164,14 @@
 {#snippet avisos(visibles = true)}
 	<AvisosInferiores
 		runMessage={visibles ? mensaje : ''}
+		buscando={visibles && aficheBusqueda}
 		pendingUndo={visibles ? deshacer.pendiente : null}
 		afiche={deshacer.afiche}
 		undoing={deshacer.deshaciendo}
 		oncerrar={cerrarMensaje}
-		ondeshacer={() => void t.handleUndo().then(() => detalle?.releer())}
+		ondeshacer={async () => {
+			if (await t.handleUndo()) await detalle?.releer();
+		}}
 		onpausar={() => deshacer.detenerTimer()}
 		onreanudar={() => deshacer.reanudar()}
 	/>
@@ -284,7 +295,7 @@
 			onperfil={() => (t.perfilAbierto = true)}
 		/>
 	{:else}
-		<SubirArriba {cima} oculto={Boolean(deshacer.pendiente || mensaje)} />
+		<SubirArriba {cima} oculto={Boolean(deshacer.pendiente || mensaje || aficheBusqueda)} />
 	{/if}
 </div>
 
@@ -300,6 +311,8 @@
 	bind:this={detalle}
 	listingId={t.openListingId}
 	preview={t.openPreview}
+	ocupada={t.openListingId !== null && Boolean(t.busyIds[t.openListingId])}
+	onOcupar={t.ocupar}
 	onClose={cerrarDetalle}
 	onStatusUpdated={t.handleDrawerStatusUpdated}
 	onOpenOther={t.openDrawerById}

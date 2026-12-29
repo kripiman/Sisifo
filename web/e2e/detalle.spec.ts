@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { esperarPanel } from './paneles';
+import { esperarPanel, reponerOfertas } from './paneles';
+
+test.afterEach(({ request }) => reponerOfertas(request));
 
 for (const width of [320, 390, 844, 1280]) {
 	test(`a ${width} px, volver y el aviso quedan a los lados del título`, async ({ page }) => {
@@ -76,4 +78,89 @@ test('en el teléfono, abajo va solo la acción siguiente', async ({ page }) => 
 	await page.getByRole('button', { name: 'Técnico de prueba uno' }).click();
 	await esperarPanel(detalle);
 	await expect(detalle.locator('.Drawer-pie').getByRole('button')).toHaveText(['Marcar postulada']);
+});
+
+for (const [width, height] of [
+	[1280, 800],
+	[390, 844]
+]) {
+	test(`a ${width} px, Deshacer bloquea el estado hasta releer la oferta`, async ({ page }) => {
+		await page.setViewportSize({ width, height });
+		await page.goto('/');
+		await page.getByRole('button', { name: 'Técnico de prueba uno' }).click();
+		const detalle = page.getByRole('dialog', { name: 'Técnico de prueba uno' });
+		await esperarPanel(detalle);
+		await detalle.getByRole('button', { name: 'Postulada', exact: true }).click();
+		await expect(detalle.locator('[aria-current="step"]')).toHaveText('Postulada');
+
+		let soltarPost = () => {};
+		const esperaPost = new Promise<void>((listo) => (soltarPost = listo));
+		let soltarGet = () => {};
+		const esperaGet = new Promise<void>((listo) => (soltarGet = listo));
+		let avisoGet = () => {};
+		const getPedido = new Promise<void>((listo) => (avisoGet = listo));
+		await page.route('**/api/listings/*/estado', async (ruta) => {
+			await esperaPost;
+			await ruta.continue();
+		});
+		await page.route(/\/api\/listings\/\d+$/, async (ruta) => {
+			avisoGet();
+			await esperaGet;
+			await ruta.continue();
+		});
+
+		const entrevista = detalle.getByRole('button', { name: 'Entrevista', exact: true });
+		const nueva = detalle.getByRole('button', { name: 'Nueva', exact: true });
+		const pie = detalle.locator('.Drawer-pie').getByRole('button');
+		await detalle.getByRole('button', { name: 'Deshacer' }).click();
+
+		await expect(entrevista).toBeDisabled();
+		await expect(nueva).toBeDisabled();
+		if (width === 390) await expect(pie).toBeDisabled();
+
+		soltarPost();
+		await getPedido;
+		await expect(entrevista).toBeDisabled();
+		await expect(nueva).toBeDisabled();
+		if (width === 390) await expect(pie).toBeDisabled();
+
+		soltarGet();
+		await expect(detalle.locator('[aria-current="step"]')).toHaveText('Nueva');
+		await expect(entrevista).toBeEnabled();
+	});
+}
+
+test('mientras el detalle guarda un estado, Deshacer no manda otro pedido', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Técnico de prueba uno' }).click();
+	const detalle = page.getByRole('dialog', { name: 'Técnico de prueba uno' });
+	await esperarPanel(detalle);
+	await detalle.getByRole('button', { name: 'Postulada', exact: true }).click();
+	await expect(detalle.locator('[aria-current="step"]')).toHaveText('Postulada');
+
+	let pedidos = 0;
+	let lecturas = 0;
+	let soltar = () => {};
+	const espera = new Promise<void>((listo) => (soltar = listo));
+	let avisoPost = () => {};
+	const postPedido = new Promise<void>((listo) => (avisoPost = listo));
+	await page.route('**/api/listings/*/estado', async (ruta) => {
+		pedidos += 1;
+		avisoPost();
+		await espera;
+		await ruta.continue();
+	});
+	await page.route(/\/api\/listings\/\d+$/, async (ruta) => {
+		lecturas += 1;
+		await ruta.continue();
+	});
+
+	await detalle.getByRole('button', { name: 'Entrevista', exact: true }).click();
+	await postPedido;
+	await detalle.getByRole('button', { name: 'Deshacer' }).click();
+	expect(pedidos).toBe(1);
+
+	soltar();
+	await expect(detalle.locator('[aria-current="step"]')).toHaveText('Entrevista');
+	expect([pedidos, lecturas]).toEqual([1, 0]);
 });

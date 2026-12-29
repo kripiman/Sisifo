@@ -71,6 +71,13 @@ export const barra: Textos['barra'] = {
 		ariaPanel: 'AI search',
 		elegir: 'Choose AI',
 		buscar: 'Search with AI',
+		portales: {
+			claude:
+				'Searches Indeed, LinkedIn, Laborum, Computrabajo, Trabajando.cl, ChileTrabajos and BNE.',
+			agy: 'Searches LinkedIn and Indeed.',
+			codex: 'Searches LinkedIn.',
+			kimi: 'Searches LinkedIn.'
+		},
 		soloLinkedin: (destinos) => `Searches LinkedIn only, using ${destinos}.`,
 		buscandoCon: (nombre) => `Searching for listings with ${nombre}`,
 		cancelando: 'Canceling…',
