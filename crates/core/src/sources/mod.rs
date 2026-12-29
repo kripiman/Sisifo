@@ -13,6 +13,7 @@ pub mod laborum;
 pub(crate) mod obscura;
 #[cfg(test)]
 pub(crate) mod prueba;
+mod reparto;
 pub mod trabajando;
 
 use std::collections::HashSet;
@@ -28,6 +29,7 @@ use crate::model::Listing;
 pub use activas::{activas, sin_configurar};
 pub(crate) use consultas::Consultas;
 pub(crate) use detalle::{DetalleCaido, detalle_reintentable};
+pub(crate) use reparto::repartir;
 
 pub(crate) const MAX_TITLE_CHARS: usize = 120;
 pub(crate) const MAX_DESC_CHARS: usize = 6000;

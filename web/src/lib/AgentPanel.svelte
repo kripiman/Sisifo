@@ -254,7 +254,7 @@
 
 	<section
 		id={POPOVER_ID}
-		class="agent-popover campo-papel"
+		class="agent-popover campo-papel sin-barra"
 		popover="auto"
 		aria-label={t.ariaPanel}
 		bind:this={popoverEl}

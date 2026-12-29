@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { prefersReducedMotion } from 'svelte/motion';
 	import AvisoOcultas from './AvisoOcultas.svelte';
-	import { recuperarFoco } from './foco.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
+	import type { Guia } from './guia.svelte.ts';
 	import type { Identidad } from './identidad.svelte.ts';
 	import Lamina from './Lamina.svelte';
 	import { CAMPO_DE_LAMINA } from './laminas.ts';
@@ -14,14 +14,17 @@
 
 	let {
 		t,
+		guia,
 		form,
 		identidad,
 		movil,
 		sinCargos,
 		pedirCargo = $bindable(),
-		onbuscar
+		onbuscar,
+		onsalir
 	}: {
 		t: Tablero;
+		guia: Guia;
 		form: FormularioAjustes;
 		identidad: Identidad;
 		movil: boolean;
@@ -29,35 +32,43 @@
 		/** Se pidió buscar sin cargos. */
 		pedirCargo: boolean;
 		onbuscar: () => void;
+		/** De la guía de inicio. */
+		onsalir: () => void;
 	} = $props();
 
 	const { listado, meta } = $derived(t);
 	const vistaClave = $derived(listado.vistaClave);
-	const primeros = $derived(sinCargos && vistaClave === 'nuevas');
+	const primeros = $derived((sinCargos || guia.abierta) && vistaClave === 'nuevas');
+	/** Desde el paso de la IA ya se busca: se ve bajo la guía. */
+	const preguntando = $derived(primeros && guia.paso !== 'ia');
 	const vacia = $derived(
 		listado.cargadaUnaVez &&
 			listado.listings.length === 0 &&
 			!listado.fallo &&
 			!listado.agotada &&
-			!primeros
+			!preguntando
 	);
 	const alFinal = $derived(
 		vistaClave === 'nuevas' && listado.cargadaUnaVez && !listado.hayMas && !sinCargos
 	);
 
-	function buscarPrimeras(): void {
-		onbuscar();
-		void recuperarFoco('tab-nuevas');
+	/** El CV se guarda en «Tu perfil», con sus cargos: la guía sigue abierta para terminarla. */
+	function usarCv(): void {
+		guia.abierta = true;
+		t.perfilAbierto = true;
 	}
 </script>
 
 {#if primeros}
 	<PrimerosPasos
+		{guia}
 		{form}
 		{identidad}
+		sinCargosGuardados={sinCargos}
 		bind:pedirCargo
-		onbuscar={buscarPrimeras}
-		onperfil={() => (t.perfilAbierto = true)}
+		{onbuscar}
+		onperfil={usarCv}
+		{onsalir}
 	/>
 {/if}
 {#if vacia}
@@ -69,14 +80,14 @@
 		ultimaEjecucion={meta.stats?.ultima_ejecucion ?? null}
 		onlimpiar={t.clearFilters}
 	/>
-{:else if listado.fallo && listado.listings.length === 0 && !primeros}
+{:else if listado.fallo && listado.listings.length === 0 && !preguntando}
 	<!-- El aviso de arriba dice qué pasó y trae Reintentar. -->
 	{#if listado.cargando || t.running}
 		<div class="hoja"><Sisifo anda /></div>
 	{:else}
 		<div class={['hoja afiche', CAMPO_DE_LAMINA.tijeras]}><Lamina nombre="tijeras" /></div>
 	{/if}
-{:else if listado.cargando && listado.listings.length === 0 && !primeros}
+{:else if listado.cargando && listado.listings.length === 0 && !preguntando}
 	<!-- El contador de la lista ya dice que está cargando. -->
 	<div class="hoja lenta"><Sisifo anda /></div>
 {:else if listado.listings.length > 0}

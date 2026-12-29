@@ -3,9 +3,18 @@
 	import { textos } from './i18n/idioma.svelte.ts';
 	import type { Identidad } from './identidad.svelte.ts';
 
-	let { identidad }: { identidad: Identidad } = $props();
+	let {
+		identidad,
+		id = 'perfil',
+		breve = false
+	}: {
+		identidad: Identidad;
+		id?: string;
+		/** Sin el RUT ni los otros datos por ocultar. */
+		breve?: boolean;
+	} = $props();
 
-	const { perfil, comun } = $derived(textos());
+	const { perfil, comun, guia } = $derived(textos());
 	const t = $derived(perfil.datos);
 	const { etiquetas } = $derived(perfil.identidad);
 	const { datos } = $derived(identidad);
@@ -19,23 +28,25 @@
 </script>
 
 <div class="campo">
-	<label for="perfil-nombre">{t.nombre}</label>
+	<label for="{id}-nombre">{t.nombre}</label>
 	<input
-		id="perfil-nombre"
+		id="{id}-nombre"
 		class="input"
 		autocomplete="name"
 		spellcheck="false"
 		placeholder={t.nombreEjemplo}
-		aria-describedby="perfil-nombre-ayuda"
+		aria-describedby="{id}-nombre-ayuda"
 		bind:value={datos.nombre}
 	/>
-	<p class="ayuda" id="perfil-nombre-ayuda">{t.nombreAyuda}</p>
+	<p class="ayuda" id="{id}-nombre-ayuda">
+		{breve ? guia.datos.nombreAyuda : t.nombreAyuda}
+	</p>
 </div>
 <div class="pareja">
 	<div class="campo">
-		<label for="perfil-correo">{etiquetas.MI_CORREO}</label>
+		<label for="{id}-correo">{etiquetas.MI_CORREO}</label>
 		<input
-			id="perfil-correo"
+			id="{id}-correo"
 			class="input"
 			type="email"
 			autocomplete="email"
@@ -43,9 +54,9 @@
 		/>
 	</div>
 	<div class="campo">
-		<label for="perfil-telefono">{etiquetas.MI_TELEFONO}</label>
+		<label for="{id}-telefono">{etiquetas.MI_TELEFONO}</label>
 		<input
-			id="perfil-telefono"
+			id="{id}-telefono"
 			class="input"
 			type="tel"
 			autocomplete="tel"
@@ -53,52 +64,56 @@
 			bind:value={datos.telefono}
 		/>
 	</div>
-	<CampoComuna {identidad} id="perfil-comuna" />
-	<div class="campo">
-		<label for="perfil-rut">{etiquetas.MI_RUT}</label>
-		<div class="con-boton">
-			<input
-				id="perfil-rut"
-				class="input"
-				autocomplete="off"
-				autocapitalize="characters"
-				spellcheck="false"
-				placeholder={identidad.rutConfigurado && !identidad.quitarRut
-					? t.rutGuardado
-					: '12.345.678-5'}
-				aria-describedby="perfil-rut-ayuda"
-				oninput={() => (identidad.quitarRut = false)}
-				bind:this={campoRut}
-				bind:value={identidad.rut}
-			/>
-			{#if identidad.rutConfigurado && !identidad.quitarRut}
-				<button type="button" class="btn btn-ghost" aria-label={t.quitarRut} onclick={quitarRut}>
-					{comun.quitar}
-				</button>
-			{/if}
+	<CampoComuna {identidad} id="{id}-comuna" />
+	{#if !breve}
+		<div class="campo">
+			<label for="perfil-rut">{etiquetas.MI_RUT}</label>
+			<div class="con-boton">
+				<input
+					id="perfil-rut"
+					class="input"
+					autocomplete="off"
+					autocapitalize="characters"
+					spellcheck="false"
+					placeholder={identidad.rutConfigurado && !identidad.quitarRut
+						? t.rutGuardado
+						: '12.345.678-5'}
+					aria-describedby="perfil-rut-ayuda"
+					oninput={() => (identidad.quitarRut = false)}
+					bind:this={campoRut}
+					bind:value={identidad.rut}
+				/>
+				{#if identidad.rutConfigurado && !identidad.quitarRut}
+					<button type="button" class="btn btn-ghost" aria-label={t.quitarRut} onclick={quitarRut}>
+						{comun.quitar}
+					</button>
+				{/if}
+			</div>
+			<p class="ayuda" id="perfil-rut-ayuda">
+				{#if identidad.quitarRut}
+					{t.rutAlGuardar}
+				{:else}
+					{t.rutAyuda}
+				{/if}
+			</p>
 		</div>
-		<p class="ayuda" id="perfil-rut-ayuda">
-			{#if identidad.quitarRut}
-				{t.rutAlGuardar}
-			{:else}
-				{t.rutAyuda}
-			{/if}
-		</p>
+	{/if}
+</div>
+{#if !breve}
+	<div class="campo">
+		<label for="perfil-otros">{etiquetas.OCULTAR_DATOS}</label>
+		<textarea
+			id="perfil-otros"
+			class="input"
+			rows="3"
+			autocomplete="off"
+			spellcheck="false"
+			placeholder={t.otrosEjemplo}
+			aria-describedby="perfil-otros-ayuda"
+			bind:value={datos.otros}></textarea>
+		<p class="ayuda" id="perfil-otros-ayuda">{t.otrosAyuda}</p>
 	</div>
-</div>
-<div class="campo">
-	<label for="perfil-otros">{etiquetas.OCULTAR_DATOS}</label>
-	<textarea
-		id="perfil-otros"
-		class="input"
-		rows="3"
-		autocomplete="off"
-		spellcheck="false"
-		placeholder={t.otrosEjemplo}
-		aria-describedby="perfil-otros-ayuda"
-		bind:value={datos.otros}></textarea>
-	<p class="ayuda" id="perfil-otros-ayuda">{t.otrosAyuda}</p>
-</div>
+{/if}
 
 <style>
 	.campo {

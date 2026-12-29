@@ -8,26 +8,27 @@ test('los cargos quedan en óvalos y se quitan con el teclado', async ({ page })
 	await guardarCambios(page, SIN_CARGOS);
 	await page.goto('/');
 	const panel = await abrirPerfil(page);
-	const campo = panel.getByRole('textbox', { name: 'Cargos a los que postulas' });
+	const campo = panel.getByRole('combobox', { name: 'Cargos a los que postulas' });
 	const cargos = panel
 		.getByRole('list', { name: 'Cargos a los que postulas' })
 		.getByRole('listitem');
 
-	await campo.pressSequentially('mesa de ayuda,soporte ti');
+	// Oficios que Sísifo no conoce: no agrega otros nombres.
+	await campo.pressSequentially('cargo uno,cargo dos');
 	await campo.press('Enter');
-	await campo.pressSequentially('NOC, Soporte TI,');
-	await expect(cargos).toHaveText(['mesa de ayuda', 'soporte ti', 'NOC']);
+	await campo.pressSequentially('NOC, Cargo Dos,');
+	await expect(cargos).toHaveText(['cargo uno', 'cargo dos', 'NOC']);
 
 	await campo.press('Backspace');
-	await expect(cargos).toHaveText(['mesa de ayuda', 'soporte ti']);
+	await expect(cargos).toHaveText(['cargo uno', 'cargo dos']);
 	await campo.press('ArrowLeft');
 	await page.keyboard.press('Delete');
-	await expect(cargos).toHaveText(['mesa de ayuda']);
+	await expect(cargos).toHaveText(['cargo uno']);
 
 	await panel.getByRole('button', { name: 'Guardar', exact: true }).click();
 	await expect(panel.getByText('Ajustes guardados')).toBeVisible();
 	const { campos } = await (await page.request.get('/api/ajustes')).json();
-	expect(campos.PROFILE_BUSQUEDA_QUERIES.valor).toBe('mesa de ayuda');
+	expect(campos.PROFILE_BUSQUEDA_QUERIES.valor).toBe('cargo uno');
 	await guardarCambios(page, CARGOS_DE_PRUEBA);
 });
 
@@ -44,7 +45,7 @@ test('los perfiles guardados se ven como una lista y quedan en uno al editarla',
 	});
 	await page.goto('/');
 	const panel = await abrirPerfil(page);
-	const campo = panel.getByRole('textbox', { name: 'Cargos a los que postulas' });
+	const campo = panel.getByRole('combobox', { name: 'Cargos a los que postulas' });
 	const cargos = panel
 		.getByRole('list', { name: 'Cargos a los que postulas' })
 		.getByRole('listitem');

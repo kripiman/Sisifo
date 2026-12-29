@@ -302,13 +302,13 @@ add(H(2, '4.1. Estrategia de Pruebas'));
 ].forEach((t) => add(vineta(t)));
 
 add(H(2, '4.2. Resultados de Ejecución'));
-add(P(`Ejecución del ${fechaCl(fechaIso)} sobre la versión 1.1.0 con los cambios sin publicar. \`make ci\` terminó sin errores ni advertencias.`));
+add(P(`Ejecución del ${fechaCl(fechaIso)} sobre la versión 1.2.0. \`make ci\` terminó sin errores ni advertencias.`));
 add(tabla(['Suite', 'Comando', 'Pruebas', 'Resultado'], [
-  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '604', '604 pasan, 0 fallan'],
+  ['`radar-core`', '`cargo test --workspace --exclude radar-app`', '607', '607 pasan, 0 fallan'],
   ['`radar-server`', '`cargo test --workspace --exclude radar-app`', '86', '86 pasan, 0 fallan'],
   ['`radar` (CLI y MCP)', '`cargo test --workspace --exclude radar-app`', '15', '15 pasan, 0 fallan'],
-  ['Frontend', '`cd web && pnpm test`', '355', '355 pasan, 0 fallan'],
-  ['Extremo a extremo', '`make e2e`', '150', '150 pasan, 0 fallan'],
+  ['Frontend', '`cd web && pnpm test`', '374', '374 pasan, 0 fallan'],
+  ['Extremo a extremo', '`make e2e`', '157', '157 pasan, 0 fallan'],
   ['Formato y lints', '`make ci`', '—', 'Sin errores'],
   ['Imagen Docker', '`make docker-prueba`', '—', 'Imagen OK'],
 ], [1900, 3860, 1000, 2600], { alinear: [AlignmentType.LEFT, AlignmentType.LEFT, AlignmentType.CENTER, AlignmentType.LEFT] }), vacio());

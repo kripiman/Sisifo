@@ -7,7 +7,7 @@ use scraper::{Html, Node, Selector};
 use crate::model::Listing;
 use crate::sources::{
     Consultas, Cosecha, DetalleCaido, MAX_DESC_CHARS, SearchQuery, collapse_ws, collect_text,
-    truncate_chars,
+    repartir, truncate_chars,
 };
 use crate::urls;
 
@@ -35,48 +35,56 @@ pub async fn fetch(
     let mut consultas = Consultas::default();
     let mut caidas = DetalleCaido::default();
 
-    for query in queries {
+    let mut listados = Vec::new();
+    for &query in &queries {
         let res = buscar(http, query).await;
         let Some(html) = consultas.anotar("chiletrabajos", query, res) else {
             continue;
         };
 
-        for aviso in parse_listado(&html) {
-            let url = urls::url_canonica(&aviso.url);
-            if !seen.insert(url.clone()) {
-                continue;
-            }
-            if !cosecha.admite(&url, known, MAX_NEW, caidas.bloqueado()) {
-                continue;
-            }
+        listados.push(
+            parse_listado(&html)
+                .into_iter()
+                .map(|a| (query, a))
+                .collect(),
+        );
+    }
 
-            let detalle = fetch_detail(http, &url).await;
-            let description = match detalle.and_then(|html| parse_detalle(&html)) {
-                Ok(description) => {
-                    caidas.leido();
-                    description
-                }
-                Err(err) => {
-                    caidas.saltar("chiletrabajos", &url, &err);
-                    continue;
-                }
-            };
-
-            let raw_json = serde_json::json!({ "query": query }).to_string();
-
-            cosecha.ofertas.push(Listing {
-                source: "chiletrabajos".to_string(),
-                source_job_id: urls::source_job_id("chiletrabajos", &url),
-                url,
-                is_original: true,
-                title: aviso.title,
-                company: aviso.company,
-                city: aviso.city,
-                description,
-                raw_json,
-                ..Listing::default()
-            });
+    for (query, aviso) in repartir(listados, &queries, |(_, a)| &a.title) {
+        let url = urls::url_canonica(&aviso.url);
+        if !seen.insert(url.clone()) {
+            continue;
         }
+        if !cosecha.admite(&url, known, MAX_NEW, caidas.bloqueado()) {
+            continue;
+        }
+
+        let detalle = fetch_detail(http, &url).await;
+        let description = match detalle.and_then(|html| parse_detalle(&html)) {
+            Ok(description) => {
+                caidas.leido();
+                description
+            }
+            Err(err) => {
+                caidas.saltar("chiletrabajos", &url, &err);
+                continue;
+            }
+        };
+
+        let raw_json = serde_json::json!({ "query": query }).to_string();
+
+        cosecha.ofertas.push(Listing {
+            source: "chiletrabajos".to_string(),
+            source_job_id: urls::source_job_id("chiletrabajos", &url),
+            url,
+            is_original: true,
+            title: aviso.title,
+            company: aviso.company,
+            city: aviso.city,
+            description,
+            raw_json,
+            ..Listing::default()
+        });
     }
 
     cosecha.error_parcial = caidas.ultimo_error();

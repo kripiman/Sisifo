@@ -10,7 +10,9 @@
 		valor = $bindable(),
 		ayuda,
 		error = null,
-		disabled = false
+		disabled = false,
+		opciones = [],
+		sumar = agregarCargos
 	}: {
 		id: string;
 		etiqueta: string;
@@ -18,6 +20,10 @@
 		ayuda?: string;
 		error?: string | null;
 		disabled?: boolean;
+		/** Se sugieren al escribir. */
+		opciones?: readonly string[];
+		/** Cómo queda la lista con lo escrito; la misma si no cambia. */
+		sumar?: (lista: string[], texto: string) => string[];
 	} = $props();
 
 	let entrada: HTMLInputElement;
@@ -31,7 +37,7 @@
 
 	function agregar(texto: string): void {
 		const antes = palabras;
-		const lista = agregarCargos(antes, texto);
+		const lista = sumar(antes, texto);
 		if (lista === antes) return;
 		aviso = t.agregado(lista.slice(antes.length).join(', '));
 		valor = lista.join('\n');
@@ -153,6 +159,7 @@
 			autocapitalize="off"
 			spellcheck="false"
 			enterkeyhint="done"
+			list={opciones.length ? `${id}-opciones` : undefined}
 			aria-invalid={error !== null}
 			aria-describedby="{id}-error {id}-ayuda"
 			onkeydown={teclaEntrada}
@@ -161,6 +168,13 @@
 			onblur={agregarEscrito}
 		/>
 	</div>
+	{#if opciones.length}
+		<datalist id="{id}-opciones">
+			{#each opciones as opcion (opcion)}
+				<option value={opcion}></option>
+			{/each}
+		</datalist>
+	{/if}
 	<p class="ayuda fallo" id="{id}-error" role="status">{error ?? ''}</p>
 	{#if ayuda}
 		<p class="ayuda" id="{id}-ayuda">{ayuda}</p>
@@ -267,6 +281,11 @@
 		border: 0;
 		outline: none;
 		font-size: var(--text-sm);
+	}
+
+	/* La flecha de Chromium: las sugerencias salen al escribir. */
+	input::-webkit-calendar-picker-indicator {
+		display: none !important;
 	}
 
 	.ayuda {

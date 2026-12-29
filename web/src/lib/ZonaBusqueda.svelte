@@ -4,7 +4,11 @@
 	import { textos } from './i18n/idioma.svelte.ts';
 	import type { Identidad } from './identidad.svelte.ts';
 
-	let { form, identidad }: { form: FormularioAjustes; identidad: Identidad } = $props();
+	let {
+		form,
+		identidad,
+		id = 'zona'
+	}: { form: FormularioAjustes; identidad: Identidad; id?: string } = $props();
 
 	const t = $derived(textos().perfil.zona);
 	const { datos, region } = $derived(identidad);
@@ -16,10 +20,10 @@
 	{#if region}
 		<p>{t.tuRegion} <strong>{region}</strong></p>
 		<label>
-			<input type="checkbox" aria-describedby="zona-ayuda" bind:checked={datos.fuera} />
+			<input type="checkbox" aria-describedby="{id}-ayuda" bind:checked={datos.fuera} />
 			{t.fuera}
 		</label>
-		<p class="ayuda" id="zona-ayuda">
+		<p class="ayuda" id="{id}-ayuda">
 			{#if datos.fuera}
 				{t.ayudaFuera}
 			{:else}

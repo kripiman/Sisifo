@@ -1,6 +1,6 @@
 {
 	"name": "radar-empleo-web",
-	"version": "1.1.0",
+	"version": "1.2.0",
 	"description": "Interfaz web de radar-empleo (SvelteKit)",
 	"license": "SEE LICENSE IN ../LICENSE",
 	"private": true,

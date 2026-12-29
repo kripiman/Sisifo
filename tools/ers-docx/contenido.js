@@ -43,6 +43,8 @@ const CAMBIOS_SIN_RF = {
   '1.53': 'Cada cambio de estado muestra su ilustración (RF-16).',
   '1.54': 'Ilustraciones en todos los estados, al buscar y para cada IA (RF-16).',
   '1.55': 'Cambios y «Deshacer» de una oferta sin pisarse, y búsqueda con IA de otra ventana a la vista (RF-16).',
+  '1.56': 'Guía de inicio de cinco pasos, cargos que se completan según el oficio y avisos repartidos entre los cargos (RF-55).',
+  '1.57': 'Versión 1.2.0 del sistema.',
 };
 
 const NOMBRES = {
@@ -98,7 +100,7 @@ const NOMBRES = {
   'RF-52': ['Uso en el teléfono y Tu perfil', 'Usuario'],
   'RF-53': ['Carta de presentación', 'Usuario'],
   'RF-54': ['Idioma de la interfaz', 'Usuario'],
-  'RF-55': ['Primeras preguntas y ofertas ocultas', 'Usuario'],
+  'RF-55': ['Guía de inicio y ofertas ocultas', 'Usuario'],
   'RF-56': ['Copia de los datos', 'Usuario'],
   'RF-57': ['Búsqueda al abrir', 'Sistema'],
   'RF-58': ['Fuente Firstjob', 'Usuario, Temporizador'],

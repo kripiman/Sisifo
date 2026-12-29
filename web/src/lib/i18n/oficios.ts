@@ -49,3 +49,38 @@ export const MISMO_CARGO: readonly (readonly string[])[] = [
 	['peluquero', 'estilista', 'barbero'],
 	['cuidador de adulto mayor', 'cuidador de ancianos', 'asistente de adulto mayor']
 ];
+
+/** Quien dirige un área se publica con cualquiera de estos nombres. */
+export const JEFATURAS: readonly string[] = ['encargado', 'jefe', 'supervisor', 'coordinador'];
+
+/** Con esto empiezan los que nombran una tarea: en «jefe de X y control de calidad» son su área. */
+export const EMPIEZAN_TAREA: readonly string[] = [
+	'atención',
+	'control',
+	'data',
+	'help',
+	'mesa',
+	'personal',
+	'servicio',
+	'soporte'
+];
+
+/** Solos no dicen el rubro: en «supervisor / jefe de bodega» falta el del primero. */
+export const CARGOS_GENERICOS: readonly string[] = [
+	...JEFATURAS,
+	'administrador',
+	'analista',
+	'asesor',
+	'asistente',
+	'auxiliar',
+	'ayudante',
+	'ejecutivo',
+	'especialista',
+	'gerente',
+	'ingeniero',
+	'maestro',
+	'operador',
+	'operario',
+	'subgerente',
+	'técnico'
+];

@@ -61,23 +61,9 @@ export const perfil = {
 		noRestaurar: 'Dejar los míos',
 		restaurar: 'Volver a los originales',
 		parecidos: 'También se publica como',
-		agregarParecido: (cargo: string) => `Agregar ${cargo}`
-	},
-	primeros: {
-		titulo: 'Empieza por aquí',
-		intro:
-			'Responde estas preguntas y Sísifo busca ofertas por ti. Solo la primera es obligatoria.',
-		trabajo: '¿Qué trabajo buscas?',
-		cargosAyuda: 'Escribe uno, como «cajera», y pulsa Enter. Puedes agregar varios.',
-		vives: '¿Dónde vives?',
-		comunaDesconocida: (comuna: string) =>
-			`«${comuna}» no está entre las comunas de Chile. Elige una de la lista o verás ofertas de todo el país.`,
-		experiencia: 'Tu experiencia',
-		cv: '¿Tienes un CV? Sísifo puede leerlo y proponer los cargos.',
-		usarCv: 'Usar mi CV',
-		faltaCargo: 'Escribe al menos un cargo para buscar.',
-		buscar: 'Guardar y buscar',
-		guardando: 'Guardando…'
+		agregarParecido: (cargo: string) => `Agregar ${cargo}`,
+		completados: (cargos: string) =>
+			`Sísifo agregó otros nombres con que se publica: ${cargos}. Quita con la × los que no te sirvan.`
 	},
 	requisitos: {
 		sinAnios: 'Sin responder, no se oculta ninguna oferta por los años que pide.',

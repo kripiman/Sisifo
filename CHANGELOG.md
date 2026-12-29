@@ -4,13 +4,23 @@ Cambios relevantes del proyecto. Formato basado en [Keep a Changelog](https://ke
 
 ## [Sin publicar]
 
+## [1.2.0] - 2026-12-29
+
 ### Agregado
 
+- Guía de inicio de cinco pasos: tus datos, qué trabajo buscas, tu experiencia, en qué portales buscar y una IA opcional, con los pasos para conseguir una clave gratis. No hace falta entrar a Ajustes, y se repite desde «Tu perfil».
+- Los cargos se completan según tu oficio o carrera: al agregar uno se suman los otros nombres con que se publica. «Supervisor / administrador de bodega» se separa en dos cargos, «abogada» suma «abogado» y «derecho» se cambia por sus cargos. La lista está en el [README](README.md#oficios-y-carreras).
 - Una ilustración al pulsar «Buscar ahora» y otra para cada IA en su panel: Claude, agy, Codex, Kimi Code e IA por API. El panel dice además en qué portales busca cada una.
 - «Vista», «Rechazada», «Descartada» y la vuelta a «Nuevas» también tienen su ilustración.
 
+### Cambiado
+
+- La página y los paneles se desplazan sin mostrar la barra.
+- Cada portal reparte su tope de avisos entre tus cargos, y lee primero los que nombran uno en el título.
+
 ### Corregido
 
+- Con varios cargos, el primero se llevaba el tope de avisos y los demás quedaban sin leer.
 - Al pasar una oferta por varios estados seguidos, cada uno muestra su ilustración: antes salía solo la primera. «Cerrada» también tiene la suya.
 - Marcar una oferta desde la lista ofrece «Deshacer» aunque la fila siga a la vista, como en Seguimiento y Todas.
 - En el detalle, los estados esperan a que termine de guardarse un «Deshacer», y al revés: antes uno podía pisar al otro.

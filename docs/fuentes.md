@@ -30,7 +30,7 @@ Portales que `radar` consulta por sí mismo y los que quedan para la búsqueda c
 
 ## Términos de los portales
 
-Revisados el 2026-12-25. Los tres primeros prohíben leerlos con programas: vienen desactivados mientras no haya una autorización, y cada persona decide si los activa en **Ajustes** → **Fuentes**. Esa lista no limita la [búsqueda con IA](#búsqueda-vía-agente-ia): con Claude, que corre solo cuando la pides, también se revisan Computrabajo y Trabajando.cl.
+Revisados el 2026-12-25. Los tres primeros prohíben leerlos con programas: vienen desactivados mientras no haya una autorización, y cada persona decide si los activa, en la guía de inicio o en **Ajustes** → **Fuentes**. Esa lista no limita la [búsqueda con IA](#búsqueda-vía-agente-ia): con Claude, que corre solo cuando la pides, también se revisan Computrabajo y Trabajando.cl.
 
 | Portal | Qué dicen sus términos |
 | --- | --- |

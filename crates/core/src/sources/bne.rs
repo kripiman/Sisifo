@@ -8,7 +8,7 @@ use crate::filter::normalizar_empresa;
 use crate::model::Listing;
 use crate::sources::{
     Consultas, Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, SearchQuery,
-    detalle_reintentable, str_field, truncate_chars,
+    detalle_reintentable, repartir, str_field, truncate_chars,
 };
 use crate::urls;
 
@@ -31,38 +31,40 @@ pub async fn fetch(
     let mut caidas = DetalleCaido::default();
     let mut consultas = Consultas::default();
 
-    for query in queries {
+    let mut listados = Vec::new();
+    for &query in &queries {
+        let mut listado = Vec::new();
         for p in 0..MAX_PAGES {
             let res = buscar(http, query, p).await;
             let Some((items, last)) = consultas.anotar("bne", query, res) else {
                 break;
             };
-            for mut listing in items {
-                if !seen.insert(listing.url.clone()) {
-                    continue;
-                }
-                if !cosecha.admite(&listing.url, known, MAX_NEW, caidas.bloqueado()) {
-                    continue;
-                }
-
-                match fetch_detalle(http, &listing.source_job_id).await {
-                    Ok(detalle) => {
-                        caidas.leido();
-                        aplicar_detalle(&mut listing, &detalle);
-                    }
-                    Err(err) if detalle_reintentable(&err) => {
-                        caidas.saltar("bne", &listing.url, &err);
-                        continue;
-                    }
-                    Err(err) => eprintln!("bne: {}: {err}", listing.url),
-                }
-                cosecha.ofertas.push(listing);
-            }
-
+            listado.extend(items);
             if last {
                 break;
             }
         }
+        listados.push(listado);
+    }
+
+    for mut listing in repartir(listados, &queries, |l| &l.title) {
+        if !seen.insert(listing.url.clone())
+            || !cosecha.admite(&listing.url, known, MAX_NEW, caidas.bloqueado())
+        {
+            continue;
+        }
+        match fetch_detalle(http, &listing.source_job_id).await {
+            Ok(detalle) => {
+                caidas.leido();
+                aplicar_detalle(&mut listing, &detalle);
+            }
+            Err(err) if detalle_reintentable(&err) => {
+                caidas.saltar("bne", &listing.url, &err);
+                continue;
+            }
+            Err(err) => eprintln!("bne: {}: {err}", listing.url),
+        }
+        cosecha.ofertas.push(listing);
     }
 
     cosecha.error_parcial = caidas.ultimo_error();

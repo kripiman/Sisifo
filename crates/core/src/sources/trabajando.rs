@@ -9,7 +9,7 @@ use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
     Consultas, Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, MAX_TITLE_CHARS,
-    SearchQuery, collapse_ws, html_a_texto, str_field, truncate_chars,
+    SearchQuery, collapse_ws, html_a_texto, repartir, str_field, truncate_chars,
 };
 use crate::urls;
 
@@ -57,8 +57,9 @@ pub async fn fetch(
     let mut caidas = DetalleCaido::default();
     let mut agotadas = HashSet::new();
 
+    let mut listados: Vec<Vec<Listing>> = queries.iter().map(|_| Vec::new()).collect();
     for (pagina, por_fecha) in PAGINAS {
-        for &query in &queries {
+        for (&query, listado) in queries.iter().zip(&mut listados) {
             if agotadas.contains(query) {
                 continue;
             }
@@ -70,21 +71,22 @@ pub async fn fetch(
             if !hay_mas {
                 agotadas.insert(query);
             }
+            listado.extend(items);
+        }
+    }
 
-            for mut listing in items {
-                if !seen.insert(listing.source_job_id.clone()) {
-                    continue;
-                }
-                let bloqueado = pide_detalle(&listing) && caidas.bloqueado();
-                let url = guardadas
-                    .get(&listing.source_job_id)
-                    .map_or(&listing.url, |url| *url);
-                if cosecha.admite(url, known, MAX_NEW, bloqueado)
-                    && completar(portal, http, &mut listing, &mut caidas).await
-                {
-                    cosecha.ofertas.push(listing);
-                }
-            }
+    for mut listing in repartir(listados, &queries, |l| &l.title) {
+        if !seen.insert(listing.source_job_id.clone()) {
+            continue;
+        }
+        let bloqueado = pide_detalle(&listing) && caidas.bloqueado();
+        let url = guardadas
+            .get(&listing.source_job_id)
+            .map_or(&listing.url, |url| *url);
+        if cosecha.admite(url, known, MAX_NEW, bloqueado)
+            && completar(portal, http, &mut listing, &mut caidas).await
+        {
+            cosecha.ofertas.push(listing);
         }
     }
 

@@ -8,7 +8,7 @@ use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
     Consultas, Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, MAX_TITLE_CHARS,
-    SearchQuery, html_a_texto, str_field, truncate_chars,
+    SearchQuery, html_a_texto, repartir, str_field, truncate_chars,
 };
 use crate::zona;
 
@@ -86,39 +86,42 @@ pub async fn fetch(
     let mut caidas = DetalleCaido::default();
     let mut consultas = Consultas::default();
 
-    for query in queries {
+    let mut listados = Vec::new();
+    for &query in &queries {
+        let mut listado = Vec::new();
         for p in 0..MAX_PAGES {
             let res = buscar_avisos(http, &portal, &facets, query, p * PAGE_SIZE).await;
             let Some((avisos, n)) = consultas.anotar("workday", query, res) else {
                 break;
             };
 
-            for aviso in avisos {
-                let mut listing = nuevo(&portal, &aviso, hoy);
-                if !seen.insert(listing.url.clone()) {
-                    continue;
-                }
-                if !cosecha.admite(&listing.url, known, MAX_NEW, caidas.bloqueado()) {
-                    continue;
-                }
-
-                let res = fetch_detalle(http, &portal, &aviso.external_path)
-                    .await
-                    .and_then(|d| aplicar_detalle(&mut listing, &d, en_chile));
-                // Sin el detalle no hay descripcion ni ciudad: el listado no las trae.
-                if let Err(err) = res {
-                    caidas.saltar("workday", &listing.url, &err);
-                    continue;
-                }
-                caidas.leido();
-                cosecha.ofertas.push(listing);
-            }
-
+            listado.extend(avisos);
             // Workday devuelve `total` 0 desde la segunda pagina: solo sirve la pagina corta.
             if n < PAGE_SIZE {
                 break;
             }
         }
+        listados.push(listado);
+    }
+
+    for aviso in repartir(listados, &queries, |a| &a.title) {
+        let mut listing = nuevo(&portal, &aviso, hoy);
+        if !seen.insert(listing.url.clone())
+            || !cosecha.admite(&listing.url, known, MAX_NEW, caidas.bloqueado())
+        {
+            continue;
+        }
+
+        let res = fetch_detalle(http, &portal, &aviso.external_path)
+            .await
+            .and_then(|d| aplicar_detalle(&mut listing, &d, en_chile));
+        // Sin el detalle no hay descripcion ni ciudad: el listado no las trae.
+        if let Err(err) = res {
+            caidas.saltar("workday", &listing.url, &err);
+            continue;
+        }
+        caidas.leido();
+        cosecha.ofertas.push(listing);
     }
 
     cosecha.error_parcial = caidas.ultimo_error();
