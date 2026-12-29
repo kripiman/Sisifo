@@ -220,6 +220,24 @@ html {
 	font-size: 93.75%;
 }
 
+/* La página y los paneles se desplazan sin barra. Los cuadros de texto y los menús la conservan. */
+html,
+.Drawer-sheet,
+.Ventana-contenido,
+.sin-barra {
+	scrollbar-width: none;
+}
+
+/* WebKitGTK sin esa propiedad. */
+@supports not (scrollbar-width: none) {
+	html::-webkit-scrollbar,
+	.Drawer-sheet::-webkit-scrollbar,
+	.Ventana-contenido::-webkit-scrollbar,
+	.sin-barra::-webkit-scrollbar {
+		display: none;
+	}
+}
+
 h1,
 h2,
 h3 {

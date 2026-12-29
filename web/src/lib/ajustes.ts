@@ -1,5 +1,6 @@
 import type { Ajuste, Ajustes } from './api.ts';
 import { agregarCargos } from './cargos.ts';
+import { MAX_CARGOS } from './cargosParecidos.ts';
 import { elementos } from './format.ts';
 import type { Textos } from './i18n/es/index.ts';
 import { textos } from './i18n/idioma.svelte.ts';
@@ -170,8 +171,6 @@ export function calcularCambios({ campos }: Ajustes, b: Borrador): Record<string
 
 export const cargosPropios = (campos: Ajustes['campos']): boolean =>
 	Object.entries(campos).some(([c, a]) => c.startsWith('PROFILE') && a.origen === 'ajustes');
-
-const MAX_CARGOS = 20;
 
 /** Las demás reglas las aplica la API. */
 export function errorCargos(cargos: string): string | null {

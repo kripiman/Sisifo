@@ -1,40 +1,52 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import AjustesCargos from './AjustesCargos.svelte';
-	import CampoComuna from './CampoComuna.svelte';
+	import { NIVEL } from './capas.ts';
+	import DatosPersonales from './DatosPersonales.svelte';
 	import ExperienciaYLicencia from './ExperienciaYLicencia.svelte';
 	import { enfocar, recuperarFoco } from './foco.ts';
 	import { elementos } from './format.ts';
-	import { estrena } from './laminas.ts';
+	import { pasoDelError, type Guia } from './guia.svelte.ts';
+	import { capas } from './historial.svelte.ts';
 	import type { FormularioAjustes } from './formularioAjustes.svelte.ts';
-	import Sisifo from './Sisifo.svelte';
+	import PasoCabecera from './PasoCabecera.svelte';
+	import PasoFuentes from './PasoFuentes.svelte';
+	import PasoIa from './PasoIa.svelte';
 	import { textos } from './i18n/idioma.svelte.ts';
 	import type { Identidad } from './identidad.svelte.ts';
+	import ZonaBusqueda from './ZonaBusqueda.svelte';
 
 	let {
+		guia,
 		form,
 		identidad,
+		sinCargosGuardados,
 		pedirCargo = $bindable(),
 		onbuscar,
-		onperfil
+		onperfil,
+		onsalir
 	}: {
+		guia: Guia;
 		form: FormularioAjustes;
 		identidad: Identidad;
+		/** La primera vez no se puede salir: sin cargos no hay nada que mostrar. */
+		sinCargosGuardados: boolean;
 		/** Se pidió buscar sin cargos: la tarjeta lo dice y enfoca el campo. */
 		pedirCargo: boolean;
 		onbuscar: () => void;
 		onperfil: () => void;
+		onsalir: () => void;
 	} = $props();
 
 	let error = $state<string | null>(null);
 	let faltaCargo = $state(false);
-	const llega = estrena('bienvenida');
 
-	const { perfil, comun } = $derived(textos());
-	const t = $derived(perfil.primeros);
+	const { perfil, comun, guia: t } = $derived(textos());
+	const { paso } = $derived(guia);
 	const { region } = $derived(identidad);
 	const cargado = $derived(form.borrador !== null && identidad.campos !== null);
 	const ocupado = $derived(form.ocupado || identidad.guardando);
+	const hayCambios = $derived(form.hayCambios || identidad.hayCambios);
 	const comuna = $derived(identidad.datos.comuna.trim());
 	const sinCargos = $derived(
 		!form.borrador?.restaurarCargos && elementos(form.borrador?.cargos ?? '').length === 0
@@ -42,14 +54,33 @@
 
 	onMount(() => void cargar());
 
+	// Una capa por paso: Atrás retrocede de a uno.
+	$effect(() => {
+		if (guia.numero > 1) return capas.abrir(retroceder, NIVEL.pestana);
+	});
 	$effect(() => {
 		if (!sinCargos) faltaCargo = false;
 	});
 	$effect(() => {
 		if (!pedirCargo || !cargado) return;
 		pedirCargo = false;
+		guia.ir('trabajo');
 		avisarFalta();
 	});
+
+	$effect(() => {
+		if (!guia.pedida) return;
+		guia.pedida = false;
+		void enfocar('primeros-titulo');
+	});
+
+	/** Al salir del campo se agrega el cargo que quedó escrito sin Enter. */
+	function soltarCampo(): void {
+		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+	}
+
+	/** El campo se suelta después del clic: agregar antes el cargo movería el botón. */
+	const sinSoltar = (e: MouseEvent): void => e.preventDefault();
 
 	function avisarFalta(): void {
 		faltaCargo = sinCargos;
@@ -70,58 +101,98 @@
 		void cargar();
 	}
 
+	function retroceder(): void {
+		soltarCampo();
+		guia.atras();
+		void enfocar('primeros-titulo');
+	}
+
 	async function enviar(event: SubmitEvent): Promise<void> {
 		event.preventDefault();
 		if (ocupado) return;
-		// Al salir del campo se agrega el cargo que quedó escrito sin Enter.
-		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-		if (sinCargos) return avisarFalta();
-		const guardado = await form.guardar(identidad.cambios);
-		if (!guardado) return void recuperarFoco('primeros-guardar');
-		identidad.fijar(guardado);
+		soltarCampo();
+		if (paso === 'trabajo' && sinCargos) return avisarFalta();
+		if (paso === 'trabajo' && form.errorCargos) return void enfocar('primeros-cargos');
+		if (paso === 'fuentes' && !(await guardar())) return;
+		guia.siguiente();
+		void enfocar('primeros-titulo');
+	}
+
+	/** `false` si algo quedó sin guardar. */
+	async function guardar(): Promise<boolean> {
+		if (sinCargos) {
+			guia.ir('trabajo');
+			avisarFalta();
+			return false;
+		}
+		if (hayCambios) {
+			// Con los cargos guardados, la página dejaría de mostrarla antes del paso de la IA.
+			guia.abierta = true;
+			const guardado = await form.guardar(identidad.cambios);
+			if (!guardado) {
+				const donde = pasoDelError(form.error ?? '', textos());
+				if (donde) guia.ir(donde);
+				void (donde ? enfocar('primeros-titulo') : recuperarFoco('primeros-guardar'));
+				return false;
+			}
+			identidad.fijar(guardado);
+		}
 		onbuscar();
+		return true;
+	}
+
+	/** Lo escrito queda sin guardar, como al cerrar «Tu perfil»: puede venir de otro panel. */
+	function salir(): void {
+		soltarCampo();
+		onsalir();
 	}
 </script>
 
-<section class="tarjeta" aria-labelledby="primeros-titulo">
-	<div class="portada afiche campo-cobalto">
-		<div class="saludo">
-			<h2 class="titular titular-grande" id="primeros-titulo" tabindex="-1">{t.titulo}</h2>
-			<p class="intro">{t.intro}</p>
-		</div>
-		<Sisifo {llega} />
-	</div>
+<section class="tarjeta" aria-label={t.nombre}>
+	<PasoCabecera {guia} />
 
-	{#if cargado}
-		<form novalidate onsubmit={enviar}>
+	{#if paso === 'ia'}
+		<PasoIa onterminar={onsalir} />
+	{:else if cargado}
+		<form novalidate aria-labelledby="primeros-titulo" onsubmit={enviar}>
 			<fieldset disabled={ocupado}>
-				<legend class="sr-only">{t.titulo}</legend>
-				<div class="bloque">
-					<h3>{t.trabajo}</h3>
-					<AjustesCargos {form} id="primeros-cargos" ayuda={t.cargosAyuda} />
-					{#if faltaCargo}
-						<p class="fallo" role="alert">{t.faltaCargo}</p>
-					{/if}
-					<div class="cv">
-						<p class="ayuda">{t.cv}</p>
-						<button type="button" class="btn btn-secondary" onclick={onperfil}>{t.usarCv}</button>
-					</div>
-				</div>
-
-				<div class="bloque">
-					<h3>{t.vives}</h3>
-					<CampoComuna {identidad} id="primeros-comuna" />
+				<legend class="sr-only">{t[paso].titulo}</legend>
+				{#if paso === 'datos'}
+					<DatosPersonales {identidad} id="primeros" breve />
 					{#if region}
 						<p class="region">{perfil.zona.tuRegion} <strong>{region}</strong></p>
 					{:else if comuna}
-						<p class="region">{t.comunaDesconocida(comuna)}</p>
+						<p class="region">{t.datos.comunaDesconocida(comuna)}</p>
 					{/if}
-				</div>
-
-				<div class="bloque">
-					<h3>{t.experiencia}</h3>
+				{:else if paso === 'trabajo'}
+					<AjustesCargos
+						{form}
+						id="primeros-cargos"
+						ayuda={t.trabajo.cargosAyuda}
+						sugerir={false}
+					/>
+					{#if faltaCargo}
+						<p class="fallo" role="alert">{t.trabajo.faltaCargo}</p>
+					{/if}
+					<div class="cv">
+						<p class="ayuda">{t.trabajo.cv}</p>
+						<button
+							type="button"
+							class="btn btn-secondary"
+							onmousedown={sinSoltar}
+							onclick={onperfil}
+						>
+							{t.trabajo.usarCv}
+						</button>
+					</div>
+				{:else if paso === 'experiencia'}
 					<ExperienciaYLicencia {form} id="primeros" />
-				</div>
+					{#if region}
+						<ZonaBusqueda {form} {identidad} id="primeros-zona" />
+					{/if}
+				{:else}
+					<PasoFuentes {form} />
+				{/if}
 			</fieldset>
 
 			{#if form.error}
@@ -129,17 +200,35 @@
 			{/if}
 
 			<div class="acciones">
-				<!-- Al presionarlo el campo conserva el foco: agregar el cargo escrito movería el botón. -->
 				<button
 					id="primeros-guardar"
 					type="submit"
 					class="btn btn-primary"
 					aria-disabled={ocupado}
 					aria-busy={ocupado}
-					onmousedown={(e) => e.preventDefault()}
+					onmousedown={sinSoltar}
 				>
-					{form.guardando ? t.guardando : t.buscar}
+					{#if paso !== 'fuentes'}
+						{t.siguiente}
+					{:else}
+						{form.guardando ? t.fuentes.guardando : t.fuentes.buscar}
+					{/if}
 				</button>
+				{#if guia.numero > 1}
+					<button
+						type="button"
+						class="btn btn-secondary"
+						onmousedown={sinSoltar}
+						onclick={retroceder}
+					>
+						{t.atras}
+					</button>
+				{/if}
+				{#if !sinCargosGuardados}
+					<button type="button" class="btn btn-ghost salir" onmousedown={sinSoltar} onclick={salir}>
+						{t.salir}
+					</button>
+				{/if}
 			</div>
 		</form>
 	{:else if error || form.error}
@@ -169,37 +258,6 @@
 		min-inline-size: 0;
 	}
 
-	/* La ladera se apoya en el filete de abajo y sale por la derecha. */
-	.portada {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-		margin: -1.5rem -1.5rem 0;
-		border-block-end: 1px solid var(--filete);
-	}
-
-	.saludo {
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		gap: 0.75rem;
-		padding: 1.5rem 0 1.5rem 1.5rem;
-	}
-
-	h3 {
-		margin: 0;
-		font-family: var(--font-titular);
-		font-size: 1.6rem;
-		font-synthesis: none;
-		font-weight: 400;
-		line-height: 1.1;
-	}
-
-	.intro {
-		margin: 0;
-		font-size: var(--text-sm);
-		color: var(--text-muted);
-	}
-
 	form,
 	fieldset {
 		display: flex;
@@ -212,20 +270,6 @@
 		margin: 0;
 		padding: 0;
 		border: 0;
-	}
-
-	.bloque {
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-		min-inline-size: 0;
-		padding-block-start: 1.25rem;
-		border-block-start: 1px solid var(--border);
-	}
-
-	.bloque:first-of-type {
-		padding-block-start: 0;
-		border-block-start: 0;
 	}
 
 	.cv {
@@ -254,7 +298,12 @@
 	.acciones {
 		display: flex;
 		flex-wrap: wrap;
+		gap: 0.5rem;
 		padding-block-start: 0.25rem;
+	}
+
+	.salir {
+		margin-inline-start: auto;
 	}
 
 	.btn {
@@ -283,15 +332,5 @@
 		margin: 0;
 		font-size: var(--text-sm);
 		color: var(--text-muted);
-	}
-
-	@media (max-width: 639px) {
-		.portada {
-			grid-template-columns: minmax(0, 1fr);
-		}
-
-		.saludo {
-			padding: 1.5rem 1.5rem 0;
-		}
 	}
 </style>

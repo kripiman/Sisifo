@@ -17,8 +17,9 @@
 	import { espera } from '#lib/espera.svelte.ts';
 	import EstacionFilter from '#lib/EstacionFilter.svelte';
 	import Filters from '#lib/Filters.svelte';
-	import { recuperarFoco } from '#lib/foco.ts';
+	import { enfocar, recuperarFoco } from '#lib/foco.ts';
 	import { FormularioAjustes } from '#lib/formularioAjustes.svelte.ts';
+	import { Guia } from '#lib/guia.svelte.ts';
 	import { fijarIdioma, textos } from '#lib/i18n/idioma.svelte.ts';
 	import { capaMientras, vigilarHistorial, vigilarSalida } from '#lib/historial.svelte.ts';
 	import { Identidad } from '#lib/identidad.svelte.ts';
@@ -51,6 +52,7 @@
 		t.handleAjustesGuardados();
 	});
 	const identidad = new Identidad(t.handleAjustesGuardados);
+	const guia = new Guia();
 	const movil = new MediaQuery(MOVIL, false);
 	const vistaClave = $derived(listado.vistaClave);
 	const showQuickStatusShortcuts = $derived(vistaClave === 'nuevas');
@@ -114,6 +116,19 @@
 		if (!sinCargos) return void t.handleRunNow();
 		t.selectTab('nuevas');
 		pedirCargo = true;
+	}
+
+	function repetirGuia(): void {
+		t.perfilAbierto = false;
+		t.selectTab('nuevas');
+		guia.repetir();
+	}
+
+	/** Lo que quedó sin guardar pudo venir de otro panel: se conserva y se avisa. */
+	function salirDeGuia(): void {
+		guia.cerrar();
+		avisarBorrador(perfilSinGuardar ? comun.perfil : form.cambiosEnAjustes ? comun.ajustes : null);
+		void enfocar('tab-nuevas');
 	}
 
 	function alSalir(): boolean {
@@ -267,12 +282,14 @@
 						<div class="list-view" data-ssgoi-transition={`/${vistaClave}`}>
 							<PanelOfertas
 								{t}
+								{guia}
 								{form}
 								{identidad}
 								movil={movil.current}
 								{sinCargos}
 								bind:pedirCargo
 								onbuscar={buscar}
+								onsalir={salirDeGuia}
 							/>
 						</div>
 					{/key}
@@ -335,6 +352,7 @@
 	{identidad}
 	abierto={t.perfilAbierto}
 	bind:cvSinGuardar
+	onguia={repetirGuia}
 	oncerrar={() => {
 		t.perfilAbierto = false;
 		avisarBorrador(perfilSinGuardar ? comun.perfil : null);

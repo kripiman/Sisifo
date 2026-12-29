@@ -98,7 +98,7 @@
 				<path d="m4 6 4 4 4-4" />
 			</svg>
 		</summary>
-		<div class="grupos campo-papel">
+		<div class="grupos campo-papel sin-barra">
 			<ListaPendientes {pendientes} onabrir={abrirOferta} />
 		</div>
 	</details>

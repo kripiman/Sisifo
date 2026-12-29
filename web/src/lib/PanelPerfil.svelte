@@ -20,19 +20,21 @@
 		identidad,
 		abierto,
 		cvSinGuardar = $bindable(false),
+		onguia,
 		oncerrar
 	}: {
 		form: FormularioAjustes;
 		identidad: Identidad;
 		abierto: boolean;
 		cvSinGuardar?: boolean;
+		onguia: () => void;
 		oncerrar: () => void;
 	} = $props();
 
 	let error = $state<string | null>(null);
 
 	const cartaBase = cartaDe(null);
-	const { perfil, postular, comun } = $derived(textos());
+	const { perfil, postular, comun, guia } = $derived(textos());
 	const t = $derived(perfil.panel);
 	const cargado = $derived(form.borrador !== null && identidad.campos !== null);
 
@@ -85,6 +87,19 @@
 			{#if cargado}
 				<fieldset disabled={form.ocupado || identidad.guardando}>
 					<legend class="sr-only">{comun.perfil}</legend>
+					<section>
+						<div>
+							<button
+								type="button"
+								class="btn btn-secondary"
+								aria-describedby="perfil-guia"
+								onclick={onguia}
+							>
+								{guia.repetir}
+							</button>
+						</div>
+						<p class="ayuda" id="perfil-guia">{guia.repetirAyuda}</p>
+					</section>
 					<section>
 						<AficheAyuda
 							lamina="candado"
@@ -189,6 +204,12 @@
 		padding: 0.75rem;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
+	}
+
+	.ayuda {
+		margin: 0;
+		font-size: var(--text-xs);
+		color: var(--text-muted);
 	}
 
 	.nota {
