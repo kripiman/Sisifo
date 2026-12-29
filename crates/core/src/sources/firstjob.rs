@@ -8,7 +8,7 @@ use crate::filter::{contains_word, modalidad, normalizar_empresa, normalize};
 use crate::model::Listing;
 use crate::sources::{
     Consultas, Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_TITLE_CHARS, SearchQuery, collect_text,
-    elemento_a_texto, truncate_chars,
+    elemento_a_texto, repartir, truncate_chars,
 };
 use crate::{urls, zona};
 
@@ -26,28 +26,31 @@ pub async fn fetch(
     let mut consultas = Consultas::default();
     let mut caidas = DetalleCaido::default();
 
-    for query in q.consultas() {
+    let queries = q.consultas();
+    let mut listados = Vec::new();
+    for &query in &queries {
         let res = buscar(http, query).await;
         let Some(avisos) = consultas.anotar("firstjob", query, res) else {
             continue;
         };
+        listados.push(avisos.into_iter().map(|a| (query, a)).collect());
+    }
 
-        for mut aviso in avisos {
-            if !seen.insert(aviso.source_job_id.clone())
-                || !cosecha.admite(&aviso.url, known, MAX_NEW, caidas.bloqueado())
-            {
-                continue;
+    for (query, mut aviso) in repartir(listados, &queries, |(_, a)| &a.title) {
+        if !seen.insert(aviso.source_job_id.clone())
+            || !cosecha.admite(&aviso.url, known, MAX_NEW, caidas.bloqueado())
+        {
+            continue;
+        }
+        match leer_aviso(http, &aviso.url).await {
+            Ok(Some(description)) => {
+                caidas.leido();
+                aviso.description = description;
+                aviso.raw_json = serde_json::json!({ "query": query }).to_string();
+                cosecha.ofertas.push(aviso);
             }
-            match leer_aviso(http, &aviso.url).await {
-                Ok(Some(description)) => {
-                    caidas.leido();
-                    aviso.description = description;
-                    aviso.raw_json = serde_json::json!({ "query": query }).to_string();
-                    cosecha.ofertas.push(aviso);
-                }
-                Ok(None) => caidas.leido(),
-                Err(err) => caidas.saltar("firstjob", &aviso.url, &err),
-            }
+            Ok(None) => caidas.leido(),
+            Err(err) => caidas.saltar("firstjob", &aviso.url, &err),
         }
     }
 

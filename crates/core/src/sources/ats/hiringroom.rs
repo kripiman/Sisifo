@@ -9,7 +9,7 @@ use crate::filter::{self, normalizar_empresa};
 use crate::model::Listing;
 use crate::sources::{
     Consultas, Cosecha, DetalleCaido, MAX_DESC_CHARS, MAX_ERR_BODY_CHARS, SearchQuery,
-    elemento_a_texto, truncate_chars,
+    elemento_a_texto, repartir, truncate_chars,
 };
 
 const SUFIJO_HOST: &str = ".hiringroom.com";
@@ -41,46 +41,44 @@ pub async fn fetch(
     let mut consultas = Consultas::default();
     let mut caidas = DetalleCaido::default();
 
-    for query in queries {
+    let mut listados = Vec::new();
+    for &query in &queries {
+        let mut listado = Vec::new();
         for page in 1..=MAX_PAGES {
             let res = buscar(http, &host, page, query).await;
             let Some((items, total)) = consultas.anotar("hiringroom", query, res) else {
                 break;
             };
-            let mut ids_nuevos = 0usize;
-
-            for mut listing in items {
-                listing.source = source.clone();
-                if !seen.insert(listing.url.clone()) {
-                    continue;
-                }
-                ids_nuevos += 1;
-                if !cosecha.admite(&listing.url, known, MAX_NEW, caidas.bloqueado()) {
-                    continue;
-                }
-
-                match fetch_detalle(http, &listing.url).await {
-                    Ok(detalle) => {
-                        caidas.leido();
-                        listing.description = detalle.descripcion;
-                        listing.company = detalle.empresa;
-                    }
-                    // Sin el detalle no hay descripcion: el listado no la trae.
-                    Err(err) => {
-                        caidas.saltar("hiringroom", &listing.url, &err);
-                        continue;
-                    }
-                }
-                if listing.company.is_none() {
-                    listing.company = normalizar_empresa(Some(etiqueta.clone()));
-                }
-                cosecha.ofertas.push(listing);
-            }
-
-            if ids_nuevos == 0 || page * PAGE_SIZE >= total {
+            let antes = listado.len();
+            listado.extend(items.into_iter().filter(|l| seen.insert(l.url.clone())));
+            if listado.len() == antes || page * PAGE_SIZE >= total {
                 break;
             }
         }
+        listados.push(listado);
+    }
+
+    for mut listing in repartir(listados, &queries, |l| &l.title) {
+        listing.source = source.clone();
+        if !cosecha.admite(&listing.url, known, MAX_NEW, caidas.bloqueado()) {
+            continue;
+        }
+        match fetch_detalle(http, &listing.url).await {
+            Ok(detalle) => {
+                caidas.leido();
+                listing.description = detalle.descripcion;
+                listing.company = detalle.empresa;
+            }
+            // Sin el detalle no hay descripcion: el listado no la trae.
+            Err(err) => {
+                caidas.saltar("hiringroom", &listing.url, &err);
+                continue;
+            }
+        }
+        if listing.company.is_none() {
+            listing.company = normalizar_empresa(Some(etiqueta.clone()));
+        }
+        cosecha.ofertas.push(listing);
     }
 
     cosecha.error_parcial = caidas.ultimo_error();
