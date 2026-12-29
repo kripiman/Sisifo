@@ -44,6 +44,7 @@ const CAMBIOS_SIN_RF = {
   '1.54': 'Ilustraciones en todos los estados, al buscar y para cada IA (RF-16).',
   '1.55': 'Cambios y «Deshacer» de una oferta sin pisarse, y búsqueda con IA de otra ventana a la vista (RF-16).',
   '1.56': 'Guía de inicio de cinco pasos, cargos que se completan según el oficio y avisos repartidos entre los cargos (RF-55).',
+  '1.57': 'Versión 1.2.0 del sistema.',
 };
 
 const NOMBRES = {

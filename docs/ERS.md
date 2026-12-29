@@ -1,6 +1,6 @@
 # Especificación de Requisitos de Software — radar-empleo-cl
 
-- Versión: 1.56
+- Versión: 1.57
 - Fecha: 2026-12-28
 
 ## 1. Introducción
@@ -360,3 +360,4 @@ La columna Verificación nombra la prueba automatizada (`modulo::tests::nombre`,
 | 1.54 | 2026-12-28 | RF-16: ilustración en todos los estados, al pulsar `Buscar ahora` y para cada IA en su panel. Actualiza el conteo de Vitest de RNF-13. |
 | 1.55 | 2026-12-28 | RF-16: una oferta no admite otro cambio mientras se guarda uno o un `Deshacer`, y el panel `IA` muestra la búsqueda que ya corre en otra ventana. Actualiza el conteo de Vitest de RNF-13. |
 | 1.56 | 2026-12-29 | RF-55: el primer uso es una guía de cinco pasos con los portales y la IA, los cargos se completan solos según el oficio o la carrera, y el tope de avisos por portal se reparte entre los cargos. La página y los paneles se desplazan sin barra. Actualiza los conteos de pruebas de RNF-13. |
+| 1.57 | 2026-12-29 | Versión 1.2.0 del sistema. |
