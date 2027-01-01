@@ -189,8 +189,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       '@fontsource-variable/overpass':
-        specifier: ^5.3.0
-        version: 5.3.0
+        specifier: ^6.0.1
+        version: 6.0.1
       '@ssgoi/svelte':
         specifier: ^8.0.0
         version: 8.0.0(svelte@5.59.2(@typescript-eslint/types@8.76.0))
@@ -309,8 +309,8 @@ packages:
   '@fontsource-variable/league-gothic@6.0.0':
     resolution: {integrity: sha512-T9hR2DvCT+Bib+7M7vxvsBj06LsRmT+RZBOgvh09mKRmFTX8sH4AaNtiFYxjx0gEUWzoYauH+flLxsfLFHek8Q==}
 
-  '@fontsource-variable/overpass@5.3.0':
-    resolution: {integrity: sha512-HviVvVvKCwhXjxM61GjnCW2cKoeEWFkoBANaArzIHliC+7mV4lmKKIBAa0O7E5ISHnkV3sihgOHXxzpnsbP3Xg==}
+  '@fontsource-variable/overpass@6.0.1':
+    resolution: {integrity: sha512-sjei0Kxlg7nYrAG/U6xpIMAlDzVMK3+lhszmNDREHX2LN38u/v3tbcydz/Jtdywfd+FUp7iGlzvXYpFnPBYEQw==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -1541,7 +1541,7 @@ snapshots:
 
   '@fontsource-variable/league-gothic@6.0.0': {}
 
-  '@fontsource-variable/overpass@5.3.0': {}
+  '@fontsource-variable/overpass@6.0.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
