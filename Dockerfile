@@ -14,7 +14,7 @@ COPY web/ ./
 RUN pnpm run build
 
 # La versión mínima de Cargo.toml (rust-version): si deja de compilar, el dato está mal.
-FROM rust:1.92-slim-trixie@sha256:bf3368a992915f128293ac76917ab6e561e4dda883273c8f5c9f6f8ea37a378e AS rust
+FROM rust:1.101-slim-trixie@sha256:80ef3a39857119e38e07dec5b547e64e0834a0454a94786fd3b4addf82d18f97 AS rust
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
 COPY crates/ crates/
